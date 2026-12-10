@@ -20,14 +20,14 @@ it('n không phải số nguyên dương 404', async () => { const r = await get
 it('PUT follow khi là khách 401', async () => { const r = await putFollow(new Request('http://x', { method: 'PUT' }), ctx({ slug: 'kiem-tam-van-dao' })); expect(r.status).toBe(401) })
 it('GET /me khách 401', async () => { expect((await getMe()).status).toBe(401) })
 it('GET /authors gợi ý', async () => { const r = await getAuthors(new Request('http://x/api/v1/authors?q=a')); expect(r.status).toBe(200); expect(Array.isArray(await r.json())).toBe(true) })
-it('body JSON hỏng 400', async () => { const r = await postComment(new Request('http://x', { method: 'POST', body: '{' }), ctx({ slug: 'kiem-tam-van-dao' })); expect(r.status).toBe(400); expect((await r.json()).error.code).toBe('VALIDATION_ERROR') })
-it('bình luận quá dài 400 kèm fields', async () => {
-  const r = await postComment(post({ body: 'x'.repeat(2001) }), ctx({ slug: 'kiem-tam-van-dao' }))
-  expect(r.status).toBe(400); expect((await r.json()).error.fields).toHaveProperty('body')
-})
+it('khách gửi body hỏng vẫn nhận 401', async () => { const r = await postComment(new Request('http://x', { method: 'POST', body: '{' }), ctx({ slug: 'kiem-tam-van-dao' })); expect(r.status).toBe(401) })
 it('báo cáo bình luận khi là khách 401', async () => { expect((await postReport(post({ reason: 'spam' }), ctx({ id: 'c1' }))).status).toBe(401) })
 it('presign khi là khách 401', async () => { expect((await presign(post({ kind: 'cover', contentType: 'image/webp', sizeBytes: 10 }))).status).toBe(401) })
-it('mock-upload nhận body trả 204', async () => { expect((await mockUpload(new Request('http://x', { method: 'PUT', body: 'abc' }))).status).toBe(204) })
+it('mock-upload trả 204 ở chế độ mock', async () => { expect((await mockUpload(new Request('http://x', { method: 'PUT', body: 'abc' }))).status).toBe(204) })
+it('mock-upload 404 khi không phải mock', async () => {
+  vi.stubEnv('MOCK', '0')
+  try { expect((await mockUpload(new Request('http://x', { method: 'PUT', body: 'abc' }))).status).toBe(404) } finally { vi.unstubAllEnvs() }
+})
 it('lỗi lạ 500 INTERNAL không lộ stack', async () => {
   const r = errorResponse(new Error('boom'))
   expect(r.status).toBe(500)

@@ -1,5 +1,5 @@
 import type { SortKey, StoryQuery, StoryStatus } from '@/lib/api/types'
-import { AppError } from '@/server/http'
+import { AppError } from '@/lib/errors'
 
 export type ListKey = 'all' | 'hot' | 'rank' | 'done' | 'updated' | 'dich' | 'comic' | 'audio' | 'btv' | 'novelNew' | 'comicNew' | 'audioNew'
 

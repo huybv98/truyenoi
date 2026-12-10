@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { json, withRoute } from '@/server/http'
-import { optInt, readBody, readQuery, viewerId } from '@/server/route'
+import { optInt, readBody, readQuery, viewerId , requireViewer } from '@/server/route'
 import { addComment, listComments } from '@/server/services/comments'
 import { notFound } from '@/server/services/shared'
 
@@ -15,6 +15,7 @@ export const GET = withRoute(async (req: Request, { params }: Ctx) => {
 })
 
 export const POST = withRoute(async (req: Request, { params }: Ctx) => {
+  await requireViewer()
   const input = await readBody(req, body)
   return json(await addComment((await params).slug, await viewerId(), input), { status: 201 })
 })

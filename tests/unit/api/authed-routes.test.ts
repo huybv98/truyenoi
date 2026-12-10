@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
+import { PUT as putProgress } from '@/app/api/v1/me/progress/[slug]/route'
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
 import { resetMockState } from '@/server/mock/repo'
@@ -17,8 +19,20 @@ it('presign trả URL giả', async () => {
   const j = await r.json()
   expect(j.uploadUrl).toBe(`/api/v1/mock-upload/${j.key}`)
 })
-it('presign từ chối audio 31MB (400)', async () => {
-  expect((await presign(post({ kind: 'audio', contentType: 'audio/mpeg', sizeBytes: 31 * 1024 ** 2 }))).status).toBe(400)
+it('presign: quá cỡ 413, sai loại 400', async () => {
+  const big = await presign(post({ kind: 'audio', contentType: 'audio/mpeg', sizeBytes: 31 * 1024 ** 2 }))
+  expect(big.status).toBe(413)
+  expect((await big.json()).error.code).toBe('QUOTA_EXCEEDED')
+  const type = await presign(post({ kind: 'page', contentType: 'image/png', sizeBytes: 10 }))
+  expect(type.status).toBe(400)
+  expect((await type.json()).error.code).toBe('VALIDATION_ERROR')
+})
+it('đã đăng nhập gửi body hỏng 400', async () => {
+  const slug = { params: Promise.resolve({ slug: 'kiem-tam-van-dao' }) }
+  const bad = await postComment(post({ body: 'x'.repeat(2001) }), slug)
+  expect(bad.status).toBe(400); expect((await bad.json()).error.fields).toHaveProperty('body')
+  expect((await postComment(new Request('http://x', { method: 'POST', body: '{' }), slug)).status).toBe(400)
+  expect((await putProgress(new Request('http://x', { method: 'PUT', body: '{}' }), slug)).status).toBe(400)
 })
 it('route admin trả 403 cho tác giả', async () => {
   expect((await deleteStoryRoute(new Request('http://x', { method: 'DELETE' }), { params: Promise.resolve({ id: 's1' }) })).status).toBe(403)

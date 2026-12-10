@@ -52,6 +52,9 @@ export interface Repo {
 }
 
 // Mock repo is the only implementation in this phase; MOCK unset or '1' both select it.
+export const isMockMode = () => process.env.MOCK === undefined || process.env.MOCK === '1'
+
 export function getRepo(): Repo {
+  if (!isMockMode()) throw new Error('No backend is configured: set MOCK=1')
   return mockRepo
 }

@@ -12,6 +12,9 @@ export async function requireRole(...roles: Role[]): Promise<Me> {
   return me
 }
 
+// Call before reading a body so guests get 401 rather than a validation error.
+export const requireViewer = () => requireRole('reader', 'author', 'mod', 'admin')
+
 // Path segments like [n] must be positive integers; anything else is simply a missing resource.
 export function intParam(v: string): number {
   if (!/^[1-9]\d*$/.test(v)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy nội dung')
