@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Thư mục dự án: `D:\Project\my-project\truyen` (đã có `docs/`). Code Next.js nằm ngay ở gốc thư mục này.
+- Thư mục dự án: `D:\Project\my-project\truyenoi` (đã có `docs/`). Code Next.js nằm ngay ở gốc thư mục này.
 - Toàn bộ chữ trên giao diện là tiếng Việt, lấy đúng câu chữ trong bản mẫu và spec mục 6.
 - Breakpoint duy nhất giữa "app" và "web": `768px` (Tailwind `md`). Dưới 768px là giao diện app, từ 768px là giao diện web.
 - Màu chỉ lấy từ CSS variables ở spec mục 6.1 (`--bg --sf --sf2 --fg --mu --bd --ac --acb --acs`); không viết mã màu trực tiếp trong component, trừ màu nền của trình đọc (spec 6.7, 6.9).
