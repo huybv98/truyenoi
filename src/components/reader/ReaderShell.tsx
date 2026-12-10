@@ -1,0 +1,79 @@
+'use client'
+
+import { CaretLeft } from '@phosphor-icons/react/dist/ssr'
+import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { safeGet, safeSet } from '@/lib/storage'
+import { useMediaQuery } from '@/lib/use-media-query'
+import { cn } from '@/lib/utils'
+import { BottomTools } from './BottomTools'
+import { ToolRail } from './ToolRail'
+import { useDoubleTap } from './useDoubleTap'
+
+export interface ToolItem { key: string; label: string; icon: ReactNode; onSelect(): void }
+
+const HINT_KEY = 'truyen-reader-hint'
+
+// Floating card next to the rail on web, bottom sheet on app. Escape closes it.
+export function ReaderPanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  return (
+    <>
+      <div aria-hidden onClick={onClose} className="fixed inset-0 z-30 bg-black/40 md:bg-transparent" />
+      <div
+        ref={ref} role="dialog" aria-label={title} tabIndex={-1}
+        onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+        className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-bd bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-fg shadow-xl outline-none md:inset-x-auto md:top-1/2 md:right-20 md:bottom-auto md:w-80 md:-translate-y-1/2 md:rounded-2xl md:pb-4"
+      >
+        <div className="mb-2 font-semibold">{title}</div>
+        {children}
+      </div>
+    </>
+  )
+}
+
+export function ReaderShell({ title, progressText, backHref, tools, panels, bg, fg, children }: {
+  title: string; progressText: string; backHref: string; tools: ToolItem[]; panels: ReactNode; bg: string; fg: string; children: ReactNode
+}) {
+  const isWeb = useMediaQuery('(min-width: 768px)')
+  const [bars, setBars] = useState(false)
+  // Server snapshot is "seen" so the hint never renders before hydration.
+  const seen = useSyncExternalStore(() => () => {}, () => safeGet(HINT_KEY) === '1', () => true)
+  const [dismissed, setDismissed] = useState(false)
+  const hint = !seen && !dismissed
+  const toggle = useCallback(() => {
+    setBars((b) => !b); setDismissed(true); safeSet(HINT_KEY, '1')
+  }, [])
+  const onClick = useDoubleTap(toggle)
+
+  // App bars slide away but stay focusable; focus-within brings them back for keyboard users.
+  const hide = (dir: string) => cn('transition-transform duration-200', !bars && !isWeb && `${dir} focus-within:translate-y-0`)
+  return (
+    <div className="relative flex h-dvh flex-col overflow-hidden" style={{ background: bg, color: fg }}>
+      <header className={cn('absolute inset-x-0 top-0 z-10 flex items-center gap-1 px-2 md:static', hide('-translate-y-full'))} style={{ background: bg }}>
+        <Link href={backHref} aria-label="Quay lại" className="flex size-11 flex-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac md:size-10">
+          <CaretLeft size={20} aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1 truncate py-2 text-sm font-semibold">{title}</div>
+      </header>
+      <div
+        data-testid="reader-body" data-reader-body
+        onClick={isWeb ? undefined : onClick}
+        className="min-h-0 flex-1 overflow-y-auto"
+        style={{ scrollbarGutter: 'stable both-edges' }}
+      >
+        {children}
+      </div>
+      {isWeb ? <ToolRail tools={tools} bg={bg} fg={fg} /> : (
+        <footer className={cn('absolute inset-x-0 bottom-0 z-10', hide('translate-y-full'))} style={{ background: bg }}>
+          <BottomTools tools={tools} progressText={progressText} />
+        </footer>
+      )}
+      {hint && !bars && !isWeb && (
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs whitespace-nowrap text-white">Chạm 2 lần để mở menu</div>
+      )}
+      {panels}
+    </div>
+  )
+}

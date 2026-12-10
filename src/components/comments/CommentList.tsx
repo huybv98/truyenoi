@@ -23,12 +23,15 @@ const patch = (list: Comment[], id: string, fn: (c: Comment) => Comment): Commen
 
 const act = 'inline-flex min-h-11 items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-8'
 
-export function CommentList({ slug, title, initial, total, sort, loggedIn, now }: {
-  slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; loggedIn: boolean; now: string
+export function CommentList({ slug, title, initial, total, sort, loggedIn, now, chapter }: {
+  slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; loggedIn: boolean; now: string; chapter?: number
 }) {
   const router = useRouter()
   const pathname = usePathname()
   const when = new Date(now)
+  // Query string that keeps the chapter filter across sort changes and login redirects.
+  const qs = (sortPart: string) => [sortPart, chapter ? `chapter=${chapter}` : ''].filter(Boolean).join('&')
+  const withQs = (q: string) => (q ? `${pathname}?${q}` : pathname)
 
   // Server props are the source of truth; a new page 1 (sort change) resets local state.
   const [src, setSrc] = useState(initial)
@@ -47,7 +50,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
   const loadCtrl = useRef<AbortController | null>(null)
   useEffect(() => () => loadCtrl.current?.abort(), [initial])
 
-  const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(`${pathname}${sort === 'top' ? '?sort=top' : ''}`)}`)
+  const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(withQs(qs(sort === 'top' ? 'sort=top' : '')))}`)
   // 401 means the session is gone; anything else is shown as a short message.
   const fail = (e: unknown, msg: string, show: (m: string) => void) => {
     if (e instanceof ApiClientError && e.status === 401) login(); else show(msg)
@@ -89,7 +92,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
     setError(null)
     try {
       const c = await apiFetch(`/api/v1/stories/${slug}/comments`, commentSchema, {
-        method: 'POST', body: JSON.stringify(replyTo ? { body, parentId: replyTo.id } : { body }),
+        method: 'POST', body: JSON.stringify(replyTo ? { body, parentId: replyTo.id } : { body, ...(chapter ? { chapterN: chapter } : {}) }),
       })
       // The server attaches a reply to its root, so find the root that holds the target.
       setItems((l) => replyTo
@@ -111,7 +114,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
     setLoadingMore(true)
     setNotice(null)
     try {
-      const p = await apiFetch(`/api/v1/stories/${slug}/comments?sort=${sort}&page=${more.page + 1}`, pageSchema, { signal: ac.signal })
+      const p = await apiFetch(`/api/v1/stories/${slug}/comments?sort=${sort}&page=${more.page + 1}${chapter ? `&chapter=${chapter}` : ''}`, pageSchema, { signal: ac.signal })
       if (ac.signal.aborted) return
       setItems((l) => [...l, ...p.items.filter((x) => !l.some((y) => y.id === x.id))])
       setMore({ page: p.page, hasMore: p.hasMore })
@@ -146,12 +149,12 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
     <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1120px] flex-col">
       <div className="px-4 pt-4 md:px-7">
         <h1 className="text-xl font-extrabold tracking-tight">Bình luận ({count})</h1>
-        <div className="text-[13px] text-mu">{title}</div>
+        <div className="text-[13px] text-mu">{title}{chapter ? ` · Chương ${chapter}` : ''}</div>
         <div className="mt-3 max-w-80">
           <Segmented<Sort>
             label="Sắp xếp bình luận" value={sort}
             options={[{ value: 'new', label: 'Mới nhất' }, { value: 'top', label: 'Nổi bật' }]}
-            onChange={(v) => router.replace(v === 'top' ? `${pathname}?sort=top` : pathname, { scroll: false })}
+            onChange={(v) => router.replace(withQs(qs(v === 'top' ? 'sort=top' : '')), { scroll: false })}
           />
         </div>
       </div>
