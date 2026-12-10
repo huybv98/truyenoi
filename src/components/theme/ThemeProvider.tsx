@@ -29,6 +29,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [pref, setPrefState] = useState<ThemePref>('system')
   const [accent, setAccentState] = useState<Accent>('indigo')
   const [systemDark, setSystemDark] = useState(false)
+  // DOM writes wait for this so defaults never overwrite what ThemeScript applied.
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
     const t = safeGet(THEME_KEY)
@@ -38,6 +40,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (isThemePref(t)) setPrefState(t)
     if (isAccent(a)) setAccentState(a)
     setSystemDark(mq.matches)
+    setHydrated(true)
     const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
@@ -46,11 +49,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = resolveTheme(pref, systemDark)
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    if (hydrated) document.documentElement.dataset.theme = theme
+  }, [theme, hydrated])
   useEffect(() => {
-    document.documentElement.dataset.accent = accent
-  }, [accent])
+    if (hydrated) document.documentElement.dataset.accent = accent
+  }, [accent, hydrated])
 
   const setPref = useCallback((p: ThemePref) => {
     setPrefState(p)
