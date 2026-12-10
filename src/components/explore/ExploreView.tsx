@@ -18,6 +18,8 @@ import { ActiveChips, activeFilterCount } from './ActiveChips'
 import { FilterPanel, SORTS } from './FilterPanel'
 import { ListMenuSheet } from './ListMenuSheet'
 
+const PREFETCH_MARGIN = '6000px'
+const NEAR_MARGIN = '400px'
 const pageSchema = paginated(storySummarySchema)
 
 // Everything except page, pageSize and the search text, in a stable order.
@@ -65,36 +67,62 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const [sheet, setSheet] = useState<'filter' | 'menu' | null>(null)
   const [panelKey, setPanelKey] = useState(0)
 
+  // Page loads are tied to the page 1 they continue. From the moment a replace starts until the server
+  // sends the new page 1, nothing may fetch or append: `gen` invalidates in-flight loads, `blocked` stops new ones.
+  const ctrl = useRef<AbortController | null>(null)
+  const gen = useRef(0)
+  const blocked = useRef(false)
+  const sentUrl = useRef(buildUrl(query, list, view))
+  const replaceTo = useCallback((url: string) => {
+    if (url === sentUrl.current) return
+    sentUrl.current = url
+    blocked.current = true
+    gen.current++
+    ctrl.current?.abort()
+    ctrl.current = null
+    setLoading(false)
+    startTransition(() => router.replace(url, { scroll: false }))
+  }, [router])
   const apply = useCallback((next: StoryQuery) => {
     setQ(next)
-    startTransition(() => router.replace(buildUrl(next, list, view), { scroll: false }))
-  }, [router, list, view])
+    replaceTo(buildUrl(next, list, view))
+  }, [replaceTo, list, view])
   const qRef = useRef(q)
   useEffect(() => { qRef.current = q }, [q])
 
   // Debounced search; the timer ref tells the URL-sync effect below whether the user is still typing.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const sentQs = useRef(new Set([query.q]))
   const onSearch = (v: string) => {
     setText(v)
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       timer.current = null
+      sentQs.current.add(v.trim() || undefined)
       apply({ ...qRef.current, q: v.trim() || undefined })
     }, 300)
   }
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
   useEffect(() => {
-    // Back/forward or a link changed ?q= from outside; skip while the user is typing.
-    if (!timer.current) setText(query.q ?? '')
+    // Only an outside change (back/forward, a link) carries a value this component never sent;
+    // a late reply to one of our own searches must not overwrite what the user has typed since.
+    if (!sentQs.current.has(query.q)) setText(query.q ?? '')
   }, [query.q])
 
   // Infinite scroll
-  const ctrl = useRef<AbortController | null>(null)
   const sentinel = useRef<HTMLDivElement>(null)
-  useEffect(() => () => { ctrl.current?.abort(); ctrl.current = null; setLoading(false) }, [initial])
+  useEffect(() => {
+    // A new page 1 arrived: loading may resume against the new query.
+    blocked.current = false
+    gen.current++
+    sentUrl.current = buildUrl(query, list, view)
+    return () => { ctrl.current?.abort(); ctrl.current = null; setLoading(false) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per server page 1
+  }, [initial])
 
   const loadMore = useCallback(async () => {
-    if (ctrl.current || !more.hasMore) return
+    if (ctrl.current || blocked.current || !more.hasMore) return
+    const myGen = gen.current
     const c = new AbortController()
     ctrl.current = c
     setLoading(true)
@@ -102,21 +130,20 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
     try {
       const sp = toSearchParams({ ...query, page: more.page + 1, pageSize: PAGE_SIZE[view] })
       const res = await apiFetch(`/api/v1/stories?${sp}`, pageSchema, { signal: c.signal })
-      if (c.signal.aborted) return
+      if (c.signal.aborted || myGen !== gen.current) return
       setExtra((prev) => {
         const seen = new Set(prev.map((s) => s.id))
         return [...prev, ...res.items.filter((s) => !seen.has(s.id))]
       })
       setMore({ page: res.page, hasMore: res.hasMore })
     } catch {
-      if (!c.signal.aborted) setFailed(true)
+      if (!c.signal.aborted && myGen === gen.current) setFailed(true)
     } finally {
       if (ctrl.current === c) { ctrl.current = null; setLoading(false) }
     }
   }, [more, query, view])
 
-  // Prefetch only once the user has started scrolling, so a fresh page shows exactly one page of results;
-  // after that, keep ~2 screens ahead so fast flicks do not outrun the network.
+  // No fetch before the first user scroll (a fresh page shows exactly one page); after that prefetch ~2 app pages ahead so fast flicks do not outrun the network.
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const on = () => setScrolled(true)
@@ -126,7 +153,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   useEffect(() => {
     const el = sentinel.current
     if (!el || failed || !more.hasMore || loading) return
-    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) void loadMore() }, { rootMargin: scrolled ? '6000px' : '400px' })
+    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) void loadMore() }, { rootMargin: scrolled ? PREFETCH_MARGIN : NEAR_MARGIN })
     io.observe(el)
     return () => io.disconnect()
   }, [loadMore, failed, more.hasMore, loading, scrolled])
@@ -168,7 +195,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
                 type="button"
                 aria-label={label}
                 aria-pressed={view === v}
-                onClick={() => startTransition(() => router.replace(buildUrl(q, list, v), { scroll: false }))}
+                onClick={() => replaceTo(buildUrl(q, list, v))}
                 className={cn(iconBtn, view === v && 'bg-acs text-ac')}
               >
                 <Icon size={17} aria-hidden />

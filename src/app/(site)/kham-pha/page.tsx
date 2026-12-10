@@ -23,7 +23,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const only = (k: keyof StoryQuery) => Object.entries(query).every(([key, v]) => key === k || v === undefined)
   if (list) title = PRESETS[list].title
   else if (query.genres?.length === 1 && only('genres')) title = genres.find((g) => g.slug === query.genres?.[0])?.name ?? title
-  else if (query.author) title = initial.items.find((s) => s.author.id === query.author)?.author.name ?? query.author
+  else if (query.author) title = query.author
 
   return <ExploreView initial={initial} query={query} list={list} title={title} view={view} genres={genres} now={new Date().toISOString()} />
 }
