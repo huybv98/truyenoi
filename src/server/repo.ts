@@ -9,6 +9,7 @@ export interface ChapterRow {
   paragraphs?: string[]; pageKeys?: string[] // absent on seeded chapters, whose body is generated
 }
 export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId: string; parentId: string | null }
+export interface ReportRow { commentId: string; userId: string; reason: string; createdAt: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
 
@@ -17,6 +18,7 @@ export interface Repo {
   findStoryBySlug(slug: string): Promise<StoryRow | null>
   findStoryById(id: string): Promise<StoryRow | null>
   insertStory(row: StoryRow): Promise<void>
+  deleteStory(id: string): Promise<void> // also drops its chapters and comments
   saveStory(row: StoryRow): Promise<void>
   listGenres(): Promise<Genre[]>
   nextId(prefix: string): Promise<string>
@@ -35,6 +37,7 @@ export interface Repo {
   saveComment(row: CommentRow): Promise<void>
   hasLike(commentId: string, userId: string): Promise<boolean>
   setLike(commentId: string, userId: string, on: boolean): Promise<void>
+  insertReport(row: ReportRow): Promise<void>
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
   setFollowing(userId: string, storyId: string, on: boolean): Promise<void>

@@ -1,4 +1,5 @@
-import type { StoryQuery } from '@/lib/api/types'
+import type { SortKey, StoryQuery, StoryStatus } from '@/lib/api/types'
+import { AppError } from '@/server/http'
 
 export type ListKey = 'all' | 'hot' | 'rank' | 'done' | 'updated' | 'dich' | 'comic' | 'audio' | 'btv' | 'novelNew' | 'comicNew' | 'audioNew'
 
@@ -16,4 +17,67 @@ export const PRESETS: Record<ListKey, { title: string; query: StoryQuery }> = {
   novelNew: { title: 'Tiểu thuyết mới', query: { type: 'text', sort: 'newest' } },
   comicNew: { title: 'Truyện tranh mới', query: { type: 'comic', sort: 'newest' } },
   audioNew: { title: 'Truyện audio mới', query: { type: 'audio', sort: 'newest' } },
+}
+
+const SORTS: SortKey[] = ['updated', 'newest', 'views', 'rating']
+const TYPES = ['text', 'comic', 'audio'] as const
+const STATUSES: StoryStatus[] = ['ongoing', 'completed']
+
+const int = (min: number, max = Infinity) => (v: string) => {
+  const n = Number(v)
+  if (!/^\d+$/.test(v) || n < min || n > max) throw new Error(max === Infinity ? `Phải là số nguyên từ ${min}` : `Phải là số nguyên ${min}–${max}`)
+  return n
+}
+const oneOf = <T extends string>(list: readonly T[]) => (v: string) => {
+  if (!(list as readonly string[]).includes(v)) throw new Error('Giá trị không hợp lệ')
+  return v as T
+}
+const bool = (v: string) => {
+  if (v === '1' || v === 'true') return true
+  if (v === '0' || v === 'false') return false
+  throw new Error('Phải là 1 hoặc 0')
+}
+const text = (v: string) => {
+  if (!v.trim()) throw new Error('Không được để trống')
+  return v.trim()
+}
+const list = (v: string) => {
+  const items = v.split(',').map((x) => x.trim()).filter(Boolean)
+  if (!items.length) throw new Error('Không được để trống')
+  return items
+}
+
+const FIELDS: { [K in keyof StoryQuery]-?: (v: string) => StoryQuery[K] } = {
+  q: text, type: oneOf(TYPES), status: oneOf(STATUSES), genres: list, sort: oneOf(SORTS), minChapters: int(0), maxChapters: int(0),
+  author: text, translated: bool, editorPick: bool, page: int(1), pageSize: int(1, 50),
+}
+
+// lenient (pages) drops each bad field; strict (API) reports every bad field at once.
+export function parseStoryQuery(sp: URLSearchParams, mode: 'strict' | 'lenient'): StoryQuery {
+  const out: Record<string, unknown> = {}
+  const fields: Record<string, string> = {}
+  for (const key of Object.keys(FIELDS) as (keyof StoryQuery)[]) {
+    const raw = sp.get(key)
+    if (raw === null) continue
+    try { out[key] = FIELDS[key](raw) } catch (e) { fields[key] = (e as Error).message }
+  }
+  const { minChapters: lo, maxChapters: hi } = out as StoryQuery
+  if (lo !== undefined && hi !== undefined && lo > hi) {
+    delete out.minChapters
+    delete out.maxChapters
+    fields.minChapters = 'Không được lớn hơn maxChapters'
+  }
+  if (mode === 'strict' && Object.keys(fields).length) throw new AppError('VALIDATION_ERROR', 400, 'Tham số không hợp lệ', fields)
+  return out as StoryQuery
+}
+
+const DEFAULTS: StoryQuery = { sort: 'updated', page: 1, pageSize: 20 }
+
+export function toSearchParams(q: StoryQuery): URLSearchParams {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(q)) {
+    if (v === undefined || DEFAULTS[k as keyof StoryQuery] === v) continue
+    sp.set(k, Array.isArray(v) ? v.join(',') : typeof v === 'boolean' ? (v ? '1' : '0') : String(v))
+  }
+  return sp
 }

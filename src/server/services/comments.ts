@@ -63,3 +63,12 @@ export async function toggleLike(commentId: string, viewerId: string | null, on:
   await repo.saveComment({ ...c, likes })
   return { likes, likedByViewer: on }
 }
+
+export async function reportComment(commentId: string, viewerId: string | null, reason: string): Promise<void> {
+  const repo = getRepo()
+  const user = await requireUser(viewerId)
+  if (!(await repo.findComment(commentId))) throw notFound('Không tìm thấy bình luận')
+  const text = reason.trim()
+  if (text.length < 1 || text.length > 500) throw invalid({ reason: 'Lý do dài 1–500 ký tự' })
+  await repo.insertReport({ commentId, userId: user.id, reason: text, createdAt: nowIso() })
+}

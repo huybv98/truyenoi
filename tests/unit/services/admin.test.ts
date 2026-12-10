@@ -1,5 +1,6 @@
+import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
-import { getAdminOverview, listDuplicates, listUsers, updateUser } from '@/server/services/admin'
+import { deleteStory, getAdminOverview, listDuplicates, listUsers, mergeStory, updateUser } from '@/server/services/admin'
 
 beforeEach(resetMockState)
 
@@ -30,4 +31,17 @@ it('sửa đối tượng người dùng trả về không đổi dữ liệu', 
   const u = await updateUser('u1', { audioQuotaBytes: 7 })
   u.audioQuotaBytes = 99
   expect((await listUsers({ q: 'minh an' })).items[0].audioQuotaBytes).toBe(7)
+})
+
+it('gộp và xóa truyện chỉ dành cho admin', async () => {
+  await updateUser('u-khac', { role: 'admin' })
+  const [a, b] = (await queryStories({ pageSize: 2 })).items
+  await expect(mergeStory(a.id, b.id, 'u1')).rejects.toMatchObject({ status: 403 })
+  await expect(deleteStory(a.id, null)).rejects.toMatchObject({ status: 401 })
+  await expect(mergeStory(a.id, a.id, 'u-khac')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+  await mergeStory(a.id, b.id, 'u-khac')
+  expect(await getStory(a.slug, null)).toBeNull()
+  await deleteStory(b.id, 'u-khac')
+  expect(await getStory(b.slug, null)).toBeNull()
+  await expect(deleteStory(b.id, 'u-khac')).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })

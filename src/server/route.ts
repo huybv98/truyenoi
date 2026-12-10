@@ -1,0 +1,29 @@
+import { z } from 'zod'
+import type { Me, Role } from '@/lib/api/types'
+import { AppError } from '@/server/http'
+import { getViewer } from '@/server/session'
+
+export const viewerId = async () => (await getViewer())?.id ?? null
+
+export async function requireRole(...roles: Role[]): Promise<Me> {
+  const me = await getViewer()
+  if (!me) throw new AppError('UNAUTHENTICATED', 401, 'Cần đăng nhập')
+  if (!roles.includes(me.role)) throw new AppError('FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này')
+  return me
+}
+
+// Path segments like [n] must be positive integers; anything else is simply a missing resource.
+export function intParam(v: string): number {
+  if (!/^[1-9]\d*$/.test(v)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy nội dung')
+  return Number(v)
+}
+
+export async function readBody<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
+  let raw: unknown
+  try { raw = await req.json() } catch { throw new AppError('VALIDATION_ERROR', 400, 'Nội dung gửi lên không phải JSON hợp lệ') }
+  return schema.parse(raw)
+}
+
+export const readQuery = <T>(req: Request, schema: z.ZodType<T>): T => schema.parse(Object.fromEntries(new URL(req.url).searchParams))
+
+export const optInt = (min = 1, max = Infinity) => z.coerce.number().int().min(min).max(max).optional()

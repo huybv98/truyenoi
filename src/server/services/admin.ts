@@ -1,7 +1,7 @@
 import type { AdminOverview, AdminUser, DuplicateCandidate, Paginated, Role } from '@/lib/api/types'
 import { norm } from '@/lib/text'
 import { getRepo } from '@/server/repo'
-import { notFound, paginate, toSummary } from './shared'
+import { forbidden, invalid, notFound, paginate, requireUser, toSummary } from './shared'
 
 // Rough mock sizes so the storage panel has plausible numbers.
 const COVER_BYTES = 200_000
@@ -61,4 +61,25 @@ export async function listDuplicates(): Promise<DuplicateCandidate[]> {
     out.push({ story: toSummary(s), uploader: owner?.name ?? s.author.name, duplicateOf: toSummary(orig) })
   }
   return out
+}
+
+async function requireAdmin(viewerId: string | null) {
+  if ((await requireUser(viewerId)).role !== 'admin') throw forbidden()
+}
+
+// shortcut: merge only removes the duplicate; moving its followers and comments waits for the real backend.
+export async function mergeStory(id: string, intoId: string, viewerId: string | null): Promise<void> {
+  await requireAdmin(viewerId)
+  const repo = getRepo()
+  if (id === intoId) throw invalid({ intoId: 'Không thể gộp truyện vào chính nó' })
+  if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
+  if (!(await repo.findStoryById(intoId))) throw notFound('Không tìm thấy truyện đích')
+  await repo.deleteStory(id)
+}
+
+export async function deleteStory(id: string, viewerId: string | null): Promise<void> {
+  await requireAdmin(viewerId)
+  const repo = getRepo()
+  if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
+  await repo.deleteStory(id)
 }

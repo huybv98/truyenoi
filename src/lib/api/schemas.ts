@@ -1,0 +1,69 @@
+import { z } from 'zod'
+import type { AdminUser, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, StoryDetail, StoryInput, StorySummary } from './types'
+
+// Network JSON is validated here; these schemas are the only place response shapes are asserted.
+const storyType = z.enum(['text', 'comic'])
+const storyStatus = z.enum(['ongoing', 'completed'])
+const role = z.enum(['reader', 'author', 'mod', 'admin'])
+
+export const paginated = <T>(item: z.ZodType<T>): z.ZodType<Paginated<T>> =>
+  z.object({ items: z.array(item), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean() })
+
+export const authorRefSchema: z.ZodType<AuthorRef> = z.object({ id: z.string(), name: z.string() })
+
+const storySummaryShape = {
+  id: z.string(), slug: z.string(), title: z.string(), type: storyType, status: storyStatus, coverUrl: z.string(),
+  author: authorRefSchema, genres: z.array(z.object({ slug: z.string(), name: z.string() })),
+  chapterCount: z.number(), views: z.number(), rating: z.number(), followers: z.number(),
+  hasAudio: z.boolean(), translated: z.boolean(), editorPick: z.boolean(), summary: z.string(), createdAt: z.string(), updatedAt: z.string(),
+}
+export const storySummarySchema: z.ZodType<StorySummary> = z.object(storySummaryShape)
+
+export const chapterListItemSchema: z.ZodType<ChapterListItem> = z.object({
+  n: z.number(), title: z.string(), publishedAt: z.string(), locked: z.boolean(), priceCoins: z.number().nullable(),
+  hasAudio: z.boolean(), audioDurationSec: z.number().nullable(),
+})
+
+export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
+  ...storySummaryShape,
+  description: z.string(), bannerUrl: z.string().nullable(), commentCount: z.number(), latestChapters: z.array(chapterListItemSchema),
+  viewer: z.object({ following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable() }).nullable(),
+})
+
+const chapterBase = {
+  story: z.object({ slug: z.string(), title: z.string(), type: storyType, chapterCount: z.number() }),
+  n: z.number(), title: z.string(), prevN: z.number().nullable(), nextN: z.number().nullable(), commentCount: z.number(),
+}
+export const chapterSchema: z.ZodType<Chapter> = z.discriminatedUnion('kind', [
+  z.object({ ...chapterBase, kind: z.literal('text'), paragraphs: z.array(z.string()) }),
+  z.object({ ...chapterBase, kind: z.literal('comic'), pages: z.array(z.object({ url: z.string(), width: z.number(), height: z.number() })) }),
+])
+
+export const chapterAudioSchema: z.ZodType<ChapterAudio> = z.object({ n: z.number(), url: z.string(), durationSec: z.number(), sizeBytes: z.number(), narrator: z.string() })
+
+export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
+  id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),
+  body: z.string(), chapterN: z.number().nullable(), likes: z.number(), likedByViewer: z.boolean(), createdAt: z.string(), replies: z.array(commentSchema),
+}))
+
+export const meSchema: z.ZodType<Me> = z.object({ id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role })
+export const adminUserSchema: z.ZodType<AdminUser> = z.object({
+  id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
+})
+
+export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({
+  id: z.string(), n: z.number(), title: z.string(), status: z.enum(['draft', 'published']), updatedAt: z.string(), publishedAt: z.string().nullable(), audio: chapterAudioSchema.nullable(),
+})
+
+export const followResultSchema = z.object({ following: z.boolean() })
+export const likeResultSchema = z.object({ likes: z.number(), likedByViewer: z.boolean() })
+export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uploadUrl: z.string(), key: z.string(), expiresAt: z.string() })
+
+// Request bodies (also used by route handlers).
+export const storyInputSchema = z.object({
+  title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
+  description: z.string(), coverKey: z.string().nullable(),
+}) satisfies z.ZodType<StoryInput>
+export const chapterInputSchema = z.object({
+  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(), pageKeys: z.array(z.string()).optional(),
+}) satisfies z.ZodType<ChapterInput>

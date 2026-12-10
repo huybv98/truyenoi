@@ -1,5 +1,5 @@
 import type { AdminUser } from '@/lib/api/types'
-import type { ChapterBody, ChapterRow, CommentRow, ProgressRow, Repo, StoryRow } from '@/server/repo'
+import type { ChapterBody, ChapterRow, CommentRow, ProgressRow, ReportRow, Repo, StoryRow } from '@/server/repo'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
 
 const SCENES = ['blood', 'city', 'desert', 'forest', 'galaxy', 'lake', 'peaks', 'sea', 'snow', 'sunset']
@@ -13,6 +13,7 @@ interface State {
   chapters: Map<string, ChapterRow[]> // built lazily per story
   comments: CommentRow[]
   likes: Set<string> // `${commentId}|${userId}`
+  reports: ReportRow[]
   users: AdminUser[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
@@ -37,6 +38,7 @@ function initState(): State {
     chapters: new Map(),
     comments,
     likes: new Set(),
+    reports: [],
     users: mockDb.users.map((u) => ({ ...u })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
@@ -83,6 +85,11 @@ export const mockRepo: Repo = {
   async findStoryBySlug(slug) { return cp(st.stories.find((s) => s.slug === slug) ?? null) },
   async findStoryById(id) { return cp(st.stories.find((s) => s.id === id) ?? null) },
   async insertStory(row) { st.stories.push(cp(row)) },
+  async deleteStory(id) {
+    st.stories = st.stories.filter((s) => s.id !== id)
+    st.chapters.delete(id)
+    st.comments = st.comments.filter((c) => c.storyId !== id)
+  },
   async saveStory(row) { replaceById(st.stories, cp(row)) },
   async listGenres() { return cp(mockDb.genres) },
   async nextId(prefix) { return `${prefix}${++st.seq}` },
@@ -110,6 +117,8 @@ export const mockRepo: Repo = {
   async saveComment(row) { replaceById(st.comments, cp(row)) },
   async hasLike(c, u) { return st.likes.has(likeKey(c, u)) },
   async setLike(c, u, on) { if (on) st.likes.add(likeKey(c, u)); else st.likes.delete(likeKey(c, u)) },
+
+  async insertReport(row) { st.reports.push(cp(row)) },
 
   async isFollowing(u, s) { return st.follows.get(u)?.has(s) ?? false },
   async setFollowing(u, s, on) {
