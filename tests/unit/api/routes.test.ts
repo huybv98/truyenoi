@@ -23,10 +23,10 @@ it('GET /authors gợi ý', async () => { const r = await getAuthors(new Request
 it('khách gửi body hỏng vẫn nhận 401', async () => { const r = await postComment(new Request('http://x', { method: 'POST', body: '{' }), ctx({ slug: 'kiem-tam-van-dao' })); expect(r.status).toBe(401) })
 it('báo cáo bình luận khi là khách 401', async () => { expect((await postReport(post({ reason: 'spam' }), ctx({ id: 'c1' }))).status).toBe(401) })
 it('presign khi là khách 401', async () => { expect((await presign(post({ kind: 'cover', contentType: 'image/webp', sizeBytes: 10 }))).status).toBe(401) })
-it('mock-upload trả 204 ở chế độ mock', async () => { expect((await mockUpload(new Request('http://x', { method: 'PUT', body: 'abc' }))).status).toBe(204) })
+it('mock-upload trả 204 ở chế độ mock', async () => { expect((await mockUpload()).status).toBe(204) })
 it('mock-upload 404 khi không phải mock', async () => {
   vi.stubEnv('MOCK', '0')
-  try { expect((await mockUpload(new Request('http://x', { method: 'PUT', body: 'abc' }))).status).toBe(404) } finally { vi.unstubAllEnvs() }
+  try { expect((await mockUpload()).status).toBe(404) } finally { vi.unstubAllEnvs() }
 })
 it('lỗi lạ 500 INTERNAL không lộ stack', async () => {
   const r = errorResponse(new Error('boom'))
