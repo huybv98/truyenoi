@@ -22,8 +22,9 @@ export async function getHomeFeed(viewerId: string | null): Promise<HomeFeed & {
       if (s) continueReading.push({ story: toSummary(s), readChapter: p.progress.read! })
     }
   }
+  const hero = await Promise.all((await list('hot', 5)).map(async (s) => ({ ...s, bannerUrl: (await repo.findStoryById(s.id))?.bannerUrl ?? null })))
   return {
-    hero: await list('hot', 5), editorPicks: await list('btv', 50), updated: await list('updated', 12), recentComments,
+    hero, editorPicks: await list('btv', 50), updated: await list('updated', 12), recentComments,
     newNovels: await list('novelNew', 12), newComics: await list('comicNew', 12), newAudio: await list('audioNew', 12), continueReading,
   }
 }

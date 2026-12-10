@@ -81,3 +81,10 @@ export function toSearchParams(q: StoryQuery): URLSearchParams {
   }
   return sp
 }
+
+// Link to the explore screen for a preset; `list` lets the screen show the preset's title.
+export function listHref(key: ListKey): string {
+  const sp = new URLSearchParams({ list: key })
+  toSearchParams(PRESETS[key].query).forEach((v, k) => sp.set(k, v))
+  return `/kham-pha?${sp}`
+}

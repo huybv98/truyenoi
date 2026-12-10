@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react'
+import { QuickLinks } from '@/components/home/QuickLinks'
+import { RecentComments } from '@/components/home/RecentComments'
+import { HeroCarousel } from '@/components/story/HeroCarousel'
+import { Rail } from '@/components/story/Rail'
+import { SectionHeader } from '@/components/story/SectionHeader'
+import { StoryCard } from '@/components/story/StoryCard'
+import { Headphones } from '@phosphor-icons/react/dist/ssr'
+import type { StorySummary } from '@/lib/api/types'
+import { listHref } from '@/lib/story-query'
+import { getHomeFeed } from '@/server/services/home'
+import { listGenres } from '@/server/services/stories'
+import { getViewer } from '@/server/session'
+
+const TYPE_LABEL = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
+
+function Section({ id, title, href, children }: { id: string; title: string; href?: string; children: ReactNode }) {
+  // The test id wraps the content only, so a section's first link is its first story, not "Xem tất cả".
+  return <section><SectionHeader title={title} href={href} /><div data-testid={`sec-${id}`}>{children}</div></section>
+}
+
+// "New" rails show a two-line summary; the audio rail opens stories in listen mode and skips the headphones icon.
+function NewRail({ stories, audio = false }: { stories: StorySummary[]; audio?: boolean }) {
+  return (
+    <Rail>
+      {stories.map((s) => (
+        <StoryCard
+          key={s.id}
+          story={s}
+          href={audio ? `/truyen/${s.slug}?mode=listen` : `/truyen/${s.slug}`}
+          audioIcon={false}
+          extra={
+            <div className="mt-1 line-clamp-2 text-xs leading-snug text-mu">
+              {!audio && s.hasAudio && <Headphones size={12} aria-label="Có audio" className="mr-1 inline align-[-2px] text-ac" />}
+              {s.summary}
+            </div>
+          }
+        />
+      ))}
+    </Rail>
+  )
+}
+
+export default async function HomePage() {
+  const viewer = await getViewer()
+  const [feed, genres] = await Promise.all([getHomeFeed(viewer?.id ?? null), listGenres()])
+  const now = new Date()
+
+  return (
+    <div className="pb-7">
+      <HeroCarousel stories={feed.hero} />
+      <QuickLinks genres={genres} />
+      {viewer && feed.continueReading.length > 0 && (
+        <Section id="reading" title="Đang đọc" href="/tu-truyen">
+          <Rail>
+            {feed.continueReading.map(({ story, readChapter }) => (
+              <StoryCard
+                key={story.id}
+                story={story}
+                href={`/truyen/${story.slug}/chuong/${readChapter}`}
+                audioIcon={false}
+                meta={<span className="text-ac">Đang đọc Ch.{readChapter}</span>}
+                extra={
+                  <div
+                    role="progressbar"
+                    aria-label={`Tiến độ ${story.title}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.min(100, Math.round((readChapter / Math.max(1, story.chapterCount)) * 100))}
+                    className="mt-1.5 h-1 overflow-hidden rounded bg-sf2"
+                  >
+                    <b className="block h-full rounded bg-ac" style={{ width: `${Math.min(100, (readChapter / Math.max(1, story.chapterCount)) * 100)}%` }} />
+                  </div>
+                }
+              />
+            ))}
+          </Rail>
+        </Section>
+      )}
+      <Section id="picks" title="BTV đề cử" href={listHref('btv')}>
+        <Rail>
+          {feed.editorPicks.map((s) => (
+            <StoryCard key={s.id} story={s} href={`/truyen/${s.slug}`} meta={[TYPE_LABEL[s.type], s.genres[0]?.name].filter(Boolean).join(' · ')} />
+          ))}
+        </Rail>
+      </Section>
+      <Section id="updated" title="Mới cập nhật" href={listHref('updated')}>
+        <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 px-4 md:mx-auto md:max-w-[1120px] md:grid-cols-6 md:gap-x-4 md:gap-y-5">
+          {feed.updated.map((s) => <StoryCard key={s.id} story={s} href={`/truyen/${s.slug}`} />)}
+        </div>
+      </Section>
+      <Section id="comments" title="Bình luận mới">
+        <RecentComments comments={feed.recentComments} now={now} />
+      </Section>
+      <Section id="newNovels" title="Tiểu thuyết mới" href={listHref('novelNew')}><NewRail stories={feed.newNovels} /></Section>
+      <Section id="newComics" title="Truyện tranh mới" href={listHref('comicNew')}><NewRail stories={feed.newComics} /></Section>
+      <Section id="newAudio" title="Truyện audio mới" href={listHref('audioNew')}><NewRail stories={feed.newAudio} audio /></Section>
+    </div>
+  )
+}

@@ -82,7 +82,7 @@ export interface Comment {
 export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
 
 export interface HomeFeed {
-  hero: StorySummary[];        // 5, theo lượt đọc
+  hero: (StorySummary & { bannerUrl: string | null })[]; // 5, theo lượt đọc
   editorPicks: StorySummary[]; // BTV đề cử
   updated: StorySummary[];     // 12
   recentComments: RecentComment[]; // 10
