@@ -1,0 +1,1126 @@
+<title>Bản mẫu Truyen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@400;600;700&display=swap">
+<style>
+/* Layout: bàn xem thử — thanh điều khiển trên cùng, khung thiết bị (app / web) ở giữa. */
+:root{
+  --page-bg:#e8e8ee; --page-fg:#3f3f46; --page-strong:#18181b; --frame:#18181b;
+  --tb-bg:#111114; --tb-fg:#e4e4e7; --tb-mu:#8b8b95; --tb-on:#2e2e33;
+  --ui:"Be Vietnam Pro",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --read-serif:Lora,Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--page-bg:#0d0d10;--page-fg:#a1a1aa;--page-strong:#f4f4f5;--frame:#2a2a30;color-scheme:dark}}
+:root[data-theme="dark"]{--page-bg:#0d0d10;--page-fg:#a1a1aa;--page-strong:#f4f4f5;--frame:#2a2a30;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--ui);background:var(--page-bg);color:var(--page-fg);min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--tb-bg)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+input,textarea,select{font:inherit;color:inherit}
+/* ---------- toolbar ---------- */
+.tb{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--tb-bg);color:var(--tb-fg);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px}
+.tb .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.tb .grp{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.tb button{padding:5px 10px;border-radius:7px;font-size:13px;color:var(--tb-mu)}
+.tb button:hover{color:var(--tb-fg)}
+.tb button.on{background:var(--tb-on);color:var(--tb-fg)}
+.tb .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--tb-mu);margin-right:4px}
+.tb .dot{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid transparent}
+.tb .dot.on{border-color:var(--tb-fg)}
+.note{max-width:900px;margin:14px auto 0;font-size:13px;line-height:1.5;color:var(--page-fg);text-align:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.note b{color:var(--page-strong)}
+.stage{display:flex;justify-content:center;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.device{container:dev/inline-size;width:min(390px,100%);height:800px;border-radius:36px;border:10px solid var(--frame);overflow:hidden;position:relative;box-shadow:0 20px 60px #0003;background:var(--frame)}
+.device.desk{width:min(1240px,100%);height:clamp(520px,calc(100dvh - 200px),820px);border-radius:12px;border-width:26px 6px 6px}
+/* ---------- app tokens ---------- */
+.app{--bg:#fff;--sf:#f4f5fa;--sf2:#e6e8f2;--fg:#0f1222;--mu:#5d6178;--bd:#e7e9f1;--ac:#4f46e5;--acb:#4f46e5;--acs:#eef0ff;--acsh:rgba(79,70,229,.35);--warn:#b45309;--sb:#cfd3e3;
+  height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-size:14px;position:relative;font-family:var(--ui)}
+/* nút chữ trắng: Xanh ngọc #047857 (5.5:1), Cam đất #c2410c (5.2:1) để đạt chuẩn tương phản 4.5:1 */
+.app[data-accent=emerald]{--ac:#047857;--acb:#047857;--acs:#e6f6ef;--acsh:rgba(4,120,87,.35)}
+.app[data-accent=amber]{--ac:#c2410c;--acb:#c2410c;--acs:#fff0e5;--acsh:rgba(194,65,12,.35)}
+.app[data-theme=dark]{--bg:#0b0c14;--sf:#151726;--sf2:#22253a;--fg:#eef0fb;--mu:#a0a5c0;--bd:#24273d;--ac:#a5b4fc;--acs:#23214f;--warn:#f59e0b;--sb:#34385a;color-scheme:dark}
+.app[data-theme=dark][data-accent=emerald]{--ac:#34d399;--acs:#0b2e24}
+.app[data-theme=dark][data-accent=amber]{--ac:#fb923c;--acs:#3a1a0b}
+/* thanh cuộn gọn */
+/* app: ẩn thanh cuộn như điện thoại thật; web: thanh cuộn mảnh 6px */
+.app *{scrollbar-width:none}
+.app ::-webkit-scrollbar{display:none;width:6px;height:6px}
+.app ::-webkit-scrollbar-thumb{background:var(--sb);border-radius:6px}
+.app ::-webkit-scrollbar-track{background:transparent}
+.main{flex:1;overflow-y:auto;position:relative}
+.wrap{max-width:1120px;margin:0 auto;width:100%}
+.narrow{max-width:520px;margin:0 auto;width:100%}
+.pad{padding-left:16px;padding-right:16px}
+.mu{color:var(--mu)} .sm{font-size:12px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* header */
+.hdr{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--bd);background:var(--bg);flex:none;position:relative;z-index:30}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.03em}
+.logo i{color:var(--ac);font-style:normal}
+.hdr .links{display:none;gap:4px;margin-left:8px;align-items:center}
+.hdr .links>button,.navx>button{padding:6px 12px;border-radius:8px;color:var(--mu);display:inline-flex;align-items:center;gap:4px}
+.hdr .links>button.on,.navx>button.on{color:var(--ac);background:var(--acs);font-weight:600}
+.hdr .icons{margin-left:auto;display:flex;gap:2px;align-items:center}
+.hdr .backbtn{display:none;align-items:center;gap:4px;font-weight:600}
+.hdr.hb .backbtn{display:flex}
+.hdr.hb .logo{display:none}
+.ibtn{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--mu);flex:none}
+.ibtn:hover{background:var(--sf)}
+.ava{width:32px;height:32px;border-radius:50%;background:var(--acs);color:var(--ac);font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:4px}
+/* menu Khám phá */
+.navx{position:relative;display:flex}
+.navx::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px}
+.mega{display:none;position:absolute;top:calc(100% + 8px);left:-12px;width:600px;background:var(--bg);border:1px solid var(--bd);border-radius:14px;box-shadow:0 16px 40px #0003;padding:14px;grid-template-columns:190px 1fr;gap:16px;z-index:40}
+.navx:hover .mega,.navx:focus-within .mega{display:grid}
+.mlist{display:flex;flex-direction:column;border-right:1px solid var(--bd);padding-right:12px}
+.mlist button,.mgen button{text-align:left;padding:8px 10px;border-radius:8px;color:var(--fg)}
+.mlist button:hover,.mgen button:hover{background:var(--sf);color:var(--ac)}
+.mlist hr{border:0;border-top:1px solid var(--bd);margin:6px 4px}
+.mgen h4{font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:6px 10px 6px}
+.mgen .gg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.mm{display:grid;grid-template-columns:128px 1fr;gap:10px}
+.mm .mlist{padding-right:8px}
+.mm .mgen .gg{grid-template-columns:1fr 1fr}
+.gsheet{margin-top:10px}
+.gsheet .gg{grid-template-columns:repeat(3,1fr)}
+.gsheet button{padding:11px 8px;background:var(--sf);border-radius:10px;text-align:center}
+.mm .mlist button,.mm .mgen button{padding:9px 6px}
+/* bottom nav */
+.bnav{display:flex;border-top:1px solid var(--bd);background:var(--bg);flex:none}
+.bnav button{flex:1;padding:8px 0 10px;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:3px}
+.bnav button.on{color:var(--ac);font-weight:600}
+/* common */
+.search{display:flex;align-items:center;gap:8px;background:var(--sf);border-radius:12px;padding:10px 12px;color:var(--mu);cursor:text}
+.search input{border:0;background:none;outline:none;flex:1;min-width:0;color:var(--fg)}
+.chip{border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mu);white-space:nowrap}
+.chip.on{background:var(--acb);color:#fff;border-color:var(--acb)}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:24px 16px 10px}
+.sec-h h2{font-size:18px;font-weight:800;letter-spacing:-.015em}
+.sec-h button{font-size:13px;color:var(--ac);font-weight:600}
+.cover{aspect-ratio:3/4;max-width:100%;border-radius:10px;overflow:hidden;background:var(--sf2);position:relative;transition:transform .2s,box-shadow .2s}
+.card:hover .cover,.gi:hover .cover,.li:hover>.cover{transform:translateY(-3px);box-shadow:0 12px 24px -12px rgba(15,18,34,.5)}
+.search:focus-within{box-shadow:0 0 0 2px var(--ac)}
+/* ảnh bìa / banner */
+.cover img,.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide{flex:0 0 100%;display:block;aspect-ratio:16/9;position:relative;overflow:hidden}
+.au{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--ac)}
+.card{text-align:left;display:block;min-width:0}
+.card .ct{font-weight:600;font-size:13px;margin-top:6px;line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .cm{font-size:11.5px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .cm.ac{color:var(--ac);font-weight:600}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px}
+.rail .card{width:112px;flex:none}
+.rail.wide .card{width:132px}
+.bar{height:4px;background:var(--sf2);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar b{display:block;height:100%;background:var(--ac);border-radius:4px}
+.btn{background:var(--acb);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:0 6px 16px -6px var(--acsh);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -8px var(--acsh)}
+.btn2{border:1px solid var(--bd);border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn2.on{color:var(--ac);border-color:var(--ac)}
+.tag{display:inline-block;background:var(--acs);color:var(--ac);font-weight:600;border-radius:6px;padding:3px 8px;font-size:12px;margin:0 4px 4px 0}
+.seg{display:flex;background:var(--sf);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;padding:7px 4px;border-radius:8px;font-size:13px;color:var(--mu);white-space:nowrap}
+.seg button.on{background:var(--bg);color:var(--ac);font-weight:600;box-shadow:0 1px 3px #0002}
+.field{display:block;width:100%;border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;color:var(--fg)}
+label.l{display:block;font-size:13px;font-weight:600;margin-top:14px}
+.box{border:1px solid var(--bd);border-radius:14px;padding:16px;margin:12px 16px}
+.box h3{font-size:14px;margin-bottom:10px}
+.menu{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--bd);width:100%;text-align:left}
+.menu>svg:last-child{margin-left:auto;color:var(--mu)}
+.tabs{display:flex;gap:22px;padding:0 16px;border-bottom:1px solid var(--bd)}
+.tabs button{padding:12px 0;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ac);font-weight:600;border-color:var(--ac)}
+/* ---------- trang chủ ---------- */
+.car{position:relative;margin:12px 16px 0;border-radius:16px;overflow:hidden;background:var(--sf2)}
+.car-track{display:flex;transition:transform .5s ease}
+.car-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:#0006;color:#fff;align-items:center;justify-content:center;z-index:2}
+.car-nav.prev{left:12px}.car-nav.next{right:12px}
+.car-dots{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:2}
+.car-dots{gap:0!important;bottom:2px!important}
+.car-dots button{width:24px;height:24px;padding:0;position:relative}
+.car-dots button::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:6px;background:#ffffffb3;box-shadow:0 0 0 1px #0000002e;transition:width .3s}
+.car-dots button.on::after{width:18px;background:var(--acb);box-shadow:none}
+/* carousel theo trang cho các phần trang chủ (app) */
+.crs-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:0 16px 2px;scrollbar-width:none;align-items:start}
+.crs-track::-webkit-scrollbar{display:none}
+.crs-track>*{flex:0 0 calc((100% - 32px)/2.3);scroll-snap-align:start} /* thấy khoảng 2,3 truyện, lộ một phần truyện kế tiếp */
+.crs.one .crs-track>*{flex-basis:calc((100% - 16px)/1.15)} /* khe 16px = lề trang, nên truyện phía trước không lộ ra mép trái */
+.ccard{min-width:0;border:1px solid var(--bd);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px}
+.ccard .who{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.ccard .av{width:26px;height:26px;border-radius:50%;background:var(--sf2);color:var(--mu);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ccard .x{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ccard .on{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu)}
+.ccard .on .cover{width:22px;border-radius:4px;flex:none}
+/* ---------- màn danh sách (Khám phá) ---------- */
+.lbar{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0}
+.ttl{font-size:22px;font-weight:800;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:4px;text-align:left;align-self:flex-start}
+.ltools{display:flex;gap:8px;align-items:center}
+.ltools .search{flex:1;min-width:0;padding:8px 12px} /* min-width:0: tránh ô tìm kiếm đẩy hàng công cụ tràn ngang trên app */
+.tbtn{position:relative;width:40px;height:40px;border:1px solid var(--bd);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--fg)}
+.tbtn.on{border-color:var(--ac);color:var(--ac)}
+.tbtn b{position:absolute;top:-6px;right:-6px;background:var(--acb);color:#fff;border-radius:999px;font-size:10px;min-width:18px;line-height:18px;text-align:center;padding:0 4px}
+.vseg{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;flex:none}
+.vseg button{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;color:var(--mu)}
+.vseg button.on{background:var(--acs);color:var(--ac)}
+.fpanel{display:none}
+.achips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0;align-items:center}
+.achips:empty{display:none}
+.achip{display:inline-flex;align-items:center;gap:2px;background:var(--acs);color:var(--ac);border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600}
+.achip button{display:inline-flex;padding:2px;border-radius:50%}
+.cntl{font-size:12px;color:var(--mu);padding:10px 16px 4px}
+.fblk{margin-top:16px;min-width:0}
+.fblk h4{font-size:13px;font-weight:600;margin-bottom:8px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchips .chip{padding:5px 10px}
+.rng{display:flex;gap:8px;align-items:center;margin-top:8px}
+.sfoot{position:sticky;bottom:-22px;background:var(--bg);display:flex;gap:8px;padding:12px 0 4px;margin-top:18px;border-top:1px solid var(--bd)}
+.glist{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;padding:8px 16px}
+.gi{text-align:left;min-width:0}
+.gi .t{font-weight:600;font-size:13px;margin-top:6px;line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gi .m{font-size:11.5px;color:var(--mu);margin-top:2px}
+.vlist{display:block}
+/* hàng truyện dùng chung (Khám phá, Tủ truyện, Khu tác giả): cột chữ cao đúng bằng ảnh */
+.li{display:flex;gap:14px;padding:12px 16px;border-bottom:1px solid var(--bd);width:100%;text-align:left;align-items:stretch}
+.li>.cover{width:96px;flex:none;border-radius:8px;align-self:flex-start}
+.li.sm>.cover{width:72px}
+.li .lb{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.li .t{font-weight:700;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.li .m{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .d{font-size:12.5px;color:var(--mu);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.li .gtags{flex-wrap:nowrap;overflow:hidden;margin-top:0}
+.li .bar{margin-top:0}
+.li .act{align-self:center;flex:none}
+.ptitle{font-size:22px;font-weight:800;letter-spacing:-.02em;padding-top:14px}
+.gtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.gtags span{font-size:11px;background:var(--sf);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.gtags span.more{color:var(--ac);background:var(--acs);font-weight:600}
+.loadmore{padding:18px 16px 32px;text-align:center;color:var(--mu);font-size:13px;display:flex;justify-content:center;align-items:center;gap:8px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--sf2);border-top-color:var(--ac);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* trang truyện */
+.shead{display:grid;grid-template-columns:96px 1fr;grid-template-areas:"c t" "a a";gap:14px 16px;align-items:center;padding:16px}
+.shead .cover{grid-area:c}
+.shead h1{grid-area:t;font-size:20px;line-height:1.25;font-weight:700;text-wrap:balance;min-width:0}
+.shead .acts{grid-area:a;display:flex;gap:8px}
+.shead .acts .btn{flex:1}
+.sinfo{padding-top:16px;padding-bottom:4px}
+.sstat{display:flex;gap:10px}
+.sstat>div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:var(--sf);border-radius:12px;padding:12px 8px;min-width:0}
+.sstat i{width:34px;height:34px;border-radius:10px;background:var(--acs);color:var(--ac);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sstat b{display:block;font-size:17px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sstat span{font-size:12px;color:var(--mu)}
+/* tab chương */
+.chh{font-size:15px;font-weight:700}
+.chlh{display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:4px}
+.sortbtn{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ac);font-weight:600}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:16px;justify-content:center}
+.pg{min-width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 8px;font-variant-numeric:tabular-nums}
+.pg.on{background:var(--acb);border-color:var(--acb);color:#fff;font-weight:600}
+.pg:disabled{opacity:.4;cursor:default}
+.pgdots{color:var(--mu);padding:0 2px}
+.pgjump{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);margin-left:8px}
+.pgjump input{width:56px;height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);text-align:center}
+.pgjump .btn2{padding:6px 10px}
+.kv{display:flex;gap:12px;align-items:baseline;margin-top:14px}
+.kv>span:first-child{width:64px;flex:none;font-size:13px}
+.kv .tag{margin:0 4px 4px 0}
+.lnk{color:var(--ac);font-weight:600}
+.desc{position:relative;margin-top:12px;line-height:1.65}
+.desc p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.desc.open p{display:block}
+.dmore{position:absolute;right:0;bottom:0;padding-left:40px;background:linear-gradient(90deg,transparent,var(--bg) 40px);color:var(--ac);font-weight:600;line-height:1.65}
+.ctag{display:inline-block;font-size:11px;font-weight:600;color:var(--ac);background:var(--acs);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.chl{display:grid}
+.chrow{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd);text-align:left;width:100%}
+.chrow.read{color:var(--mu)}
+.chrow.cur{color:var(--ac);font-weight:600}
+.crow{display:inline-flex;align-items:center;gap:8px;margin:16px 16px 8px;padding:6px 0;font-weight:600;text-align:left}
+.crow:hover{color:var(--ac)}
+/* comments */
+.cmt{display:flex;gap:10px;padding:14px 16px}
+.cmt .av{width:34px;height:34px;border-radius:50%;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none;color:var(--mu)}
+.cmt .acts2{display:flex;gap:16px;margin-top:6px;font-size:12px;color:var(--mu)}
+.cmt .acts2 button{display:inline-flex;gap:4px;align-items:center}
+.reply{margin-left:44px;border-left:2px solid var(--bd)}
+.compose{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--bd);padding:10px 16px;display:flex;gap:8px}
+/* readers */
+.rd{position:absolute;inset:0;display:flex;flex-direction:column}
+.rtop{display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid #8882;flex:none}
+.rtop .t{flex:1;text-align:center;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtop .ibtn{color:inherit}
+.rbody{flex:1;overflow-y:auto}
+.rtext{max-width:720px;margin:0 auto;padding:20px 22px 150px}
+.rtext h1{font-size:1.3em;margin-bottom:1em;line-height:1.35}
+.rtext p{margin-bottom:1em;border-radius:6px;transition:background .2s}
+.rtext p.hl{background:var(--acs);box-shadow:0 0 0 6px var(--acs);color:var(--fg)}
+.rnav{display:flex;gap:8px;margin-top:28px}
+.rnav button{flex:1}
+.scrim{position:absolute;inset:0;background:#0006;z-index:39}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);color:var(--fg);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px #0004;padding:8px 18px 22px;z-index:40;max-height:78%;overflow:auto;font-family:var(--ui);font-size:14px;line-height:1.4}
+.sheet .grab{width:36px;height:4px;border-radius:4px;background:var(--sf2);margin:4px auto 12px}
+.sheet .sl{font-size:12px;color:var(--mu);margin:14px 0 6px}
+.sw{width:34px;height:34px;border-radius:50%;border:1px solid #8886}
+.sw.on{outline:2px solid var(--ac);outline-offset:2px}
+.player{position:absolute;left:12px;right:12px;bottom:14px;z-index:10;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px #0003;max-width:560px;margin:0 auto;font-family:var(--ui);line-height:1.3}
+.pbtn{width:40px;height:40px;border-radius:50%;background:var(--acb);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pill{border:1px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:12px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.cmc{background:#000;color:#e4e4e7}
+.cimgs{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.cwrap{margin:0 auto}
+.cwrap .cimgs{max-width:none}
+.cwrap .chend{margin:28px 16px 40px}
+.cfoot{padding:28px 16px 60px;text-align:center;font-family:var(--ui);font-size:14px}
+.cfoot .rnav{max-width:420px;margin:16px auto 0}
+.cfoot .crow{margin:16px auto 0}
+.cmc .rhint{background:#fffe;color:#000}
+/* trang truyện (app): nút đọc/nghe và theo dõi luôn nằm dưới đáy */
+.shead.sh{grid-template-areas:"c t"}
+.shead .acts.sact{display:none}
+.sbar{display:flex;gap:10px;padding:10px 16px 12px;border-top:1px solid var(--bd);background:var(--bg);flex:none}
+.sbar .btn{flex:1;min-height:46px}
+.sbar .btn2{width:50px;min-height:46px;padding:0;flex:none}
+.fav.on svg{fill:currentColor}
+/* đọc chữ: app cuộn liền chương, chạm 2 lần để hiện thanh công cụ */
+.rbody{position:relative;touch-action:manipulation}
+.txt .rtop,.txt .rbotw{position:absolute;left:0;right:0;z-index:5}
+.txt .rtop{top:0;box-shadow:0 1px 0 #8882}
+.txt .rbotw{bottom:0;box-shadow:0 -1px 0 #8882;font-family:var(--ui)}
+.txt.nobars .rtop,.txt.nobars .rbotw{display:none}
+.rrail,.srow.wrow{display:none}
+/* web: thanh công cụ gọn, chỉ icon (tên hiện khi rê chuột) */
+.rrail{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:5;flex-direction:column;gap:2px;padding:3px;border:1px solid #8883;border-radius:999px;box-shadow:0 8px 24px -12px #0005;font-family:var(--ui)}
+.rrail button{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:inherit}
+.rrail button>span:not(.aa){display:none}
+.rrail button:hover{background:#8882}
+.rrail .aa{font-weight:700;font-size:16px;line-height:20px;height:20px}
+.rrail hr{border:0;border-top:1px solid #8883;margin:2px 6px}
+.rprog{font-size:11px;opacity:.65;text-align:center;padding:8px 0 0}
+.rbot{display:flex;padding:2px 8px 8px}
+.rbot button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;min-height:48px;color:inherit}
+.rbot .aa{font-weight:700;font-size:16px;line-height:20px;height:20px}
+.rst{opacity:.55;font-size:13px;margin-bottom:6px;font-family:var(--ui)}
+.chend{font-family:var(--ui);font-size:13px;opacity:.6;margin:28px 0 40px;display:flex;align-items:center;gap:12px;white-space:nowrap}
+.chend::before,.chend::after{content:"";flex:1;border-top:1px solid currentColor;opacity:.35}
+.rhint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:4;background:#000b;color:#fff;font:12px var(--ui);padding:7px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.srow{display:flex;align-items:center;gap:12px;padding:6px 0}
+.srow>span{font-size:13px;color:var(--mu);flex:none;width:70px}
+.srow .seg{flex:1}
+.srow .sws{display:flex;flex:1;justify-content:space-between}
+/* màn nghe audio (tệp do tác giả tải lên) */
+.ls{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg)}
+.ls .rtop{border-bottom:0}
+.lsb{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:4px 16px 28px;text-align:center}
+.lsb .cover{width:min(60%,240px);flex:none;border-radius:16px;box-shadow:0 18px 40px -18px #0008;margin-top:8px}
+.lsb h1{font-size:20px;font-weight:700;margin-top:20px;line-height:1.3;text-wrap:balance}
+.lsb .sub{color:var(--mu);font-size:14px;margin-top:4px}
+.seek{width:100%;max-width:420px;margin-top:22px}
+.seek input{width:100%;accent-color:var(--ac);height:24px}
+.seek .tm{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px}
+.ctl .ibtn{width:48px;height:48px;color:var(--fg)}
+.ctl .ibtn:disabled{opacity:.35}
+.ctl .big{width:68px;height:68px;border-radius:50%;background:var(--acb);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 24px -10px var(--acsh);margin:0 6px}
+.lopt{display:flex;gap:6px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.lopt .pill{min-height:38px;padding:6px 10px;font-size:12.5px;border-radius:999px}
+/* trang truyện tranh vẽ bằng CSS */
+.cpg{background:#fafafa;padding:4%;display:flex;flex-direction:column;gap:2.4cqi;aspect-ratio:8/11;width:100%;container-type:inline-size}
+.pr{display:flex;gap:2.4cqi;min-height:0}
+.pn{border:max(1.5px,.6cqi) solid #111;position:relative;overflow:hidden;min-width:0;background:#e4e4e7}
+.pn.t1{background:#d4d4d8}
+.pn.t2{background:repeating-linear-gradient(115deg,#f4f4f5 0 1.2cqi,#d4d4d8 1.2cqi 1.6cqi)}
+.pn.t3{background:linear-gradient(#cbd5e1 0 58%,#94a3b8 58%)}
+.fig{position:absolute;bottom:0;width:22%;height:70%;left:var(--x)}
+.fig::before{content:"";position:absolute;left:22%;top:0;width:56%;aspect-ratio:1;border-radius:50%;background:#27272a}
+.fig::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;border-radius:40% 40% 0 0;background:#3f3f46}
+.bub{position:absolute;top:8%;left:var(--bx);max-width:62%;background:#fff;border:max(1px,.45cqi) solid #111;border-radius:50%;padding:3cqi 4.5cqi;font:700 max(6px,3.2cqi)/1.2 var(--ui);color:#111;text-align:center}
+.qrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}
+.astat .qrow b{font-size:13px}
+.afile{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:6px;color:var(--fg)}
+.drop{border:2px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;color:var(--mu);margin-top:6px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.thumbs>div{position:relative;border-radius:8px;overflow:hidden;background:var(--sf2)}
+.thumbs span{position:absolute;left:4px;top:4px;background:#000a;color:#fff;font-size:10px;border-radius:5px;padding:1px 5px;z-index:2}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+.kpi{border:1px solid var(--bd);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:500}
+.tscroll{overflow-x:auto;margin:0 16px}
+.warnb b{background:var(--warn)!important}
+.warn{color:var(--warn)}
+.pbadge{display:inline-block;font-size:10px;font-weight:600;color:var(--ac);background:var(--acs);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+/* khu tác giả */
+.ahead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ahead>.btn{margin-top:14px}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mu);padding-top:14px}
+.crumbs button{color:var(--ac);font-weight:600;min-height:32px}
+.crumbs b{color:var(--fg);font-weight:600}
+.astats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.astat{background:var(--sf);border-radius:12px;padding:12px 14px;min-width:0}
+.astat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.astat span{font-size:12px;color:var(--mu)}
+.aacts{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm,.btn2.sm{padding:7px 10px;font-size:13px;min-height:36px}
+.li .aacts{margin-top:4px}
+.arow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.amin{min-width:0;flex:1}
+.amin b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amin .m{font-size:12px;color:var(--mu);margin-top:3px}
+.badge{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px}
+.badge.ok{background:var(--acs);color:var(--ac)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.aform{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
+.acover{display:flex;gap:12px;align-items:flex-end}
+.acover .cover{width:120px}
+.up{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--bd);border-radius:10px;color:var(--mu);font-size:13px;text-align:center;background:var(--bg);padding:8px}
+.up small{font-size:11px}
+.two-col{display:grid;grid-template-columns:1fr;gap:0 16px}
+.afoot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:14px;padding-bottom:4px;border-top:1px solid var(--bd);flex-wrap:wrap}
+.crow2{display:flex;gap:10px}
+.crow2>div{min-width:0}
+.etool{display:flex;gap:2px;align-items:center;padding:4px;border-bottom:1px solid var(--bd)}
+.pvnote{display:flex;gap:8px;align-items:center;background:var(--acs);color:var(--ac);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin:12px 0}
+.pv{border:1px solid var(--bd);border-radius:14px;overflow:hidden auto;max-height:540px}
+.field:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+/* tôi / quản trị: khối thông tin dùng nền nhạt như các ô số liệu */
+.box{background:var(--sf);border:0}
+.box .seg{background:var(--sf2)}
+.kpi{background:var(--sf);border:0}
+.menu>svg:first-child{width:36px;height:36px;padding:9px;border-radius:10px;background:var(--acs);color:var(--ac);flex:none}
+th{background:var(--sf)}
+/* vùng bấm tối thiểu 44px trên điện thoại */
+.ibtn{width:44px;height:44px}
+.tbtn{width:44px;height:44px}
+.vseg button{width:44px;height:42px}
+.pg{min-width:44px;height:44px}
+.seg button{min-height:40px}
+.chip{min-height:36px}
+.achip button{padding:6px;margin:-6px -2px -6px 0}
+/* lời chào (app thay cho logo) */
+.greet{display:block;min-width:0}
+.greet b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.greet span{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr:not(.hb) .logo{display:none}
+.hdr.hb .greet{display:none}
+.hdr .ava,.hdr .hlogin{display:none} /* app: tài khoản đã có ở mục "Tôi" dưới đáy */
+/* lối tắt dưới banner */
+.qk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.qk button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px;border-radius:12px;font-size:11.5px;font-weight:600;min-height:44px;white-space:nowrap}
+.qk i{width:36px!important;height:36px!important}
+.qk button:hover i{background:var(--acb);color:#fff}
+.qk i{width:40px;height:40px;border-radius:12px;background:var(--acs);color:var(--ac);display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.card .q2{font-size:12px;color:var(--mu);margin-top:4px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* footer */
+.ftr{display:none;border-top:1px solid var(--bd);margin-top:24px;background:var(--sf)} /* app không có footer */
+.ftr .in{max-width:1120px;margin:0 auto;padding:24px 16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px 16px}
+.ftr .brand{grid-column:1/-1}
+.ftr .brand p{font-size:13px;color:var(--mu);margin-top:6px;line-height:1.5;max-width:320px}
+.ftr h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin-bottom:6px;font-weight:600}
+.ftr .col{display:flex;flex-direction:column;align-items:flex-start}
+.ftr .col button{padding:4px 0;font-size:13px;color:var(--fg);text-align:left}
+.ftr .col button:hover{color:var(--ac)}
+.ftr .copy{grid-column:1/-1;border-top:1px solid var(--bd);padding-top:14px;font-size:12px;color:var(--mu);display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.ftr .copy span{user-select:all}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
+/* ---------- máy tính (web) ---------- */
+@container dev (min-width:760px){
+  .hdr{padding:12px 28px}
+  .hdr .links{display:flex}
+  .hdr .icons{margin-left:auto}
+  .hdr.hb .backbtn{display:none}
+  .hdr.hb .logo{display:block}
+  .bnav{display:none!important}
+  .pad{padding-left:28px;padding-right:28px}
+  .sec-h{padding-left:28px;padding-right:28px}
+  .rail{display:grid;grid-template-columns:repeat(6,1fr);padding:0 28px;overflow:visible}
+  .rail .card,.rail.wide .card{width:auto}
+  .rail .card:nth-child(n+7){display:none}
+  .car{margin:20px 28px 0}
+  .slide{aspect-ratio:3/1}
+  .car-nav{display:flex}
+  .crs-track{display:grid;grid-template-columns:repeat(6,1fr);gap:20px 16px;padding:0 28px;overflow:visible}
+  .crs-track>*{width:auto}
+  .crs.one .crs-track{grid-template-columns:repeat(5,1fr);gap:12px}
+  .crs .ccard.cx{display:none}
+  .lbar{flex-direction:row;align-items:center;justify-content:space-between;padding:22px 28px 0}
+  .ttl{pointer-events:none}
+  .ttl svg{display:none}
+  .ltools .search{width:320px;flex:none}
+  .fpanel.open{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin:14px 28px 0;padding:2px 20px 18px;border:1px solid var(--bd);border-radius:14px}
+  .fpanel .wide{grid-column:1/-1}
+  .fpanel .pfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .achips,.cntl{padding-left:28px;padding-right:28px}
+  .glist{grid-template-columns:repeat(6,1fr);gap:22px 16px;padding:8px 28px}
+  .vlist{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;padding:0 28px}
+  .vlist .li{padding:14px 0}
+  .shead{grid-template-columns:150px 1fr;grid-template-rows:1fr auto auto 1fr;grid-template-areas:"c ." "c t" "c a" "c .";padding:28px;gap:14px 28px}
+  .shead h1{font-size:30px}
+  .shead .acts .btn{flex:none}
+  .shead .acts.sact{display:flex}
+  .shead.sh{grid-template-areas:"c ." "c t" "c a" "c ."}
+  .sbar{display:none}
+  .txt .rtop{position:static;box-shadow:none}
+  .txt.nobars .rtop{display:flex}
+  .rrail{display:flex}
+  .srow.wrow{display:flex}
+  .rtext.full{padding-left:80px;padding-right:80px}
+  .txt .rbody{scrollbar-gutter:stable both-edges} /* chừa đều 2 bên để khung chữ nằm đúng giữa */
+  .txt .rtext p{text-align:justify}
+  /* bảng cài đặt và mục lục hiện cạnh thanh công cụ, không trượt từ đáy lên */
+  .txt .scrim{background:transparent}
+  .txt .sheet{left:auto;right:100px;top:50%;bottom:auto;transform:translateY(-50%);width:380px;margin:0;border-radius:14px;max-height:80%;box-shadow:0 16px 40px #0004;padding:14px 18px}
+  .txt .sheet .grab{display:none}
+  .txt .rbotw,.rhint{display:none!important}
+  .lsb .cover{width:260px}
+  .sstat{gap:14px}
+  .sstat>div{flex-direction:row;text-align:left;gap:12px;padding:14px 18px}
+  .rail.rel{grid-template-columns:repeat(5,1fr);row-gap:20px}
+  .rail.rel .card:nth-child(n+7){display:block}
+  .tabs{padding:0 28px}
+  .chl{grid-template-columns:1fr 1fr;column-gap:24px;padding:0 12px}
+  .crow{margin:20px 28px 8px}
+  .cmt,.compose{padding-left:28px;padding-right:28px}
+  .box{margin:12px 28px}
+  .ptitle{padding-top:22px}
+  .kpis{grid-template-columns:repeat(4,1fr);padding:20px 28px}
+  .tscroll{margin:0 28px}
+  .thumbs{grid-template-columns:repeat(6,1fr)}
+  .ftr{display:block}
+  .app *{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+  .app ::-webkit-scrollbar{display:block}
+  .greet{display:none}
+  .hdr .ava,.hdr .hlogin{display:inline-flex}
+  .hdr:not(.hb) .logo{display:block}
+  .qk{display:none} /* lối tắt chỉ có trên app (app không có mục Khám phá ở menu) */
+  .astats{grid-template-columns:repeat(4,1fr)}
+  .aform{grid-template-columns:200px 1fr;gap:32px}
+  .acover{flex-direction:column;align-items:flex-start}
+  .acover .cover{width:200px}
+  .two-col{grid-template-columns:1fr 1fr}
+  .arow{padding:12px 28px}
+  .ibtn,.tbtn{width:40px;height:40px}
+  .vseg button{width:38px;height:38px}
+  .pg{min-width:36px;height:36px}
+  .seg button{min-height:34px}
+  .chip{min-height:32px}
+  .ftr .in{grid-template-columns:2fr 1fr 1fr 1fr;padding:36px 28px 24px;gap:24px 32px}
+  .ftr .brand{grid-column:auto}
+}
+</style>
+
+<div class="tb" id="tb"></div>
+<div class="note" id="note"></div>
+<div class="stage"><div class="device" id="dev"><div class="app" id="app"></div></div></div>
+
+<script>
+/* ---------- icons ---------- */
+const P={
+home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+compass:'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+back:'<path d="m15 18-6-6 6-6"/>',
+next:'<path d="m9 18 6-6-6-6"/>',
+down:'<path d="m6 9 6 6 6-6"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+rows:'<rect x="3" y="4" width="6" height="6" rx="1"/><path d="M13 5h8M13 9h5"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 15h8M13 19h5"/>',
+filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+check:'<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+sort:'<path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/>',
+headphones:'<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+settings:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+skipb:'<path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/>',
+skipf:'<path d="m5 4 10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',
+rw:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12.5" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">15</text>',
+ff:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="11.5" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">15</text>',
+};
+const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- dữ liệu giả ---------- */
+const GENRES=['Tiên hiệp','Huyền huyễn','Kiếm hiệp','Ngôn tình','Đô thị','Học đường','Hành động','Phiêu lưu','Kỳ ảo','Kinh dị','Trinh thám','Hài hước','Đời thường'];
+// v: lượt xem, up: số phút từ lần cập nhật, cr: số ngày từ khi đăng, tr: truyện dịch
+const S=[
+{id:'kiem-tam',t:'Kiếm Tâm Vấn Đạo',a:'Thanh Phong',type:'text',g:['Tiên hiệp','Hành động','Phiêu lưu'],st:'Đang ra',ch:500,r:4.8,v:1200000,f:'34k',audio:true,up:5,cr:400,cm:820,
+ desc:'Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ "tâm".'},
+{id:'long-vuong',t:'Long Vương Thức Tỉnh',a:'Mặc Vũ',type:'text',g:['Huyền huyễn'],st:'Đang ra',ch:540,r:4.6,v:860000,f:'21k',audio:true,up:120,cr:300,cm:410,tr:true,
+ desc:'Huyết mạch rồng ngủ say ngàn năm bỗng thức tỉnh trong cơ thể một học sinh bình thường, kéo cậu vào cuộc chiến giữa các gia tộc cổ xưa.'},
+{id:'hai-tac',t:'Hải Tặc Biển Sương',a:'Nhóm Sóng Bạc',type:'comic',g:['Phiêu lưu','Hài hước'],st:'Đang ra',ch:88,r:4.7,v:540000,f:'18k',up:60,cr:200,cm:300,
+ desc:'Băng hải tặc nhỏ nhất vùng biển phía Nam lên đường tìm hòn đảo chỉ hiện ra trong sương mù, với một con tàu thủng và một thuyền trưởng mù đường.'},
+{id:'hoc-vien',t:'Học Viện Tinh Linh',a:'Nhóm Mây Trắng',type:'comic',g:['Học đường','Kỳ ảo'],st:'Đang ra',ch:45,r:4.5,v:320000,f:'9k',up:180,cr:60,cm:150,
+ desc:'Ngày đầu nhập học, cô bé không có tinh linh khế ước lại vô tình đánh thức tinh linh mạnh nhất học viện.'},
+{id:'mua-ha',t:'Mùa Hạ Năm Ấy',a:'Lam An',type:'text',g:['Ngôn tình','Học đường'],st:'Hoàn thành',ch:120,r:4.9,v:2100000,f:'56k',audio:true,up:1440,cr:500,cm:1200,
+ desc:'Mùa hè cuối cấp, hai người bạn thân cùng hứa sẽ thi chung một trường. Mười năm sau, lời hứa ấy vẫn còn dang dở.'},
+{id:'thanh-pho',t:'Thành Phố Không Ngủ',a:'Bắc Hà',type:'text',g:['Đô thị','Trinh thám'],st:'Đang ra',ch:230,r:4.4,v:410000,f:'11k',up:240,cr:90,cm:95,
+ desc:'Chuỗi vụ mất tích chỉ xảy ra vào lúc 3 giờ sáng. Một nữ phóng viên đêm phát hiện tất cả nạn nhân đều từng gọi cùng một số máy.'},
+{id:'tho-san',t:'Thợ Săn Bóng Đêm',a:'Nhóm Hắc Ảnh',type:'comic',g:['Hành động','Kinh dị'],st:'Đang ra',ch:132,r:4.8,v:980000,f:'40k',up:30,cr:250,cm:640,tr:true,
+ desc:'Khi mặt trời lặn, những sinh vật bóng tối thức dậy. Chỉ có hội thợ săn bí mật đứng giữa chúng và thành phố.'},
+{id:'quan-tro',t:'Quán Trọ Cuối Đường',a:'Tiểu Mộc',type:'text',g:['Đời thường'],st:'Hoàn thành',ch:64,r:4.7,v:150000,f:'6k',audio:true,up:2880,cr:700,cm:60,
+ desc:'Quán trọ nhỏ ở cuối con đường núi, nơi mỗi vị khách mang theo một câu chuyện và để lại một món ăn.'},
+{id:'van-gioi',t:'Vạn Giới Thương Nhân',a:'Kim Tửu',type:'text',g:['Huyền huyễn','Hài hước'],st:'Đang ra',ch:880,r:4.3,v:700000,f:'15k',up:360,cr:450,cm:210,tr:true,
+ desc:'Mở một tiệm tạp hóa có thể buôn bán với vạn giới, nhân vật chính đổi mì gói lấy đan dược và bắt đầu con đường làm giàu khó đỡ.'},
+{id:'co-gai',t:'Cô Gái Đọc Sao',a:'Nhóm Ngân Hà',type:'comic',g:['Ngôn tình','Kỳ ảo'],st:'Hoàn thành',ch:60,r:4.9,v:1500000,f:'48k',up:4320,cr:380,cm:900,tr:true,
+ desc:'Cô có thể đọc được vận mệnh qua những vì sao, trừ vận mệnh của chàng trai mới chuyển đến nhà bên.'},
+{id:'hiep-khach',t:'Hiệp Khách Phương Nam',a:'Đông Sơn',type:'text',g:['Kiếm hiệp'],st:'Đang ra',ch:310,r:4.5,v:260000,f:'7k',audio:true,up:480,cr:30,cm:80,
+ desc:'Giang hồ phương Nam loạn lạc, một kiếm khách vô danh dùng tre làm kiếm, đi qua chín châu để trả một món nợ ân tình.'},
+{id:'robot-meo',t:'Robot Và Mèo',a:'Nhóm Bánh Quy',type:'comic',g:['Hài hước','Đời thường'],st:'Đang ra',ch:40,r:4.6,v:210000,f:'8k',up:720,cr:10,cm:120,
+ desc:'Một robot dọn nhà vụng về và một con mèo khó tính sống chung dưới một mái nhà.'},
+];
+// thêm truyện sinh tự động để có đủ dữ liệu cho cuộn vô hạn
+const W1=['Huyết','Thiên','Ngọc','Phong','Lạc','Bạch','Hắc','Tinh','Vân','Mộng','Kim','Thanh'];
+const W2=['Kiếm Ca','Long Đế','Hồ Ly','Ký Sự','Chi Vương','Truyền Thuyết','Lữ Khách','Học Viện','Thần Y','Sát Thủ','Hoàng Hậu','Thám Tử'];
+const AU=['Lăng Vân','Hạ Vy','Tử Mặc','Nhóm Gió Bắc','Thiên Tằm','An Nhiên','Nhóm Trăng Khuyết','Mộc Lan','Cửu Nguyệt','Nhóm Hạt Dẻ'];
+const DESC={'Tiên hiệp':'Từ một đệ tử tạp dịch bị coi thường, hắn từng bước tu luyện, vượt qua thiên kiếp để tìm lại chân tướng thân thế.','Huyền huyễn':'Thế giới nơi linh lực quyết định tất cả, một kẻ không có linh căn lại sở hữu bí mật khiến các đại tông môn phải e dè.','Kiếm hiệp':'Ân oán giang hồ, một thanh kiếm, một lời thề và những cuộc gặp gỡ định mệnh trên đường phiêu bạt.','Ngôn tình':'Hai con người tưởng chừng không liên quan lại bị số phận buộc vào nhau qua một bản hợp đồng kỳ lạ.','Đô thị':'Giữa nhịp sống hối hả của thành phố, một người bình thường bất ngờ có được năng lực nhìn thấy tương lai trong 10 giây.','Học đường':'Năm học mới, lớp học cá biệt nhất trường đón một giáo viên chủ nhiệm còn cá biệt hơn.','Hành động':'Nhiệm vụ cuối cùng trước khi giải nghệ biến thành cuộc truy đuổi xuyên lục địa.','Phiêu lưu':'Tấm bản đồ cũ dẫn tới vùng đất chưa ai đặt chân, nơi mỗi bước đi đều có thể là bước cuối.','Kỳ ảo':'Cánh cửa trong tiệm sách cũ mở ra một thế giới nơi chữ viết có thể biến thành phép thuật.','Kinh dị':'Ngôi nhà giá rẻ bất ngờ, những tiếng gõ cửa lúc nửa đêm và bí mật dưới tầng hầm.','Trinh thám':'Một vụ án tưởng đã khép lại từ 20 năm trước bỗng xuất hiện manh mối mới.','Hài hước':'Chuỗi ngày dở khóc dở cười của một nhân vật chính xui xẻo nhất lịch sử.','Đời thường':'Những câu chuyện nhỏ, ấm áp về gia đình, bạn bè và những bữa cơm chiều.'};
+for(let k=0;k<60;k++){
+  const a=k%12,b=(7*a+Math.floor(k/12))%12,type=k%3===1?'comic':'text';
+  const g=[];for(let j=0;g.length<1+k%4;j++){const x=GENRES[(k*3+j*5)%13];if(!g.includes(x))g.push(x)}
+  S.push({id:'gen-'+k,t:W1[a]+' '+W2[b],a:AU[k%10],type,g,st:k%4===0?'Hoàn thành':'Đang ra',
+    ch:type==='comic'?20+(k*37)%180:30+(k*173)%1500,r:+(4+(k*7%10)/10).toFixed(1),v:20000+(k*48271)%900000,f:(k%40+2)+'k',
+    audio:type==='text'&&k%2===0,up:3+(k*53)%5000,cr:5+(k*29)%900,cm:(k*13)%400,tr:k%3===0,desc:DESC[g[0]]});
+}
+const byId=id=>S.find(s=>s.id===id);
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?Math.round(n/1e3)+'k':''+n;
+const ago=m=>m<60?m+' phút':m<1440?Math.floor(m/60)+' giờ':Math.floor(m/1440)+' ngày';
+const tlabel=s=>s.type==='comic'?'Truyện tranh':'Tiểu thuyết';
+// ảnh demo (SVG phong cảnh theo thể loại, sinh bằng gen_covers.py); bản thật dùng ảnh tải lên
+const SCN={'Tiên hiệp':'peaks','Huyền huyễn':'galaxy','Kiếm hiệp':'snow','Ngôn tình':'sunset','Đô thị':'city','Học đường':'lake','Hành động':'city','Phiêu lưu':'sea','Kỳ ảo':'forest','Kinh dị':'blood','Trinh thám':'city','Hài hước':'desert','Đời thường':'lake'};
+const scn=s=>SCN[s.g[0]]||'peaks';
+const art=id=>{const s=byId(id);return `<img src="img/c-${scn(s)}-${S.indexOf(s)%2}.svg" alt="">`};
+const LINES=['Ngươi là ai?','Đảo sương mù… ngay phía trước!','Giữ chặt bánh lái!','Ha ha ha!','Không thể nào…','Đi thôi!','Đứng lại!','Ta sẽ không thua!'];
+const LAY=[[[1,[1,1]],[1.4,[1]],[1,[1,1]]],[[1.3,[1]],[1,[1,1]],[1,[1]]],[[1,[2,1]],[1,[1,2]],[0.8,[1]]]];
+function cpage(n){const L=LAY[n%LAY.length];let k=0;
+  return `<div class="cpg">${L.map(([h,cols])=>`<div class="pr" style="flex:${h}">${cols.map(w=>{const j=n*7+k++;const t=['','t1','t2','t3'][j%4];
+    const fig=j%3!==1?`<span class="fig" style="--x:${18+(j*23)%50}%"></span>`:'';
+    const bub=j%2===0?`<span class="bub" style="--bx:${6+(j*17)%30}%">${LINES[j%LINES.length]}</span>`:'';
+    return `<div class="pn ${t}" style="flex:${w}">${fig}${bub}</div>`}).join('')}</div>`).join('')}</div>`}
+const img=seed=>byId(seed)?art(seed):cpage(+String(seed).split('-').pop()||0);
+const PROG={'kiem-tam':312,'tho-san':20,'van-gioi':455,'mua-ha':118,'hai-tac':60};
+const LPROG={'kiem-tam':305,'mua-ha':40,'long-vuong':12}; // tiến độ nghe tách riêng tiến độ đọc
+const LAST_READ={'kiem-tam':120,'tho-san':15,'van-gioi':2880,'mua-ha':600,'hai-tac':45}; // số phút từ lần đọc gần nhất
+const readingList=()=>Object.entries(PROG).sort((a,b)=>LAST_READ[a[0]]-LAST_READ[b[0]]); // đọc gần nhất lên đầu
+const PICKS=[['mua-ha','Văn mượt, cái kết khiến người đọc nhớ rất lâu.'],['tho-san','Nét vẽ đẹp, nhịp truyện nhanh, khó dừng.'],['quan-tro','Nhẹ nhàng, chữa lành sau một ngày mệt.'],['kiem-tam','Tiên hiệp đúng chất, nhân vật có chiều sâu.'],['co-gai','Màu sắc thơ mộng, cốt truyện ngọt ngào.'],['thanh-pho','Trinh thám đô thị nhiều cú lừa bất ngờ.']];
+const PICK_IDS=PICKS.map(p=>p[0]);
+const CT=['Gió nổi','Trở về cố hương','Kiếm khai thiên môn','Đêm trăng','Lời hứa năm xưa','Bí cảnh','Hội ngộ','Cơn mưa đầu mùa','Bước ngoặt','Người lạ','Ngọn đèn','Thử thách','Kiếm khí'];
+const ctitle=n=>CT[n%CT.length];
+const TXT=[
+'Gió núi thổi qua rừng trúc, tiếng lá xào xạc như ai đó đang thì thầm. Trần Bình đứng lặng bên bờ suối, tay đặt lên chuôi kiếm đã cũ.',
+'Hắn nhớ lời sư phụ năm ấy: kiếm không nằm ở tay, mà nằm ở lòng người cầm kiếm. Khi đó hắn chưa hiểu, chỉ biết gật đầu cho qua.',
+'Mặt nước khẽ gợn, phản chiếu bóng trăng mờ nhạt. Phía xa, ánh đèn của trấn nhỏ đã tắt dần, chỉ còn tiếng chó sủa vọng lại.',
+'"Ngươi vẫn còn đứng đó sao?" Một giọng nói vang lên sau lưng. Trần Bình không quay đầu lại, hắn đã nhận ra tiếng bước chân ấy từ lâu.',
+'Lâm Nguyệt bước tới, đặt bên cạnh hắn một vò rượu nhỏ. "Mai là ngày lên đường. Đêm nay không ngủ, mai lấy sức đâu mà đi?"',
+'Hắn cười nhạt, mở nắp vò rượu, mùi hương hoa quế lan ra trong không khí lạnh. "Ngủ không được. Cứ nhắm mắt là lại thấy ngọn núi ấy."',
+'Hai người ngồi xuống tảng đá, không ai nói thêm lời nào. Trăng lên cao dần, và lần đầu tiên sau nhiều năm, thanh kiếm cũ khẽ rung lên trong vỏ.',
+'Trần Bình nắm chặt chuôi kiếm. Hắn biết, con đường phía trước sẽ không dễ đi, nhưng lần này hắn sẽ không quay đầu.'
+];
+const CM=[
+{n:'Minh An',t:'2 giờ',ch:312,x:'Chương này hay quá, đoạn cuối đọc mà nổi da gà. Chờ chương mới!',l:24,r:[{n:'Thu Hà',t:'1 giờ',x:'Đồng ý, cảnh đánh nhau viết rất cuốn.',l:5}]},
+{n:'Kiếm Khách',t:'5 giờ',x:'Có ai biết truyện nào tương tự không, gợi ý mình với.',l:8,r:[]},
+{n:'Lam Nhi',t:'1 ngày',x:'Truyện đáng đọc nhất năm nay. Nhân vật phát triển hợp lý, không bị buff vô lý.',l:56,r:[]},
+{n:'Hoàng Long',t:'2 ngày',ch:298,x:'Mong có audio giọng nam.',l:3,r:[]},
+];
+const RU=['Minh An','Thu Hà','Kiếm Khách','Lam Nhi','Hoàng Long','Bảo Ngọc','Tuấn Kiệt','Mai Chi','Đức Huy','Phương Linh'];
+const RX=['Chương mới đỉnh quá, hóng tiếp!','Nhân vật chính càng ngày càng ngầu.','Nét vẽ chương này đẹp xuất sắc.','Đọc một mạch tới 3 giờ sáng luôn…','Cái kết chương bất ngờ thật sự.','Mong tác giả ra chương đều hơn ạ.','Giọng đọc audio nghe rất cuốn.','Ai giải thích giùm đoạn cuối với?','Truyện chữa lành đúng nghĩa.','Plot twist không ngờ luôn!'];
+const RSID=['kiem-tam','tho-san','hai-tac','van-gioi','long-vuong','kiem-tam','mua-ha','thanh-pho','quan-tro','co-gai'];
+const RECENT=RU.map((u,i)=>({u,x:RX[i],sid:RSID[i],t:[1,3,5,8,12,20,26,40,55,70][i],ch:i%3===1?0:byId(RSID[i]).ch-i})); // ch=0: bình luận cho cả truyện
+const RBG={white:{bg:'#ffffff',fg:'#18181b'},paper:{bg:'#f8f5ee',fg:'#2b2620'},green:{bg:'#e3ebdf',fg:'#1f2a1d'},gray:{bg:'#1f1f23',fg:'#d4d4d8'},black:{bg:'#000000',fg:'#a1a1aa'}};
+
+/* ---------- state ---------- */
+const RESET={q:'',ftype:'all',fg:[],fst:'all',fsort:'updated',fchp:'all',fmin:'',fmax:'',fau:'',ftr:false,fpick:false,ltitle:'Khám phá',fopen:false};
+const st={screen:'home',device:'mobile',themePref:'light',theme:'light',accent:'indigo',sid:'kiem-tam',chn:312,tab:'chapters',
+  ...RESET,fg:[],view:'list',page:1,loading:false,car:0,logged:true,descOpen:false,aview:'dash',asid:'kiem-tam',ach:null,aprev:false,aedit:null,sf:null,chq:'',chsort:'asc',chpage:1,
+  followed:{'kiem-tam':true,'hai-tac':true,'tho-san':true,'mua-ha':true},
+  fs:18,ff:'serif',lh:1.8,rbg:'paper',sheet:null,mode:'read',rw:'md',rail:false,playing:false,pos:0,rate:1,timer:'Tắt',cgap:false,cq:'auto',cbg:'black',cw:'md',chEnd:312,chView:312,rbars:false,rhint:true,
+  libTab:'reading',atype:'comic',csort:'new'};
+const hist=[];
+const SCREENS_TB=[['home','Trang chủ'],['explore','Khám phá (danh sách)'],['story','Trang truyện'],['comments','Bình luận'],['readText','Đọc chữ'],['listen','Nghe audio'],['readComic','Đọc tranh'],['library','Tủ truyện'],['me','Tôi / Cài đặt'],['login','Đăng nhập'],['author','Khu tác giả'],['admin','Quản trị']];
+const STATUS={home:'Bản sửa theo góp ý, chờ bạn duyệt',explore:'Bản sửa theo góp ý, chờ bạn duyệt',library:'Bản sửa theo góp ý, chờ bạn duyệt',
+  story:'Bản sửa theo góp ý, chờ bạn duyệt',readText:'Bản sửa: app cuộn liền chương, chạm 2 lần hiện menu',listen:'Màn mới: phát tệp audio tác giả tải lên',readComic:'Bản sửa: cùng khung với màn đọc chữ',comments:'Vị trí đã chốt, nội dung trang là đề xuất mới',
+  me:'Bản sửa theo góp ý, chờ bạn duyệt',login:'Bản sửa theo góp ý, chờ bạn duyệt',author:'Bố cục mới: tạo/sửa truyện, đăng/sửa chương, xem trước',admin:'Bản sửa theo góp ý, chờ bạn duyệt'};
+
+/* ---------- điều hướng ---------- */
+function go(s,o={}){stopAudio();if(s!==st.screen)hist.push(st.screen);st.screen=s;Object.assign(st,o);st.sheet=null;render()}
+function back(){stopAudio();
+  if(st.screen==='author'&&st.aview&&st.aview!=='dash'){const p=A_PARENT[st.aview]();if(st.aview==='storyForm'&&st.aedit)st.asid=st.aedit;aGo(p);return}
+  st.screen=hist.pop()||'home';st.sheet=null;render()}
+// mode: vào từ mục Truyện audio thì trang truyện ở chế độ nghe, còn lại là chế độ đọc
+function openStory(id,m){m=m||(st.screen==='explore'&&st.ftype==='audio'?'listen':'read');go('story',{sid:id,mode:m,tab:'info',descOpen:false,chq:'',chsort:'asc',chpage:1})}
+function read(id,ch){const s=byId(id);ch=ch||1;go(s.type==='comic'?'readComic':'readText',{sid:id,chn:ch,chEnd:ch,chView:ch,rbars:false,rhint:true})}
+function listenTo(id,ch){go('listen',{sid:id,chn:ch||1,pos:0})}
+const isListen=s=>st.mode==='listen'&&!!s.audio;
+function openCh(id,n){isListen(byId(id))?listenTo(id,n):read(id,n)}
+const prog=s=>st.logged?((isListen(s)?LPROG:PROG)[s.id]||0):0;
+function toggleFollow(id){st.followed[id]=!st.followed[id];render()}
+function jump(s){stopAudio();hist.length=0;
+  const d={explore:{...RESET,fg:[]},library:{libTab:'reading'},author:{aview:'dash'},story:{sid:'kiem-tam',mode:'read',tab:'info',descOpen:false,chq:'',chsort:'asc',chpage:1},comments:{sid:'kiem-tam'},readText:{sid:'kiem-tam',chn:312,chEnd:312,chView:312,rbars:false,rhint:true},listen:{sid:'kiem-tam',chn:305,pos:0},readComic:{sid:'hai-tac',chn:60,chEnd:60,chView:60,rbars:false,rhint:true}}[s]||{};
+  if(s!=='home')hist.push('home');Object.assign(st,d,{screen:s,sheet:null});render()}
+const PRESETS={all:{},hot:{ltitle:'Truyện hot',fsort:'views'},rank:{ltitle:'Bảng xếp hạng',fsort:'views'},done:{ltitle:'Truyện hoàn thành',fst:'Hoàn thành'},updated:{ltitle:'Mới cập nhật'},
+  dich:{ltitle:'Truyện dịch',ftr:true},comic:{ltitle:'Truyện tranh',ftype:'comic'},audio:{ltitle:'Truyện audio',ftype:'audio'},
+  btv:{ltitle:'BTV đề cử',fpick:true},novelNew:{ltitle:'Tiểu thuyết mới',ftype:'text',fsort:'newest'},comicNew:{ltitle:'Truyện tranh mới',ftype:'comic',fsort:'newest'},audioNew:{ltitle:'Truyện audio mới',ftype:'audio',fsort:'newest'}};
+function list(p,extra){go('explore',{...RESET,fg:[],...PRESETS[p],...(extra||{})})}
+function genre(g){list('all',{fg:[g],ltitle:g})}
+function openSearch(){list('all');setTimeout(()=>{const q=document.getElementById('q');if(q)q.focus()},0)}
+function chg(d){const s=byId(st.sid);st.chn=st.chEnd=st.chView=Math.min(s.ch,Math.max(1,st.chn+d));render()}
+function sheet(k){st.sheet=k;render()}
+function applyTheme(){st.theme=st.themePref==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):st.themePref;
+  if(st.theme==='dark'&&['white','paper','green'].includes(st.rbg))st.rbg='gray';
+  if(st.theme==='light'&&['gray','black'].includes(st.rbg))st.rbg='paper'}
+function setTheme(p){st.themePref=p;applyTheme();render()}
+function toggleTheme(){setTheme(st.theme==='dark'?'light':'dark')}
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const isDesk=()=>document.getElementById('dev').clientWidth>=760;
+
+/* ---------- nghe audio: phát tệp tác giả tải lên (bản mẫu giả lập thời gian phát) ---------- */
+const dur=n=>1080+(n*137)%720; // độ dài giả của chương: 18–30 phút
+const mmss=x=>`${String(Math.floor(x/60)).padStart(2,'0')}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+function stopAudio(){st.playing=false}
+function updPos(){const k=document.getElementById('seek'),t=document.getElementById('tcur');if(k)k.value=st.pos;if(t)t.textContent=mmss(st.pos)}
+function seekBy(x){st.pos=Math.max(0,Math.min(dur(st.chn),st.pos+x));updPos()}
+function lch(d){const s=byId(st.sid);st.chn=Math.min(s.ch,Math.max(1,st.chn+d));st.pos=0;render()}
+setInterval(()=>{if(st.screen!=='listen'||!st.playing)return;st.pos+=st.rate;
+  if(st.pos<dur(st.chn)){updPos();return}
+  if(st.timer!=='Hết chương'&&st.chn<byId(st.sid).ch){st.chn++;st.pos=0}else{st.playing=false;st.pos=dur(st.chn)} // hết chương: tự sang chương sau
+  render()},1000);
+function cycleRate(){const r=[1,1.25,1.5,2,0.75];st.rate=r[(r.indexOf(st.rate)+1)%r.length];render()}
+function cycleTimer(){const r=['Tắt','15\'','30\'','60\'','Hết chương'];st.timer=r[(r.indexOf(st.timer)+1)%r.length];render()}
+
+/* ---------- khung chung ---------- */
+const TITLES={story:'Trang truyện',comments:'Bình luận',login:'Đăng nhập',author:'Khu tác giả',admin:'Quản trị'};
+const MENU_L=[['hot','Truyện hot'],['done','Truyện hoàn thành'],['updated','Mới cập nhật'],['dich','Truyện dịch'],'-',['comic','Truyện tranh'],['audio','Truyện audio']];
+const menuHtml=()=>`<div class="mlist">${MENU_L.map(x=>x==='-'?'<hr>':`<button onclick="list('${x[0]}')">${x[1]}</button>`).join('')}</div>
+<div class="mgen"><h4>Thể loại</h4><div class="gg">${GENRES.map(g=>`<button onclick="genre('${g}')">${g}</button>`).join('')}</div></div>`;
+function header(hb){return `<header class="hdr ${hb?'hb':''}">
+<button class="backbtn" onclick="back()">${ic('back',20)} ${TITLES[st.screen]||''}</button>
+<button class="logo" onclick="go('home')">truyen<i>.</i></button>
+<div class="greet"><b>${st.logged?'Xin chào, Minh An':'Xin chào!'}</b></div>
+<nav class="links"><button class="${st.screen==='home'?'on':''}" onclick="go('home')">Trang chủ</button>
+<div class="navx"><button class="${st.screen==='explore'?'on':''}" onclick="list('all')">Khám phá ${ic('down',14)}</button><div class="mega">${menuHtml()}</div></div>
+<button class="${st.screen==='library'?'on':''}" onclick="go('library')">Tủ truyện</button></nav>
+<div class="icons"><button class="ibtn" aria-label="Tìm kiếm" onclick="openSearch()">${ic('search')}</button><button class="ibtn" aria-label="Đổi sáng / tối" onclick="toggleTheme()">${ic(st.theme==='dark'?'sun':'moon')}</button><button class="ibtn" aria-label="Thông báo">${ic('bell')}</button>${st.logged?`<button class="ava" onclick="go('me')">MA</button>`:`<button class="btn hlogin" style="padding:6px 12px;margin-left:4px" onclick="go('login')">Đăng nhập</button>`}</div>
+</header>`}
+function bnav(){const cur=st.screen==='explore'&&['comic','audio'].includes(st.ftype)?st.ftype:st.screen;
+return `<nav class="bnav">${[['home','Trang chủ','home',"go('home')"],['comic','Truyện tranh','image',"list('comic')"],['audio','Truyện audio','headphones',"list('audio')"],['library','Tủ truyện','book',"go('library')"],['me','Tôi','user',"go('me')"]].map(([k,l,i,js])=>`<button class="${cur===k?'on':''}" onclick="${js}">${ic(i,20)}<span>${l}</span></button>`).join('')}</nav>`}
+
+/* ---------- trang chủ ---------- */
+const secH=(title,js)=>`<div class="sec-h"><h2>${title}</h2>${js?`<button onclick="${js}">Xem tất cả</button>`:''}</div>`;
+const auIc=s=>s.audio?`<span class="au" title="Có audio" aria-label="Có audio">${ic('headphones',12)}</span>`:'';
+const cardHtml=(s,meta,extra='',au=true,m='')=>`<button class="card" onclick="openStory('${s.id}'${m?`,'${m}'`:''})"><div class="cover">${img(s.id)}</div><div class="ct">${s.t}</div>${meta?`<div class="cm">${au?auIc(s):''}${meta}</div>`:''}${extra}</button>`;
+const TOP5=()=>[...S].sort((a,b)=>b.v-a.v).slice(0,5);
+function carousel(){const top=TOP5();
+return `<div class="car" onmouseenter="carP=1" onmouseleave="carP=0" ontouchstart="carTs(event)" ontouchend="carTe(event)">
+<div class="car-track" id="cartrack" style="transform:translateX(-${st.car*100}%)">${top.map(s=>`<button class="slide" aria-label="${s.t}" onclick="openStory('${s.id}')"><img src="img/b-${scn(s)}.svg" alt=""></button>`).join('')}</div>
+<button class="car-nav prev" aria-label="Truyện trước" onclick="carGo(-1)">${ic('back')}</button><button class="car-nav next" aria-label="Truyện sau" onclick="carGo(1)">${ic('next')}</button>
+<div class="car-dots">${top.map((_,i)=>`<button class="${i===st.car?'on':''}" aria-label="Truyện ${i+1}" onclick="carTo(${i})"></button>`).join('')}</div></div>`}
+let carP=0,tx0=0;
+function carSet(){const tr=document.getElementById('cartrack');if(!tr)return;tr.style.transform=`translateX(-${st.car*100}%)`;document.querySelectorAll('.car-dots button').forEach((b,i)=>b.classList.toggle('on',i===st.car))}
+function carGo(d){st.car=(st.car+d+5)%5;carSet()}
+function carTo(i){st.car=i;carSet()}
+function carTs(e){tx0=e.touches[0].clientX;carP=1}
+function carTe(e){const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>40)carGo(dx<0?1:-1);carP=0}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+setInterval(()=>{if(!carP&&!reduceMotion&&st.screen==='home')carGo(1)},4500);
+
+const QK=[['trophy','Xếp hạng',"list('rank')"],['check','Hoàn thành',"list('done')"],['globe','Truyện dịch',"list('dich')"],['grid','Thể loại',"sheet('genres')"]];
+function home(){
+const reading=readingList().map(([id,p])=>{const s=byId(id);
+  return `<button class="card" onclick="read('${s.id}',${p})"><div class="cover">${img(s.id)}</div><div class="ct">${s.t}</div><div class="cm ac">Đang đọc Ch.${p}</div><div class="bar"><b style="width:${p/s.ch*100}%"></b></div></button>`});
+const picks=PICKS.map(([id])=>cardHtml(byId(id),`${tlabel(byId(id))} · ${byId(id).g[0]}`));
+const upd12=[...S].sort((a,b)=>a.up-b.up).slice(0,12).map(s=>cardHtml(s,'')).join(''); // 12 = đủ hàng cho 3 cột (app) và 6 cột (web)
+const cmts=RECENT.map((c,i)=>{const s=byId(c.sid);return `<button class="ccard${i>=5?' cx':''}" onclick="go('comments',{sid:'${s.id}'})"><div class="who"><span class="av">${c.u.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><b>${c.u}</b><span class="mu sm" style="margin-left:auto">${c.t} phút</span></div><div class="x">${c.x}</div><div class="on"><span class="cover">${img(s.id)}</span><span class="one">${s.t}</span>${c.ch?`<span class="ctag" style="margin-left:auto">Chương ${c.ch}</span>`:''}</div></button>`});
+const newest=(f,au=true)=>S.filter(f).sort((a,b)=>a.cr-b.cr).slice(0,12).map(s=>cardHtml(s,'',`<div class="q2">${au?auIc(s):''}${s.desc}</div>`,au,au?'':'listen')); // mục audio mở trang truyện ở chế độ nghe
+return `<div class="wrap" style="padding-bottom:28px">
+${carousel()}
+<div class="qk pad">${QK.map(([i,l,js])=>`<button onclick="${js}"><i>${ic(i,20)}</i><span>${l}</span></button>`).join('')}</div>
+${st.logged?`${secH('Đang đọc',"go('library',{libTab:'reading'})")}${crs(reading)}`:''}
+${secH('BTV đề cử',"list('btv')")}${crs(picks)}
+${secH('Mới cập nhật',"list('updated')")}<div class="glist">${upd12}</div>
+${secH('Bình luận mới',null)}${crs(cmts,'one')}
+${secH('Tiểu thuyết mới',"list('novelNew')")}${crs(newest(s=>s.type==='text'))}
+${secH('Truyện tranh mới',"list('comicNew')")}${crs(newest(s=>s.type==='comic'))}
+${secH('Truyện audio mới',"list('audioNew')")}${crs(newest(s=>s.audio,false))}
+</div>`}
+// carousel (app): thấy ~2,3 truyện, tự chạy từng truyện một; web: trải thành lưới
+function crs(items,cls=''){return `<div class="crs ${cls}"><div class="crs-track" onscroll="if(!this._auto)this._t=Date.now()">${items.join('')}</div></div>`}
+setInterval(()=>{if(reduceMotion||st.screen!=='home'||isDesk())return;
+  document.querySelectorAll('.crs-track').forEach(t=>{if(t.children.length<2||(t._t&&Date.now()-t._t<8000))return; // người dùng vừa vuốt thì tạm dừng 8 giây
+    const tl=t.getBoundingClientRect().left+16,next=[...t.children].find(c=>c.getBoundingClientRect().left>tl+4); // truyện kế tiếp, căn theo lề 16px
+    const end=!next||t.scrollLeft+t.clientWidth>=t.scrollWidth-4;
+    t._auto=true;t.scrollTo({left:end?0:t.scrollLeft+next.getBoundingClientRect().left-tl,behavior:'smooth'});setTimeout(()=>t._auto=false,800)})},6000);
+
+/* ---------- màn danh sách (Khám phá) ---------- */
+const SORTS=[['updated','Mới cập nhật'],['newest','Mới nhất'],['views','Xem nhiều'],['rating','Đánh giá cao']];
+const TYPES=[['all','Tất cả'],['text','Tiểu thuyết'],['comic','Truyện tranh'],['audio','Audio']];
+const CHP=[['all','Tất cả'],['50','Trên 50'],['100','Trên 100'],['500','Trên 500'],['1000','Trên 1000'],['custom','Tự nhập']];
+const PS=()=>st.view==='grid'?24:20; // lưới 24 = chia hết cho 3 cột (app) và 6 cột (web)
+function tg(g){const i=st.fg.indexOf(g);i<0?st.fg.push(g):st.fg.splice(i,1);render()}
+function resetF(){Object.assign(st,RESET,{fg:[],fopen:st.fopen});render()}
+function fblocks(){return `
+<div class="fblk"><h4>Loại truyện</h4><div class="seg">${TYPES.map(([k,l])=>`<button class="${st.ftype===k?'on':''}" onclick="st.ftype='${k}';render()">${l}</button>`).join('')}</div></div>
+<div class="fblk"><h4>Trạng thái</h4><div class="seg">${[['all','Tất cả'],['Đang ra','Đang ra'],['Hoàn thành','Hoàn thành']].map(([k,l])=>`<button class="${st.fst===k?'on':''}" onclick="st.fst='${k}';render()">${l}</button>`).join('')}</div></div>
+<div class="fblk"><h4>Sắp xếp</h4><div class="fchips">${SORTS.map(([k,l])=>`<button class="chip ${st.fsort===k?'on':''}" onclick="st.fsort='${k}';render()">${l}</button>`).join('')}</div></div>
+<div class="fblk wide"><h4>Thể loại</h4><div class="fchips">${GENRES.map(g=>`<button class="chip ${st.fg.includes(g)?'on':''}" onclick="tg('${g}')">${g}</button>`).join('')}</div></div>
+<div class="fblk"><h4>Số chương</h4><div class="fchips">${CHP.map(([k,l])=>`<button class="chip ${st.fchp===k?'on':''}" onclick="st.fchp='${k}';render()">${l}</button>`).join('')}</div>
+${st.fchp==='custom'?`<div class="rng"><input id="fmin" class="field" style="margin:0" inputmode="numeric" placeholder="Từ" value="${st.fmin}" oninput="st.fmin=this.value.replace(/\\D/g,'');upd()"><span class="mu">–</span><input id="fmax" class="field" style="margin:0" inputmode="numeric" placeholder="Đến" value="${st.fmax}" oninput="st.fmax=this.value.replace(/\\D/g,'');upd()"></div>`:''}</div>
+<div class="fblk"><h4>Tác giả</h4><input id="fau" class="field" style="margin:0" list="authors" placeholder="Nhập tên tác giả" value="${st.fau}" oninput="st.fau=this.value;upd()"><datalist id="authors">${[...new Set(S.map(s=>s.a))].map(a=>`<option value="${a}">`).join('')}</datalist></div>`}
+function fbtnClick(){if(isDesk()){st.fopen=!st.fopen;render()}else sheet('filter')}
+function explore(){return `<div class="wrap" style="padding-bottom:8px">
+<div class="lbar"><button class="ttl" onclick="sheet('menu')">${st.ltitle} ${ic('down',18)}</button>
+<div class="ltools"><div class="search">${ic('search',16)}<input id="q" value="${st.q}" placeholder="Tìm theo từ khóa…" oninput="st.q=this.value;upd()"></div>
+<button class="tbtn ${st.fopen?'on':''}" aria-label="Bộ lọc" onclick="fbtnClick()">${ic('filter',17)}<b id="fcount" hidden></b></button>
+<div class="vseg"><button class="${st.view==='list'?'on':''}" aria-label="Danh sách dọc" onclick="st.view='list';render()">${ic('rows',17)}</button><button class="${st.view==='grid'?'on':''}" aria-label="Dạng lưới" onclick="st.view='grid';render()">${ic('grid',17)}</button></div></div></div>
+<div class="fpanel ${st.fopen?'open':''}">${fblocks()}<div class="pfoot"><button class="btn2" onclick="resetF()">Đặt lại</button><button class="btn" onclick="st.fopen=false;render()">Đóng</button></div></div>
+<div class="achips" id="achips"></div>
+<div class="cntl" id="cnt"></div>
+<div id="results"></div>
+<div class="loadmore" id="more"></div></div>`}
+function exploreSheet(){
+  if(st.sheet==='menu')return `<div class="scrim" onclick="st.sheet=null;render()"></div><div class="sheet"><div class="grab"></div><div class="mm">${menuHtml()}</div></div>`;
+  if(st.sheet==='genres')return `<div class="scrim" onclick="st.sheet=null;render()"></div><div class="sheet"><div class="grab"></div><b style="font-size:16px">Thể loại</b><div class="mgen gsheet"><div class="gg">${GENRES.map(g=>`<button onclick="genre('${g}')">${g}</button>`).join('')}</div></div></div>`;
+  return `<div class="scrim" onclick="st.sheet=null;render()"></div><div class="sheet"><div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Bộ lọc</b><button class="sm" style="color:var(--ac)" onclick="resetF()">Đặt lại</button></div>${fblocks()}<div class="sfoot"><button class="btn" style="flex:1" id="cnt2" onclick="st.sheet=null;render()"></button></div></div>`}
+function filtered(){const q=norm(st.q.trim()),au=norm(st.fau.trim());
+  const min=st.fchp==='custom'?(+st.fmin||0):st.fchp==='all'?0:+st.fchp, max=st.fchp==='custom'&&st.fmax?+st.fmax:Infinity;
+  const r=S.filter(s=>(!q||norm(s.t+' '+s.a).includes(q))&&(st.ftype==='all'||(st.ftype==='audio'?s.audio:s.type===st.ftype))
+    &&st.fg.every(g=>s.g.includes(g))&&(st.fst==='all'||s.st===st.fst)&&s.ch>=min&&s.ch<=max&&(!au||norm(s.a).includes(au))
+    &&(!st.ftr||s.tr)&&(!st.fpick||PICK_IDS.includes(s.id)));
+  const by={updated:(a,b)=>a.up-b.up,newest:(a,b)=>a.cr-b.cr,views:(a,b)=>b.v-a.v,rating:(a,b)=>b.r-a.r}[st.fsort];
+  return r.sort(by)}
+function activeF(){const a=[];
+  if(st.ftype!=='all')a.push([TYPES.find(t=>t[0]===st.ftype)[1],"st.ftype='all'"]);
+  if(st.ftr)a.push(['Truyện dịch','st.ftr=false']);
+  if(st.fpick)a.push(['BTV đề cử','st.fpick=false']);
+  st.fg.forEach(g=>a.push([g,`st.fg=st.fg.filter(x=>x!=='${g}')`]));
+  if(st.fst!=='all')a.push([st.fst,"st.fst='all'"]);
+  if(st.fchp!=='all')a.push([st.fchp==='custom'?`${st.fmin||0} – ${st.fmax||'∞'} chương`:`Trên ${st.fchp} chương`,"st.fchp='all'"]);
+  if(st.fau.trim())a.push(['Tác giả: '+st.fau,"st.fau=''"]);
+  return a}
+const gtags=(g,max)=>`<div class="gtags">${g.slice(0,max).map(x=>`<span>${x}</span>`).join('')}${g.length>max?`<span class="more">+${g.length-max}</span>`:''}</div>`;
+const smeta=s=>st.fsort==='views'?fmt(s.v)+' lượt đọc':st.fsort==='rating'?'★ '+s.r:st.fsort==='newest'?'Đăng '+s.cr+' ngày trước':'Cập nhật '+ago(s.up)+' trước';
+const gItem=s=>`<button class="gi" onclick="openStory('${s.id}')"><div class="cover">${img(s.id)}</div><div class="t">${s.t}</div><div class="m">${auIc(s)}${s.ch} chương</div>${gtags(s.g,1)}</button>`;
+const lItem=s=>`<button class="li" onclick="openStory('${s.id}')"><div class="cover">${img(s.id)}</div><div class="lb"><div class="t">${s.t}</div><div class="m">${auIc(s)}${tlabel(s)} · ${s.ch} chương · ${s.st}</div>${gtags(s.g,3)}<div class="d">${s.desc}</div><div class="m">${s.a} · ${smeta(s)}</div></div></button>`;
+let lastFk='';
+function upd(){const el=document.getElementById('results');if(!el)return;
+  const all=filtered(),a=activeF();
+  const fk=JSON.stringify([st.q,st.ftype,st.fg,st.fst,st.fsort,st.fchp,st.fmin,st.fmax,st.fau,st.ftr,st.fpick,st.view]);
+  if(fk!==lastFk){st.page=1;lastFk=fk}
+  const shown=all.slice(0,st.page*PS());
+  document.getElementById('cnt').textContent=`${all.length} truyện · Sắp xếp: ${SORTS.find(x=>x[0]===st.fsort)[1]}`;
+  const c2=document.getElementById('cnt2');if(c2)c2.textContent=`Xem ${all.length} truyện`;
+  const n=a.length,fc=document.getElementById('fcount');if(fc){fc.textContent=n;fc.hidden=!n}
+  document.getElementById('achips').innerHTML=n?a.map(([l,js])=>`<span class="achip">${l}<button aria-label="Bỏ lọc ${l}" onclick="${js};render()">${ic('x',12)}</button></span>`).join('')+`<button class="sm" style="color:var(--ac);padding:4px 6px" onclick="resetF()">Xóa hết</button>`:'';
+  el.className=st.view==='grid'?'glist':'vlist';
+  el.innerHTML=shown.map(st.view==='grid'?gItem:lItem).join('');
+  document.getElementById('more').innerHTML=!all.length?'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
+    :shown.length<all.length?(st.loading?'<span class="spin"></span> Đang tải thêm…':`Đã hiện ${shown.length}/${all.length} · cuộn xuống để tải thêm`)
+    :`Đã hiển thị hết ${all.length} truyện`}
+function onScrollLoad(e){const m=e.target;if(st.loading||m.scrollTop+m.clientHeight<m.scrollHeight-260)return;
+  if(st.page*PS()>=filtered().length)return;
+  st.loading=true;upd();setTimeout(()=>{st.page++;st.loading=false;upd()},450)}
+
+/* ---------- trang truyện ---------- */
+const CHPS=50; // số chương mỗi trang
+const chRow=(s,p,n)=>{const v=isListen(s)?'nghe':'đọc';return `<button class="chrow ${p&&n===p?'cur':p&&n<p?'read':''}" onclick="openCh('${s.id}',${n})"><span class="one">Chương ${n}: ${ctitle(n)}${p&&n===p?` · đang ${v}`:''}</span><span class="mu sm" style="display:inline-flex;gap:4px;align-items:center;white-space:nowrap">${n>s.ch-2?ic('lock',13)+' 5 xu':p&&n<p?`Đã ${v}`:(s.ch-n+1)+' ngày'}</span></button>`};
+function chapterTab(s,p){const latest=[];for(let n=s.ch;n>s.ch-5&&n>0;n--)latest.push(n);
+return `<div class="pad"><div class="search" style="margin-top:14px">${ic('search',16)}<input id="chq" value="${st.chq}" placeholder="Tìm theo số chương hoặc tên chương" oninput="st.chq=this.value;st.chpage=1;updCh()"></div></div>
+<div id="chlatest"><div class="pad chh" style="margin-top:20px;margin-bottom:4px">Chương mới nhất</div><div class="chl">${latest.map(n=>chRow(s,p,n)).join('')}</div></div>
+<div id="chbox"></div>`}
+function updCh(){const el=document.getElementById('chbox');if(!el)return;const s=byId(st.sid),p=prog(s),q=norm(st.chq.trim());
+  let nums=[];for(let n=1;n<=s.ch;n++)nums.push(n);
+  if(q)nums=/^\d+$/.test(q)?nums.filter(n=>String(n).startsWith(q)):nums.filter(n=>norm(ctitle(n)).includes(q));
+  if(st.chsort==='desc')nums.reverse();
+  const pages=Math.max(1,Math.ceil(nums.length/CHPS));st.chpage=Math.max(1,Math.min(st.chpage||1,pages));
+  document.getElementById('chlatest').hidden=!!q;
+  el.innerHTML=`<div class="chlh pad"><span class="chh">${q?`Kết quả tìm kiếm (${nums.length})`:'Danh sách chương'}</span><button class="sortbtn" onclick="st.chsort=st.chsort==='asc'?'desc':'asc';st.chpage=1;updCh()">${ic('sort',15)} ${st.chsort==='asc'?'Mới nhất':'Cũ nhất'}</button></div>
+<div class="chl">${nums.slice((st.chpage-1)*CHPS,st.chpage*CHPS).map(n=>chRow(s,p,n)).join('')||'<div class="pad mu" style="padding-top:12px">Không tìm thấy chương phù hợp.</div>'}</div>${pages>1?pager(pages):''}`}
+function pager(n){const c=st.chpage,arr=[...new Set([1,c-1,c,c+1,n])].filter(x=>x>=1&&x<=n).sort((a,b)=>a-b);
+  let out='',prev=0;for(const x of arr){if(x-prev>1)out+='<span class="pgdots">…</span>';out+=`<button class="pg ${x===c?'on':''}" onclick="chGo(${x})">${x}</button>`;prev=x}
+  return `<div class="pager"><button class="pg" ${c===1?'disabled':''} aria-label="Trang trước" onclick="chGo(${c-1})">${ic('back',14)}</button>${out}<button class="pg" ${c===n?'disabled':''} aria-label="Trang sau" onclick="chGo(${c+1})">${ic('next',14)}</button>
+<span class="pgjump"><label for="pgin">Đến trang</label><input id="pgin" inputmode="numeric" placeholder="${c}" onkeydown="if(event.key==='Enter')chGo(+this.value)"> / ${n} <button class="btn2" onclick="chGo(+document.getElementById('pgin').value)">Đi</button></span></div>`}
+function chGo(x){if(!x)return;st.chpage=x;updCh();const m=document.querySelector('.main'),b=document.getElementById('chbox');if(m&&b)m.scrollTop=b.offsetTop-8}
+const mainLbl=(s,p)=>{const v=isListen(s)?'Nghe':'Đọc';return (isListen(s)?ic('headphones',17):'')+(p?`${v} tiếp chương ${p}`:`${v} từ đầu`)};
+// app: thanh dưới đáy gồm nút theo dõi (chỉ icon) và nút đọc/nghe
+function storyBar(){const s=byId(st.sid),p=prog(s),fl=!!st.followed[s.id];
+return `<div class="sbar"><button class="btn2 fav ${fl?'on':''}" aria-label="${fl?'Bỏ theo dõi':'Theo dõi'}" aria-pressed="${fl}" onclick="toggleFollow('${s.id}')">${ic('heart',20)}</button><button class="btn" onclick="openCh('${s.id}',${p||1})">${mainLbl(s,p)}</button></div>`}
+function story(){const s=byId(st.sid),p=prog(s),fl=!!st.followed[s.id],lm=isListen(s);
+const full=s.desc+' Truyện cập nhật đều mỗi ngày 2 chương. Mỗi quyển là một chặng đường mới, với những người bạn, kẻ thù và bí mật dần hé lộ về thế giới mà nhân vật chính đang sống.';
+const info=`<div class="pad sinfo">
+<div class="sstat"><div><i>${ic('eye',17)}</i><span><b>${fmt(s.v)}</b><span>Lượt đọc</span></span></div><div><i>${ic('star',17)}</i><span><b>${s.r}</b><span>Đánh giá</span></span></div><div><i>${ic('book',17)}</i><span><b>${s.ch}</b><span>Chương</span></span></div></div>
+<div class="kv"><span class="mu">Tác giả</span><button class="lnk" onclick="list('all',{fau:'${s.a}',ltitle:'Truyện của ${s.a}'})">${s.a}</button></div>
+<div class="kv"><span class="mu">Thể loại</span><span>${s.g.map(g=>`<button class="tag" onclick="genre('${g}')">${g}</button>`).join('')}</span></div>
+<div class="desc ${st.descOpen?'open':''}">${st.descOpen?`<p>${full} <button class="lnk" onclick="st.descOpen=false;render()">Thu gọn</button></p>`:`<p>${full}</p><button class="dmore" onclick="st.descOpen=true;render()">… Xem thêm</button>`}</div></div>`;
+const chapters=chapterTab(s,p);
+// cùng tác giả trước, sau đó cùng thể loại, tối đa 10
+const rel=[...S.filter(x=>x.id!==s.id&&x.a===s.a),...S.filter(x=>x.id!==s.id&&x.a!==s.a&&x.g.some(g=>s.g.includes(g)))].slice(0,10);
+return `<div class="wrap">
+<div class="shead sh"><div class="cover">${img(s.id)}</div><h1>${s.t}</h1>
+<div class="acts sact"><button class="btn" onclick="openCh('${s.id}',${p||1})">${mainLbl(s,p)}</button><button class="btn2 fav ${fl?'on':''}" onclick="toggleFollow('${s.id}')">${ic('heart',16)} ${fl?'Đang theo dõi':'Theo dõi'}</button>${s.audio?`<button class="btn2 ${lm?'on':''}" aria-pressed="${lm}" aria-label="Chế độ nghe" title="${lm?'Tắt chế độ nghe':'Chuyển sang chế độ nghe'}" onclick="st.mode='${lm?'read':'listen'}';render()">${ic('headphones',16)}</button>`:''}</div></div>
+<div class="tabs"><button class="${st.tab==='info'?'on':''}" onclick="st.tab='info';render()">Thông tin</button><button class="${st.tab==='chapters'?'on':''}" onclick="st.tab='chapters';render()">Chương</button></div>
+${st.tab==='info'?info:chapters}
+<button class="crow" onclick="go('comments')">${ic('msg',18)} Bình luận <span class="mu">(${s.cm})</span></button>
+${secH('Cùng tác giả, cùng thể loại',null)}<div class="rail rel">${rel.map(x=>cardHtml(x,x.a===s.a?'Cùng tác giả':`${x.ch} chương · ${x.g[0]}`)).join('')}</div>
+</div>`}
+
+function comments(){const s=byId(st.sid);
+const one=(c,rep)=>`<div class="cmt ${rep?'reply':''}"><div class="av">${c.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</div><div style="flex:1;min-width:0"><div><b>${c.n}</b> <span class="mu sm">· ${c.t}</span>${c.ch?`<span class="ctag">Chương ${c.ch}</span>`:''}</div><div style="margin-top:3px;line-height:1.5">${c.x}</div><div class="acts2"><button>${ic('heart',13)} ${c.l}</button><button>Trả lời</button><button>Báo cáo</button></div></div></div>`;
+return `<div class="wrap" style="min-height:100%;display:flex;flex-direction:column">
+<div class="pad"><h1 class="ptitle">Bình luận (${s.cm})</h1><div class="sm mu">${s.t}</div>
+<div class="seg" style="margin-top:12px;max-width:320px">${[['new','Mới nhất'],['top','Nổi bật']].map(([k,l])=>`<button class="${st.csort===k?'on':''}" onclick="st.csort='${k}';render()">${l}</button>`).join('')}</div></div>
+<div style="flex:1">${(st.csort==='top'?[...CM].sort((a,b)=>b.l-a.l):CM).map(c=>one(c)+c.r.map(r=>one(r,1)).join('')).join('')}</div>
+<div class="compose"><input id="cmt-input" class="field" style="margin:0" placeholder="Viết bình luận…"><button class="btn">Gửi</button></div>
+</div>`}
+
+// đọc chữ — app: cuộn hết chương thì nối chương sau, chạm 2 lần để hiện/ẩn thanh công cụ; web: từng chương, có nút chương trước/sau
+const chapHtml=(s,n,app)=>`<section class="chap" data-n="${n}">${n===st.chn?`<div class="rst">${s.t}</div>`:''}<h1>Chương ${n}: ${ctitle(n)}</h1>${TXT.map(p=>`<p>${p}</p>`).join('')}${app?`<div class="chend">${n<s.ch?`Hết chương ${n}`:'Bạn đã đọc tới chương mới nhất'}</div>`:''}</section>`;
+const RW={sm:'640px',md:'760px',lg:'960px',full:'none'}; // độ rộng khung đọc trên web
+// cùng bộ nút cho thanh dưới (app) và thanh dọc bên phải (web)
+const rTools=(k='text')=>{const nt=st.theme==='dark'?'Nền sáng':'Nền tối',b=(l,icon,js)=>`<button aria-label="${l}" title="${l}" onclick="${js}">${icon}<span>${l}</span></button>`;
+ return b('Mục lục',ic('list',20),"sheet('toc')")
+  +(k==='comic'?b('Cài đặt đọc',ic('gear',20),"sheet('cset')"):b('Chữ và màu','<span class="aa">Aa</span>',"sheet('aa')")+b(nt,ic(st.theme==='dark'?'sun':'moon',20),'toggleTheme()'))
+  +b('Bình luận',ic('msg',20),"go('comments')")};
+// web: 1 nút tròn ở giữa mép phải, bấm thì mở các công cụ
+const railHtml=(k,bg)=>`<nav class="rrail" aria-label="Công cụ đọc" style="background:${bg}">${st.rail
+ ?`<button aria-label="Đóng công cụ" title="Đóng" aria-expanded="true" onclick="st.rail=false;render()">${ic('x',20)}</button><hr>${rTools(k)}`
+ :`<button aria-label="Mở công cụ đọc" title="Công cụ đọc" aria-expanded="false" onclick="st.rail=true;render()">${ic('settings',20)}</button>`}</nav>`;
+const rProg=(s,n)=>`Chương ${n}/${s.ch} · ${Math.round(n/s.ch*100)}%`;
+let lastTap=0;
+function rTap(){if(isDesk())return;const t=Date.now();if(t-lastTap<350){st.rbars=!st.rbars;st.rhint=false;lastTap=0;render()}else lastTap=t}
+function rScroll(el){if(isDesk())return;const s=byId(st.sid),cm=st.screen==='readComic';
+  if(st.chEnd<s.ch&&el.scrollTop+el.clientHeight>el.scrollHeight-600){st.chEnd++;el.querySelector(cm?'.cwrap':'.rtext').insertAdjacentHTML('beforeend',(cm?comicChap:chapHtml)(s,st.chEnd,true))}
+  let cur=st.chn;el.querySelectorAll('.chap').forEach(c=>{if(c.offsetTop<=el.scrollTop+80)cur=+c.dataset.n});
+  if(cur!==st.chView){st.chView=cur;const t=document.querySelector('.rtop .t'),p=document.querySelector('.rprog');if(t)t.textContent=`Chương ${cur}: ${ctitle(cur)}`;if(p)p.textContent=rProg(s,cur)}}
+function readText(){const s=byId(st.sid),R=RBG[st.rbg],app=!isDesk(),v=app?st.chView:st.chn;
+let chs='';for(let n=st.chn;n<=(app?st.chEnd:st.chn);n++)chs+=chapHtml(s,n,app);
+return `<div class="rd txt ${st.rbars?'':'nobars'}" style="background:${R.bg};color:${R.fg}">
+<div class="rtop" style="background:${R.bg}"><button class="ibtn" aria-label="Quay lại" onclick="back()">${ic('back',20)}</button><div class="t">Chương ${v}: ${ctitle(v)}</div><span style="width:36px;flex:none"></span></div>
+<div class="rbody" data-scroll onclick="rTap()" onscroll="rScroll(this)"><article class="rtext ${st.rw==='full'?'full':''}" style="max-width:${RW[st.rw]};font-size:${st.fs}px;line-height:${st.lh};font-family:${st.ff==='serif'?'var(--read-serif)':'var(--ui)'}">
+${chs}
+${app?'':`<div class="rnav" style="font-family:var(--ui);font-size:14px"><button class="btn2" style="border-color:#8885" onclick="chg(-1)" ${st.chn<=1?'disabled':''}>${ic('back',16)} Chương trước</button><button class="btn" onclick="chg(1)" ${st.chn>=s.ch?'disabled':''}>Chương sau ${ic('next',16)}</button></div>
+<button class="crow" style="margin:16px 0 0;font-family:var(--ui);font-size:14px" onclick="go('comments')">${ic('msg',18)} Bình luận chương <span style="opacity:.6;font-weight:400">(34)</span></button>`}
+</article></div>
+${railHtml('text',R.bg)}
+<div class="rbotw" style="background:${R.bg}"><div class="rprog">${rProg(s,v)}</div><div class="rbot">${rTools()}</div></div>
+${st.rhint&&!st.rbars?'<div class="rhint">Chạm 2 lần để mở menu</div>':''}
+${st.sheet?sheetHtml():''}
+</div>`}
+
+// nghe audio — màn riêng, phát tệp tác giả tải lên cho từng chương
+function listen(){const s=byId(st.sid),d=dur(st.chn);
+return `<div class="ls">
+<div class="rtop"><button class="ibtn" aria-label="Quay lại" onclick="back()">${ic('back',20)}</button><div class="t">Đang nghe</div><button class="ibtn" aria-label="Danh sách chương" onclick="sheet('toc')">${ic('list',20)}</button></div>
+<div class="lsb"><div class="cover">${img(s.id)}</div>
+<h1>${s.t}</h1><div class="sub">Chương ${st.chn}: ${ctitle(st.chn)}</div><div class="sub sm">Giọng đọc: ${s.a}</div>
+<div class="seek"><input type="range" id="seek" min="0" max="${d}" value="${st.pos}" aria-label="Tua audio" oninput="st.pos=+this.value;updPos()"><div class="tm"><span id="tcur">${mmss(st.pos)}</span><span>${mmss(d)}</span></div></div>
+<div class="ctl"><button class="ibtn" aria-label="Chương trước" onclick="lch(-1)" ${st.chn<=1?'disabled':''}>${ic('skipb',22)}</button><button class="ibtn" aria-label="Lùi 15 giây" onclick="seekBy(-15)">${ic('rw',28)}</button>
+<button class="big" aria-label="${st.playing?'Tạm dừng':'Phát'}" onclick="st.playing=!st.playing;render()">${ic(st.playing?'pause':'play',28)}</button>
+<button class="ibtn" aria-label="Tới 15 giây" onclick="seekBy(15)">${ic('ff',28)}</button><button class="ibtn" aria-label="Chương sau" onclick="lch(1)" ${st.chn>=s.ch?'disabled':''}>${ic('skipf',22)}</button></div>
+<div class="lopt"><button class="pill" onclick="cycleRate()">Tốc độ ${st.rate}x</button><button class="pill" onclick="cycleTimer()">${ic('timer',14)} Hẹn giờ: ${st.timer}</button><button class="pill" onclick="go('comments')">${ic('msg',14)} Bình luận</button></div>
+</div>${st.sheet?sheetHtml():''}</div>`}
+function tocGo(n){Object.assign(st,{chn:n,chEnd:n,chView:n,pos:0,sheet:null});render()}
+function sheetHtml(){let b='';const s=byId(st.sid);
+const row=(l,c)=>`<div class="srow"><span>${l}</span>${c}</div>`;
+if(st.sheet==='aa')b=row('Cỡ chữ',`<div class="seg"><button aria-label="Giảm cỡ chữ" onclick="st.fs=Math.max(14,st.fs-1);render()">A−</button><button class="on" disabled>${st.fs}</button><button aria-label="Tăng cỡ chữ" onclick="st.fs=Math.min(28,st.fs+1);render()">A+</button></div>`)
+ +row('Phông',`<div class="seg"><button class="${st.ff==='serif'?'on':''}" style="font-family:var(--read-serif)" onclick="st.ff='serif';render()">Có chân</button><button class="${st.ff==='sans'?'on':''}" onclick="st.ff='sans';render()">Không chân</button></div>`)
+ +row('Giãn dòng',`<div class="seg">${[[1.5,'Hẹp'],[1.8,'Vừa'],[2.1,'Rộng']].map(([v,l])=>`<button class="${st.lh===v?'on':''}" onclick="st.lh=${v};render()">${l}</button>`).join('')}</div>`)
+ +`<div class="srow wrow"><span>Khung đọc</span><div class="seg">${[['sm','Hẹp'],['md','Vừa'],['lg','Rộng'],['full','Toàn màn']].map(([k,l])=>`<button class="${st.rw===k?'on':''}" onclick="st.rw='${k}';render()">${l}</button>`).join('')}</div></div>`
+ +row('Màu nền',`<div class="sws">${Object.entries(RBG).map(([k,v])=>`<button class="sw ${st.rbg===k?'on':''}" aria-label="Nền ${k}" style="background:${v.bg}" onclick="st.rbg='${k}';render()"></button>`).join('')}</div>`);
+if(st.sheet==='toc'){const cur=st.screen==='listen'?st.chn:st.chView;let rows='';for(let n=Math.max(1,cur-6);n<=Math.min(s.ch,cur+6);n++)rows+=`<button class="chrow ${n===cur?'cur':''}" style="padding:11px 0" onclick="tocGo(${n})"><span>Chương ${n}: ${ctitle(n)}</span>${n>s.ch-2?`<span class="mu sm">${ic('lock',13)}</span>`:st.screen==='listen'?`<span class="mu sm">${mmss(dur(n))}</span>`:''}</button>`;
+  b=`<div style="font-weight:600;margin-bottom:6px">Danh sách chương · ${s.ch} chương</div>${rows}`}
+if(st.sheet==='cset'){const sg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${st[key]===v?'on':''}" onclick="st.${key}=${typeof v==='string'?`'${v}'`:v};render()">${l}</button>`).join('')}</div>`;
+  b=row('Kiểu đọc',`<div class="seg"><button class="on">Cuộn dọc</button><button disabled>Lật trang <span class="pbadge">P1</span></button></div>`)
+   +row('Khoảng cách',sg('cgap',[[false,'Liền ảnh'],[true,'Cách nhỏ']]))
+   +row('Chất lượng',sg('cq',[['auto','Tự động'],['save','Tiết kiệm']]))
+   +`<div class="srow wrow"><span>Khung ảnh</span>${sg('cw',[['sm','Hẹp'],['md','Vừa'],['lg','Rộng']])}</div>`
+   +row('Màu nền',`<div class="sws">${Object.entries(CBG).map(([k,v])=>`<button class="sw ${st.cbg===k?'on':''}" aria-label="Nền ${k}" style="background:${v.bg}" onclick="st.cbg='${k}';render()"></button>`).join('')}</div>`)}
+return `<div class="scrim" onclick="st.sheet=null;render()"></div><div class="sheet"><div class="grab"></div>${b}</div>`}
+
+// đọc tranh — cùng khung với đọc chữ: app cuộn nối chương + chạm 2 lần hiện thanh công cụ; web từng chương + nút công cụ bên phải
+const CBG={black:{bg:'#000000',fg:'#e4e4e7'},gray:{bg:'#1f1f23',fg:'#e4e4e7'},white:{bg:'#f4f4f5',fg:'#18181b'}};
+const CW={sm:'600px',md:'760px',lg:'960px'};
+const comicChap=(s,n,app)=>`<section class="chap" data-n="${n}"><div class="cimgs" style="gap:${st.cgap?'10px':'0'}">${[...Array(8)].map((_,i)=>cpage(i+n)).join('')}</div>${app?`<div class="chend">${n<s.ch?`Hết chương ${n}`:'Bạn đã đọc tới chương mới nhất'}</div>`:''}</section>`;
+function readComic(){const s=byId(st.sid),C=CBG[st.cbg],app=!isDesk(),v=app?st.chView:st.chn;
+let chs='';for(let n=st.chn;n<=(app?st.chEnd:st.chn);n++)chs+=comicChap(s,n,app);
+return `<div class="rd txt cmc ${st.rbars?'':'nobars'}" style="background:${C.bg};color:${C.fg}">
+<div class="rtop" style="background:${C.bg}"><button class="ibtn" aria-label="Quay lại" onclick="back()">${ic('back',20)}</button><div class="t">Chương ${v}: ${ctitle(v)}</div><span style="width:36px;flex:none"></span></div>
+<div class="rbody" data-scroll onclick="rTap()" onscroll="rScroll(this)"><div class="cwrap" style="max-width:${CW[st.cw]}">${chs}
+${app?'':`<div class="cfoot"><div style="opacity:.6">Hết chương ${st.chn}</div><div class="rnav"><button class="btn2" style="border-color:#8886;color:inherit" onclick="chg(-1)" ${st.chn<=1?'disabled':''}>${ic('back',16)} Chương trước</button><button class="btn" onclick="chg(1)" ${st.chn>=s.ch?'disabled':''}>Chương sau ${ic('next',16)}</button></div>
+<button class="crow" style="color:inherit" onclick="go('comments')">${ic('msg',18)} Bình luận chương <span style="opacity:.6;font-weight:400">(120)</span></button></div>`}</div></div>
+${railHtml('comic',C.bg)}
+<div class="rbotw" style="background:${C.bg}"><div class="rprog">${rProg(s,v)}</div><div class="rbot">${rTools('comic')}</div></div>
+${st.rhint&&!st.rbars?'<div class="rhint">Chạm 2 lần để mở menu</div>':''}
+${st.sheet?sheetHtml():''}
+</div>`}
+
+function library(){const fol=S.filter(s=>st.followed[s.id]);const NEW={'tho-san':2,'kiem-tam':1};
+const reading=readingList().map(([id,p])=>{const s=byId(id);return `<button class="li sm" onclick="openStory('${s.id}')"><div class="cover">${img(s.id)}</div><div class="lb"><div class="t">${s.t}</div><div class="m">${tlabel(s)} · ${s.st}</div><div class="m">Đang đọc: ${p}/${s.ch} chương</div><div class="bar"><b style="width:${p/s.ch*100}%"></b></div></div></button>`}).join('');
+const follow=[...fol].sort((a,b)=>a.up-b.up).map(s=>`<button class="li sm" onclick="openStory('${s.id}')"><div class="cover">${img(s.id)}</div><div class="lb"><div class="t">${s.t}</div><div class="m">${tlabel(s)} · ${s.ch} chương · ${s.st}</div><div class="m">${NEW[s.id]?`<span class="ctag" style="margin:0">${NEW[s.id]} chương mới</span>`:`Mới nhất: chương ${s.ch}`}</div></div></button>`).join('')||`<div class="pad mu" style="padding-top:24px">Chưa theo dõi truyện nào.</div>`;
+return `<div class="wrap"><h1 class="pad ptitle">Tủ truyện</h1>
+<div class="tabs" style="margin-top:6px"><button class="${st.libTab==='reading'?'on':''}" onclick="st.libTab='reading';render()">Đang đọc (${Object.keys(PROG).length})</button><button class="${st.libTab==='follow'?'on':''}" onclick="st.libTab='follow';render()">Theo dõi (${fol.length})</button></div>
+<div class="vlist">${st.libTab==='reading'?reading:follow}</div></div>`}
+
+function me(){const AC=[['indigo','Chàm','#4f46e5'],['emerald','Xanh ngọc','#047857'],['amber','Cam đất','#c2410c']];
+return `<div class="narrow" style="padding-bottom:24px">
+<div class="pad" style="display:flex;gap:14px;align-items:center;padding-top:20px;padding-bottom:8px"><div class="ava" style="width:60px;height:60px;font-size:20px;margin:0">MA</div><div><div style="font-weight:700;font-size:18px">Minh An</div><div class="sm mu">minhan@example.com</div><span class="tag" style="margin-top:6px">Tác giả</span></div></div>
+<div class="box"><h3>Giao diện</h3>
+<div class="sm mu" style="margin-bottom:6px">Chế độ</div><div class="seg">${[['light','Sáng'],['dark','Tối'],['system','Theo hệ thống']].map(([k,l])=>`<button class="${st.themePref===k?'on':''}" onclick="setTheme('${k}')">${l}</button>`).join('')}</div>
+<div class="sm mu" style="margin:14px 0 6px">Màu nhấn</div><div style="display:flex;gap:8px;flex-wrap:wrap">${AC.map(([k,l,c])=>`<button class="btn2 ${st.accent===k?'on':''}" style="padding:8px 12px" onclick="st.accent='${k}';render()"><span style="width:14px;height:14px;border-radius:50%;background:${c};display:inline-block"></span>${l}</button>`).join('')}</div></div>
+<div style="margin-top:8px;border-top:1px solid var(--bd)">
+<button class="menu" onclick="go('library')">${ic('book')} Tủ truyện ${ic('next')}</button>
+<button class="menu">${ic('bell')} Thông báo <span class="pbadge">P1</span>${ic('next')}</button>
+<button class="menu" onclick="go('author',{aview:'dash'})">${ic('pen')} Khu tác giả ${ic('next')}</button>
+<button class="menu" onclick="go('admin')">${ic('shield')} Quản trị <span class="sm mu">(chỉ admin)</span>${ic('next')}</button>
+<button class="menu" onclick="go('login')">${ic('logout')} Đăng xuất ${ic('next')}</button></div></div>`}
+
+function login(){return `<div class="narrow pad" style="padding-top:36px;padding-bottom:36px;max-width:420px">
+<div class="logo" style="font-size:26px">truyen<i>.</i></div>
+<h1 style="font-size:22px;margin-top:18px">Đăng nhập</h1><div class="mu" style="margin-top:4px">Lưu tủ truyện, đồng bộ chỗ đang đọc.</div>
+<button class="btn2" style="width:100%;margin-top:22px"><b style="color:#4285f4">G</b> Tiếp tục với Google</button>
+<div style="display:flex;align-items:center;gap:10px;margin:18px 0 4px" class="sm mu"><span style="flex:1;height:1px;background:var(--bd)"></span>hoặc<span style="flex:1;height:1px;background:var(--bd)"></span></div>
+<label class="l" for="em">Email</label><input id="em" class="field" placeholder="ban@email.com">
+<label class="l" for="pw">Mật khẩu</label><input id="pw" class="field" type="password" placeholder="••••••••">
+<div style="text-align:right;margin-top:8px"><button class="sm" style="color:var(--ac)">Quên mật khẩu?</button></div>
+<button class="btn" style="width:100%;margin-top:14px" onclick="go('home')">Đăng nhập</button>
+<div class="sm mu" style="text-align:center;margin-top:16px">Chưa có tài khoản? <button style="color:var(--ac);font-weight:600">Đăng ký</button></div></div>`}
+
+/* ---------- khu tác giả ---------- */
+const MINE=['kiem-tam','hai-tac'];
+const DRAFTS={'kiem-tam':[501],'hai-tac':[89]}; // chương nháp chưa đăng
+const A_PARENT={storyForm:()=>st.aedit?'story':'dash',story:()=>'dash',chapterForm:()=>'story'};
+function aGo(v,o={}){Object.assign(st,{aview:v},o);render();const m=document.querySelector('.main');if(m)m.scrollTop=0}
+function openSF(id){const s=id?byId(id):null;aGo('storyForm',{aedit:id,asid:id||st.asid,sf:{type:s?s.type:'text',tr:s?!!s.tr:false,g:s?[...s.g]:[],st:s?s.st:'Đang ra'}})}
+function sfG(g){const a=st.sf.g,i=a.indexOf(g);if(i>=0)a.splice(i,1);else if(a.length<4)a.push(g);render()}
+const crumbs=items=>`<nav class="crumbs pad" aria-label="Đường dẫn">${items.map(([l,js],i)=>i<items.length-1?`<button onclick="${js}">${l}</button><span>/</span>`:`<b>${l}</b>`).join('')}</nav>`;
+function author(){return {dash:aDash,story:aStory,storyForm:aStoryForm,chapterForm:aChapterForm}[st.aview||'dash']()}
+function aDash(){const mine=MINE.map(byId);
+return `<div class="wrap" style="padding-bottom:12px">
+<div class="pad ahead"><h1 class="ptitle">Khu tác giả</h1><button class="btn" onclick="openSF(null)">${ic('plus',16)} Tạo truyện mới</button></div>
+<div class="pad astats"><div class="astat"><b>${mine.length}</b><span>Truyện</span></div><div class="astat"><b>${mine.reduce((a,s)=>a+s.ch,0)}</b><span>Chương đã đăng</span></div><div class="astat"><b>${fmt(mine.reduce((a,s)=>a+s.v,0))}</b><span>Lượt đọc</span></div>
+<div class="astat"><span>Dung lượng đã dùng</span><div class="qrow"><span>Ảnh</span><b>1,2 / 2 GB</b></div><div class="bar"><b style="width:60%"></b></div><div class="qrow"><span>Audio</span><b>0,3 / 1 GB</b></div><div class="bar"><b style="width:30%"></b></div></div></div>
+<div class="sec-h"><h2>Truyện của tôi</h2></div>
+<div class="vlist">${mine.map(s=>`<div class="li sm"><button class="cover" aria-label="${s.t}" onclick="aGo('story',{asid:'${s.id}'})">${img(s.id)}</button><div class="lb"><button class="t" onclick="aGo('story',{asid:'${s.id}'})">${s.t}</button><div class="m">${tlabel(s)} · ${s.ch} chương · ${s.st}</div><div class="m">${fmt(s.v)} lượt đọc · ★ ${s.r}${(DRAFTS[s.id]||[]).length?` · <span class="badge warn">${DRAFTS[s.id].length} nháp</span>`:''}</div>
+<div class="aacts"><button class="btn sm" onclick="aGo('chapterForm',{asid:'${s.id}',ach:null,aprev:false})">${ic('plus',14)} Chương mới</button><button class="btn2 sm" onclick="openSF('${s.id}')">${ic('pen',14)} Sửa truyện</button><button class="btn2 sm" onclick="aGo('story',{asid:'${s.id}'})">${ic('list',14)} Các chương</button></div></div></div>`).join('')}</div></div>`}
+function aStory(){const s=byId(st.asid),drafts=DRAFTS[s.id]||[],rows=drafts.map(n=>[n,'draft']);
+for(let n=s.ch;n>s.ch-10&&n>0;n--)rows.push([n,'pub']);
+return `<div class="wrap" style="padding-bottom:12px">${crumbs([['Khu tác giả',"aGo('dash')"],[s.t]])}
+<div class="shead"><div class="cover">${img(s.id)}</div><h1>${s.t}</h1>
+<div class="acts aacts"><button class="btn" onclick="aGo('chapterForm',{ach:null,aprev:false})">${ic('plus',16)} Chương mới</button><button class="btn2" onclick="openSF('${s.id}')">${ic('pen',16)} Sửa thông tin</button><button class="btn2" onclick="openStory('${s.id}')">${ic('eye',16)} Xem trang truyện</button></div></div>
+<div class="sec-h"><h2>Các chương</h2><span class="sm mu">${s.ch} đã đăng · ${drafts.length} nháp</span></div>
+<div>${rows.map(([n,k])=>`<div class="arow"><div class="amin"><b>Chương ${n}: ${ctitle(n)}</b><div class="m">${k==='draft'?'<span class="badge warn">Nháp</span> · sửa 1 giờ trước':`<span class="badge ok">Đã đăng</span> · ${s.ch-n+1} ngày trước${n>s.ch-2?' · VIP 5 xu':''}`}</div></div>
+<div class="aacts"><button class="btn2 sm" onclick="aGo('chapterForm',{ach:${n},aprev:false})">${ic('pen',14)} Sửa</button><button class="btn2 sm" onclick="aGo('chapterForm',{ach:${n},aprev:true})">${ic('eye',14)} Xem trước</button></div></div>`).join('')}</div>
+<div class="pad" style="padding-top:12px"><button class="sm lnk">Xem tất cả ${s.ch} chương</button></div></div>`}
+function aStoryForm(){const s=st.aedit?byId(st.aedit):null,f=st.sf;
+const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${f[key]===v?'on':''}" onclick="st.sf.${key}=${JSON.stringify(v).replace(/"/g,"'")};render()">${l}</button>`).join('')}</div>`;
+return `<div class="wrap" style="padding-bottom:12px">${crumbs(s?[['Khu tác giả',"aGo('dash')"],[s.t,`aGo('story',{asid:'${s.id}'})`],['Sửa thông tin']]:[['Khu tác giả',"aGo('dash')"],['Tạo truyện mới']])}
+<div class="pad"><h1 class="ptitle" style="padding-top:6px">${s?'Sửa thông tin truyện':'Tạo truyện mới'}</h1></div>
+<div class="pad aform"><div class="acover"><div class="cover">${s?img(s.id):`<div class="up">${ic('upload',22)}<span>Tải ảnh bìa</span><small>Tỉ lệ 3:4, tối đa 2MB</small></div>`}</div>${s?`<button class="btn2 sm">${ic('upload',14)} Đổi ảnh bìa</button>`:''}</div>
+<div class="afields">
+<label class="l" for="sf-t">Tên truyện</label><input id="sf-t" class="field" value="${s?s.t:''}" placeholder="Nhập tên truyện">
+<div class="two-col"><div><label class="l">Loại truyện</label>${seg('type',[['text','Tiểu thuyết'],['comic','Truyện tranh']])}</div>
+<div><label class="l">Nguồn</label>${seg('tr',[[false,'Sáng tác'],[true,'Truyện dịch']])}</div></div>
+<label class="l">Thể loại <span class="mu sm" style="font-weight:400">(tối đa 4)</span></label><div class="fchips">${GENRES.map(g=>`<button class="chip ${f.g.includes(g)?'on':''}" onclick="sfG('${g}')">${g}</button>`).join('')}</div>
+<label class="l">Trạng thái</label><div style="max-width:320px">${seg('st',[['Đang ra','Đang ra'],['Hoàn thành','Hoàn thành']])}</div>
+<label class="l" for="sf-d">Giới thiệu</label><textarea id="sf-d" class="field" rows="5" placeholder="Vài dòng giới thiệu nội dung truyện">${s?s.desc:''}</textarea>
+</div></div>
+<div class="pad afoot"><button class="btn2" onclick="back()">Hủy</button><button class="btn">${s?'Lưu thay đổi':'Tạo truyện'}</button></div></div>`}
+function aChapterForm(){const s=byId(st.asid),isNew=st.ach==null,n=isNew?s.ch+1+(DRAFTS[s.id]||[]).length:st.ach,title=isNew?'':ctitle(n);
+const editor=s.type==='comic'
+ ?`<label class="l">Ảnh trang truyện</label><div class="drop">${ic('upload',22)}<div style="margin-top:6px">Kéo thả ảnh hoặc <b style="color:var(--ac)">chọn tệp</b></div><div class="sm" style="margin-top:4px">Ảnh tự chuyển sang WebP (~150KB/ảnh) ngay trên máy trước khi tải lên</div></div>
+<div class="thumbs">${[...Array(8)].map((_,i)=>`<div>${cpage(i+n)}<span>${i+1}</span></div>`).join('')}</div><div class="sm mu" style="margin-top:6px">8 trang · kéo để sắp xếp lại thứ tự.</div>`
+ :`<label class="l" for="cf-body">Nội dung</label><div class="field" style="padding:0;overflow:hidden"><div class="etool"><button class="ibtn" style="font-weight:700" aria-label="In đậm">B</button><button class="ibtn" style="font-style:italic" aria-label="In nghiêng">I</button><button class="ibtn" aria-label="Trích dẫn">“”</button><span class="sm mu" style="margin-left:auto;padding-right:10px">${isNew?0:'1.240'} chữ</span></div><textarea id="cf-body" rows="12" style="width:100%;border:0;outline:none;padding:12px;background:none;resize:vertical;line-height:1.7">${isNew?'':TXT.join('\n\n')}</textarea></div>
+<label class="l">Tệp audio <span class="mu sm" style="font-weight:400">(không bắt buộc)</span></label>${isNew||!s.audio?`<div class="drop">${ic('upload',22)}<div style="margin-top:6px">Kéo thả hoặc <b style="color:var(--ac)">chọn tệp audio</b> của chương</div><div class="sm" style="margin-top:4px">MP3, M4A hoặc WAV. Tự nén về MP3 64kbps ngay trên máy, sau nén tối đa 30MB. Hạn mức audio còn 0,7 GB.</div></div>`:`<div class="afile">${ic('headphones',18)}<div style="flex:1;min-width:0"><b class="one" style="display:block">chuong-${n}.mp3</b><div class="sm mu">${mmss(dur(n))} · 9,2 MB</div></div><button class="btn2 sm">Đổi tệp</button><button class="btn2 sm">Xóa</button></div>`}`;
+const preview=s.type==='comic'
+ ?`<div class="pv cmc"><div class="cimgs">${[0,1,2].map(i=>cpage(i+n)).join('')}</div></div>`
+ :`<div class="pv" style="background:#f8f5ee;color:#2b2620"><article class="rtext" style="font-size:17px;line-height:1.8;font-family:var(--read-serif);padding:22px 22px 30px"><div style="opacity:.55;font-size:13px;margin-bottom:6px;font-family:var(--ui)">${s.t}</div><h1>Chương ${n}: ${title||'(chưa có tên chương)'}</h1>${TXT.slice(0,4).map(p=>`<p>${p}</p>`).join('')}</article></div>`;
+return `<div class="wrap" style="padding-bottom:12px">${crumbs([['Khu tác giả',"aGo('dash')"],[s.t,"aGo('story')"],[isNew?'Chương mới':'Sửa chương '+n]])}
+<div class="pad ahead"><h1 class="ptitle" style="padding-top:6px">${isNew?'Đăng chương mới':'Sửa chương '+n}</h1>
+<div class="seg" style="width:220px;margin-top:6px"><button class="${st.aprev?'':'on'}" onclick="st.aprev=false;render()">Soạn</button><button class="${st.aprev?'on':''}" onclick="st.aprev=true;render()">Xem trước</button></div></div>
+${st.aprev?`<div class="pad"><div class="pvnote">${ic('eye',16)} Bản xem trước: người đọc sẽ thấy như thế này. Chương chưa được đăng.</div>${preview}</div>`
+:`<div class="pad"><div class="crow2"><div style="flex:1"><label class="l" for="cf-n">Số chương</label><input id="cf-n" class="field" value="${n}" inputmode="numeric"></div><div style="flex:3"><label class="l" for="cf-t">Tên chương</label><input id="cf-t" class="field" value="${title}" placeholder="Ví dụ: Gió nổi"></div></div>
+${editor}
+<label class="l">Giá chương</label><div class="seg" style="max-width:320px"><button class="on">Miễn phí</button><button disabled>VIP (xu) <span class="pbadge">P2</span></button></div></div>`}
+<div class="pad afoot"><button class="btn2" onclick="back()">Hủy</button><span style="flex:1"></span><button class="btn2">Lưu nháp <span class="pbadge">P1</span></button>${st.aprev?'':`<button class="btn2" onclick="st.aprev=true;render()">${ic('eye',16)} Xem trước</button>`}<button class="btn">${isNew?'Đăng chương':'Cập nhật chương'}</button></div></div>`}
+
+function admin(){const U=[['Minh An','minhan@example.com','Tác giả','Ảnh 2 GB · Audio 1 GB'],['Thu Hà','thuha@example.com','Độc giả','—'],['Nhóm Sóng Bạc','songbac@example.com','Tác giả','Ảnh 5 GB · Audio 0'],['Lam Nhi','lamnhi@example.com','Độc giả','—']];
+const use=(l,a,b,pc,w)=>`<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-variant-numeric:tabular-nums" class="sm"><span>${l}</span><span class="${w?'warn':''}">${a} / ${b}</span></div><div class="bar ${w?'warnb':''}"><b style="width:${pc}%"></b></div></div>`;
+return `<div class="wrap" style="padding-bottom:28px">
+<h1 class="pad ptitle">Quản trị</h1>
+<div class="kpis"><div class="kpi"><span class="sm mu">Người dùng</span><b>12.480</b></div><div class="kpi"><span class="sm mu">Truyện</span><b>356</b></div><div class="kpi"><span class="sm mu">Chương</span><b>18.902</b></div><div class="kpi"><span class="sm mu">Tác giả</span><b>41</b></div></div>
+<div class="box"><h3>Dung lượng gói miễn phí</h3>
+${use('Cloudflare R2 (ảnh 4,3 GB + audio 1,8 GB)','6,1 GB','10 GB',61)}
+${use('Database (Neon)','0,46 GB','0,5 GB',92,1)}
+<div class="sm warn" style="margin-top:6px">Database đã vượt 90%: tạm khóa đăng chương chữ mới.</div>
+${use('Lượt tải ảnh và audio hôm nay (Worker)','41.200','100.000',41)}</div>
+<div class="sec-h"><h2>Người dùng</h2></div>
+<div class="tscroll"><table><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Hạn mức</th><th></th></tr>
+${U.map(u=>`<tr><td>${u[0]}</td><td class="mu">${u[1]}</td><td>${u[2]}</td><td>${u[3]}</td><td><button class="btn2" style="padding:5px 10px;font-size:12px">${u[2]==='Tác giả'?'Thu quyền tác giả':'Cấp quyền tác giả'}</button></td></tr>`).join('')}</table></div>
+<div class="sec-h"><h2>Truyện có thể bị trùng</h2></div>
+<div class="tscroll"><table><tr><th>Truyện</th><th>Người đăng</th><th>Trùng với</th><th></th></tr>
+<tr><td>Hải Tặc Biển Sương (bản 2)</td><td>user_9921</td><td>Hải Tặc Biển Sương</td><td><button class="btn2" style="padding:5px 10px;font-size:12px">Gộp</button> <button class="btn2" style="padding:5px 10px;font-size:12px">Xóa</button></td></tr>
+<tr><td>Kiem Tam Van Dao</td><td>reup_01</td><td>Kiếm Tâm Vấn Đạo</td><td><button class="btn2" style="padding:5px 10px;font-size:12px">Gộp</button> <button class="btn2" style="padding:5px 10px;font-size:12px">Xóa</button></td></tr></table></div></div>`}
+
+function footer(){const col=(h,items)=>`<div class="col"><h4>${h}</h4>${items.map(([l,js])=>`<button onclick="${js||''}">${l}</button>`).join('')}</div>`;
+return `<footer class="ftr"><div class="in">
+<div class="brand"><button class="logo" onclick="go('home')">truyen<i>.</i></button><p>Đọc tiểu thuyết, truyện tranh và nghe truyện audio miễn phí. Truyện do tác giả và nhóm dịch đăng tải.</p></div>
+${col('Khám phá',[['Truyện hot',"list('hot')"],['Truyện hoàn thành',"list('done')"],['Mới cập nhật',"list('updated')"],['Truyện dịch',"list('dich')"]])}
+${col('Hỗ trợ',[['Hướng dẫn sử dụng'],['Câu hỏi thường gặp'],['Đăng ký làm tác giả'],['Liên hệ']])}
+${col('Chính sách',[['Điều khoản sử dụng'],['Chính sách bảo mật'],['Bản quyền và khiếu nại'],['Quy định nội dung']])}
+<div class="copy"><span>© 2026 truyen.</span><span>Liên hệ: hotro@truyen.example</span></div>
+</div></footer>`}
+
+const SCREENS={home,explore,story,comments,readText,listen,readComic,library,me,login,author,admin};
+
+/* ---------- render ---------- */
+let lastKey='';
+function render(){
+  const app=document.getElementById('app');
+  document.getElementById('dev').className='device'+(st.device==='desk'?' desk':''); // đặt trước để isDesk() đo đúng khổ khi vẽ
+  const key=st.screen+'|'+st.sid+'|'+st.chn;
+  const sc=app.querySelector('[data-scroll]');const keep=sc&&key===lastKey?sc.scrollTop:0;
+  app.dataset.theme=st.theme;app.dataset.accent=st.accent;
+  const full=['readText','readComic','listen'].includes(st.screen);
+  const hb=['story','comments','login','author','admin'].includes(st.screen);
+  const bn=['home','explore','library','me'].includes(st.screen);
+  app.innerHTML=(full?'':header(hb))+`<div class="main" ${full?'':'data-scroll'}>${SCREENS[st.screen]()}${full?'':footer()}</div>`+(bn?bnav():'')+(st.screen==='story'?storyBar():'')+(['explore','home'].includes(st.screen)&&st.sheet?exploreSheet():'');
+  const sc2=app.querySelector('[data-scroll]');if(sc2)sc2.scrollTop=keep;
+  lastKey=key;
+  if(st.screen==='explore'){upd();if(sc2)sc2.addEventListener('scroll',onScrollLoad)}
+  if(st.screen==='story'&&st.tab==='chapters')updCh();
+  renderTb();
+}
+function renderTb(){
+  document.getElementById('dev').className='device'+(st.device==='desk'?' desk':'');
+  document.getElementById('tb').innerHTML=`
+<div class="row"><span class="lbl">Màn hình</span><div class="grp">${SCREENS_TB.map(([k,l])=>`<button class="${st.screen===k?'on':''}" onclick="jump('${k}')">${l}</button>`).join('')}</div></div>
+<div class="row"><span class="lbl">Thiết bị</span><div class="grp"><button class="${st.device==='mobile'?'on':''}" onclick="st.device='mobile';render()">App (điện thoại)</button><button class="${st.device==='desk'?'on':''}" onclick="st.device='desk';render()">Web (máy tính)</button></div>
+<span class="lbl">Tài khoản</span><div class="grp"><button class="${st.logged?'on':''}" onclick="st.logged=true;render()">Đã đăng nhập</button><button class="${st.logged?'':'on'}" onclick="st.logged=false;render()">Khách</button></div>
+<span class="lbl">Chế độ</span><div class="grp">${[['light','Sáng'],['dark','Tối'],['system','Hệ thống']].map(([k,l])=>`<button class="${st.themePref===k?'on':''}" onclick="setTheme('${k}')">${l}</button>`).join('')}</div>
+<span class="lbl">Màu nhấn</span><div class="grp">${[['indigo','#4f46e5','Chàm'],['emerald','#047857','Xanh ngọc'],['amber','#c2410c','Cam đất']].map(([k,c,l])=>`<button class="dot ${st.accent===k?'on':''}" style="background:${c}" aria-label="${l}" title="${l}" onclick="st.accent='${k}';render()"></button>`).join('')}</div></div>`;
+  const code=st.device==='desk'?'W':'A';const idx=SCREENS_TB.findIndex(x=>x[0]===st.screen)+1;
+  document.getElementById('note').innerHTML=`<b>${code}${idx} · ${SCREENS_TB[idx-1][1]}</b> (${STATUS[st.screen]}). Dữ liệu giả. Màn hình web chỉ hiện đúng khi cửa sổ rộng từ khoảng 800px.`;
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(st.themePref==='system'){applyTheme();render()}});
+applyTheme();render();
+</script>

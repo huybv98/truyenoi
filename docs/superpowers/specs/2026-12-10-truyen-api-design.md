@@ -1,0 +1,193 @@
+# Thiết kế API: nền tảng truyen
+
+Ngày: 2026-12-10 · Đi kèm tài liệu thiết kế chính `2026-12-09-truyen-platform-design.md`.
+
+## 1. Mục đích
+
+Hợp đồng giữa giao diện và backend. Giai đoạn giao diện web dùng dữ liệu giả nhưng gọi đúng các hàm và đường dẫn ở đây. Giai đoạn backend chỉ thay phần lấy dữ liệu (dữ liệu giả → Postgres/R2), không đổi hợp đồng. App Expo (P3) gọi lại chính API này.
+
+## 2. Quy ước chung
+
+- Gốc: `/api/v1`. Đăng nhập/đăng xuất do Auth.js lo ở `/api/auth/*`, không nằm trong tài liệu này.
+- JSON, tên trường kiểu `camelCase`. Thời gian là chuỗi ISO 8601 UTC (`2026-12-10T07:30:00Z`).
+- `id` là chuỗi (backend tự chọn uuid/cuid). Truyện có `slug` không dấu, duy nhất, dùng trên URL công khai (`/truyen/kiem-tam-van-dao`). Chương xác định bằng `slug` truyện + số chương `n`.
+- Phân trang: query `page` (từ 1) và `pageSize`; kết quả dạng `Paginated<T>`.
+- Lỗi luôn có dạng `{ "error": { "code": "...", "message": "..." } }`. `message` là tiếng Việt, hiện được cho người dùng.
+
+| HTTP | `code` | Khi nào |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Tham số sai kiểu hoặc ngoài phạm vi. Kèm `fields: Record<string,string>` |
+| 401 | `UNAUTHENTICATED` | Chưa đăng nhập |
+| 403 | `FORBIDDEN` | Không đủ quyền (không phải chủ truyện, không phải admin…) |
+| 404 | `NOT_FOUND` | Không có truyện, chương, bình luận… |
+| 409 | `CONFLICT` | Trùng số chương, trùng slug |
+| 413 | `QUOTA_EXCEEDED` | Vượt hạn mức của tác giả hoặc tệp quá lớn |
+| 429 | `RATE_LIMITED` | Gửi quá nhanh (bình luận, upload) |
+| 503 | `UPLOAD_BLOCKED` | Hệ thống đã dùng khoảng 90% gói miễn phí, tạm chặn upload loại đó |
+
+- Quyền: `guest` (khách), `reader`, `author`, `mod`, `admin`. Cột "Quyền" ở bảng dưới là quyền tối thiểu; `admin` làm được mọi thứ.
+- Cột "FE" = endpoint có bản dữ liệu giả ở giai đoạn giao diện web. "Chỉ hàm" = giao diện gọi hàm service trực tiếp trong Server Component, chưa cần route HTTP; backend vẫn phải mở route này cho app sau.
+
+## 3. Kiểu dữ liệu (nguồn chính)
+
+Giai đoạn giao diện chép nguyên khối này vào `src/lib/api/types.ts`.
+
+```ts
+export type StoryType = 'text' | 'comic';
+export type StoryStatus = 'ongoing' | 'completed';
+export type Role = 'reader' | 'author' | 'mod' | 'admin';
+export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
+export type ReadMode = 'read' | 'listen';
+
+export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
+
+export interface Genre { slug: string; name: string }
+export interface AuthorRef { id: string; name: string }
+
+export interface StorySummary {
+  id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
+  coverUrl: string; author: AuthorRef; genres: Genre[];
+  chapterCount: number; views: number; rating: number; followers: number;
+  hasAudio: boolean; translated: boolean; editorPick: boolean;
+  summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
+  createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
+}
+
+export interface StoryDetail extends StorySummary {
+  description: string;        // giới thiệu đầy đủ
+  bannerUrl: string | null;   // ảnh carousel trang chủ
+  commentCount: number;
+  latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
+  viewer: { following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null } | null; // null khi là khách
+}
+
+export interface ChapterListItem {
+  n: number; title: string; publishedAt: string;
+  locked: boolean; priceCoins: number | null; // VIP, P2
+  hasAudio: boolean; audioDurationSec: number | null;
+}
+
+interface ChapterBase { story: { slug: string; title: string; type: StoryType; chapterCount: number }; n: number; title: string; prevN: number | null; nextN: number | null; commentCount: number }
+export interface TextChapter extends ChapterBase { kind: 'text'; paragraphs: string[] }
+export interface ComicChapter extends ChapterBase { kind: 'comic'; pages: { url: string; width: number; height: number }[] }
+export type Chapter = TextChapter | ComicChapter;
+
+export interface ChapterAudio { n: number; url: string; durationSec: number; sizeBytes: number; narrator: string }
+
+export interface Comment {
+  id: string; user: { id: string; name: string; avatarUrl: string | null };
+  body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
+  createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
+}
+export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
+
+export interface HomeFeed {
+  hero: StorySummary[];        // 5, theo lượt đọc
+  editorPicks: StorySummary[]; // BTV đề cử
+  updated: StorySummary[];     // 12
+  recentComments: RecentComment[]; // 10
+  newNovels: StorySummary[];   // 12 mỗi loại
+  newComics: StorySummary[];
+  newAudio: StorySummary[];
+}
+
+export interface StoryQuery {
+  q?: string; type?: StoryType | 'audio'; status?: StoryStatus; genres?: string[]; // slug thể loại, AND
+  sort?: SortKey; minChapters?: number; maxChapters?: number; author?: string;
+  translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
+}
+
+export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
+export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
+export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
+
+export interface Quota { usedBytes: number; limitBytes: number }
+export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
+export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
+export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
+
+export type UploadKind = 'cover' | 'page' | 'audio';
+export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
+export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
+
+export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] }
+export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
+export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
+
+export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }
+```
+
+## 4. Endpoint
+
+### 4.1. Công khai
+
+| Method | Đường dẫn | Quyền | Trả về | FE |
+|---|---|---|---|---|
+| GET | `/home` | guest | `HomeFeed` | Chỉ hàm |
+| GET | `/stories` | guest | `Paginated<StorySummary>`; query theo `StoryQuery`, `genres` là chuỗi cách nhau bằng dấu phẩy | Có (cuộn tải thêm) |
+| GET | `/stories/{slug}` | guest | `StoryDetail` (`viewer` có khi đã đăng nhập) | Chỉ hàm |
+| GET | `/stories/{slug}/related` | guest | `StorySummary[]` tối đa 10, cùng tác giả trước rồi cùng thể loại | Chỉ hàm |
+| GET | `/stories/{slug}/chapters` | guest | `Paginated<ChapterListItem>`; query `q` (số hoặc tên, không dấu), `sort=asc|desc` (mặc định asc), `page`, `pageSize` (mặc định 50) | Có |
+| GET | `/stories/{slug}/chapters/{n}` | guest | `Chapter`; chương VIP chưa mở khóa trả 403 `FORBIDDEN` (P2) | Có (nối chương khi cuộn) |
+| GET | `/stories/{slug}/chapters/{n}/audio` | guest | `ChapterAudio`; 404 nếu chương không có audio | Chỉ hàm |
+| GET | `/genres` | guest | `Genre[]` | Chỉ hàm |
+| GET | `/authors?q=` | guest | `AuthorRef[]` tối đa 10, gợi ý ô Tác giả | Có |
+| GET | `/stories/{slug}/comments` | guest | `Paginated<Comment>`; query `chapter`, `sort=new|top`, `page` | Có |
+
+Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "Kiếm Tâm"), khớp tên truyện và tên tác giả.
+
+### 4.2. Người dùng đã đăng nhập
+
+| Method | Đường dẫn | Quyền | Body / trả về | FE |
+|---|---|---|---|---|
+| GET | `/me` | reader | `Me` | Có |
+| GET | `/me/library?tab=reading|following` | reader | `LibraryItem[]`; reading xếp theo `lastReadAt` mới trước, following theo `story.updatedAt` mới trước | Chỉ hàm |
+| PUT | `/me/follows/{slug}` | reader | → `{ following: true }` | Có |
+| DELETE | `/me/follows/{slug}` | reader | → `{ following: false }` | Có |
+| PUT | `/me/progress/{slug}` | reader | body `{ mode: ReadMode, n: number, positionSec?: number }` → 204. Chỉ ghi khi `n` lớn hơn hoặc bằng giá trị cũ, trừ khi body có `force: true` | Có |
+| POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201 | Có |
+| PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
+| POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
+| GET | `/me/notifications` | reader | `Paginated<Notification>` (P1) | Chỉ hàm |
+
+### 4.3. Tác giả
+
+Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 403.
+
+| Method | Đường dẫn | Body / trả về | FE |
+|---|---|---|---|
+| GET | `/author/dashboard` | `AuthorDashboard` | Chỉ hàm |
+| POST | `/author/stories` | `StoryInput` → `StoryDetail` 201 | Có |
+| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail` | Có |
+| GET | `/author/stories/{id}/chapters?status=draft|published&page=` | `Paginated<AuthorChapter>`; nháp trước, rồi đã đăng mới trước | Chỉ hàm |
+| POST | `/author/stories/{id}/chapters` | `ChapterInput` → `AuthorChapter` 201 (trạng thái `draft`); trùng `n` → 409 | Có |
+| GET / PATCH | `/author/chapters/{chapterId}` | `ChapterInput` → `AuthorChapter` | Có |
+| POST | `/author/chapters/{chapterId}/publish` | → `AuthorChapter` (`published`) | Có |
+| PUT | `/author/chapters/{chapterId}/audio` | body `{ key, durationSec, sizeBytes }` → `ChapterAudio`; chỉ chương của truyện chữ | Có |
+| DELETE | `/author/chapters/{chapterId}/audio` | → 204, trả lại dung lượng vào hạn mức | Có |
+| POST | `/uploads/presign` | `PresignRequest` → `PresignResponse` | Có (trả URL giả) |
+
+Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
+- `cover`: `image/webp`, tối đa 2MB. `page`: `image/webp`, tối đa 1MB/ảnh. `audio`: `audio/mpeg`, tối đa 30MB.
+- Vượt hạn mức của tác giả (ảnh hoặc audio tính riêng) → 413 `QUOTA_EXCEEDED`. Hệ thống đã chặn loại đó → 503 `UPLOAD_BLOCKED`.
+- Giao diện chuyển ảnh sang WebP và audio sang MP3 64kbps mono trên trình duyệt trước khi xin presign; `sizeBytes` là cỡ sau khi nén.
+
+### 4.4. Quản trị
+
+| Method | Đường dẫn | Quyền | Body / trả về | FE |
+|---|---|---|---|---|
+| GET | `/admin/overview` | admin | `AdminOverview` | Chỉ hàm |
+| GET | `/admin/users?q=&role=&page=` | admin | `Paginated<AdminUser>` | Chỉ hàm |
+| PATCH | `/admin/users/{id}` | admin | body `{ role?, imageQuotaBytes?, audioQuotaBytes? }` → `AdminUser` | Có |
+| GET | `/admin/duplicates` | mod | `DuplicateCandidate[]` | Chỉ hàm |
+| POST | `/admin/stories/{id}/merge` | admin | body `{ intoId }` → 204 | Có |
+| DELETE | `/admin/stories/{id}` | admin | → 204 | Có |
+
+## 5. Ghi chú cho backend
+
+- `views`, `followers`, `commentCount` có thể là số đếm lưu sẵn, cập nhật trễ vài phút.
+- `hasAudio` của truyện = có ít nhất một chương đã đăng có audio.
+- `coverUrl`, `pages[].url`, `ChapterAudio.url` trỏ tới Worker trên `*.workers.dev`; Worker phải hỗ trợ `Range` cho audio.
+- Mọi route có ghi phải giới hạn tốc độ (P1) và kiểm quyền ở server, không tin giao diện.
