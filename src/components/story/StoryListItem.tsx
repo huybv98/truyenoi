@@ -16,19 +16,20 @@ function metaText(s: StorySummary, kind: SortKey, now: Date): string {
   }
 }
 
-export function StoryListItem({ story, metaKind, now = new Date() }: { story: StorySummary; metaKind: SortKey; now?: Date }) {
+export function StoryListItem({ story, metaKind, now }: { story: StorySummary; metaKind: SortKey; now: Date | string }) {
   return (
     <Link
       href={`/truyen/${story.slug}`}
-      className="group flex items-stretch gap-3.5 border-b border-bd px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
+      className="group flex gap-3.5 border-b border-bd px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
     >
-      <Cover src={story.coverUrl} className="w-24 flex-none self-start rounded-lg" />
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1">
+      <Cover src={story.coverUrl} className="h-32 w-24 flex-none rounded-lg" />
+      {/* Fixed to the cover height (h-32); the summary shrinks and clips so text never grows the row */}
+      <div className="flex h-32 min-w-0 flex-1 flex-col justify-between gap-1 overflow-hidden">
         <div className="truncate text-[15px] leading-snug font-bold">{story.title}</div>
         <div className="truncate text-xs text-mu">{TYPE[story.type]} · {story.chapterCount} chương · {STATUS[story.status]}</div>
         <GenreTags genres={story.genres} max={3} />
-        <p className="line-clamp-2 text-[12.5px] leading-normal text-mu">{story.summary}</p>
-        <div className="truncate text-xs text-mu">{story.author.name} · {metaText(story, metaKind, now)}</div>
+        <p className="line-clamp-2 min-h-0 flex-1 overflow-hidden text-[12.5px] leading-normal text-mu">{story.summary}</p>
+        <div className="truncate text-xs text-mu">{story.author.name} · {metaText(story, metaKind, new Date(now))}</div>
       </div>
     </Link>
   )

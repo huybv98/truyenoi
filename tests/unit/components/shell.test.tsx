@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { Header } from '@/components/shell/Header'
 import { activeNavKey } from '@/components/shell/BottomNav'
 import { screenTitle } from '@/components/shell/SiteChrome'
 import { GenreTags } from '@/components/story/GenreTags'
+import { HeroCarousel } from '@/components/story/HeroCarousel'
 import { StoryListItem } from '@/components/story/StoryListItem'
 import type { StorySummary } from '@/lib/api/types'
 
@@ -53,5 +54,43 @@ describe('shell', () => {
     expect(screen.getByText(/★ 4.6/)).toBeInTheDocument()
     rerender(<StoryListItem story={story} metaKind="updated" now={now} />)
     expect(screen.getByText(/60 phút|1 giờ/)).toBeInTheDocument()
+  })
+})
+
+describe('HeroCarousel', () => {
+  const stories = [story, { ...story, id: 's2', slug: 's2' }]
+  const x = () => document.querySelector<HTMLElement>('section > div')!.style.transform
+
+  it('chạm tạm dừng khoảng 8 giây rồi chạy tiếp, touchcancel cũng vậy', () => {
+    vi.useFakeTimers()
+    try {
+      render(<HeroCarousel stories={stories} />)
+      const sec = screen.getByRole('region')
+      fireEvent.touchStart(sec, { touches: [{ clientX: 100 }] })
+      act(() => { vi.advanceTimersByTime(60000) })
+      expect(x()).toBe('translateX(0%)')
+      fireEvent.touchCancel(sec)
+      act(() => { vi.advanceTimersByTime(7900) })
+      expect(x()).toBe('translateX(0%)')
+      act(() => { vi.advanceTimersByTime(200) })
+      expect(x()).toBe('translateX(-100%)')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('chuột vào dừng, chuột ra chạy tiếp; con trỏ cảm ứng không làm treo', () => {
+    vi.useFakeTimers()
+    try {
+      render(<HeroCarousel stories={stories} />)
+      const sec = screen.getByRole('region')
+      fireEvent.pointerEnter(sec, { pointerType: 'touch' })
+      act(() => { vi.advanceTimersByTime(4600) })
+      expect(x()).toBe('translateX(-100%)')
+      fireEvent.pointerEnter(sec, { pointerType: 'mouse' })
+      act(() => { vi.advanceTimersByTime(20000) })
+      expect(x()).toBe('translateX(-100%)')
+      fireEvent.pointerLeave(sec, { pointerType: 'mouse' })
+      act(() => { vi.advanceTimersByTime(4600) })
+      expect(x()).toBe('translateX(0%)')
+    } finally { vi.useRealTimers() }
   })
 })

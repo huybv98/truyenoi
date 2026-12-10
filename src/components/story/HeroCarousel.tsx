@@ -13,12 +13,12 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
   const [x0, setX0] = useState(0)
   const n = stories.length
   const go = (d: number) => setI((c) => (c + d + n) % n)
-  const { pause, resume } = useAutoplay(() => go(1), { intervalMs: 4500, enabled: n > 1 })
+  const { pause, resume } = useAutoplay(() => go(1), { intervalMs: 4500, pauseMs: 8000, enabled: n > 1 })
 
   const onTouchEnd = (e: TouchEvent) => {
     const dx = e.changedTouches[0].clientX - x0
     if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
-    resume()
+    pause(8000)
   }
   if (!n) return null
   const btn = 'absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-white md:flex'
@@ -28,12 +28,14 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
       aria-roledescription="carousel"
       aria-label="Truyện nổi bật"
       className="relative mx-4 mt-3 overflow-hidden rounded-2xl bg-sf2 md:mx-auto md:max-w-[1120px]"
-      onMouseEnter={() => pause(Infinity)}
-      onMouseLeave={resume}
+      // Touch taps emit emulated mouse events without a leave, so only real mice hold the pause.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause(Infinity) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') resume() }}
       onFocus={() => pause(Infinity)}
       onBlur={resume}
       onTouchStart={(e) => { setX0(e.touches[0].clientX); pause(Infinity) }}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={() => pause(8000)}
     >
       <div className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
         {stories.map((s, k) => (
