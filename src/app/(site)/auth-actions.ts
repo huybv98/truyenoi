@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { isMockMode } from '@/server/repo'
 import { ROLE_COOKIE, safeNext } from '@/server/session'
 
-export interface AuthState { error: string | null }
+export interface AuthState { error: string | null; email: string }
 type MockRole = 'reader' | 'author' | 'admin'
 
 async function setRole(role: MockRole) {
@@ -21,7 +21,7 @@ async function setRole(role: MockRole) {
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  if (!email || !password) return { error: 'Vui lòng nhập email và mật khẩu.' }
+  if (!email || !password) return { error: 'Vui lòng nhập email và mật khẩu.', email }
   await setRole('reader')
   redirect(safeNext(String(formData.get('next') ?? '')))
 }

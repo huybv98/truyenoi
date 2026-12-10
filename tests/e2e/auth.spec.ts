@@ -15,6 +15,7 @@ test('đăng nhập thiếu mật khẩu hiện lỗi', async ({ page }) => {
   await page.getByLabel('Email').fill('a@b.c')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByText('Vui lòng nhập email và mật khẩu')).toBeVisible()
+  await expect(page.getByLabel('Email')).toHaveValue('a@b.c')
 })
 
 test('quên mật khẩu chỉ hiện xác nhận', async ({ page }) => {

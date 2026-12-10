@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const initial: AuthState = { error: null }
+const initial: AuthState = { error: null, email: '' }
 const linkCls = 'inline-flex min-h-11 items-center text-sm text-ac focus-visible:outline-2 focus-visible:outline-ring'
 
 // One form for Đăng nhập and Đăng ký: the mock session is created either way.
@@ -27,7 +27,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" placeholder="ban@email.com" className="h-11" />
+          <Input id="email" name="email" type="email" defaultValue={state.email} autoComplete="email" placeholder="ban@email.com" className="h-11" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Mật khẩu</Label>
