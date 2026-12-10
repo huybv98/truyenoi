@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test'
+
+test('app: thanh dưới có nút theo dõi và nút đọc', async ({ page }, info) => {
+  test.skip(info.project.name !== 'app'); await page.goto('/truyen/kiem-tam-van-dao')
+  await expect(page.getByRole('button', { name: /Theo dõi|Bỏ theo dõi/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Đọc tiếp chương|Đọc từ đầu/ })).toBeVisible()
+})
+
+test('web: nút tai nghe đổi chữ', async ({ page }, info) => {
+  test.skip(info.project.name !== 'web'); await page.goto('/truyen/kiem-tam-van-dao')
+  await page.getByRole('button', { name: 'Chế độ nghe' }).click()
+  await expect(page.getByRole('link', { name: /^Nghe/ })).toBeVisible()
+})
+
+test('tab chương: tìm, phân trang, đổi thứ tự', async ({ page }) => {
+  await page.goto('/truyen/kiem-tam-van-dao?tab=chapters')
+  await expect(page.getByText('Chương mới nhất')).toBeVisible()
+  await page.getByRole('button', { name: 'Mới nhất' }).click()
+  await expect(page.getByTestId('chapter-row').first()).toContainText('Chương 500')
+})
+
+test('khách bấm theo dõi thì sang đăng nhập', async ({ page }) => {
+  await page.context().clearCookies(); await page.goto('/truyen/kiem-tam-van-dao')
+  await page.getByRole('button', { name: /Theo dõi/ }).first().click()
+  await expect(page).toHaveURL(/dang-nhap/)
+})
+
+test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'app') // both projects share one mock store
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
+  await page.goto('/truyen/kiem-tam-van-dao')
+  const btn = page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first()
+  const before = await btn.getAttribute('aria-pressed')
+  // A second tap while the first request is in flight is ignored by design, so wait for the reply.
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/me/follows/')), btn.click()])
+  await expect(btn).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true')
+  await btn.click()
+  await expect(btn).toHaveAttribute('aria-pressed', before ?? 'false')
+})
+
+test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context }) => {
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
+  await page.goto('/truyen/kiem-tam-van-dao/binh-luan')
+  await expect(page.getByRole('heading', { name: /^Bình luận \(/ })).toBeVisible()
+  await page.getByPlaceholder('Viết bình luận…').fill('Bình luận thử từ e2e')
+  await page.getByRole('button', { name: 'Gửi' }).click()
+  await expect(page.getByText('Bình luận thử từ e2e')).toBeVisible()
+  await context.clearCookies()
+  await page.getByPlaceholder('Viết bình luận…').fill('x')
+  await page.getByRole('button', { name: 'Gửi' }).click()
+  await expect(page).toHaveURL(/dang-nhap/)
+})

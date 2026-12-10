@@ -1,0 +1,107 @@
+'use client'
+
+import { ArrowsDownUp, Lock, MagnifyingGlass } from '@phosphor-icons/react/dist/ssr'
+import Link from 'next/link'
+import { useRef, useState } from 'react'
+import { apiFetch } from '@/lib/api/client'
+import { chapterListItemSchema, paginated } from '@/lib/api/schemas'
+import type { ChapterListItem, Paginated, ReadMode } from '@/lib/api/types'
+import { timeAgo } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { Pager } from './Pager'
+
+const PAGE_SIZE = 50
+const pageSchema = paginated(chapterListItemSchema)
+
+type Params = { q: string; sort: 'asc' | 'desc'; page: number }
+const isDefault = (p: Params) => p.q.trim() === '' && p.sort === 'asc' && p.page === 1
+
+function Row({ c, slug, mode, current, now }: { c: ChapterListItem; slug: string; mode: ReadMode; current: number | null; now: Date }) {
+  const verb = mode === 'listen' ? 'nghe' : 'đọc'
+  const cur = current !== null && c.n === current
+  const read = current !== null && c.n < current
+  return (
+    <Link
+      data-testid="chapter-row"
+      href={`/truyen/${slug}/${mode === 'listen' ? 'nghe' : 'chuong'}/${c.n}`}
+      aria-current={cur ? 'true' : undefined}
+      className={cn('flex min-h-11 items-center justify-between gap-3 border-b border-bd px-4 py-2 focus-visible:outline-2 focus-visible:outline-ac md:px-0', cur && 'font-semibold text-ac', read && 'opacity-60')}
+    >
+      <span className="min-w-0 truncate">Chương {c.n}: {c.title}{cur && ` · đang ${verb}`}</span>
+      <span className="inline-flex flex-none items-center gap-1 text-[13px] whitespace-nowrap text-mu">
+        {c.locked ? <><Lock size={13} aria-hidden />{c.priceCoins} xu</> : read ? `Đã ${verb}` : timeAgo(c.publishedAt, now)}
+      </span>
+    </Link>
+  )
+}
+
+export function ChapterTab({ slug, initial, latest, mode, current, now }: {
+  slug: string; initial: Paginated<ChapterListItem>; latest: ChapterListItem[]; mode: ReadMode; current: number | null; now: string
+}) {
+  const [params, setParams] = useState<Params>({ q: '', sort: 'asc', page: 1 })
+  const [data, setData] = useState(initial)
+  const [failed, setFailed] = useState(false)
+  const ctrl = useRef<AbortController | null>(null)
+  const when = new Date(now)
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  // Every change aborts the previous request, so a slow older response can never overwrite a newer one.
+  const change = (patch: Partial<Params>) => {
+    const next = { ...params, ...patch }
+    setParams(next)
+    ctrl.current?.abort()
+    setFailed(false)
+    if (isDefault(next)) { setData(initial); return }
+    const ac = new AbortController()
+    ctrl.current = ac
+    const sp = new URLSearchParams({ sort: next.sort, page: String(next.page), pageSize: String(PAGE_SIZE) })
+    if (next.q.trim()) sp.set('q', next.q.trim())
+    apiFetch(`/api/v1/stories/${slug}/chapters?${sp}`, pageSchema, { signal: ac.signal })
+      .then((d) => { if (!ac.signal.aborted) setData(d) })
+      .catch(() => { if (!ac.signal.aborted) setFailed(true) })
+  }
+
+  const searching = params.q.trim() !== ''
+  const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE))
+  const goPage = (p: number) => {
+    change({ page: Math.max(1, Math.min(p, pages)) })
+    boxRef.current?.scrollIntoView({ block: 'start' })
+  }
+  const row = (c: ChapterListItem) => <Row key={c.n} c={c} slug={slug} mode={mode} current={current} now={when} />
+
+  return (
+    <div className="md:px-7">
+      <div className="px-4 pt-3.5 md:px-0">
+        <label className="flex min-h-11 items-center gap-2 rounded-[10px] bg-sf px-3 text-mu focus-within:outline-2 focus-within:outline-ac">
+          <MagnifyingGlass size={16} aria-hidden />
+          <input
+            type="search" aria-label="Tìm chương" value={params.q} placeholder="Tìm theo số chương hoặc tên chương"
+            onChange={(e) => change({ q: e.target.value, page: 1 })}
+            className="min-w-0 flex-1 bg-transparent py-2 text-fg outline-none placeholder:text-mu"
+          />
+        </label>
+      </div>
+      {!searching && (
+        <section>
+          <h2 className="px-4 pt-5 pb-1 text-base font-bold md:px-0">Chương mới nhất</h2>
+          <div className="grid md:grid-cols-2 md:gap-x-6">{latest.map(row)}</div>
+        </section>
+      )}
+      <section ref={boxRef} className="scroll-mt-16" aria-live="polite">
+        <div className="flex items-center justify-between px-4 pt-5 pb-1 md:px-0">
+          <h2 className="text-base font-bold">{searching ? `Kết quả tìm kiếm (${data.total})` : 'Danh sách chương'}</h2>
+          <button
+            type="button" onClick={() => change({ sort: params.sort === 'asc' ? 'desc' : 'asc', page: 1 })}
+            className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-9"
+          >
+            <ArrowsDownUp size={15} aria-hidden />{params.sort === 'asc' ? 'Mới nhất' : 'Cũ nhất'}
+          </button>
+        </div>
+        {failed && <p role="status" className="px-4 py-3 text-[13px] text-mu md:px-0">Không tải được danh sách chương, vui lòng thử lại.</p>}
+        {data.items.length ? <div className="grid md:grid-cols-2 md:gap-x-6">{data.items.map(row)}</div>
+          : !failed && <p className="px-4 pt-3 text-mu md:px-0">Không tìm thấy chương phù hợp.</p>}
+        {pages > 1 && <Pager page={params.page} pages={pages} onGo={goPage} />}
+      </section>
+    </div>
+  )
+}

@@ -1,0 +1,39 @@
+'use client'
+
+import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
+import type { ReadMode, StoryDetail } from '@/lib/api/types'
+import { Cover } from '@/components/story/Cover'
+import { cn } from '@/lib/utils'
+import { PrimaryLink } from './StoryActionBar'
+
+const btn2 = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-bd px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
+
+export function StoryHeader({ story, mode, following, onToggleFollow, onToggleListen }: {
+  story: StoryDetail; mode: ReadMode; following: boolean; onToggleFollow: () => void; onToggleListen: () => void
+}) {
+  const canListen = story.hasAudio && story.type === 'text'
+  const listen = mode === 'listen' && canListen
+  return (
+    <div className="grid grid-cols-[96px_1fr] items-center gap-4 p-4 md:grid-cols-[150px_1fr] md:gap-7 md:p-7">
+      <Cover src={story.coverUrl} alt={story.title} />
+      <div className="flex min-w-0 flex-col justify-center gap-3.5">
+        <h1 className="text-xl leading-tight font-bold text-balance md:text-3xl">{story.title}</h1>
+        <div className="hidden gap-2 md:flex">
+          <PrimaryLink mode={mode} story={story} />
+          <button type="button" aria-pressed={following} onClick={onToggleFollow} className={cn(btn2, following && 'border-ac bg-acs text-ac')}>
+            <Heart size={16} weight={following ? 'fill' : 'regular'} aria-hidden /> {following ? 'Đang theo dõi' : 'Theo dõi'}
+          </button>
+          {canListen && (
+            <button
+              type="button" aria-label="Chế độ nghe" aria-pressed={listen} onClick={onToggleListen}
+              title={listen ? 'Tắt chế độ nghe' : 'Chuyển sang chế độ nghe'}
+              className={cn(btn2, 'px-3', listen && 'border-ac bg-acs text-ac')}
+            >
+              <Headphones size={16} aria-hidden />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

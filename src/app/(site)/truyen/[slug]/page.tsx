@@ -1,0 +1,35 @@
+import { notFound } from 'next/navigation'
+import { SectionHeader } from '@/components/story/SectionHeader'
+import { Rail } from '@/components/story/Rail'
+import { StoryCard } from '@/components/story/StoryCard'
+import { StoryView } from '@/components/story-page/StoryView'
+import { listChapters } from '@/server/services/chapters'
+import { getRelated, getStory } from '@/server/services/stories'
+import { getViewer } from '@/server/session'
+
+export default async function StoryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const viewer = await getViewer()
+  const story = await getStory(slug, viewer?.id ?? null)
+  if (!story) notFound()
+  const [chapters, related] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug)])
+  if (!chapters) notFound()
+
+  return (
+    <StoryView story={story} chapters={chapters} now={new Date().toISOString()}>
+      {related.length > 0 && (
+        <section>
+          <SectionHeader title="Cùng tác giả, cùng thể loại" />
+          <Rail>
+            {related.map((s) => (
+              <StoryCard
+                key={s.id} story={s} href={`/truyen/${s.slug}`}
+                meta={s.author.id === story.author.id ? 'Cùng tác giả' : `${s.chapterCount} chương · ${s.genres[0]?.name ?? ''}`}
+              />
+            ))}
+          </Rail>
+        </section>
+      )}
+    </StoryView>
+  )
+}
