@@ -2,7 +2,7 @@
 
 import { Heart } from '@phosphor-icons/react/dist/ssr'
 import { usePathname, useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Segmented } from '@/components/common/Segmented'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
@@ -35,14 +35,17 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
   const [items, setItems] = useState(initial.items)
   const [more, setMore] = useState({ page: initial.page, hasMore: initial.hasMore })
   const [count, setCount] = useState(total)
+  const [loadingMore, setLoadingMore] = useState(false)
   if (src !== initial) {
-    setSrc(initial); setItems(initial.items); setMore({ page: initial.page, hasMore: initial.hasMore }); setCount(total)
+    setSrc(initial); setItems(initial.items); setMore({ page: initial.page, hasMore: initial.hasMore }); setCount(total); setLoadingMore(false)
   }
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loadingMore, setLoadingMore] = useState(false)
   const liking = useRef(new Set<string>())
+  // A load belongs to the page 1 it continues; a new page 1 (sort change) or unmount aborts it.
+  const loadCtrl = useRef<AbortController | null>(null)
+  useEffect(() => () => loadCtrl.current?.abort(), [initial])
 
   const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(`${pathname}${sort === 'top' ? '?sort=top' : ''}`)}`)
   // 401 means the session is gone; anything else is shown as a short message.
@@ -102,13 +105,21 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now }
   }
 
   const loadMore = async () => {
+    loadCtrl.current?.abort()
+    const ac = new AbortController()
+    loadCtrl.current = ac
     setLoadingMore(true)
     setNotice(null)
     try {
-      const p = await apiFetch(`/api/v1/stories/${slug}/comments?sort=${sort}&page=${more.page + 1}`, pageSchema)
+      const p = await apiFetch(`/api/v1/stories/${slug}/comments?sort=${sort}&page=${more.page + 1}`, pageSchema, { signal: ac.signal })
+      if (ac.signal.aborted) return
       setItems((l) => [...l, ...p.items.filter((x) => !l.some((y) => y.id === x.id))])
       setMore({ page: p.page, hasMore: p.hasMore })
-    } catch (e) { fail(e, 'Không tải được thêm bình luận.', setNotice) } finally { setLoadingMore(false) }
+    } catch (e) {
+      if (!ac.signal.aborted) fail(e, 'Không tải được thêm bình luận.', setNotice)
+    } finally {
+      if (!ac.signal.aborted) setLoadingMore(false)
+    }
   }
 
   const one = (c: Comment, isReply: boolean) => (

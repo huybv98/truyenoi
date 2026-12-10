@@ -4,6 +4,7 @@ import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReadMode, StoryDetail } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
+import { FollowButton } from './FollowButton'
 
 // Mode only matters for text stories that have audio; everything else is plain reading.
 export function primaryAction(mode: ReadMode, story: StoryDetail): { label: string; href: string } {
@@ -31,18 +32,16 @@ export function PrimaryLink({ mode, story, className }: { mode: ReadMode; story:
 }
 
 // App only: fixed bottom bar with the icon-only follow button and the main action.
-export function StoryActionBar({ story, mode, following, onToggle }: { story: StoryDetail; mode: ReadMode; following: boolean; onToggle: () => void }) {
+export function StoryActionBar({ story, mode, following, onToggle, loggedIn, loginNext }: { story: StoryDetail; mode: ReadMode; following: boolean; onToggle: () => void; loggedIn: boolean; loginNext: string }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-bg px-4 pt-2.5 pb-3 md:hidden">
-      <button
-        type="button"
-        aria-label={following ? 'Bỏ theo dõi' : 'Theo dõi'}
-        aria-pressed={following}
-        onClick={onToggle}
+      <FollowButton
+        loggedIn={loggedIn} loginNext={loginNext} onToggle={onToggle} following={following}
+        label={following ? 'Bỏ theo dõi' : 'Theo dõi'}
         className={cn('inline-flex size-12 flex-none items-center justify-center rounded-[10px] border focus-visible:outline-2 focus-visible:outline-ac', following ? 'border-ac bg-acs text-ac' : 'border-bd text-fg')}
       >
         <Heart size={22} weight={following ? 'fill' : 'regular'} aria-hidden />
-      </button>
+      </FollowButton>
       <PrimaryLink mode={mode} story={story} className="min-h-12 flex-1" />
     </div>
   )

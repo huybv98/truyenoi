@@ -14,10 +14,9 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const [error, setError] = useState<string | null>(null)
   const busy = useRef(false)
 
-  const login = () => {
-    const qs = sp.toString()
-    router.push(`/dang-nhap?next=${encodeURIComponent(qs ? `${pathname}?${qs}` : pathname)}`)
-  }
+  const qs = sp.toString()
+  const loginNext = qs ? `${pathname}?${qs}` : pathname
+  const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(loginNext)}`)
 
   const toggle = async () => {
     if (!loggedIn) return login()
@@ -36,5 +35,5 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
       busy.current = false
     }
   }
-  return { following, toggle, error }
+  return { following, toggle, error, loginNext }
 }

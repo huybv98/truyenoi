@@ -1,3 +1,5 @@
+import { renderToString } from 'react-dom/server'
+import { FollowButton } from '@/components/story-page/FollowButton'
 import { describe, expect, it } from 'vitest'
 import { pageList } from '@/components/story-page/Pager'
 import { primaryAction } from '@/components/story-page/StoryActionBar'
@@ -29,5 +31,19 @@ describe('pageList', () => {
     expect(pageList(1, 10)).toEqual([1, 2, 'gap', 10])
     expect(pageList(5, 10)).toEqual([1, 'gap', 4, 5, 6, 'gap', 10])
     expect(pageList(2, 3)).toEqual([1, 2, 3])
+  })
+})
+
+describe('FollowButton', () => {
+  it('khách: HTML tĩnh là form GET sang đăng nhập, chạy được khi chưa hydrate', () => {
+    const html = renderToString(<FollowButton loggedIn={false} loginNext="/truyen/kt?tab=chapters" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)
+    expect(html).toContain('method="GET"')
+    expect(html).toContain('action="/dang-nhap"')
+    expect(html).toContain('name="next"')
+    expect(html).toContain('value="/truyen/kt?tab=chapters"')
+    expect(html).toContain('type="submit"')
+  })
+  it('đã đăng nhập: nút thường, không có form', () => {
+    expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false}>x</FollowButton>)).not.toContain('<form')
   })
 })

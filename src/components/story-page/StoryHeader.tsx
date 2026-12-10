@@ -4,12 +4,13 @@ import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
 import type { ReadMode, StoryDetail } from '@/lib/api/types'
 import { Cover } from '@/components/story/Cover'
 import { cn } from '@/lib/utils'
+import { FollowButton } from './FollowButton'
 import { PrimaryLink } from './StoryActionBar'
 
 const btn2 = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-bd px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
 
-export function StoryHeader({ story, mode, following, onToggleFollow, onToggleListen }: {
-  story: StoryDetail; mode: ReadMode; following: boolean; onToggleFollow: () => void; onToggleListen: () => void
+export function StoryHeader({ story, mode, following, onToggleFollow, onToggleListen, loginNext }: {
+  story: StoryDetail; mode: ReadMode; following: boolean; onToggleFollow: () => void; onToggleListen: () => void; loginNext: string
 }) {
   const canListen = story.hasAudio && story.type === 'text'
   const listen = mode === 'listen' && canListen
@@ -20,9 +21,9 @@ export function StoryHeader({ story, mode, following, onToggleFollow, onToggleLi
         <h1 className="text-xl leading-tight font-bold text-balance md:text-3xl">{story.title}</h1>
         <div className="hidden gap-2 md:flex">
           <PrimaryLink mode={mode} story={story} />
-          <button type="button" aria-pressed={following} onClick={onToggleFollow} className={cn(btn2, following && 'border-ac bg-acs text-ac')}>
+          <FollowButton loggedIn={story.viewer !== null} loginNext={loginNext} onToggle={onToggleFollow} following={following} className={cn(btn2, following && 'border-ac bg-acs text-ac')}>
             <Heart size={16} weight={following ? 'fill' : 'regular'} aria-hidden /> {following ? 'Đang theo dõi' : 'Theo dõi'}
-          </button>
+          </FollowButton>
           {canListen && (
             <button
               type="button" aria-label="Chế độ nghe" aria-pressed={listen} onClick={onToggleListen}
