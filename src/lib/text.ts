@@ -1,3 +1,5 @@
+import type { AuthorRef } from '@/lib/api/types'
+
 // Strip Vietnamese diacritics so search and slugs ignore accents and case.
 export function norm(s: string): string {
   return s
@@ -15,3 +17,6 @@ export function slugify(s: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 }
+
+// Author ids derive from the pen name; seed data and new stories share this rule.
+export const authorRefOf = (name: string): AuthorRef => ({ id: 'a-' + slugify(name), name })

@@ -1,13 +1,11 @@
-import type { AdminUser, AuthorRef, Comment, Genre, StoryDetail, StoryType } from '@/lib/api/types'
-import { slugify } from '@/lib/text'
+import type { AdminUser, Comment, Genre, StoryDetail, StoryType } from '@/lib/api/types'
+import { authorRefOf, slugify } from '@/lib/text'
 
 // Fixed clock so mock data and tests are stable.
 export const MOCK_NOW = '2026-12-10T08:00:00Z'
 
 export const MOCK_USER_ID = 'u1'
 
-// Author ids are derived from the pen name; new stories must use the same rule.
-export const authorRefOf = (name: string): AuthorRef => ({ id: 'a-' + slugify(name), name })
 
 interface Proto {
   id: string; t: string; a: string; type: StoryType; g: string[]; st: string; ch: number; r: number; v: number; f: string

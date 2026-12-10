@@ -1,6 +1,5 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
-import { slugify } from '@/lib/text'
-import { authorRefOf } from '@/server/mock/data'
+import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, paginate, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
