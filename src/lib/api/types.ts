@@ -1,0 +1,84 @@
+export type StoryType = 'text' | 'comic';
+export type StoryStatus = 'ongoing' | 'completed';
+export type Role = 'reader' | 'author' | 'mod' | 'admin';
+export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
+export type ReadMode = 'read' | 'listen';
+
+export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
+
+export interface Genre { slug: string; name: string }
+export interface AuthorRef { id: string; name: string }
+
+export interface StorySummary {
+  id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
+  coverUrl: string; author: AuthorRef; genres: Genre[];
+  chapterCount: number; views: number; rating: number; followers: number;
+  hasAudio: boolean; translated: boolean; editorPick: boolean;
+  summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
+  createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
+}
+
+export interface StoryDetail extends StorySummary {
+  description: string;        // giới thiệu đầy đủ
+  bannerUrl: string | null;   // ảnh carousel trang chủ
+  commentCount: number;
+  latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
+  viewer: { following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null } | null; // null khi là khách
+}
+
+export interface ChapterListItem {
+  n: number; title: string; publishedAt: string;
+  locked: boolean; priceCoins: number | null; // VIP, P2
+  hasAudio: boolean; audioDurationSec: number | null;
+}
+
+interface ChapterBase { story: { slug: string; title: string; type: StoryType; chapterCount: number }; n: number; title: string; prevN: number | null; nextN: number | null; commentCount: number }
+export interface TextChapter extends ChapterBase { kind: 'text'; paragraphs: string[] }
+export interface ComicChapter extends ChapterBase { kind: 'comic'; pages: { url: string; width: number; height: number }[] }
+export type Chapter = TextChapter | ComicChapter;
+
+export interface ChapterAudio { n: number; url: string; durationSec: number; sizeBytes: number; narrator: string }
+
+export interface Comment {
+  id: string; user: { id: string; name: string; avatarUrl: string | null };
+  body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
+  createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
+}
+export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
+
+export interface HomeFeed {
+  hero: StorySummary[];        // 5, theo lượt đọc
+  editorPicks: StorySummary[]; // BTV đề cử
+  updated: StorySummary[];     // 12
+  recentComments: RecentComment[]; // 10
+  newNovels: StorySummary[];   // 12 mỗi loại
+  newComics: StorySummary[];
+  newAudio: StorySummary[];
+}
+
+export interface StoryQuery {
+  q?: string; type?: StoryType | 'audio'; status?: StoryStatus; genres?: string[]; // slug thể loại, AND
+  sort?: SortKey; minChapters?: number; maxChapters?: number; author?: string;
+  translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
+}
+
+export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
+export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
+export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
+
+export interface Quota { usedBytes: number; limitBytes: number }
+export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
+export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
+export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
+
+export type UploadKind = 'cover' | 'page' | 'audio';
+export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
+export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
+
+export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] }
+export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
+export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
+
+export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }

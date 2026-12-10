@@ -1,0 +1,10 @@
+import { formatCount, formatDuration, timeAgo } from '@/lib/format'
+
+it('formatCount', () => { expect(formatCount(1200000)).toBe('1.2M'); expect(formatCount(1000000)).toBe('1M'); expect(formatCount(34000)).toBe('34k'); expect(formatCount(999)).toBe('999') })
+it('formatDuration', () => { expect(formatDuration(65)).toBe('01:05'); expect(formatDuration(3723)).toBe('1:02:03') })
+it('timeAgo', () => {
+  const now = new Date('2026-12-10T08:00:00Z')
+  expect(timeAgo('2026-12-10T07:55:00Z', now)).toBe('5 phút')
+  expect(timeAgo('2026-12-10T06:00:00Z', now)).toBe('2 giờ')
+  expect(timeAgo('2026-12-07T08:00:00Z', now)).toBe('3 ngày')
+})
