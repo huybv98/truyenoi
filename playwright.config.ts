@@ -9,10 +9,11 @@ export default defineConfig({
     { name: 'web', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
-    command: 'pnpm dev --port 3100',
-    env: { SITE_URL: 'http://localhost:3000' },
+    // Production server: a plain `next dev` elsewhere in this repo holds Next 16's per-project dev lock.
+    command: process.env.CI ? 'pnpm start --port 3100' : 'pnpm build && pnpm start --port 3100',
+    env: { ...(process.env as Record<string, string>), SITE_URL: 'http://localhost:3000' },
     url: 'http://localhost:3100',
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 240_000,
   },
 })
