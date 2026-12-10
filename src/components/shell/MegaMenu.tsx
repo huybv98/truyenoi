@@ -1,0 +1,55 @@
+'use client'
+
+import { CaretDown } from '@phosphor-icons/react'
+import Link from 'next/link'
+import { useState } from 'react'
+import type { Genre } from '@/lib/api/types'
+import { PRESETS, type ListKey } from '@/lib/story-query'
+import { cn } from '@/lib/utils'
+
+const LISTS: (ListKey | '-')[] = ['hot', 'done', 'updated', 'dich', '-', 'comic', 'audio']
+const item = 'block rounded-lg px-2.5 py-1.5 text-sm hover:bg-acs hover:text-ac focus-visible:outline-2 focus-visible:outline-ac'
+
+export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
+      onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
+    >
+      <Link
+        href="/kham-pha"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-current={active ? 'page' : undefined}
+        className={cn('inline-flex items-center gap-1 rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac', active ? 'bg-acs font-semibold text-ac' : 'text-mu hover:text-fg')}
+      >
+        Khám phá <CaretDown size={14} aria-hidden />
+      </Link>
+      {open && (
+        // pt-2 bridges the hover gap between the link and the panel
+        <div className="absolute top-full -left-3 z-40 pt-2">
+          <div onClick={() => setOpen(false)} className="grid w-[600px] grid-cols-[190px_1fr] gap-4 rounded-2xl border border-bd bg-bg p-3.5 shadow-xl">
+            <ul>
+              {LISTS.map((k, i) =>
+                k === '-' ? <li key={i} role="separator" className="my-1 border-t border-bd" /> : (
+                  <li key={k}><Link href={`/kham-pha?list=${k}`} className={item}>{PRESETS[k].title}</Link></li>
+                ),
+              )}
+            </ul>
+            <div>
+              <h4 className="mb-1 px-2.5 text-[11px] font-semibold tracking-wider text-mu uppercase">Thể loại</h4>
+              <ul className="grid grid-cols-3">
+                {genres.map((g) => <li key={g.slug}><Link href={`/kham-pha?genres=${g.slug}`} className={item}>{g.name}</Link></li>)}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

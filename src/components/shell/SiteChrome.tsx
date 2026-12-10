@@ -1,0 +1,37 @@
+'use client'
+
+import { usePathname, useSearchParams } from 'next/navigation'
+import type { ReactNode } from 'react'
+import type { Genre, Me } from '@/lib/api/types'
+import { BottomNav, activeNavKey } from './BottomNav'
+import { Footer } from './Footer'
+import { Header } from './Header'
+
+// Sub-screen titles for the app header; null means a main screen.
+export function screenTitle(pathname: string): string | null {
+  if (pathname.startsWith('/truyen')) return pathname.endsWith('/binh-luan') ? 'Bình luận' : 'Trang truyện'
+  if (pathname === '/dang-nhap') return 'Đăng nhập'
+  if (pathname === '/dang-ky') return 'Đăng ký'
+  if (pathname === '/quen-mat-khau') return 'Quên mật khẩu'
+  if (pathname.startsWith('/tac-gia')) return 'Khu tác giả'
+  if (pathname.startsWith('/quan-tri')) return 'Quản trị'
+  if (pathname === '/thong-bao') return 'Thông báo'
+  return null
+}
+
+const MAIN_SCREENS = ['/', '/kham-pha', '/tu-truyen', '/toi']
+
+export function SiteChrome({ viewer, genres, children }: { viewer: Me | null; genres: Genre[]; children: ReactNode }) {
+  const pathname = usePathname()
+  const sp = useSearchParams()
+  const title = screenTitle(pathname)
+  const qs = sp.toString()
+  return (
+    <>
+      <Header variant={title ? 'sub' : 'main'} title={title ?? undefined} viewer={viewer} genres={genres} path={qs ? `${pathname}?${qs}` : pathname} />
+      <div className="flex-1">{children}</div>
+      <Footer />
+      {MAIN_SCREENS.includes(pathname) && <BottomNav active={activeNavKey(pathname, sp)} />}
+    </>
+  )
+}

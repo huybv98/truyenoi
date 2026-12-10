@@ -1,0 +1,43 @@
+'use client'
+
+import { Children, useRef, type ReactNode } from 'react'
+import { useAutoplay } from '@/lib/use-autoplay'
+import { useMediaQuery } from '@/lib/use-media-query'
+import { cn } from '@/lib/utils'
+
+// App: horizontal strip showing ~2.3 cards (comments: ~1.15) that auto-advances one card.
+// Web: plain grid, 6 columns (comments: 5).
+export function Rail({ children, variant = 'default' }: { children: ReactNode; variant?: 'default' | 'comments' }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const isWeb = useMediaQuery('(min-width: 768px)')
+  const comments = variant === 'comments'
+
+  const { pause } = useAutoplay(() => {
+    const el = ref.current
+    const [a, b] = [el?.children[0], el?.children[1]] as (HTMLElement | undefined)[]
+    if (!el || !a) return
+    const step = b ? b.offsetLeft - a.offsetLeft : a.offsetWidth
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+    el.scrollTo({ left: atEnd ? 0 : (Math.round(el.scrollLeft / step) + 1) * step, behavior: 'smooth' })
+  }, { intervalMs: 6000, pauseMs: 8000, enabled: !isWeb })
+
+  return (
+    <div
+      ref={ref}
+      onPointerDown={() => pause()}
+      onWheel={() => pause()}
+      onFocus={() => pause()}
+      className={cn(
+        'flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'md:mx-auto md:grid md:max-w-[1120px] md:gap-4 md:overflow-visible md:pb-0',
+        comments ? 'md:grid-cols-5' : 'md:grid-cols-6',
+      )}
+    >
+      {Children.map(children, (child) => (
+        <div className={cn('flex-none snap-start md:w-auto', comments ? 'basis-[calc((100%+4px)/1.15)]' : 'basis-[calc((100%-8px)/2.3)]')}>
+          {child}
+        </div>
+      ))}
+    </div>
+  )
+}

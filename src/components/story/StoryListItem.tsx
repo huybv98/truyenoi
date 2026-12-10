@@ -1,0 +1,35 @@
+import Link from 'next/link'
+import type { SortKey, StorySummary } from '@/lib/api/types'
+import { formatCount, timeAgo } from '@/lib/format'
+import { Cover } from './Cover'
+import { GenreTags } from './GenreTags'
+
+const TYPE = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
+const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
+
+function metaText(s: StorySummary, kind: SortKey, now: Date): string {
+  switch (kind) {
+    case 'views': return `${formatCount(s.views)} lượt đọc`
+    case 'rating': return `★ ${s.rating.toFixed(1)}`
+    case 'newest': return new Date(s.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    case 'updated': return `${timeAgo(s.updatedAt, now)} trước`
+  }
+}
+
+export function StoryListItem({ story, metaKind, now = new Date() }: { story: StorySummary; metaKind: SortKey; now?: Date }) {
+  return (
+    <Link
+      href={`/truyen/${story.slug}`}
+      className="group flex items-stretch gap-3.5 border-b border-bd px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
+    >
+      <Cover src={story.coverUrl} className="w-24 flex-none self-start rounded-lg" />
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1">
+        <div className="truncate text-[15px] leading-snug font-bold">{story.title}</div>
+        <div className="truncate text-xs text-mu">{TYPE[story.type]} · {story.chapterCount} chương · {STATUS[story.status]}</div>
+        <GenreTags genres={story.genres} max={3} />
+        <p className="line-clamp-2 text-[12.5px] leading-normal text-mu">{story.summary}</p>
+        <div className="truncate text-xs text-mu">{story.author.name} · {metaText(story, metaKind, now)}</div>
+      </div>
+    </Link>
+  )
+}
