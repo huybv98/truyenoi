@@ -2,8 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Required: Tailwind v4 is wired through the Turbopack loader (no postcss config); without it CSS imports fail.
   turbopack: {
     rules: {
       "*.css": {
