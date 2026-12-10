@@ -1,0 +1,38 @@
+import { resetMockState } from '@/server/mock/repo'
+import { getHomeFeed } from '@/server/services/home'
+import { getLibrary, saveProgress, setFollow } from '@/server/services/library'
+import { getStory } from '@/server/services/stories'
+
+beforeEach(resetMockState)
+
+it('tiến độ không lùi trừ khi force', async () => {
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 400 })
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 10 })
+  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.readChapter).toBe(400)
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 10, force: true })
+  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.readChapter).toBe(10)
+})
+it('tiến độ nghe lưu vị trí', async () => {
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'listen', n: 310, positionSec: 42 })
+  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer).toMatchObject({ listenChapter: 310, listenPositionSec: 42 })
+})
+it('tủ truyện đang đọc xếp theo lần đọc gần nhất', async () => {
+  const r = await getLibrary('u1', 'reading')
+  expect(r.length).toBeGreaterThan(0)
+  expect(r.map(x => x.lastReadAt)).toEqual([...r.map(x => x.lastReadAt)].sort().reverse())
+})
+it('theo dõi xếp theo cập nhật, bật tắt', async () => {
+  const f = await getLibrary('u1', 'following')
+  expect(f).toHaveLength(4)
+  expect(f.map(x => x.story.updatedAt)).toEqual([...f.map(x => x.story.updatedAt)].sort().reverse())
+  expect(await setFollow('kiem-tam-van-dao', 'u1', false)).toEqual({ following: false })
+  expect(await getLibrary('u1', 'following')).toHaveLength(3)
+})
+it('khách bị từ chối', async () => { await expect(getLibrary(null, 'reading')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' }) })
+it('trang chủ: đủ phần, đang đọc chỉ cho người đăng nhập', async () => {
+  const g = await getHomeFeed(null)
+  expect([g.hero.length, g.updated.length, g.recentComments.length, g.newNovels.length, g.newComics.length, g.newAudio.length]).toEqual([5, 12, 10, 12, 12, 12])
+  expect(g.editorPicks.length).toBeGreaterThan(0)
+  expect(g.continueReading).toEqual([])
+  expect((await getHomeFeed('u1')).continueReading[0]).toMatchObject({ readChapter: 20 }) // tho-san, read 15 minutes ago
+})

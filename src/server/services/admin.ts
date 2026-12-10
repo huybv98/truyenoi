@@ -1,0 +1,64 @@
+import type { AdminOverview, AdminUser, DuplicateCandidate, Paginated, Role } from '@/lib/api/types'
+import { norm } from '@/lib/text'
+import { getRepo } from '@/server/repo'
+import { notFound, paginate, toSummary } from './shared'
+
+// Rough mock sizes so the storage panel has plausible numbers.
+const COVER_BYTES = 200_000
+const PAGE_BYTES = 120_000
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const repo = getRepo()
+  const stories = await repo.listStories()
+  let chapters = 0
+  let imageBytes = stories.length * COVER_BYTES
+  let audioBytes = 0
+  for (const s of stories) {
+    const list = await repo.listChapters(s.id)
+    chapters += list.length
+    for (const c of list) {
+      audioBytes += c.audio?.sizeBytes ?? 0
+      if (s.type === 'comic') imageBytes += (c.pageKeys?.length ?? 8) * PAGE_BYTES
+    }
+  }
+  return {
+    users: (await repo.listUsers()).length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size,
+    storage: {
+      r2: { imageBytes, audioBytes, limitBytes: 10_000_000_000 },
+      db: { usedBytes: 120_000_000, limitBytes: 500_000_000 },
+      workerRequestsToday: { used: 12_345, limit: 100_000 },
+      blocked: [],
+    },
+  }
+}
+
+export async function listUsers(opts: { q?: string; role?: Role; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminUser>> {
+  const nq = opts.q ? norm(opts.q) : ''
+  const items = (await getRepo().listUsers()).filter((u) => (!nq || norm(u.name).includes(nq) || norm(u.email).includes(nq)) && (!opts.role || u.role === opts.role))
+  return paginate(items, opts.page, opts.pageSize, 20, 50)
+}
+
+export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }): Promise<AdminUser> {
+  const repo = getRepo()
+  const u = await repo.findUser(id)
+  if (!u) throw notFound('Không tìm thấy người dùng')
+  const next: AdminUser = { ...u, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) }
+  await repo.saveUser(next)
+  return next
+}
+
+// A story is a duplicate candidate when an older story has the same normalized title and type.
+export async function listDuplicates(): Promise<DuplicateCandidate[]> {
+  const repo = getRepo()
+  const stories = (await repo.listStories()).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+  const first = new Map<string, (typeof stories)[number]>()
+  const out: DuplicateCandidate[] = []
+  for (const s of stories) {
+    const key = `${s.type}|${norm(s.title)}`
+    const orig = first.get(key)
+    if (!orig) { first.set(key, s); continue }
+    const owner = s.ownerId ? await repo.findUser(s.ownerId) : null
+    out.push({ story: toSummary(s), uploader: owner?.name ?? s.author.name, duplicateOf: toSummary(orig) })
+  }
+  return out
+}

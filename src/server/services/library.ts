@@ -1,0 +1,53 @@
+import type { LibraryItem, ReadMode } from '@/lib/api/types'
+import { getRepo, type StoryRow } from '@/server/repo'
+import { invalid, notFound, nowIso, requireUser, toSummary } from './shared'
+
+export async function getLibrary(viewerId: string | null, tab: 'reading' | 'following'): Promise<LibraryItem[]> {
+  const repo = getRepo()
+  const user = await requireUser(viewerId)
+  const byId = new Map((await repo.listStories()).map((s) => [s.id, s]))
+  const item = (s: StoryRow, read: number | null, lastReadAt: string | null): LibraryItem =>
+    ({ story: toSummary(s), readChapter: read, lastReadAt, newChapters: read === null ? 0 : Math.max(0, s.chapterCount - read) })
+  if (tab === 'reading') {
+    return (await repo.listProgress(user.id))
+      .filter((p) => p.progress.lastReadAt !== null && byId.has(p.storyId))
+      .map((p) => item(byId.get(p.storyId)!, p.progress.read, p.progress.lastReadAt))
+      .sort((a, b) => b.lastReadAt!.localeCompare(a.lastReadAt!))
+  }
+  const items: LibraryItem[] = []
+  for (const id of await repo.listFollowing(user.id)) {
+    const s = byId.get(id)
+    if (!s) continue
+    const p = await repo.getProgress(user.id, id)
+    items.push(item(s, p?.read ?? null, p?.lastReadAt ?? null))
+  }
+  return items.sort((a, b) => Date.parse(b.story.updatedAt) - Date.parse(a.story.updatedAt))
+}
+
+export async function setFollow(slug: string, viewerId: string | null, on: boolean): Promise<{ following: boolean }> {
+  const repo = getRepo()
+  const user = await requireUser(viewerId)
+  const s = await repo.findStoryBySlug(slug)
+  if (!s) throw notFound('Không tìm thấy truyện')
+  if ((await repo.isFollowing(user.id, s.id)) !== on) {
+    await repo.setFollowing(user.id, s.id, on)
+    await repo.saveStory({ ...s, followers: Math.max(0, s.followers + (on ? 1 : -1)) })
+  }
+  return { following: on }
+}
+
+// Progress never moves backwards unless force is set.
+export async function saveProgress(slug: string, viewerId: string | null, input: { mode: ReadMode; n: number; positionSec?: number; force?: boolean }): Promise<void> {
+  const repo = getRepo()
+  const user = await requireUser(viewerId)
+  const s = await repo.findStoryBySlug(slug)
+  if (!s) throw notFound('Không tìm thấy truyện')
+  if (!Number.isInteger(input.n) || input.n < 1 || input.n > s.chapterCount) throw invalid({ n: 'Chương không tồn tại' })
+  const cur = (await repo.getProgress(user.id, s.id)) ?? { read: null, listen: null, listenPositionSec: null, lastReadAt: null }
+  const old = input.mode === 'read' ? cur.read : cur.listen
+  if (!input.force && old !== null && input.n < old) return
+  const next = { ...cur, lastReadAt: nowIso() }
+  if (input.mode === 'read') next.read = input.n
+  else { next.listen = input.n; next.listenPositionSec = input.positionSec ?? 0 }
+  await repo.setProgress(user.id, s.id, next)
+}
