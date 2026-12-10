@@ -1,0 +1,249 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { CaretDown, FunnelSimple, MagnifyingGlass, Rows, SquaresFour } from '@phosphor-icons/react/dist/ssr'
+import { BottomSheet } from '@/components/common/BottomSheet'
+import { StoryGridItem } from '@/components/story/StoryGridItem'
+import { StoryListItem } from '@/components/story/StoryListItem'
+import { Button } from '@/components/ui/button'
+import { apiFetch } from '@/lib/api/client'
+import { paginated, storySummarySchema } from '@/lib/api/schemas'
+import type { Genre, Paginated, StoryQuery, StorySummary } from '@/lib/api/types'
+import { PRESETS, toSearchParams, type ListKey } from '@/lib/story-query'
+import { useMediaQuery } from '@/lib/use-media-query'
+import { cn } from '@/lib/utils'
+import { PAGE_SIZE, type View } from './config'
+import { ActiveChips, activeFilterCount } from './ActiveChips'
+import { FilterPanel, SORTS } from './FilterPanel'
+import { ListMenuSheet } from './ListMenuSheet'
+
+const pageSchema = paginated(storySummarySchema)
+
+// Everything except page, pageSize and the search text, in a stable order.
+const sig = (q: StoryQuery) => {
+  const sp = toSearchParams({ ...q, q: undefined, page: undefined, pageSize: undefined })
+  sp.sort()
+  return sp.toString()
+}
+
+// `list` stays in the URL only while the filters still equal that preset; otherwise the server would re-apply the preset over the user's changes.
+function buildUrl(q: StoryQuery, list: ListKey | undefined, view: View): string {
+  const sp = toSearchParams({ ...q, page: undefined, pageSize: undefined })
+  if (list && sig(q) === sig(PRESETS[list].query)) sp.set('list', list)
+  if (view === 'grid') sp.set('view', 'grid')
+  const s = sp.toString()
+  return s ? `/kham-pha?${s}` : '/kham-pha'
+}
+
+const iconBtn = 'inline-flex size-11 items-center justify-center rounded-lg text-mu focus-visible:outline-2 focus-visible:outline-ac md:size-9'
+
+export function ExploreView({ initial, query, list, title, view, genres, now }: {
+  initial: Paginated<StorySummary>; query: StoryQuery; list?: ListKey; title: string; view: View; genres: Genre[]; now: string
+}) {
+  const router = useRouter()
+  const isWeb = useMediaQuery('(min-width: 768px)')
+  const [pending, startTransition] = useTransition()
+
+  // Server props are the source of truth; reset local state whenever the server sends a new page 1.
+  const [src, setSrc] = useState(initial)
+  const [q, setQ] = useState(query)
+  const [extra, setExtra] = useState<StorySummary[]>([])
+  const [more, setMore] = useState({ page: initial.page, hasMore: initial.hasMore })
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (src !== initial) {
+    setSrc(initial)
+    setQ(query)
+    setExtra([])
+    setMore({ page: initial.page, hasMore: initial.hasMore })
+    setFailed(false)
+  }
+
+  const [text, setText] = useState(query.q ?? '')
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [sheet, setSheet] = useState<'filter' | 'menu' | null>(null)
+  const [panelKey, setPanelKey] = useState(0)
+
+  const apply = useCallback((next: StoryQuery) => {
+    setQ(next)
+    startTransition(() => router.replace(buildUrl(next, list, view), { scroll: false }))
+  }, [router, list, view])
+  const qRef = useRef(q)
+  useEffect(() => { qRef.current = q }, [q])
+
+  // Debounced search; the timer ref tells the URL-sync effect below whether the user is still typing.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const onSearch = (v: string) => {
+    setText(v)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      timer.current = null
+      apply({ ...qRef.current, q: v.trim() || undefined })
+    }, 300)
+  }
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  useEffect(() => {
+    // Back/forward or a link changed ?q= from outside; skip while the user is typing.
+    if (!timer.current) setText(query.q ?? '')
+  }, [query.q])
+
+  // Infinite scroll
+  const ctrl = useRef<AbortController | null>(null)
+  const sentinel = useRef<HTMLDivElement>(null)
+  useEffect(() => () => { ctrl.current?.abort(); ctrl.current = null; setLoading(false) }, [initial])
+
+  const loadMore = useCallback(async () => {
+    if (ctrl.current || !more.hasMore) return
+    const c = new AbortController()
+    ctrl.current = c
+    setLoading(true)
+    setFailed(false)
+    try {
+      const sp = toSearchParams({ ...query, page: more.page + 1, pageSize: PAGE_SIZE[view] })
+      const res = await apiFetch(`/api/v1/stories?${sp}`, pageSchema, { signal: c.signal })
+      if (c.signal.aborted) return
+      setExtra((prev) => {
+        const seen = new Set(prev.map((s) => s.id))
+        return [...prev, ...res.items.filter((s) => !seen.has(s.id))]
+      })
+      setMore({ page: res.page, hasMore: res.hasMore })
+    } catch {
+      if (!c.signal.aborted) setFailed(true)
+    } finally {
+      if (ctrl.current === c) { ctrl.current = null; setLoading(false) }
+    }
+  }, [more, query, view])
+
+  // Prefetch only once the user has started scrolling, so a fresh page shows exactly one page of results;
+  // after that, keep ~2 screens ahead so fast flicks do not outrun the network.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(true)
+    window.addEventListener('scroll', on, { passive: true, once: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || failed || !more.hasMore || loading) return
+    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) void loadMore() }, { rootMargin: scrolled ? '6000px' : '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [loadMore, failed, more.hasMore, loading, scrolled])
+
+  const items = [...src.items, ...extra]
+  const count = activeFilterCount(q)
+  const reset = () => { setPanelKey((k) => k + 1); apply({ q: q.q }) }
+  const change = (next: StoryQuery) => { setPanelKey((k) => k + 1); apply(next) }
+
+  return (
+    <div className="pb-8 md:mx-auto md:max-w-[1120px]">
+      <div className="flex flex-col gap-2.5 px-4 pt-3.5 md:flex-row md:items-center md:justify-between md:px-7 md:pt-5">
+        <h1 className="text-[22px] font-extrabold tracking-tight">
+          {isWeb ? title : (
+            <button type="button" onClick={() => setSheet('menu')} className="inline-flex min-h-11 items-center gap-1 text-left font-extrabold focus-visible:outline-2 focus-visible:outline-ac">
+              {title} <CaretDown size={18} aria-hidden />
+            </button>
+          )}
+        </h1>
+        <div className="flex items-center gap-1.5">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sf px-3 focus-within:outline-2 focus-within:outline-ac md:h-9 md:w-80 md:flex-none">
+            <MagnifyingGlass size={16} aria-hidden className="flex-none text-mu" />
+            <input value={text} onChange={(e) => onSearch(e.target.value)} placeholder="Tìm theo từ khóa…" aria-label="Tìm theo từ khóa" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mu" />
+          </label>
+          <button
+            type="button"
+            aria-label={count ? `Bộ lọc (${count})` : 'Bộ lọc'}
+            aria-expanded={isWeb ? panelOpen : undefined}
+            onClick={() => (isWeb ? setPanelOpen((o) => !o) : setSheet('filter'))}
+            className={cn(iconBtn, 'relative', panelOpen && isWeb && 'bg-acs text-ac')}
+          >
+            <FunnelSimple size={17} aria-hidden />
+            {count > 0 && <b aria-hidden className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-acb px-1 text-[10px] leading-4 text-white">{count}</b>}
+          </button>
+          <div role="group" aria-label="Kiểu hiển thị" className="flex rounded-lg bg-sf">
+            {([['list', 'Danh sách dọc', Rows], ['grid', 'Dạng lưới', SquaresFour]] as const).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                type="button"
+                aria-label={label}
+                aria-pressed={view === v}
+                onClick={() => startTransition(() => router.replace(buildUrl(q, list, v), { scroll: false }))}
+                className={cn(iconBtn, view === v && 'bg-acs text-ac')}
+              >
+                <Icon size={17} aria-hidden />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {isWeb && panelOpen && (
+        <section aria-label="Bộ lọc" className="mx-7 mt-3.5 rounded-2xl border border-bd px-5 pt-4 pb-4">
+          <FilterPanel key={panelKey} value={q} onChange={apply} genres={genres} />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={reset}>Đặt lại</Button>
+            <Button onClick={() => setPanelOpen(false)}>Đóng</Button>
+          </div>
+        </section>
+      )}
+
+      <ActiveChips query={q} genres={genres} onChange={change} onReset={reset} />
+      <div className="px-4 pt-2.5 pb-1 text-xs text-mu md:px-7">
+        {src.total} truyện · Sắp xếp: {SORTS.find((s) => s.value === (q.sort ?? 'updated'))?.label}
+      </div>
+
+      <div aria-busy={pending} className={cn('transition-opacity', pending && 'opacity-60')}>
+        {view === 'grid' ? (
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 px-4 pt-2 md:grid-cols-6 md:gap-x-4 md:px-7">
+            {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} /></div>)}
+          </div>
+        ) : (
+          <div className="md:grid md:grid-cols-2 md:gap-x-6 md:px-7">
+            {items.map((s) => <div key={s.id} data-testid="story-row" className="[&>a]:md:px-0"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
+          </div>
+        )}
+      </div>
+
+      <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 px-4 py-4 text-[13px] text-mu" aria-live="polite">
+        {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
+          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" onClick={() => void loadMore()}>Thử lại</Button></>)
+          : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
+          : `Đã hiện hết ${src.total} truyện`}
+      </div>
+
+      <ListMenuSheet open={sheet === 'menu'} onOpenChange={(o) => setSheet(o ? 'menu' : null)} genres={genres} />
+      <BottomSheet open={sheet === 'filter'} onOpenChange={(o) => setSheet(o ? 'filter' : null)} title="Bộ lọc">
+        {sheet === 'filter' && <FilterSheetBody initial={q} genres={genres} onApply={(next) => { change(next); setSheet(null) }} />}
+      </BottomSheet>
+    </div>
+  )
+}
+
+// Draft filters: only applied by the footer button, which shows how many stories the draft matches.
+function FilterSheetBody({ initial, genres, onApply }: { initial: StoryQuery; genres: Genre[]; onApply: (q: StoryQuery) => void }) {
+  const [draft, setDraft] = useState(initial)
+  const [key, setKey] = useState(0)
+  const [total, setTotal] = useState<number | null>(null)
+
+  useEffect(() => {
+    let stale = false
+    const t = setTimeout(() => {
+      const sp = toSearchParams({ ...draft, page: 1, pageSize: 1 })
+      apiFetch(`/api/v1/stories?${sp}`, pageSchema).then((r) => { if (!stale) setTotal(r.total) }).catch(() => { if (!stale) setTotal(null) })
+    }, 300)
+    return () => { stale = true; clearTimeout(t) }
+  }, [draft])
+
+  return (
+    <>
+      <div className="flex justify-end pb-1">
+        <button type="button" onClick={() => { setDraft({ q: draft.q }); setKey((k) => k + 1) }} className="min-h-11 px-2 text-sm font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">Đặt lại</button>
+      </div>
+      <FilterPanel key={key} value={draft} onChange={setDraft} genres={genres} />
+      <div className="sticky bottom-0 -mx-4 bg-bg px-4 pt-2 pb-2">
+        <Button className="h-11 w-full" onClick={() => onApply(draft)}>{total === null ? 'Xem kết quả' : `Xem ${total} truyện`}</Button>
+      </div>
+    </>
+  )
+}
