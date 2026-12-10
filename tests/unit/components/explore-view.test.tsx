@@ -70,4 +70,21 @@ describe('ExploreView races', () => {
     rerender(<ExploreView {...props(page1('b'), { q: 'xyz' })} />)
     expect((screen.getByPlaceholderText('Tìm theo từ khóa…') as HTMLInputElement).value).toBe('xyz')
   })
+
+  it('giá trị đã gửi trước đó rồi được URL đưa lại từ ngoài thì ô tìm kiếm đồng bộ lại', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<ExploreView {...props(page1('a'))} />)
+    const input = screen.getByPlaceholderText('Tìm theo từ khóa…') as HTMLInputElement
+    for (const v of ['a', '', 'b']) {
+      fireEvent.change(input, { target: { value: v } })
+      act(() => { vi.advanceTimersByTime(300) })
+    }
+    rerender(<ExploreView {...props(page1('r1'), { q: 'a' })} />)
+    rerender(<ExploreView {...props(page1('r2'))} />)
+    rerender(<ExploreView {...props(page1('r3'), { q: 'b' })} />)
+    expect(input.value).toBe('b')
+    // A link to an unfiltered list: q is absent, a value this mount sent earlier.
+    rerender(<ExploreView {...props(page1('r4'))} />)
+    expect(input.value).toBe('')
+  })
 })

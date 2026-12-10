@@ -92,21 +92,24 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
   // Debounced search; the timer ref tells the URL-sync effect below whether the user is still typing.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const sentQs = useRef(new Set([query.q]))
+  const sentQs = useRef<(string | undefined)[]>([query.q])
   const onSearch = (v: string) => {
     setText(v)
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       timer.current = null
-      sentQs.current.add(v.trim() || undefined)
+      sentQs.current.push(v.trim() || undefined)
       apply({ ...qRef.current, q: v.trim() || undefined })
     }, 300)
   }
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
   useEffect(() => {
-    // Only an outside change (back/forward, a link) carries a value this component never sent;
+    // Only an outside change (back/forward, a link) carries a value this component has not sent;
     // a late reply to one of our own searches must not overwrite what the user has typed since.
-    if (!sentQs.current.has(query.q)) setText(query.q ?? '')
+    // Replies arrive in order, so a matched value and everything sent before it is consumed.
+    const i = sentQs.current.indexOf(query.q)
+    if (i >= 0) sentQs.current.splice(0, i + 1)
+    else setText(query.q ?? '')
   }, [query.q])
 
   // Infinite scroll
