@@ -1,0 +1,12 @@
+import { AuthShell } from '@/components/auth/AuthShell'
+import { ForgotForm } from '@/components/auth/ForgotForm'
+
+export const metadata = { title: 'Quên mật khẩu · Truyện Ơi' }
+
+export default function Page() {
+  return (
+    <AuthShell title="Quên mật khẩu" subtitle="Nhập email, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.">
+      <ForgotForm />
+    </AuthShell>
+  )
+}

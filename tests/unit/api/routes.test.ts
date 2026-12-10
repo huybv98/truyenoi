@@ -10,6 +10,9 @@ import { GET as getChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]
 import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
 import { errorResponse } from '@/server/http'
 
+// Route handlers are called outside a request, so stand in for the cookie store (guest).
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
+
 const ctx = <T extends object>(p: T) => ({ params: Promise.resolve(p) })
 const post = (body: unknown) => new Request('http://x', { method: 'POST', body: JSON.stringify(body) })
 
