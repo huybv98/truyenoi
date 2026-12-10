@@ -36,3 +36,8 @@ it('trang chủ: đủ phần, đang đọc chỉ cho người đăng nhập', a
   expect(g.continueReading).toEqual([])
   expect((await getHomeFeed('u1')).continueReading[0]).toMatchObject({ readChapter: 20 }) // tho-san, read 15 minutes ago
 })
+
+it('tiến độ nghe không lùi', async () => {
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'listen', n: 5, positionSec: 9 })
+  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.listenChapter).toBe(305)
+})

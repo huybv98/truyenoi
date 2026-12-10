@@ -6,6 +6,9 @@ export const MOCK_NOW = '2026-12-10T08:00:00Z'
 
 export const MOCK_USER_ID = 'u1'
 
+// Author ids are derived from the pen name; new stories must use the same rule.
+export const authorRefOf = (name: string): AuthorRef => ({ id: 'a-' + slugify(name), name })
+
 interface Proto {
   id: string; t: string; a: string; type: StoryType; g: string[]; st: string; ch: number; r: number; v: number; f: string
   audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; desc: string
@@ -56,9 +59,10 @@ for (let k = 0; k < 60; k++) {
   const a = k % 12, b = (7 * a + Math.floor(k / 12)) % 12, type: StoryType = k % 3 === 1 ? 'comic' : 'text'
   const g: string[] = []
   for (let j = 0; g.length < 1 + (k % 4); j++) { const x = GENRES[(k * 3 + j * 5) % 13]; if (!g.includes(x)) g.push(x) }
-  S.push({ id: 'gen-' + k, t: W1[a] + ' ' + W2[b], a: AU[k % 10], type, g, st: k % 4 === 0 ? 'Hoàn thành' : 'Đang ra',
+  // k=59 is a deliberate duplicate of 'Mùa Hạ Năm Ấy' (newer, other uploader) for the admin duplicates list.
+  S.push({ id: 'gen-' + k, t: k === 59 ? 'Mùa Hạ Năm Ấy' : W1[a] + ' ' + W2[b], a: AU[k % 10], type, g, st: k % 4 === 0 ? 'Hoàn thành' : 'Đang ra',
     ch: type === 'comic' ? 20 + (k * 37) % 180 : 30 + (k * 173) % 1500, r: +(4 + (k * 7 % 10) / 10).toFixed(1), v: 20000 + (k * 48271) % 900000, f: (k % 40 + 2) + 'k',
-    audio: type === 'text' && k % 2 === 0, up: 3 + (k * 53) % 5000, cr: 5 + (k * 29) % 900, cm: (k * 13) % 400, tr: k % 3 === 0, desc: DESC[g[0]] })
+    audio: type === 'text' && k % 2 === 0, up: 3 + (k * 53) % 5000, cr: k === 59 ? 3 : 5 + (k * 29) % 900, cm: (k * 13) % 400, tr: k % 3 === 0, desc: DESC[g[0]] })
 }
 
 const SCN: Record<string, string> = {'Tiên hiệp':'peaks','Huyền huyễn':'galaxy','Kiếm hiệp':'snow','Ngôn tình':'sunset','Đô thị':'city','Học đường':'lake','Hành động':'city','Phiêu lưu':'sea','Kỳ ảo':'forest','Kinh dị':'blood','Trinh thám':'city','Hài hước':'desert','Đời thường':'lake'}
@@ -87,11 +91,20 @@ const FOLLOWED = ['kiem-tam', 'hai-tac', 'tho-san', 'mua-ha']
 
 const genreOf = (name: string): Genre => ({ slug: slugify(name), name })
 
+const seenSlugs = new Set<string>()
+const uniqueSlug = (title: string) => {
+  const base = slugify(title)
+  let slug = base
+  for (let n = 2; seenSlugs.has(slug); n++) slug = `${base}-${n}`
+  seenSlugs.add(slug)
+  return slug
+}
+
 const stories: MockStory[] = S.map((p, i) => {
   const scene = SCN[p.g[0]] || 'peaks'
-  const author: AuthorRef = { id: 'a-' + slugify(p.a), name: p.a }
+  const author = authorRefOf(p.a)
   return {
-    id: p.id + '-id', protoId: p.id, slug: slugify(p.t), title: p.t, type: p.type,
+    id: p.id + '-id', protoId: p.id, slug: uniqueSlug(p.t), title: p.t, type: p.type,
     status: p.st === 'Hoàn thành' ? 'completed' : 'ongoing',
     coverUrl: `/mock/img/c-${scene}-${i % 2}.svg`, bannerUrl: `/mock/img/b-${scene}.svg`,
     author, genres: p.g.map(genreOf), chapterCount: p.ch, views: p.v, rating: p.r,
@@ -132,6 +145,8 @@ const comments: MockComment[] = [
 ]
 
 const users: AdminUser[] = [
+  // Author who owns no stories: exercises FORBIDDEN on other people's stories.
+  { id: 'u-khac', name: 'Người Khác', email: 'nguoikhac@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
   { id: MOCK_USER_ID, name: 'Minh An', email: 'minhan@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
   ...RU.slice(1).map((n, i): AdminUser => ({ id: 'u-' + slugify(n), name: n, email: `${slugify(n)}@example.com`, role: i === 0 ? 'admin' : 'reader', imageQuotaBytes: null, audioQuotaBytes: null })),
 ]

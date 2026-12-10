@@ -25,3 +25,36 @@ it('liên quan: cùng tác giả trước, tối đa 10', async () => {
   expect(r.length).toBeLessThanOrEqual(10)
   expect(r.some(s => s.slug === 'kiem-tam-van-dao')).toBe(false)
 })
+
+it('sắp xếp đánh giá cao và mới nhất', async () => {
+  const r = (await queryStories({ sort: 'rating', pageSize: 50 })).items.map(s => s.rating)
+  expect(r).toEqual([...r].sort((a, b) => b - a))
+  const c = (await queryStories({ sort: 'newest', pageSize: 50 })).items.map(s => s.createdAt)
+  expect(c).toEqual([...c].sort().reverse())
+})
+it('lọc số chương, tác giả, loại', async () => {
+  const r = await queryStories({ minChapters: 100, maxChapters: 200, pageSize: 50 })
+  expect(r.items.length).toBeGreaterThan(0)
+  expect(r.items.every(s => s.chapterCount >= 100 && s.chapterCount <= 200)).toBe(true)
+  const a = await queryStories({ author: 'Lăng Vân', pageSize: 50 })
+  expect(a.total).toBeGreaterThan(1)
+  expect(a.items.every(s => s.author.name === 'Lăng Vân')).toBe(true)
+  expect((await queryStories({ author: a.items[0].author.id, pageSize: 50 })).total).toBe(a.total)
+  expect((await queryStories({ type: 'text', pageSize: 50 })).items.every(s => s.type === 'text')).toBe(true)
+  expect((await queryStories({ type: 'comic', pageSize: 50 })).items.every(s => s.type === 'comic')).toBe(true)
+})
+it('liên quan: cùng tác giả đứng trước cùng thể loại', async () => {
+  const me = (await queryStories({ q: 'Huyết Kiếm Ca' })).items[0]
+  const r = await getRelated(me.slug)
+  const same = r.map(s => s.author.id === me.author.id)
+  expect(same[0]).toBe(true)
+  expect(same.lastIndexOf(true)).toBeLessThan(same.indexOf(false) === -1 ? Infinity : same.indexOf(false))
+})
+it('sửa đối tượng trả về không đổi dữ liệu', async () => {
+  const s = (await getStory('kiem-tam-van-dao', null))!
+  s.title = 'đã sửa'; s.genres.push({ slug: 'x', name: 'x' }); s.author.name = 'x'
+  const r = (await queryStories({ q: 'kiem tam' })).items[0]
+  r.genres.length = 0
+  const again = (await getStory('kiem-tam-van-dao', null))!
+  expect([again.title, again.genres.length, again.author.name]).toEqual(['Kiếm Tâm Vấn Đạo', 3, 'Thanh Phong'])
+})

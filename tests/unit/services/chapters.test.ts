@@ -27,3 +27,9 @@ it('audio chỉ ở chương có audio', async () => {
   expect(await getChapterAudio('kiem-tam-van-dao', 3)).toMatchObject({ n: 3, durationSec: 60, sizeBytes: 480044, narrator: 'Thanh Phong' })
   expect(await getChapterAudio('kiem-tam-van-dao', 1)).toBeNull()
 })
+
+it('tìm chương theo tên không dấu', async () => {
+  const r = await listChapters('kiem-tam-van-dao', { q: 'GIO noi', pageSize: 100 })
+  expect(r!.items.length).toBeGreaterThan(0)
+  expect(r!.items.every(c => c.title === 'Gió nổi')).toBe(true)
+})

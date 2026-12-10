@@ -6,7 +6,7 @@ export const nowIso = () => new Date().toISOString()
 
 export const notFound = (what = 'Không tìm thấy nội dung') => new AppError('NOT_FOUND', 404, what)
 export const forbidden = () => new AppError('FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này')
-export const invalid = (fields: Record<string, string>) => new AppError('VALIDATION', 400, 'Dữ liệu không hợp lệ', fields)
+export const invalid = (fields: Record<string, string>) => new AppError('VALIDATION_ERROR', 400, 'Dữ liệu không hợp lệ', fields)
 
 export function toSummary(s: StoryRow): StorySummary {
   return {
@@ -34,12 +34,11 @@ export async function requireUser(viewerId: string | null): Promise<AdminUser> {
   return user
 }
 
-// Owner or admin only; unknown viewers (no user row) are simply not owners.
+// Owner or admin only; no or unknown viewer is 401, a signed-in non-owner is 403.
 export async function requireStoryAccess(storyId: string, viewerId: string | null): Promise<StoryRow> {
-  const repo = getRepo()
-  const story = await repo.findStoryById(storyId)
+  const user = await requireUser(viewerId)
+  const story = await getRepo().findStoryById(storyId)
   if (!story) throw notFound('Không tìm thấy truyện')
-  const user = viewerId ? await repo.findUser(viewerId) : null
-  if (!user || (story.ownerId !== user.id && user.role !== 'admin')) throw forbidden()
+  if (story.ownerId !== user.id && user.role !== 'admin') throw forbidden()
   return story
 }

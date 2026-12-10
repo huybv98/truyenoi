@@ -24,7 +24,7 @@ it('thêm bình luận, trả lời một cấp, đếm tăng', async () => {
   expect((await getStory('kiem-tam-van-dao', null))!.commentCount).toBe(before + 3)
 })
 it('bình luận rỗng hoặc khách bị từ chối', async () => {
-  await expect(addComment('kiem-tam-van-dao', 'u1', { body: '  ' })).rejects.toMatchObject({ code: 'VALIDATION' })
+  await expect(addComment('kiem-tam-van-dao', 'u1', { body: '  ' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
   await expect(addComment('kiem-tam-van-dao', null, { body: 'x' })).rejects.toMatchObject({ status: 401 })
 })
 it('thích và bỏ thích', async () => {

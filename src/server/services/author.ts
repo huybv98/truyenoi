@@ -1,5 +1,6 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
 import { slugify } from '@/lib/text'
+import { authorRefOf } from '@/server/mock/data'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, paginate, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
@@ -77,7 +78,7 @@ export async function createStory(viewerId: string | null, input: StoryInput): P
   const row: StoryRow = {
     id: await repo.nextId('s'), slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status,
     // Mock uploads have no real storage, so a cover key is used as the URL directly.
-    coverUrl: input.coverKey ?? DEFAULT_COVER, bannerUrl: null, author: { id: 'a-' + slugify(user.name), name: user.name },
+    coverUrl: input.coverKey ?? DEFAULT_COVER, bannerUrl: null, author: authorRefOf(user.name),
     genres: genres.filter((g) => input.genres.includes(g.slug)), chapterCount: 0, views: 0, rating: 0, followers: 0, hasAudio: false,
     translated: input.translated, editorPick: false, summary: input.description, description: input.description, createdAt: now, updatedAt: now,
     commentCount: 0, ownerId: user.id,
@@ -176,12 +177,13 @@ export async function publishChapter(chapterId: string, viewerId: string | null)
   await repo.saveChapter(next)
   const count = (await repo.listChapters(story.id)).filter((c) => c.status === 'published').length
   await repo.saveStory({ ...story, chapterCount: count, updatedAt: now })
+  await syncHasAudio({ ...story, chapterCount: count, updatedAt: now })
   return toAuthorChapter(next)
 }
 
 async function syncHasAudio(story: StoryRow) {
   const repo = getRepo()
-  const hasAudio = (await repo.listChapters(story.id)).some((c) => c.audio)
+  const hasAudio = (await repo.listChapters(story.id)).some((c) => c.audio && c.status === 'published')
   if (hasAudio !== story.hasAudio) await repo.saveStory({ ...story, hasAudio })
 }
 

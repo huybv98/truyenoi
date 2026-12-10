@@ -1,9 +1,8 @@
-import type { AdminUser, ChapterAudio, Comment, Genre } from '@/lib/api/types'
-import type { MockStory } from '@/server/mock/data'
+import type { AdminUser, ChapterAudio, Comment, Genre, StoryDetail } from '@/lib/api/types'
 import { mockRepo } from '@/server/mock/repo'
 
 // Raw data rows. Filtering, sorting, pagination and permissions live in services so a real backend can reuse them.
-export type StoryRow = Omit<MockStory, 'progress' | 'audioChapters' | 'protoId'> & Partial<Pick<MockStory, 'progress' | 'audioChapters' | 'protoId'>>
+export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters'> & { ownerId: string | null }
 export interface ChapterRow {
   id: string; storyId: string; n: number; title: string; status: 'draft' | 'published'
   updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null
