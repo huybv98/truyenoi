@@ -1,6 +1,7 @@
 export type ThemePref = 'light' | 'dark' | 'system'
 export type Accent = 'indigo' | 'emerald' | 'amber'
 
+export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'system']
 export const THEME_KEY = 'truyen-theme'
 export const ACCENT_KEY = 'truyen-accent'
 
@@ -18,7 +19,7 @@ export const ACCENTS: Record<
 }
 
 export function isThemePref(v: unknown): v is ThemePref {
-  return v === 'light' || v === 'dark' || v === 'system'
+  return typeof v === 'string' && (THEME_PREFS as readonly string[]).includes(v)
 }
 export function isAccent(v: unknown): v is Accent {
   return typeof v === 'string' && v in ACCENTS

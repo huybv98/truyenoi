@@ -1,6 +1,6 @@
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import { ThemeProvider, useTheme } from '@/components/theme/ThemeProvider'
 
 // jsdom has no matchMedia
 window.matchMedia = ((q: string) => ({
@@ -25,4 +25,22 @@ it('không ghi đè data-theme/data-accent do ThemeScript đặt', () => {
   expect(overwritten).toEqual([])
   expect(html.dataset.theme).toBe('dark')
   expect(html.dataset.accent).toBe('amber')
+})
+
+it('setPref/setAccent sau mount ghi localStorage và cập nhật data-theme/data-accent', () => {
+  localStorage.clear()
+  let api!: ReturnType<typeof useTheme>
+  function Probe() {
+    api = useTheme()
+    return null
+  }
+  render(<ThemeProvider><Probe /></ThemeProvider>)
+  act(() => api.setPref('dark'))
+  act(() => api.setAccent('emerald'))
+  expect(localStorage.getItem('truyen-theme')).toBe('dark')
+  expect(localStorage.getItem('truyen-accent')).toBe('emerald')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(document.documentElement.dataset.accent).toBe('emerald')
+  act(() => api.toggle())
+  expect(document.documentElement.dataset.theme).toBe('light')
 })

@@ -22,7 +22,6 @@ export interface MockComment extends Comment { storyId: string }
 
 // Prototype data below is copied from docs/prototype/ban-mau-truyen.html (v: views, up: minutes since update, cr: days since created, tr: translated).
 export const GENRE_NAMES = ['Tiên hiệp','Huyền huyễn','Kiếm hiệp','Ngôn tình','Đô thị','Học đường','Hành động','Phiêu lưu','Kỳ ảo','Kinh dị','Trinh thám','Hài hước','Đời thường']
-const GENRES = GENRE_NAMES
 const S: Proto[] = [
 {id:'kiem-tam',t:'Kiếm Tâm Vấn Đạo',a:'Thanh Phong',type:'text',g:['Tiên hiệp','Hành động','Phiêu lưu'],st:'Đang ra',ch:500,r:4.8,v:1200000,f:'34k',audio:true,up:5,cr:400,cm:820,
  desc:'Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ "tâm".'},
@@ -56,7 +55,7 @@ const DESC: Record<string, string> = {'Tiên hiệp':'Từ một đệ tử tạ
 for (let k = 0; k < 60; k++) {
   const a = k % 12, b = (7 * a + Math.floor(k / 12)) % 12, type: StoryType = k % 3 === 1 ? 'comic' : 'text'
   const g: string[] = []
-  for (let j = 0; g.length < 1 + (k % 4); j++) { const x = GENRES[(k * 3 + j * 5) % 13]; if (!g.includes(x)) g.push(x) }
+  for (let j = 0; g.length < 1 + (k % 4); j++) { const x = GENRE_NAMES[(k * 3 + j * 5) % 13]; if (!g.includes(x)) g.push(x) }
   // k=59 is a deliberate duplicate of 'Mùa Hạ Năm Ấy' (newer, other uploader) for the admin duplicates list.
   S.push({ id: 'gen-' + k, t: k === 59 ? 'Mùa Hạ Năm Ấy' : W1[a] + ' ' + W2[b], a: AU[k % 10], type, g, st: k % 4 === 0 ? 'Hoàn thành' : 'Đang ra',
     ch: type === 'comic' ? 20 + (k * 37) % 180 : 30 + (k * 173) % 1500, r: +(4 + (k * 7 % 10) / 10).toFixed(1), v: 20000 + (k * 48271) % 900000, f: (k % 40 + 2) + 'k',
@@ -151,7 +150,7 @@ const users: AdminUser[] = [
 
 export const mockDb = {
   stories,
-  genres: GENRES.map(genreOf),
+  genres: GENRE_NAMES.map(genreOf),
   comments,
   users,
   // story ids followed by the mock user u1

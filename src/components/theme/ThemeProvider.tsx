@@ -36,11 +36,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const t = safeGet(THEME_KEY)
     const a = safeGet(ACCENT_KEY)
     const mq = window.matchMedia(DARK_QUERY)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser-only storage
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from browser-only storage */
     if (isThemePref(t)) setPrefState(t)
     if (isAccent(a)) setAccentState(a)
     setSystemDark(mq.matches)
     setHydrated(true)
+    /* eslint-enable react-hooks/set-state-in-effect */
     const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)

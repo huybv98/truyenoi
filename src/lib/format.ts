@@ -8,6 +8,7 @@ export function formatCount(n: number): string {
 const p2 = (x: number) => String(x).padStart(2, '0')
 
 export function formatDuration(sec: number): string {
+  if (!Number.isFinite(sec)) return '—'
   const s = Math.max(0, Math.floor(sec))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
@@ -15,7 +16,9 @@ export function formatDuration(sec: number): string {
 }
 
 export function timeAgo(iso: string, now: Date): string {
-  const min = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60000))
+  const diff = now.getTime() - new Date(iso).getTime()
+  if (!Number.isFinite(diff)) return ''
+  const min = Math.max(0, Math.floor(diff / 60000))
   if (min < 60) return `${min} phút`
   if (min < 1440) return `${Math.floor(min / 60)} giờ`
   return `${Math.floor(min / 1440)} ngày`

@@ -8,3 +8,10 @@ it('timeAgo', () => {
   expect(timeAgo('2026-12-10T06:00:00Z', now)).toBe('2 giờ')
   expect(timeAgo('2026-12-07T08:00:00Z', now)).toBe('3 ngày')
 })
+
+it('formatCount ngưỡng 999500', () => { expect(formatCount(999499)).toBe('999k'); expect(formatCount(999500)).toBe('1M') })
+it('formatDuration biên và đầu vào xấu', () => {
+  expect(formatDuration(0)).toBe('00:00'); expect(formatDuration(59)).toBe('00:59'); expect(formatDuration(3600)).toBe('1:00:00')
+  expect(formatDuration(NaN)).toBe('—'); expect(formatDuration(Infinity)).toBe('—')
+})
+it('timeAgo đầu vào xấu', () => { expect(timeAgo('không phải ngày', new Date())).toBe('') })

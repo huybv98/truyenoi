@@ -1,5 +1,6 @@
 // Deterministic 60s mono 8kHz 8-bit 440Hz quiet sine, shared by every mock audio chapter.
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const rate = 8000
 const n = rate * 60
@@ -17,5 +18,7 @@ buf.writeUInt16LE(8, 34)
 buf.write('data', 36)
 buf.writeUInt32LE(n, 40)
 for (let i = 0; i < n; i++) buf[44 + i] = 128 + Math.round(12 * Math.sin((2 * Math.PI * 440 * i) / rate))
-mkdirSync('public/mock/audio', { recursive: true })
-writeFileSync('public/mock/audio/sample.wav', buf)
+// Resolve from the script location so it works from any cwd.
+const dir = fileURLToPath(new URL('../public/mock/audio/', import.meta.url))
+mkdirSync(dir, { recursive: true })
+writeFileSync(dir + 'sample.wav', buf)
