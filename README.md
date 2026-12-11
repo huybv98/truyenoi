@@ -29,13 +29,13 @@ Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào 
 | `/truyen/kiem-tam-van-dao` | Trang truyện | khách |
 | `/truyen/kiem-tam-van-dao/binh-luan` | Bình luận | khách (gửi bình luận cần đăng nhập) |
 | `/truyen/kiem-tam-van-dao/chuong/1` | Đọc chữ | khách |
-| `/truyen/<slug truyện tranh>/chuong/1` (lấy slug ở Khám phá, lọc truyện tranh) | Đọc tranh | khách |
+| `/truyen/hai-tac-bien-suong/chuong/1` (truyện tranh) | Đọc tranh | khách |
 | `/truyen/kiem-tam-van-dao/nghe/305` | Nghe audio (chương có audio) | khách |
 | `/dang-nhap`, `/dang-ky`, `/quen-mat-khau` | Tài khoản | khách |
 | `/tu-truyen` | Tủ truyện | reader trở lên |
 | `/toi` | Tôi, giao diện; khối đổi vai trò hiện cho cả khách ở bản dữ liệu giả | khách |
 | `/thong-bao` | Thông báo | reader trở lên |
-| `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/<id>`, `/tac-gia/truyen/<id>/sua`, `/tac-gia/truyen/<id>/chuong/moi`, `/tac-gia/chuong/<id>/sua`) | Khu tác giả | author |
+| `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/kiem-tam-id`, `/tac-gia/truyen/kiem-tam-id/sua`, `/tac-gia/truyen/kiem-tam-id/chuong/moi`, `/tac-gia/chuong/kiem-tam-id:1/sua`; id truyện là `<slug rút gọn>-id`, id chương là `<id truyện>:<số chương>`) | Khu tác giả | author |
 | `/quan-tri` | Quản trị | admin |
 | `/sitemap.xml`, `/robots.txt` | SEO | khách |
 
@@ -53,7 +53,7 @@ SEO: trang cá nhân, tác giả, quản trị và đăng nhập có `noindex`; 
 - `pnpm lint`: ESLint
 - `pnpm typecheck`: kiểm tra kiểu TypeScript
 - `pnpm test`: test đơn vị (Vitest)
-- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Lần đầu cần `pnpm exec playwright install chromium`.
+- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm exec playwright install chromium`.
 
 ## Chênh lệch với bản mẫu
 
