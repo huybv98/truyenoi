@@ -1,3 +1,4 @@
+import { render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { FollowButton } from '@/components/story-page/FollowButton'
 import { describe, expect, it } from 'vitest'
@@ -45,5 +46,13 @@ describe('FollowButton', () => {
   })
   it('đã đăng nhập: nút thường, không có form', () => {
     expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false}>x</FollowButton>)).not.toContain('<form')
+  })
+  it('đã đăng nhập: nút bị khóa trước khi hydrate, khách thì không khóa', () => {
+    expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).toContain('disabled')
+    expect(renderToString(<FollowButton loggedIn={false} loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).not.toContain('disabled')
+  })
+  it('đã đăng nhập: nút mở khóa sau khi mount', () => {
+    render(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)
+    expect(screen.getByRole('button', { name: 'Theo dõi' })).toBeEnabled()
   })
 })

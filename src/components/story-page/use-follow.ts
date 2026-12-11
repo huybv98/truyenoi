@@ -5,14 +5,17 @@ import { useRef, useState } from 'react'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { followResultSchema } from '@/lib/api/schemas'
 
-// Optimistic follow toggle. Guests (and 401s) go to the login screen and come back here.
+// Optimistic follow toggle: last tap wins; requests are sent one at a time. Guests (and 401s) go to the login screen.
 export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
   const [following, setFollowing] = useState(initial)
   const [error, setError] = useState<string | null>(null)
-  const busy = useRef(false)
+  // want: latest tapped state; sent: last state the server confirmed; inflight: a request loop is running.
+  const want = useRef(initial)
+  const sent = useRef(initial)
+  const inflight = useRef(false)
 
   const qs = sp.toString()
   const loginNext = qs ? `${pathname}?${qs}` : pathname
@@ -20,19 +23,25 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
 
   const toggle = async () => {
     if (!loggedIn) return login()
-    if (busy.current) return
-    busy.current = true
-    const next = !following
-    setFollowing(next)
+    want.current = !want.current
+    setFollowing(want.current)
     setError(null)
+    // A running loop picks up the new want value after its current request.
+    if (inflight.current) return
+    inflight.current = true
     try {
-      await apiFetch(`/api/v1/me/follows/${slug}`, followResultSchema, { method: next ? 'PUT' : 'DELETE' })
+      while (sent.current !== want.current) {
+        const target = want.current
+        await apiFetch(`/api/v1/me/follows/${slug}`, followResultSchema, { method: target ? 'PUT' : 'DELETE' })
+        sent.current = target
+      }
     } catch (e) {
-      setFollowing(!next)
+      want.current = sent.current
+      setFollowing(sent.current)
       if (e instanceof ApiClientError && e.status === 401) login()
       else setError('Không cập nhật được theo dõi, vui lòng thử lại.')
     } finally {
-      busy.current = false
+      inflight.current = false
     }
   }
   return { following, toggle, error, loginNext }
