@@ -17,3 +17,8 @@ test('lật trang bị khóa (P1)', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Cài đặt đọc' }).click()
   await expect(page.getByRole('button', { name: /Lật trang/ })).toBeDisabled()
 })
+test('cuối chương gắn tải trước 3 ảnh chương sau', async ({ page }) => {
+  await page.goto('/truyen/hai-tac-bien-suong/chuong/60')
+  await page.getByTestId('reader-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await expect(page.locator('link[rel=prefetch][as=image]')).toHaveCount(3)
+})

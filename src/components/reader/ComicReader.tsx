@@ -61,7 +61,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
           <section key={c.n} data-n={c.n}>
             <h2 className="sr-only">Chương {c.n}: {c.title}</h2>
             {c.pages.map((p, i) => (
-              <div key={p.url} data-testid="comic-page" className={cn(settings.gap && 'mb-2')}>
+              <div key={i} data-testid="comic-page" className={cn(settings.gap && 'mb-2')}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
                 <img src={p.url} width={p.width} height={p.height} loading="lazy" decoding="async" alt={`Chương ${c.n}, trang ${i + 1}`} className="block h-auto w-full" />
               </div>

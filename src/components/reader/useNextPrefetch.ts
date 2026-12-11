@@ -8,6 +8,16 @@ export function shouldPrefetch(done: Set<number>, n: number, nextN: number | nul
   return quality !== 'save' && nextN !== null && !done.has(n)
 }
 
+// Resolves to the URLs on success; null when skipped or failed (a failure frees the chapter so the next intersection retries).
+export async function prefetchOnce(done: Set<number>, n: number, nextN: number | null, quality: 'auto' | 'save', load: () => Promise<Chapter>): Promise<string[] | null> {
+  if (!shouldPrefetch(done, n, nextN, quality)) return null
+  done.add(n)
+  try {
+    const next = await load()
+    return next.kind === 'comic' ? next.pages.slice(0, 3).map((p) => p.url) : []
+  } catch { done.delete(n); return null }
+}
+
 // Returns image URLs (first 3 pages of the next chapter) once the last ~2 pages of the last loaded chapter near the viewport.
 export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'auto' | 'save'): string[] {
   const [urls, setUrls] = useState<string[]>([])
@@ -22,13 +32,10 @@ export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'aut
     if (!rootEl || !imgs || !imgs.length || quality === 'save' || last.nextN === null) return
     const nextN = last.nextN
     const io = new IntersectionObserver(async (es) => {
-      if (!es.some((e) => e.isIntersecting) || !shouldPrefetch(done.current, last.n, nextN, quality)) return
-      done.current.add(last.n)
-      io.disconnect()
-      try {
-        const next = chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
-        if (next.kind === 'comic') setUrls((u) => [...u, ...next.pages.slice(0, 3).map((p) => p.url)])
-      } catch { done.current.delete(last.n) }
+      if (!es.some((e) => e.isIntersecting)) return
+      const load = async () => chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
+      const found = await prefetchOnce(done.current, last.n, nextN, quality, load)
+      if (found) { setUrls((u) => [...u, ...found]); io.disconnect() }
     }, { root: rootEl, rootMargin: '0px 0px 800px 0px' })
     Array.from(imgs).slice(-2).forEach((el) => io.observe(el))
     return () => io.disconnect()

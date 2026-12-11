@@ -35,3 +35,15 @@ describe('shouldPrefetch', () => {
     expect(shouldPrefetch(done, 2, null, 'auto')).toBe(false)
   })
 })
+
+describe('prefetchOnce', () => {
+  const comic = { kind: 'comic', pages: [1, 2, 3, 4].map((i) => ({ url: `/p${i}.svg`, width: 1, height: 1 })) } as unknown as import('@/lib/api/types').Chapter
+  it('retries after a failed load, then stops', async () => {
+    const { prefetchOnce } = await import('@/components/reader/useNextPrefetch')
+    const done = new Set<number>()
+    expect(await prefetchOnce(done, 1, 2, 'auto', () => Promise.reject(new Error('x')))).toBeNull()
+    expect(done.has(1)).toBe(false)
+    expect(await prefetchOnce(done, 1, 2, 'auto', () => Promise.resolve(comic))).toEqual(['/p1.svg', '/p2.svg', '/p3.svg'])
+    expect(await prefetchOnce(done, 1, 2, 'auto', () => Promise.resolve(comic))).toBeNull()
+  })
+})
