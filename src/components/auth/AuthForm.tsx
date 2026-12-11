@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { GoogleLogo } from '@phosphor-icons/react'
 import { useActionState } from 'react'
 import { signIn, type AuthState } from '@/app/(site)/auth-actions'
 import { Button } from '@/components/ui/button'
@@ -18,8 +19,8 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
   return (
     <form action={action} className="mt-5">
       <input type="hidden" name="next" value={next} />
-      <Button type="button" variant="outline" className="h-11 w-full" disabled aria-disabled>
-        <b>G</b> Tiếp tục với Google
+      <Button type="button" variant="outline" className="h-11 w-full text-mu" disabled aria-disabled>
+        <GoogleLogo weight="bold" aria-hidden /> Tiếp tục với Google
       </Button>
       <div className="my-4 flex items-center gap-2.5 text-sm text-mu">
         <span className="h-px flex-1 bg-bd" />hoặc<span className="h-px flex-1 bg-bd" />
@@ -39,7 +40,8 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
           <Link href="/quen-mat-khau" className={linkCls}>Quên mật khẩu?</Link>
         </div>
       )}
-      {state.error && <p role="alert" className="mt-2 text-sm text-destructive">{state.error}</p>}
+      {/* Always mounted (empty first) so screen readers announce the text when it is filled in. */}
+      <p role="alert" className="text-sm text-destructive [&:not(:empty)]:mt-2">{state.error}</p>
       <Button type="submit" className="mt-3 h-11 w-full" disabled={pending}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
       <p className="mt-4 text-center text-sm text-mu">
         {login ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}{' '}

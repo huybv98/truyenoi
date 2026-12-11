@@ -5,7 +5,8 @@ import { getRepo, isMockMode } from '@/server/repo'
 
 export const ROLE_COOKIE = 'mock_role'
 const MOCK_USER_ID = 'u1'
-const COOKIE_ROLES = ['reader', 'author', 'admin'] as const
+export const COOKIE_ROLES = ['reader', 'author', 'admin'] as const
+export type MockRole = (typeof COOKIE_ROLES)[number]
 
 // The role cookie is a mock-only login; outside mock mode it must never grant a role.
 export async function getViewer(): Promise<Me | null> {

@@ -3,10 +3,9 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { isMockMode } from '@/server/repo'
-import { ROLE_COOKIE, safeNext } from '@/server/session'
+import { COOKIE_ROLES, ROLE_COOKIE, safeNext, type MockRole } from '@/server/session'
 
 export interface AuthState { error: string | null; email: string }
-type MockRole = 'reader' | 'author' | 'admin'
 
 async function setRole(role: MockRole) {
   ;(await cookies()).set(ROLE_COOKIE, role, {
@@ -33,6 +32,6 @@ export async function signOut(): Promise<void> {
 
 export async function setMockRole(role: MockRole): Promise<void> {
   if (!isMockMode()) throw new Error('setMockRole chỉ dùng được ở chế độ dữ liệu giả')
-  if (!['reader', 'author', 'admin'].includes(role)) throw new Error('Vai trò không hợp lệ')
+  if (!COOKIE_ROLES.includes(role)) throw new Error('Vai trò không hợp lệ')
   await setRole(role)
 }
