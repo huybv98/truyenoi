@@ -2,7 +2,7 @@
 
 import { ChatCircle, GearSix, List } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Chapter } from '@/lib/api/types'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -13,6 +13,7 @@ import { CBG, COMIC_WIDTHS, useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { TocPanel } from './TocPanel'
 import { useChapterChain } from './useChapterChain'
+import { useChapterUrlSync } from './useChapterUrlSync'
 import { useNextPrefetch } from './useNextPrefetch'
 import { useReadProgress } from './useReadProgress'
 
@@ -32,10 +33,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   useReadProgress(slug, current, isLoggedIn)
   const prefetch = useNextPrefetch(slug, shown, settings.quality)
 
-  // Silent URL sync so a refresh resumes at the chapter being read.
-  useEffect(() => {
-    if (hydrated && !isWeb) window.history.replaceState(null, '', `/truyen/${slug}/chuong/${currentN}`)
-  }, [hydrated, isWeb, currentN, slug])
+  useChapterUrlSync(slug, currentN, hydrated && !isWeb)
 
   const { bg, fg } = CBG[settings.bg]
   const open = (p: Panel) => () => setPanel((x) => (x === p ? null : p))

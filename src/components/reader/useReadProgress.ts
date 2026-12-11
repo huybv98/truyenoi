@@ -24,7 +24,12 @@ export function useReadProgress(slug: string, n: number, isLoggedIn: boolean) {
   }, [])
 
   useEffect(() => {
-    if (!isLoggedIn) { safeSet(`truyen-progress-${slug}`, String(n)); return }
+    if (!isLoggedIn) {
+      // Logged out mid-session: a queued PUT belongs to the old account, so drop it instead of flushing.
+      pending.current = null
+      if (timer.current) { clearTimeout(timer.current); timer.current = null }
+      safeSet(`truyen-progress-${slug}`, String(n)); return
+    }
     pending.current = n
     if (timer.current) return
     const wait = lastSent.current + GAP_MS - Date.now()

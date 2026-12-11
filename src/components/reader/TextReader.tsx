@@ -2,7 +2,7 @@
 
 import { ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Chapter } from '@/lib/api/types'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -14,6 +14,7 @@ import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { TextSettingsPanel } from './TextSettingsPanel'
 import { TocPanel } from './TocPanel'
 import { useChapterChain } from './useChapterChain'
+import { useChapterUrlSync } from './useChapterUrlSync'
 import { useReadProgress } from './useReadProgress'
 
 type TextChapter = Extract<Chapter, { kind: 'text' }>
@@ -32,10 +33,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
   const cur = shown.find((c) => c.n === current) ?? first
   useReadProgress(slug, current, isLoggedIn)
 
-  // Silent URL sync so a refresh resumes at the chapter being read.
-  useEffect(() => {
-    if (hydrated && !isWeb) window.history.replaceState(null, '', `/truyen/${slug}/chuong/${currentN}`)
-  }, [hydrated, isWeb, currentN, slug])
+  useChapterUrlSync(slug, currentN, hydrated && !isWeb)
 
   const { bg, fg } = RBG[settings.bg]
   const dark = settings.bg === 'black'
