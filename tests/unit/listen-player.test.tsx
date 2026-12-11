@@ -82,3 +82,13 @@ it('rời màn nghe thì dừng phát', () => {
   pause.mockClear(); unmount()
   expect(pause).toHaveBeenCalled()
 })
+
+it('audio lỗi thì báo "Không phát được audio" và nút ở trạng thái tạm dừng', () => {
+  const { container, queryByRole, getByRole } = mount()
+  expect(queryByRole('alert')).toBeNull()
+  act(() => { fireEvent.play(container.querySelector('audio')!) })
+  expect(getByRole('button', { name: 'Tạm dừng' })).toBeTruthy()
+  act(() => { fireEvent.error(container.querySelector('audio')!) })
+  expect(getByRole('alert').textContent).toBe('Không phát được audio')
+  expect(getByRole('button', { name: 'Phát' })).toBeTruthy()
+})

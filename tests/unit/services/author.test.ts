@@ -1,7 +1,8 @@
 import type { Me, Role } from '@/lib/api/types'
+import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
-import { createChapter, createStory, getAuthorDashboard, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
-import { getChapterAudio, listChapters } from '@/server/services/chapters'
+import { createChapter, createStory, getAuthorChapter, getAuthorDashboard, getAuthorStory, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
 import { getStory } from '@/server/services/stories'
 
@@ -89,4 +90,31 @@ it('admin theo phiên sửa được truyện người khác dù hồ sơ lưu l
 it('hạ vai trò đã lưu không chặn phiên tác giả', async () => {
   await updateUser('u1', { role: 'reader' }, ADMIN)
   expect((await getAuthorDashboard(U1)).storyCount).toBe(2)
+})
+
+describe('khóa tải lên được đổi thành URL hiển thị được (ranh giới mock)', () => {
+  it('bìa: khóa thành SVG mẫu, cùng khóa cùng ảnh', async () => {
+    const a = await createStory(U1, { ...storyInput, coverKey: 'cover/abc-123.webp' })
+    const b = await createStory(U1, { ...storyInput, coverKey: 'cover/abc-123.webp' })
+    expect(a.coverUrl).toMatch(/^\/mock\/img\/[\w-]+\.svg$/)
+    expect(a.coverUrl).toBe(b.coverUrl)
+    expect((await getAuthorStory(a.id, U1)).coverKey).toBe(a.coverUrl)
+  })
+  it('bìa: sửa truyện cũng đổi khóa, giữ nguyên URL mẫu có sẵn', async () => {
+    expect((await updateStory('kiem-tam-id', U1, { coverKey: 'cover/zzz.webp' })).coverUrl).toMatch(/^\/mock\/img\//)
+    expect((await updateStory('kiem-tam-id', U1, { coverKey: '/mock/img/c-sea-0.svg' })).coverUrl).toBe('/mock/img/c-sea-0.svg')
+  })
+  it('audio: khóa thành audio mẫu phát được', async () => {
+    const a = await setChapterAudio('kiem-tam-id:1', U1, { key: 'audio/abc.mp3', durationSec: 30, sizeBytes: 1000 })
+    expect(a.url).toBe('/mock/audio/sample.wav')
+    expect((await getChapterAudio('kiem-tam-van-dao', 1))!.url).toBe('/mock/audio/sample.wav')
+  })
+  it('trang truyện tranh: khóa thành ảnh mẫu, đọc lại ra URL', async () => {
+    const c = await createChapter('hai-tac-id', U1, { n: 89, title: 'Mới', pageKeys: ['page/a.webp', 'page/b.webp'] })
+    expect((await getAuthorChapter(c.id, U1)).pageKeys!.every((k) => k.startsWith('/mock/img/'))).toBe(true)
+    await publishChapter(c.id, U1)
+    const read = await getChapter('hai-tac-bien-suong', 89)
+    expect(read).toMatchObject({ kind: 'comic' })
+    expect(read!.kind === 'comic' && read!.pages.map((p) => p.url).every((u) => u.startsWith('/mock/img/'))).toBe(true)
+  })
 })

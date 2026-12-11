@@ -60,10 +60,14 @@ export const likeResultSchema = z.object({ likes: z.number(), likedByViewer: z.b
 export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uploadUrl: z.string(), key: z.string(), expiresAt: z.string() })
 
 // Request bodies (also used by route handlers).
+// Upload keys come from presign (`cover/<uuid>.webp` ...); an already-resolved mock asset path is also accepted so seeded values round-trip through edit forms.
+export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/ }
+export const MOCK_ASSET = /^\/mock\/(img|audio)\/[\w.-]+$/
+export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().refine((k) => UPLOAD_KEY[kind].test(k) || MOCK_ASSET.test(k), 'Khóa tệp không hợp lệ')
 export const storyInputSchema = z.object({
   title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
-  description: z.string(), coverKey: z.string().nullable(),
+  description: z.string(), coverKey: uploadKeySchema('cover').nullable(),
 }) satisfies z.ZodType<StoryInput>
 export const chapterInputSchema = z.object({
-  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(), pageKeys: z.array(z.string()).optional(),
+  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(), pageKeys: z.array(uploadKeySchema('page')).optional(),
 }) satisfies z.ZodType<ChapterInput>

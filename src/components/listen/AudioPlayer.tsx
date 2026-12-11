@@ -28,6 +28,8 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(startSec)
   const [toc, setToc] = useState(false)
+  // Keyed by url so a different chapter's audio starts without the previous error.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const { report, save } = useListenProgress(slug, n, isLoggedIn, playing)
 
   // The page remounts per chapter but the provider's <audio> survives, so (re)load it here.
@@ -66,9 +68,10 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
     const tu = () => { setTime(a.currentTime); report(a.currentTime) }
     const pl = () => setPlaying(true)
     // ended also fires pause; skip it so the finished position is not saved
+    const er = () => { setPlaying(false); setFailedUrl(audio.url) }
     const pa = () => { setPlaying(false); if (!a.ended) save(false) }
-    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', ended)
-    return () => { a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended) }
+    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', ended); a.addEventListener('error', er)
+    return () => { a.removeEventListener('error', er); a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended) }
   })
 
   return (
@@ -87,6 +90,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <h1 className="mt-3 text-lg font-bold">{storyTitle}</h1>
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
+        {failedUrl === audio.url && <p role="alert" className="text-[13px] text-destructive">Không phát được audio</p>}
         <div className="mt-4 w-full">
           <Slider aria-label="Tua audio" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
           <div className="mt-2 flex justify-between text-xs text-mu"><span>{formatDuration(time)}</span><span>{formatDuration(audio.durationSec)}</span></div>

@@ -1,11 +1,9 @@
 import type { AdminUser } from '@/lib/api/types'
 import type { ChapterBody, ChapterRow, CommentRow, ProgressRow, ReportRow, Repo, StoryRow } from '@/server/repo'
 import { mockNotifications } from './notifications'
+import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
 
-const SCENES = ['blood', 'city', 'desert', 'forest', 'galaxy', 'lake', 'peaks', 'sea', 'snow', 'sunset']
-// 20 cover SVGs (all 360x480) reused as comic pages.
-const PAGE_IMAGES = SCENES.flatMap((s) => [0, 1].map((k) => `/mock/img/c-${s}-${k}.svg`))
 const PAGES_PER_CHAPTER = 8
 const SAMPLE_AUDIO = { url: '/mock/audio/sample.wav', durationSec: 60, sizeBytes: 480044 }
 
@@ -81,19 +79,26 @@ const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   if (i >= 0) list[i] = row
 }
 const likeKey = (c: string, u: string) => `${c}|${u}`
+// Uploaded keys are resolved when stored, so every reader of the row sees a URL that renders.
+const withCover = (row: StoryRow): StoryRow => ({ ...row, coverUrl: resolveUploadKey('cover', row.coverUrl) })
+const withKeysResolved = (row: ChapterRow): ChapterRow => ({
+  ...row,
+  pageKeys: row.pageKeys?.map((k) => resolveUploadKey('page', k)),
+  audio: row.audio && { ...row.audio, url: resolveUploadKey('audio', row.audio.url) },
+})
 const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
 
 export const mockRepo: Repo = {
   async listStories() { return cp(st.stories) },
   async findStoryBySlug(slug) { return cp(st.stories.find((s) => s.slug === slug) ?? null) },
   async findStoryById(id) { return cp(st.stories.find((s) => s.id === id) ?? null) },
-  async insertStory(row) { st.stories.push(cp(row)) },
+  async insertStory(row) { st.stories.push(withCover(cp(row))) },
   async deleteStory(id) {
     st.stories = st.stories.filter((s) => s.id !== id)
     st.chapters.delete(id)
     st.comments = st.comments.filter((c) => c.storyId !== id)
   },
-  async saveStory(row) { replaceById(st.stories, cp(row)) },
+  async saveStory(row) { replaceById(st.stories, withCover(cp(row))) },
   async listGenres() { return cp(mockDb.genres) },
   async nextId(prefix) { return `${prefix}${++st.seq}` },
 
@@ -103,12 +108,12 @@ export const mockRepo: Repo = {
     const storyId = id.slice(0, id.lastIndexOf(':'))
     return cp(chaptersOf(storyId).find((c) => c.id === id) ?? null)
   },
-  async insertChapter(row) { const l = chaptersOf(row.storyId); l.push(cp(row)); sorted(l) },
-  async saveChapter(row) { const l = chaptersOf(row.storyId); replaceById(l, cp(row)); sorted(l) },
+  async insertChapter(row) { const l = chaptersOf(row.storyId); l.push(withKeysResolved(cp(row))); sorted(l) },
+  async saveChapter(row) { const l = chaptersOf(row.storyId); replaceById(l, withKeysResolved(cp(row))); sorted(l) },
   async getChapterBody(story, ch): Promise<ChapterBody> {
     if (story.type === 'text') return { paragraphs: ch.paragraphs ?? Array.from({ length: 6 }, (_, i) => TXT[(ch.n + i) % TXT.length]) }
-    const count = ch.pageKeys?.length ?? PAGES_PER_CHAPTER
-    return { pages: Array.from({ length: count }, (_, i) => ({ url: PAGE_IMAGES[(ch.n * PAGES_PER_CHAPTER + i) % PAGE_IMAGES.length], width: 360, height: 480 })) }
+    if (ch.pageKeys) return { pages: ch.pageKeys.map((url) => ({ url, width: 360, height: 480 })) }
+    return { pages: Array.from({ length: PAGES_PER_CHAPTER }, (_, i) => ({ url: PAGE_IMAGES[(ch.n * PAGES_PER_CHAPTER + i) % PAGE_IMAGES.length], width: 360, height: 480 })) }
   },
 
   async listComments(storyId) { return cp(st.comments.filter((c) => c.storyId === storyId)) },

@@ -2,6 +2,8 @@
 import { POST as createStoryRoute } from '@/app/api/v1/author/stories/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
 import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
+import { PUT as putAudio } from '@/app/api/v1/author/chapters/[chapterId]/audio/route'
+import { PATCH as patchChapter } from '@/app/api/v1/author/chapters/[chapterId]/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
 import { resetMockState } from '@/server/mock/repo'
 import { getViewer } from '@/server/session'
@@ -49,4 +51,26 @@ it('getViewer bỏ qua cookie khi không phải chế độ mock', async () => {
   expect(await getViewer()).toBeNull()
   process.env.MOCK = '1'
   expect((await getViewer())?.role).toBe('admin')
+})
+
+describe('khóa tải lên sai dạng bị từ chối 400', () => {
+  const bad = ['https://evil.example/x.png', 'cover/../x.webp', 'cover/a.png', '']
+  it.each(bad)('bìa %s', async (coverKey) => {
+    cookie = 'author'
+    const r = await createStoryRoute(req('POST', { ...storyBody, coverKey }))
+    expect(r.status).toBe(400)
+    expect((await r.json()).error.code).toBe('VALIDATION_ERROR')
+  })
+  it('bìa đúng dạng và URL mẫu có sẵn được nhận', async () => {
+    cookie = 'author'
+    expect((await createStoryRoute(req('POST', { ...storyBody, coverKey: 'cover/abc-1.webp' }))).status).toBe(201)
+    expect((await createStoryRoute(req('POST', { ...storyBody, coverKey: '/mock/img/c-sea-0.svg' }))).status).toBe(201)
+  })
+  it('audio và trang', async () => {
+    cookie = 'author'
+    const ch = { params: Promise.resolve({ chapterId: 'kiem-tam-id:1' }) }
+    expect((await putAudio(req('PUT', { key: 'https://x/a.mp3', durationSec: 1, sizeBytes: 1 }), ch)).status).toBe(400)
+    expect((await putAudio(req('PUT', { key: 'audio/a.mp3', durationSec: 1, sizeBytes: 1 }), ch)).status).toBe(200)
+    expect((await patchChapter(req('PATCH', { pageKeys: ['http://x/p.webp'] }), ch)).status).toBe(400)
+  })
 })

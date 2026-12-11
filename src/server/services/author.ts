@@ -77,14 +77,14 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   const now = nowIso()
   const row: StoryRow = {
     id: await repo.nextId('s'), slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status,
-    // Mock uploads have no real storage, so a cover key is used as the URL directly.
     coverUrl: input.coverKey ?? DEFAULT_COVER, bannerUrl: null, author: authorRefOf(user.name),
     genres: genres.filter((g) => input.genres.includes(g.slug)), chapterCount: 0, views: 0, rating: 0, followers: 0, hasAudio: false,
     translated: input.translated, editorPick: false, summary: input.description, description: input.description, createdAt: now, updatedAt: now,
     commentCount: 0, ownerId: user.id,
   }
   await repo.insertStory(row)
-  return toDetail(row)
+  // Re-read: the repo may turn an upload key into a displayable URL.
+  return toDetail((await repo.findStoryById(row.id)) ?? row)
 }
 
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
@@ -105,7 +105,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
     coverUrl: patch.coverKey ?? s.coverUrl,
   }
   await repo.saveStory(next)
-  return toDetail(next)
+  return toDetail((await repo.findStoryById(next.id)) ?? next)
 }
 
 export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
@@ -199,7 +199,7 @@ export async function setChapterAudio(chapterId: string, viewer: Me | null, inpu
   const audio: ChapterAudio = { n: chapter.n, url: input.key, durationSec: input.durationSec, sizeBytes: input.sizeBytes, narrator: story.author.name }
   await repo.saveChapter({ ...chapter, audio, updatedAt: nowIso() })
   await syncHasAudio(story)
-  return audio
+  return (await repo.findChapterById(chapter.id))?.audio ?? audio
 }
 
 export async function removeChapterAudio(chapterId: string, viewer: Me | null): Promise<void> {
