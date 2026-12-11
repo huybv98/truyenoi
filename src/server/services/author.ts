@@ -4,8 +4,8 @@ import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, paginate, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
 
-const DEFAULT_IMAGE_LIMIT = 500_000_000
-const DEFAULT_AUDIO_LIMIT = 300_000_000
+const DEFAULT_IMAGE_LIMIT = 2 * 1024 ** 3
+const DEFAULT_AUDIO_LIMIT = 1024 ** 3
 const COVER_BYTES = 200_000
 const PAGE_BYTES = 120_000
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'

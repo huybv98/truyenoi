@@ -47,6 +47,7 @@ export function ChapterForm(p: ChapterFormProps) {
   const paragraphs = splitParagraphs(text)
   const words = text.trim() ? text.trim().split(/\s+/).length : 0
   const editing = !!p.chapter
+  const published = p.chapter?.status === 'published'
   const backHref = `/tac-gia/truyen/${p.storyId}`
 
   function format(open: string, close = '') {
@@ -113,7 +114,7 @@ export function ChapterForm(p: ChapterFormProps) {
             {p.type === 'text' ? (
               <>
                 <Label htmlFor="cf-body" className="mt-2">Nội dung</Label>
-                <div className="overflow-hidden rounded-lg border border-input">
+                <div className="overflow-hidden rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
                   <div className="flex items-center gap-1 border-b border-bd bg-sf px-1">
                     <Button type="button" variant="ghost" size="icon" className="size-11 font-bold md:size-8" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
                     <Button type="button" variant="ghost" size="icon" className="size-11 italic md:size-8" aria-label="In nghiêng" onClick={() => format('*', '*')}>I</Button>
@@ -145,7 +146,7 @@ export function ChapterForm(p: ChapterFormProps) {
         <span className="flex-1" />
         <Button type="button" variant="outline" disabled className={BTN}>Lưu nháp <span className="rounded bg-sf2 px-1 text-[11px]">P1</span></Button>
         {mode === 'edit' && <Button type="button" variant="outline" className={BTN} onClick={() => setMode('preview')}>Xem trước</Button>}
-        <Button type="button" disabled={busy} className={BTN} onClick={() => void submit()}>{editing ? 'Cập nhật chương' : 'Đăng chương'}</Button>
+        <Button type="button" disabled={busy} className={BTN} onClick={() => void submit()}>{published ? 'Cập nhật chương' : 'Đăng chương'}</Button>
       </div>
     </div>
   )

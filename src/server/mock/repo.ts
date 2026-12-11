@@ -47,8 +47,10 @@ function initState(): State {
   }
 }
 
-let st = initState()
-export const resetMockState = () => { st = initState() }
+// Kept on globalThis because Next bundles route handlers and pages separately; module-level state would diverge between them.
+const g = globalThis as { __mockState?: ReturnType<typeof initState> }
+let st = (g.__mockState ??= initState())
+export const resetMockState = () => { st = g.__mockState = initState() }
 
 function seedChapters(story: StoryRow): ChapterRow[] {
   const end = Date.parse(story.updatedAt)

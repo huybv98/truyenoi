@@ -9,13 +9,16 @@ import { requireViewer } from '@/server/session'
 export const metadata = { title: 'Quản lý truyện · Truyện Ơi' }
 const BTN = 'min-h-11 md:min-h-8'
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
+  const [{ id }, { trang }] = await Promise.all([params, searchParams])
+  const pageNo = Math.max(1, Math.floor(Number(trang)) || 1)
   const viewer = await requireViewer(`/tac-gia/truyen/${id}`, 'author')
-  const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer.id), listAuthorChapters(id, viewer.id, { pageSize: 100 }), getAuthorDashboard(viewer.id)])
+  const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer.id), listAuthorChapters(id, viewer.id, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer.id)])
   // Admins may open stories they do not own; those are absent from their dashboard, so fall back to the raw cover key.
   const summary = dash.stories.find((s) => s.id === id)
-  const drafts = list.items.filter((c) => c.status === 'draft').length
+  const drafts = summary?.draftCount ?? 0
+  const published = summary?.chapterCount ?? list.total - drafts
+  const pager = 'inline-flex min-h-11 items-center rounded-lg border border-bd px-4 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8'
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
@@ -30,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       </div>
-      <div className="flex items-baseline justify-between px-4 pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{list.total - drafts} đã đăng · {drafts} nháp</span></div>
+      <div className="flex items-baseline justify-between px-4 pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
       {list.items.length === 0 && <p className="px-4 text-sm text-mu">Chưa có chương nào.</p>}
       <ul>
         {list.items.map((c) => (
@@ -46,6 +49,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </li>
         ))}
       </ul>
+      {(pageNo > 1 || list.hasMore) && (
+        <nav aria-label="Phân trang chương" className="flex items-center justify-between gap-2 px-4 pt-4">
+          {pageNo > 1 ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo - 1}`} className={pager}>Trang trước</Link> : <span />}
+          <span className="text-xs text-mu">Trang {pageNo}</span>
+          {list.hasMore ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo + 1}`} className={pager}>Trang sau</Link> : <span />}
+        </nav>
+      )}
     </div>
   )
 }

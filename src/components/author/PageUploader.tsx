@@ -59,19 +59,19 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
                 key={p.key}
                 draggable
                 data-testid="page-item"
-                onDragStart={() => setDragFrom(i)}
+                onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); setDragFrom(i) }}
                 onDragEnd={() => setDragFrom(null)}
                 onDragOver={(e) => { if (dragFrom !== null) e.preventDefault() }}
                 onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null) }}
-                className="overflow-hidden rounded-lg border border-bd bg-sf"
+                className="relative overflow-hidden rounded-lg border border-bd bg-sf"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
                 <img src={p.src} alt={`Trang ${i + 1}`} className="aspect-[3/4] w-full cursor-grab object-cover" />
-                <div className="flex items-center justify-between px-1">
-                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
-                  <span className="text-xs text-mu">{i + 1}</span>
-                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Xóa trang ${i + 1}`} onClick={() => onChange(pages.filter((_, j) => j !== i))}><Trash size={16} aria-hidden /></Button>
+                <span className="absolute top-1 left-1 rounded bg-black/60 px-1.5 text-xs text-white">{i + 1}</span>
+                <div className="grid grid-cols-2 gap-0.5 p-0.5">
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-8" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-8" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-8" aria-label={`Xóa trang ${i + 1}`} onClick={() => onChange(pages.filter((_, j) => j !== i))}><Trash size={16} aria-hidden /></Button>
                 </div>
               </li>
             ))}

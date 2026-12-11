@@ -6,7 +6,9 @@ import { requireViewer } from '@/server/session'
 export const metadata = { title: 'Sửa chương · Truyện Ơi' }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ chapterId: string }>; searchParams: Promise<{ xem?: string }> }) {
-  const [{ chapterId }, { xem }] = await Promise.all([params, searchParams])
+  // Chapter ids contain ':' which arrives percent-encoded in params.
+  const [{ chapterId: raw }, { xem }] = await Promise.all([params, searchParams])
+  const chapterId = decodeURIComponent(raw)
   const viewer = await requireViewer(`/tac-gia/chuong/${chapterId}/sua`, 'author')
   const [ctx, { image, audio }] = await Promise.all([getAuthorChapterContext(chapterId, viewer.id), getAuthorDashboard(viewer.id)])
   return (
