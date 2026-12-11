@@ -31,7 +31,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
   useReadProgress(slug, current, isLoggedIn)
-  const prefetch = useNextPrefetch(slug, shown, settings.quality)
+  const { urls: prefetch, ref: prefetchRef } = useNextPrefetch(slug, shown, settings.quality)
 
   useChapterUrlSync(slug, currentN, hydrated && !isWeb)
 
@@ -55,7 +55,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
       backHref={`/truyen/${slug}`} tools={tools} panels={panels} bg={bg} fg={fg}
     >
       {prefetch.map((href) => <link key={href} rel="prefetch" as="image" href={href} />)}
-      <div style={{ '--rw': COMIC_WIDTHS[settings.width] } as CSSProperties} className="mx-auto w-full md:max-w-(--rw)">
+      <div ref={prefetchRef} style={{ '--rw': COMIC_WIDTHS[settings.width] } as CSSProperties} className="mx-auto w-full md:max-w-(--rw)">
         {shown.map((c) => (
           <section key={c.n} data-n={c.n}>
             <h2 className="sr-only">Chương {c.n}: {c.title}</h2>

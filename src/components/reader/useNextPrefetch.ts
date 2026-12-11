@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api/client'
 import { chapterSchema } from '@/lib/api/schemas'
 import type { Chapter } from '@/lib/api/types'
@@ -22,27 +22,30 @@ export async function prefetchOnce(done: Set<number>, n: number, nextN: number |
 }
 
 // Returns image URLs (first 3 pages of the next chapter) once the last ~2 pages of the last loaded chapter near the viewport.
-export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'auto' | 'save'): string[] {
-  const [urls, setUrls] = useState<string[]>([])
-  const done = useRef(new Set<number>())
+// Attach `ref` to an element inside the [data-reader-body] scroller that wraps the chapter sections.
+export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'auto' | 'save') {
+  // Keyed by slug so a different story neither shows nor suppresses the previous story's prefetch.
+  const [state, setState] = useState<{ slug: string; urls: string[] }>({ slug, urls: [] })
+  const done = useMemo(() => new Set<number>(), [slug])
+  const ref = useRef<HTMLDivElement>(null)
   const chaptersRef = useRef(chapters)
-  useEffect(() => { chaptersRef.current = chapters })
+  useEffect(() => { chaptersRef.current = chapters }, [chapters])
   const last = chapters[chapters.length - 1]
 
   useEffect(() => {
-    const rootEl = document.querySelector('[data-reader-body]')
-    const imgs = rootEl?.querySelectorAll(`section[data-n="${last.n}"] [data-testid=comic-page]`)
+    const rootEl = ref.current?.closest('[data-reader-body]')
+    const imgs = ref.current?.querySelectorAll(`section[data-n="${last.n}"] [data-testid=comic-page]`)
     if (!rootEl || !imgs || !imgs.length || quality === 'save' || last.nextN === null) return
     const nextN = last.nextN
     const io = new IntersectionObserver(async (es) => {
       if (!es.some((e) => e.isIntersecting)) return
       const load = async () => chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
-      const found = await prefetchOnce(done.current, last.n, nextN, quality, load)
-      if (found) { setUrls((u) => mergeUrls(u, found)); io.disconnect() }
+      const found = await prefetchOnce(done, last.n, nextN, quality, load)
+      if (found) { setState((s) => ({ slug, urls: mergeUrls(s.slug === slug ? s.urls : [], found) })); io.disconnect() }
     }, { root: rootEl, rootMargin: '0px 0px 800px 0px' })
     Array.from(imgs).slice(-2).forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [slug, last, quality])
+  }, [slug, last, quality, done])
 
-  return urls
+  return { urls: state.slug === slug ? state.urls : [], ref }
 }

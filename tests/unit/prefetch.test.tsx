@@ -32,9 +32,9 @@ describe('useNextPrefetch', () => {
 
   // Stable identity: a fresh array per render would recreate the observer and mask the disconnect.
   const chapters = [ch(1)]
-  function Probe() {
-    const urls = useNextPrefetch('s', chapters, 'auto')
-    return <div data-reader-body><section data-n={1}><div data-testid="comic-page" /></section><output>{urls.join(',')}</output></div>
+  function Probe({ slug = 's' }: { slug?: string }) {
+    const { urls, ref } = useNextPrefetch(slug, chapters, 'auto')
+    return <div data-reader-body><div ref={ref}><section data-n={1}><div data-testid="comic-page" /></section></div><output>{urls.join(',')}</output></div>
   }
   const hit = () => act(async () => { observers[0].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver) })
 
@@ -48,5 +48,17 @@ describe('useNextPrefetch', () => {
     expect(observers[0].live).toBe(false)
     expect(observers).toHaveLength(1)
     expect(container.querySelector('output')?.textContent).toBe('/c2p1.svg,/c2p2.svg,/c2p3.svg')
+  })
+
+  it('đổi slug thì bỏ URL cũ và cho phép tải trước lại', async () => {
+    const { container, rerender } = render(<Probe />)
+    await hit(); await hit()
+    expect(container.querySelector('output')?.textContent).toContain('/c2p1.svg')
+    rerender(<Probe slug="t" />)
+    expect(container.querySelector('output')?.textContent).toBe('')
+    const calls = fetchMock.mock.calls.length
+    await act(async () => { observers[observers.length - 1].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver) })
+    expect(fetchMock.mock.calls.length).toBe(calls + 1)
+    expect(fetchMock.mock.calls[calls][0]).toContain('/stories/t/')
   })
 })

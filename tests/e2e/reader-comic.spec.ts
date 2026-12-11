@@ -25,5 +25,10 @@ test('cuối chương gắn tải trước 3 ảnh chương sau', async ({ page 
     const target = pages[pages.length - 2].getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop
     el.scrollTop = target - el.clientHeight - 300
   })
-  await expect(page.locator('link[rel=prefetch][as=image]')).toHaveCount(3)
+  // A chapter too short to scroll would pass the count by luck; make sure we really scrolled.
+  expect(await page.getByTestId('reader-body').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  const next = await (await page.request.get('/api/v1/stories/hai-tac-bien-suong/chapters/61')).json() as { pages: { url: string }[] }
+  const hrefs = page.locator('link[rel=prefetch][as=image]')
+  await expect(hrefs).toHaveCount(3)
+  expect(await hrefs.evaluateAll((els) => els.map((e) => new URL((e as HTMLLinkElement).href).pathname))).toEqual(next.pages.slice(0, 3).map((p) => p.url))
 })

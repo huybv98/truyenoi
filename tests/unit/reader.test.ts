@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { clampFontSize, DEFAULT_TEXT_SETTINGS, parseSettings } from '@/components/reader/readerSettings'
+import { clampFontSize, DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS, parseComicSettings, parseSettings } from '@/components/reader/readerSettings'
 import { isDoubleTap } from '@/components/reader/useDoubleTap'
+import { shouldPrefetch } from '@/components/reader/useNextPrefetch'
 
 describe('reader', () => {
   it('chạm 2 lần', () => { expect(isDoubleTap(1000, 1300)).toBe(true); expect(isDoubleTap(1000, 1400)).toBe(false) })
@@ -12,8 +13,6 @@ describe('reader', () => {
   })
 })
 
-import { DEFAULT_COMIC_SETTINGS, parseComicSettings } from '@/components/reader/readerSettings'
-import { shouldPrefetch } from '@/components/reader/useNextPrefetch'
 
 describe('parseComicSettings', () => {
   it('defaults on null or bad JSON', () => {
