@@ -3,7 +3,7 @@
 import { CaretLeft, CaretRight, ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Chapter } from '@/lib/api/types'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -26,10 +26,11 @@ function NavLink({ href, disabled, children }: { href: string | null; disabled: 
 export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean }) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false)
   const [settings, update] = useTextSettings()
   const [panel, setPanel] = useState<Panel>(null)
   const [lastLight, setLastLight] = useState<TextSettings['bg']>('paper')
-  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry } = useChapterChain(slug, first, total)
+  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry } = useChapterChain(slug, first, total, hydrated && !isWeb)
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is TextChapter => c.kind === 'text')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
@@ -37,8 +38,8 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
 
   // Silent URL sync so a refresh resumes at the chapter being read.
   useEffect(() => {
-    if (!isWeb && currentN !== first.n) window.history.replaceState(null, '', `/truyen/${slug}/chuong/${currentN}`)
-  }, [isWeb, currentN, first.n, slug])
+    if (hydrated && !isWeb) window.history.replaceState(null, '', `/truyen/${slug}/chuong/${currentN}`)
+  }, [hydrated, isWeb, currentN, slug])
 
   const { bg, fg } = RBG[settings.bg]
   const dark = settings.bg === 'black'
