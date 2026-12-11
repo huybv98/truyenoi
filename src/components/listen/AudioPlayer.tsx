@@ -3,14 +3,15 @@
 import { ArrowCounterClockwise, ArrowClockwise, CaretLeft, ChatCircle, List, Pause, Play, SkipBack, SkipForward, Timer as TimerIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Cover } from '@/components/story/Cover'
 import { ReaderPanel } from '@/components/reader/ReaderShell'
 import { Slider } from '@/components/ui/slider'
 import type { ChapterAudio } from '@/lib/api/types'
 import { formatDuration } from '@/lib/format'
 import { ListenToc } from './ListenToc'
-import { afterEnded, nextRate, nextTimer, TIMER_LABEL, type Timer } from './useSleepTimer'
+import { afterEnded, nextRate, nextTimer, TIMER_LABEL } from './useSleepTimer'
+import { useListenSession } from './ListenSession'
 import { useListenProgress } from './useListenProgress'
 
 interface Props {
@@ -23,53 +24,52 @@ const pill = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border bord
 
 export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle, audio, prevN, nextN, isLoggedIn, startSec }: Props) {
   const router = useRouter()
-  const el = useRef<HTMLAudioElement>(null)
-  const autoplay = useRef(false)
+  const { audioRef, rate, setRate, timer, setTimer, autoplayRef } = useListenSession()
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(startSec)
-  const [rate, setRate] = useState(1)
-  const [timer, setTimer] = useState<Timer>('off')
   const [toc, setToc] = useState(false)
-  const [shownN, setShownN] = useState(n)
-  // Same component stays mounted across chapters (keeps rate and timer), so reset per-chapter state during render.
-  if (shownN !== n) { setShownN(n); setPlaying(false); setTime(startSec) }
   const { report, save } = useListenProgress(slug, n, isLoggedIn, playing)
 
-  useEffect(() => { if (el.current) el.current.playbackRate = rate }, [rate])
-  // One <audio> element for the whole session: iOS only lets an element that was started by a gesture keep playing.
-  // load() is needed because mock chapters share one URL, so React would not change src.
-  const loadedN = useRef(n)
+  // The page remounts per chapter but the provider's <audio> survives, so (re)load it here.
   useEffect(() => {
-    if (loadedN.current === n) return
-    loadedN.current = n
-    const a = el.current
+    const a = audioRef.current
     if (!a) return
+    const onMeta = () => { if (startSec > 0 && startSec < audio.durationSec) a.currentTime = startSec }
+    a.addEventListener('loadedmetadata', onMeta, { once: true })
+    a.src = audio.url
     a.load()
-    if (autoplay.current) {
-      autoplay.current = false
-      // A rejected play() leaves playing=false, so the Phát button shows the truth.
-      a.play().catch(() => setPlaying(false))
+    if (autoplayRef.current) {
+      // Intent is cleared once play() settles; a rejection leaves the Phát button showing.
+      a.play().catch(() => setPlaying(false)).finally(() => { autoplayRef.current = false })
     }
-  }, [n])
-  useEffect(() => {
-    if (typeof timer !== 'number') return
-    const id = setTimeout(() => { el.current?.pause(); setTimer('off') }, timer * 60_000)
-    return () => clearTimeout(id)
-  }, [timer])
+    return () => a.removeEventListener('loadedmetadata', onMeta)
+  }, [audioRef, autoplayRef, audio.url, audio.durationSec, startSec, n])
 
   const seek = (sec: number) => {
-    const a = el.current
+    const a = audioRef.current
     if (!a) return
     const t = Math.min(Math.max(0, sec), audio.durationSec)
     a.currentTime = t; setTime(t); report(t)
   }
-  const go = (to: number | null, auto = false) => { if (to !== null) { autoplay.current = auto; router.replace(`/truyen/${slug}/nghe/${to}`) } }
+  const go = (to: number | null, auto = false) => { if (to !== null) { autoplayRef.current = auto; router.replace(`/truyen/${slug}/nghe/${to}`) } }
   const ended = () => {
     setPlaying(false); report(0); save(false)
     const r = afterEnded(n, total, timer)
     if (r.action === 'stop') { setTimer('off'); return }
     go(nextN, true)
   }
+
+  // Listeners are attached here, not as JSX props, because the element belongs to the provider.
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a) return
+    const tu = () => { setTime(a.currentTime); report(a.currentTime) }
+    const pl = () => setPlaying(true)
+    // ended also fires pause; skip it so the finished position is not saved
+    const pa = () => { setPlaying(false); if (!a.ended) save(false) }
+    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', ended)
+    return () => { a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended) }
+  })
 
   return (
     <div className="mx-auto flex h-dvh max-w-lg flex-col bg-bg text-fg">
@@ -87,19 +87,6 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <h1 className="mt-3 text-lg font-bold">{storyTitle}</h1>
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
-        <audio
-          ref={el} src={audio.url} preload="metadata"
-          onLoadedMetadata={(e) => {
-            const a = e.currentTarget
-            a.playbackRate = rate
-            if (startSec > 0 && startSec < audio.durationSec) a.currentTime = startSec
-          }}
-          onTimeUpdate={(e) => { setTime(e.currentTarget.currentTime); report(e.currentTarget.currentTime) }}
-          onPlay={() => setPlaying(true)}
-          // ended also fires pause; skip it so the finished position is not saved
-          onPause={(e) => { setPlaying(false); if (!e.currentTarget.ended) save(false) }}
-          onEnded={ended}
-        />
         <div className="mt-4 w-full">
           <Slider aria-label="Tua audio" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
           <div className="mt-2 flex justify-between text-xs text-mu"><span>{formatDuration(time)}</span><span>{formatDuration(audio.durationSec)}</span></div>
@@ -109,7 +96,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
           <button type="button" aria-label="Lùi 15 giây" onClick={() => seek(time - 15)} className={ctl}><ArrowCounterClockwise size={28} aria-hidden /></button>
           <button
             type="button" aria-label={playing ? 'Tạm dừng' : 'Phát'}
-            onClick={() => { const a = el.current; if (a) { if (a.paused) a.play().catch(() => {}); else a.pause() } }}
+            onClick={() => { const a = audioRef.current; if (a) { if (a.paused) a.play().catch(() => {}); else a.pause() } }}
             className="flex size-16 items-center justify-center rounded-full bg-ac text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
           >
             {playing ? <Pause size={28} weight="fill" aria-hidden /> : <Play size={28} weight="fill" aria-hidden />}
