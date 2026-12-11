@@ -3,7 +3,7 @@
 import { CaretLeft } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { Dialog } from 'radix-ui'
-import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { safeGet, safeSet } from '@/lib/storage'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -19,13 +19,16 @@ const HINT_KEY = 'truyen-reader-hint'
 // Escape or an outside click closes it, and focus returns to the control that opened it.
 export function ReaderPanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   // There is no Dialog.Trigger (the tools live elsewhere), so remember the opener ourselves; Radix would otherwise drop focus on body.
+  const contentRef = useRef<HTMLDivElement>(null)
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   return (
     <Dialog.Root open onOpenChange={(o) => { if (!o) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-30 bg-black/40 md:bg-transparent" />
         <Dialog.Content
-          aria-modal="true" aria-describedby={undefined}
+          ref={contentRef} tabIndex={-1} aria-modal="true" aria-describedby={undefined}
+          // Default autofocus would pick the first input (TOC jump), popping the virtual keyboard over the sheet.
+          onOpenAutoFocus={(e) => { e.preventDefault(); contentRef.current?.focus() }}
           onCloseAutoFocus={(e) => { e.preventDefault(); opener?.focus() }}
           className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-bd bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-fg shadow-xl outline-none md:inset-x-auto md:top-1/2 md:right-20 md:bottom-auto md:w-80 md:-translate-y-1/2 md:rounded-2xl md:pb-4"
         >

@@ -9,7 +9,7 @@ function Harness() {
   return (
     <div>
       <button type="button" onClick={() => setOpen(true)}>Mở</button>
-      {open && <ReaderPanel title="Mục lục" onClose={() => setOpen(false)}><button type="button">Trong</button><a href="#x">Liên kết</a></ReaderPanel>}
+      {open && <ReaderPanel title="Mục lục" onClose={() => setOpen(false)}><button type="button">Trong</button><input aria-label="Số chương" /><a href="#x">Liên kết</a></ReaderPanel>}
     </div>
   )
 }
@@ -20,6 +20,11 @@ it('là hộp thoại modal có tên, focus vào trong khi mở', async () => {
   const d = screen.getByRole('dialog', { name: 'Mục lục' })
   expect(d.getAttribute('aria-modal')).toBe('true')
   expect(d.contains(document.activeElement)).toBe(true)
+})
+it('mở ra thì focus ở khung hộp thoại, không nhảy vào ô nhập (tránh bật bàn phím ảo)', async () => {
+  render(<Harness />)
+  await userEvent.click(screen.getByRole('button', { name: 'Mở' }))
+  expect(document.activeElement).toBe(screen.getByRole('dialog'))
 })
 it('Tab không thoát khỏi hộp thoại', async () => {
   render(<Harness />)
