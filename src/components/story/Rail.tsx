@@ -36,14 +36,15 @@ export function Rail({ children, variant = 'default' }: { children: ReactNode; v
       onPointerDown={() => pause()}
       onWheel={() => pause()}
       onFocus={() => pause()}
+      // scroll-padding = page margin: without it snapping pulls cards flush to the screen edge.
       className={cn(
-        'flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         'md:mx-auto md:grid md:max-w-[1120px] md:gap-4 md:overflow-visible md:pb-0',
         comments ? 'md:grid-cols-5' : 'md:grid-cols-6',
       )}
     >
       {Children.map(children, (child) => (
-        <div className={cn('flex-none snap-start md:w-auto', comments ? 'basis-[calc((100%+4px)/1.15)]' : 'basis-[calc((100%-8px)/2.3)]')}>
+        <div className={cn('flex-none snap-start md:w-auto', comments ? 'basis-[calc((100%-16px)/1.15)]' : 'basis-[calc((100%-32px)/2.3)]')}>
           {child}
         </div>
       ))}

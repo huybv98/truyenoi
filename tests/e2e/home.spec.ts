@@ -24,6 +24,26 @@ test('app có 4 ô lối tắt, web không có', async ({ page }, info) => {
   else await expect(qk).toBeHidden()
 })
 
+test('app: thẻ trong rail canh lề trang 16px, kể cả sau khi cuộn', async ({ page }, info) => {
+  test.skip(info.project.name !== 'app', 'rail cuộn ngang chỉ có ở app')
+  await page.goto('/')
+  const edges = (id: string) => page.getByTestId(`sec-${id}`).evaluate((sec) =>
+    [...(sec.firstElementChild?.children ?? [])].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { left: Math.round(r.left), right: Math.round(r.right) }
+    }))
+  for (const id of ['picks', 'comments']) {
+    await expect.poll(async () => (await edges(id))[0].left).toBe(16)
+    await page.getByTestId(`sec-${id}`).evaluate((sec) => {
+      const rail = sec.firstElementChild!
+      const [a, b] = [...rail.children].map((el) => el.getBoundingClientRect().left)
+      rail.scrollBy({ left: b - a })
+    })
+    await expect.poll(async () => (await edges(id))[1].left).toBe(16)
+    expect((await edges(id))[0].right).toBeLessThanOrEqual(0)
+  }
+})
+
 test('truyện ở Truyện audio mới mở chế độ nghe', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('sec-newAudio').getByRole('link').first().click()
