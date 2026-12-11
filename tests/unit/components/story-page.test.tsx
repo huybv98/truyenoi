@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, renderHook, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { FollowButton } from '@/components/story-page/FollowButton'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { useGuestRead } from '@/components/story-page/use-guest-read'
 import { pageList } from '@/components/story-page/Pager'
 import { primaryAction } from '@/components/story-page/StoryActionBar'
 import type { StoryDetail } from '@/lib/api/types'
@@ -54,5 +55,23 @@ describe('FollowButton', () => {
   it('đã đăng nhập: nút mở khóa sau khi mount', () => {
     render(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)
     expect(screen.getByRole('button', { name: 'Theo dõi' })).toBeEnabled()
+  })
+})
+
+describe('khách đọc tiếp từ vị trí lưu trên máy', () => {
+  afterEach(() => localStorage.clear())
+  it('primaryAction dùng chương của khách khi chưa đăng nhập', () => {
+    expect(primaryAction('read', s({ viewer: null }), 7)).toEqual({ label: 'Đọc tiếp chương 7', href: '/truyen/kt/chuong/7' })
+    expect(primaryAction('listen', s({ viewer: null }), 7).label).toBe('Nghe từ đầu')
+    expect(primaryAction('read', s({ viewer: { readChapter: 3 } }), 7).label).toBe('Đọc tiếp chương 3')
+  })
+  it.each([['7', 7], ['1', 1], ['10', 10], ['0', null], ['11', null], ['-2', null], ['1.5', null], ['abc', null], ['', null]])('đọc "%s" -> %s', (raw, want) => {
+    localStorage.setItem('truyen-progress-kt', raw)
+    expect(renderHook(() => useGuestRead('kt', true, 10)).result.current).toBe(want)
+  })
+  it('không có giá trị hoặc đã đăng nhập thì null', () => {
+    expect(renderHook(() => useGuestRead('kt', true, 10)).result.current).toBeNull()
+    localStorage.setItem('truyen-progress-kt', '7')
+    expect(renderHook(() => useGuestRead('kt', false, 10)).result.current).toBeNull()
   })
 })

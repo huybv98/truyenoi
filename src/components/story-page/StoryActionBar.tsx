@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils'
 import { FollowButton } from './FollowButton'
 
 // Mode only matters for text stories that have audio; everything else is plain reading.
-export function primaryAction(mode: ReadMode, story: StoryDetail): { label: string; href: string } {
+// guestRead is the on-device reading position of a guest; only reading has one.
+export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: number | null = null): { label: string; href: string } {
   const listen = mode === 'listen' && story.hasAudio && story.type === 'text'
-  const n = (listen ? story.viewer?.listenChapter : story.viewer?.readChapter) ?? null
+  const n = (listen ? story.viewer?.listenChapter : (story.viewer?.readChapter ?? guestRead)) ?? null
   const verb = listen ? 'Nghe' : 'Đọc'
   return {
     label: n ? `${verb} tiếp chương ${n}` : `${verb} từ đầu`,
@@ -17,8 +18,8 @@ export function primaryAction(mode: ReadMode, story: StoryDetail): { label: stri
   }
 }
 
-export function PrimaryLink({ mode, story, className }: { mode: ReadMode; story: StoryDetail; className?: string }) {
-  const { label, href } = primaryAction(mode, story)
+export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadMode; story: StoryDetail; guestRead: number | null; className?: string }) {
+  const { label, href } = primaryAction(mode, story, guestRead)
   const listen = href.includes('/nghe/')
   return (
     <Link
@@ -32,7 +33,7 @@ export function PrimaryLink({ mode, story, className }: { mode: ReadMode; story:
 }
 
 // App only: fixed bottom bar with the icon-only follow button and the main action.
-export function StoryActionBar({ story, mode, following, onToggle, loggedIn, loginNext }: { story: StoryDetail; mode: ReadMode; following: boolean; onToggle: () => void; loggedIn: boolean; loginNext: string }) {
+export function StoryActionBar({ story, mode, guestRead, following, onToggle, loggedIn, loginNext }: { story: StoryDetail; mode: ReadMode; guestRead: number | null; following: boolean; onToggle: () => void; loggedIn: boolean; loginNext: string }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-bg px-4 pt-2.5 pb-3 md:hidden">
       <FollowButton
@@ -42,7 +43,7 @@ export function StoryActionBar({ story, mode, following, onToggle, loggedIn, log
       >
         <Heart size={22} weight={following ? 'fill' : 'regular'} aria-hidden />
       </FollowButton>
-      <PrimaryLink mode={mode} story={story} className="min-h-12 flex-1" />
+      <PrimaryLink mode={mode} story={story} guestRead={guestRead} className="min-h-12 flex-1" />
     </div>
   )
 }
