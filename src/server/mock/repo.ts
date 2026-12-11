@@ -46,9 +46,10 @@ function initState(): State {
 }
 
 // Kept on globalThis because Next bundles route handlers and pages separately; module-level state would diverge between them.
-const g = globalThis as { __mockState?: ReturnType<typeof initState> }
-let st = (g.__mockState ??= initState())
-export const resetMockState = () => { st = g.__mockState = initState() }
+const g = globalThis as { __mockState?: State }
+// Always read through the global (no local alias) so a reset from any bundle is seen by all of them.
+const st = () => (g.__mockState ??= initState())
+export const resetMockState = () => { g.__mockState = initState() }
 
 function seedChapters(story: StoryRow): ChapterRow[] {
   const end = Date.parse(story.updatedAt)
@@ -57,17 +58,18 @@ function seedChapters(story: StoryRow): ChapterRow[] {
     const n = i + 1
     const at = new Date(end - (story.chapterCount - n) * step).toISOString()
     // Audio stories narrate chapters whose n % 3 is not 1 (gaps exercise prev/next skipping; e2e opens ch 305).
-    const audio = story.hasAudio && n % 3 !== 1 ? { n, ...SAMPLE_AUDIO, narrator: story.author.name } : null
+    // Stories under 3 chapters are narrated throughout so a short audio story is never silent.
+    const audio = story.hasAudio && (story.chapterCount < 3 || n % 3 !== 1) ? { n, ...SAMPLE_AUDIO, narrator: story.author.name } : null
     return { id: `${story.id}:${n}`, storyId: story.id, n, title: chapterTitle(n), status: 'published' as const, updatedAt: at, publishedAt: at, audio }
   })
 }
 
 function chaptersOf(storyId: string): ChapterRow[] {
-  let list = st.chapters.get(storyId)
+  let list = st().chapters.get(storyId)
   if (!list) {
-    const story = st.stories.find((s) => s.id === storyId)
+    const story = st().stories.find((s) => s.id === storyId)
     list = story ? seedChapters(story) : []
-    st.chapters.set(storyId, list)
+    st().chapters.set(storyId, list)
   }
   return list
 }
@@ -89,18 +91,24 @@ const withKeysResolved = (row: ChapterRow): ChapterRow => ({
 const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
 
 export const mockRepo: Repo = {
-  async listStories() { return cp(st.stories) },
-  async findStoryBySlug(slug) { return cp(st.stories.find((s) => s.slug === slug) ?? null) },
-  async findStoryById(id) { return cp(st.stories.find((s) => s.id === id) ?? null) },
-  async insertStory(row) { st.stories.push(withCover(cp(row))) },
+  async listStories() { return cp(st().stories) },
+  async findStoryBySlug(slug) { return cp(st().stories.find((s) => s.slug === slug) ?? null) },
+  async findStoryById(id) { return cp(st().stories.find((s) => s.id === id) ?? null) },
+  async insertStory(row) { st().stories.push(withCover(cp(row))) },
   async deleteStory(id) {
-    st.stories = st.stories.filter((s) => s.id !== id)
-    st.chapters.delete(id)
-    st.comments = st.comments.filter((c) => c.storyId !== id)
+    st().stories = st().stories.filter((s) => s.id !== id)
+    st().chapters.delete(id)
+    const gone = new Set(st().comments.filter((c) => c.storyId === id).map((c) => c.id))
+    st().comments = st().comments.filter((c) => c.storyId !== id)
+    // Drop rows that point at the deleted story or its comments so nothing dangles.
+    st().reports = st().reports.filter((r) => !gone.has(r.commentId))
+    for (const l of [...st().likes]) if (gone.has(l.slice(0, l.indexOf('|')))) st().likes.delete(l)
+    for (const set of st().follows.values()) set.delete(id)
+    for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
   },
-  async saveStory(row) { replaceById(st.stories, withCover(cp(row))) },
+  async saveStory(row) { replaceById(st().stories, withCover(cp(row))) },
   async listGenres() { return cp(mockDb.genres) },
-  async nextId(prefix) { return `${prefix}${++st.seq}` },
+  async nextId(prefix) { return `${prefix}${++st().seq}` },
 
   async listChapters(storyId) { return cp(chaptersOf(storyId)) },
   async findChapter(storyId, n) { return cp(chaptersOf(storyId).find((c) => c.n === n) ?? null) },
@@ -116,34 +124,34 @@ export const mockRepo: Repo = {
     return { pages: Array.from({ length: PAGES_PER_CHAPTER }, (_, i) => ({ url: PAGE_IMAGES[(ch.n * PAGES_PER_CHAPTER + i) % PAGE_IMAGES.length], width: 360, height: 480 })) }
   },
 
-  async listComments(storyId) { return cp(st.comments.filter((c) => c.storyId === storyId)) },
+  async listComments(storyId) { return cp(st().comments.filter((c) => c.storyId === storyId)) },
   async listRecentComments(limit) {
-    return st.comments.filter((c) => c.parentId === null).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
+    return st().comments.filter((c) => c.parentId === null).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
   },
-  async findComment(id) { return cp(st.comments.find((c) => c.id === id) ?? null) },
-  async insertComment(row) { st.comments.push(cp(row)) },
-  async saveComment(row) { replaceById(st.comments, cp(row)) },
-  async hasLike(c, u) { return st.likes.has(likeKey(c, u)) },
-  async setLike(c, u, on) { if (on) st.likes.add(likeKey(c, u)); else st.likes.delete(likeKey(c, u)) },
+  async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
+  async insertComment(row) { st().comments.push(cp(row)) },
+  async saveComment(row) { replaceById(st().comments, cp(row)) },
+  async hasLike(c, u) { return st().likes.has(likeKey(c, u)) },
+  async setLike(c, u, on) { if (on) st().likes.add(likeKey(c, u)); else st().likes.delete(likeKey(c, u)) },
 
-  async insertReport(row) { st.reports.push(cp(row)) },
+  async insertReport(row) { st().reports.push(cp(row)) },
 
-  async isFollowing(u, s) { return st.follows.get(u)?.has(s) ?? false },
+  async isFollowing(u, s) { return st().follows.get(u)?.has(s) ?? false },
   async setFollowing(u, s, on) {
-    const set = st.follows.get(u) ?? new Set<string>()
+    const set = st().follows.get(u) ?? new Set<string>()
     if (on) set.add(s); else set.delete(s)
-    st.follows.set(u, set)
+    st().follows.set(u, set)
   },
-  async listFollowing(u) { return [...(st.follows.get(u) ?? [])] },
-  async getProgress(u, s) { return cp(st.progress.get(`${u}|${s}`) ?? null) },
-  async setProgress(u, s, row) { st.progress.set(`${u}|${s}`, cp(row)) },
+  async listFollowing(u) { return [...(st().follows.get(u) ?? [])] },
+  async getProgress(u, s) { return cp(st().progress.get(`${u}|${s}`) ?? null) },
+  async setProgress(u, s, row) { st().progress.set(`${u}|${s}`, cp(row)) },
   async listProgress(u) {
-    return [...st.progress].filter(([k]) => k.startsWith(`${u}|`)).map(([k, progress]) => ({ storyId: k.slice(u.length + 1), progress: cp(progress) }))
+    return [...st().progress].filter(([k]) => k.startsWith(`${u}|`)).map(([k, progress]) => ({ storyId: k.slice(u.length + 1), progress: cp(progress) }))
   },
 
   async listNotifications() { return cp(mockNotifications) },
 
-  async findUser(id) { return cp(st.users.find((u) => u.id === id) ?? null) },
-  async listUsers() { return cp(st.users) },
-  async saveUser(row) { replaceById(st.users, cp(row)) },
+  async findUser(id) { return cp(st().users.find((u) => u.id === id) ?? null) },
+  async listUsers() { return cp(st().users) },
+  async saveUser(row) { replaceById(st().users, cp(row)) },
 }

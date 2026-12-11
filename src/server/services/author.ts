@@ -2,12 +2,11 @@ import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Pa
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
-import { forbidden, invalid, notFound, nowIso, paginate, requireSession, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
+import { forbidden, invalid, notFound, nowIso, paginate, requireSession, requireStoryAccess, requireUser, toDetail, toSummary } from './shared'
+import { storyBytes } from './usage'
 
 const DEFAULT_IMAGE_LIMIT = 2 * 1024 ** 3
 const DEFAULT_AUDIO_LIMIT = 1024 ** 3
-const COVER_BYTES = 200_000
-const PAGE_BYTES = 120_000
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
@@ -15,7 +14,8 @@ const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, t
 // Role comes from the session; the stored user is only the source of name and quota limits.
 async function requireAuthor(viewer: Me | null) {
   const me = requireSession(viewer)
-  if (me.role === 'reader') throw forbidden()
+  // Allowlist: any role added later (mod included) is denied until it is listed here.
+  if (me.role !== 'author' && me.role !== 'admin') throw forbidden()
   return requireUser(me.id)
 }
 
@@ -24,11 +24,9 @@ async function quotas(userId: string, limits: { imageQuotaBytes: number | null; 
   let image = 0
   let audio = 0
   for (const s of (await repo.listStories()).filter((x) => x.ownerId === userId)) {
-    image += COVER_BYTES
-    for (const c of await repo.listChapters(s.id)) {
-      audio += c.audio?.sizeBytes ?? 0
-      if (s.type === 'comic') image += (c.pageKeys?.length ?? 8) * PAGE_BYTES
-    }
+    const b = storyBytes(s, await repo.listChapters(s.id))
+    image += b.image
+    audio += b.audio
   }
   return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
 }
@@ -62,11 +60,6 @@ async function uniqueSlug(title: string): Promise<string> {
   let slug = base
   for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`
   return slug
-}
-
-async function toDetail(s: StoryRow): Promise<StoryDetail> {
-  const latest = (await getRepo().listChapters(s.id)).filter((c) => c.status === 'published').slice(-5).reverse()
-  return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer: null }
 }
 
 export async function createStory(viewer: Me | null, input: StoryInput): Promise<StoryDetail> {

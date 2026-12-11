@@ -1,4 +1,5 @@
-import type { AdminUser, ChapterListItem, Me, Paginated, StorySummary } from '@/lib/api/types'
+import { cache } from 'react'
+import type { AdminUser, ChapterListItem, Me, Paginated, StoryDetail, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 
@@ -10,10 +11,18 @@ export const invalid = (fields: Record<string, string>) => new AppError('VALIDAT
 
 export function toSummary(s: StoryRow): StorySummary {
   return {
-    id: s.id, slug: s.slug, title: s.title, type: s.type, status: s.status, coverUrl: s.coverUrl, author: s.author, genres: s.genres,
+    id: s.id, slug: s.slug, title: s.title, type: s.type, status: s.status, coverUrl: s.coverUrl, author: { ...s.author }, genres: s.genres.map((g) => ({ ...g })),
     chapterCount: s.chapterCount, views: s.views, rating: s.rating, followers: s.followers, hasAudio: s.hasAudio, translated: s.translated,
     editorPick: s.editorPick, summary: s.summary, createdAt: s.createdAt, updatedAt: s.updatedAt,
   }
+}
+
+// One repo lookup per request: layout existence checks, pages and services share it.
+export const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
+
+export async function toDetail(s: StoryRow, viewer: StoryDetail['viewer'] = null): Promise<StoryDetail> {
+  const latest = (await getRepo().listChapters(s.id)).filter((c) => c.status === 'published').slice(-5).reverse()
+  return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer }
 }
 
 export const toChapterItem = (c: ChapterRow): ChapterListItem => ({

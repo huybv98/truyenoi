@@ -1,3 +1,4 @@
+import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
 import { getHomeFeed } from '@/server/services/home'
 import { getLibrary, saveProgress, setFollow } from '@/server/services/library'
@@ -40,4 +41,17 @@ it('trang chủ: đủ phần, đang đọc chỉ cho người đăng nhập', a
 it('tiến độ nghe không lùi', async () => {
   await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'listen', n: 5, positionSec: 9 })
   expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.listenChapter).toBe(305)
+})
+
+it('tiến độ chỉ nghe không hiện trong tab đang đọc', async () => {
+  // long-vuong has listen progress only (seed LPROG), no read progress.
+  await saveProgress('long-vuong-thuc-tinh', 'u1', { mode: 'listen', n: 12, positionSec: 3 })
+  expect((await getLibrary('u1', 'reading')).some((x) => x.story.slug === 'long-vuong-thuc-tinh')).toBe(false)
+})
+it('truyện chưa có chương đã đăng bị ẩn ở cả hai tab', async () => {
+  const repo = getRepo()
+  const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
+  await repo.saveStory({ ...s, chapterCount: 0 })
+  expect((await getLibrary('u1', 'reading')).some((x) => x.story.id === s.id)).toBe(false)
+  expect((await getLibrary('u1', 'following')).some((x) => x.story.id === s.id)).toBe(false)
 })

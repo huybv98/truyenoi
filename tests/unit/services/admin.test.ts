@@ -1,3 +1,4 @@
+import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
@@ -55,4 +56,18 @@ it('gộp và xóa truyện chỉ dành cho admin theo vai trò trong phiên', a
   await deleteStory(b.id, viewerOf('u1', 'admin'))
   expect(await getStory(b.slug, null)).toBeNull()
   await expect(deleteStory(b.id, ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+})
+
+it('xóa truyện dọn theo dõi, tiến độ và báo cáo mồ côi', async () => {
+  const repo = getRepo()
+  const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
+  const cmt = (await repo.listComments(s.id))[0]
+  await repo.insertReport({ commentId: cmt.id, userId: 'u1', reason: 'x', createdAt: '2026-12-10T00:00:00Z' })
+  expect(await repo.isFollowing('u1', s.id)).toBe(true)
+  expect(await repo.getProgress('u1', s.id)).not.toBeNull()
+  await deleteStory(s.id, ADMIN)
+  expect(await repo.isFollowing('u1', s.id)).toBe(false)
+  expect(await repo.getProgress('u1', s.id)).toBeNull()
+  expect((await repo.listProgress('u1')).some((p) => p.storyId === s.id)).toBe(false)
+  expect(await repo.listFollowing('u1')).not.toContain(s.id)
 })

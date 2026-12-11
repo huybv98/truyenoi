@@ -1,13 +1,13 @@
 import type { Chapter, ChapterAudio, ChapterListItem, Paginated } from '@/lib/api/types'
 import { norm } from '@/lib/text'
 import { getRepo } from '@/server/repo'
-import { paginate, toChapterItem } from './shared'
+import { findStoryRow, paginate, toChapterItem } from './shared'
 
 interface ListOpts { q?: string; sort?: 'asc' | 'desc'; page?: number; pageSize?: number }
 
 export async function listChapters(slug: string, opts: ListOpts = {}): Promise<Paginated<ChapterListItem> | null> {
   const repo = getRepo()
-  const story = await repo.findStoryBySlug(slug)
+  const story = await findStoryRow(slug)
   if (!story) return null
   const q = opts.q?.trim() ?? ''
   let items = (await repo.listChapters(story.id)).filter((c) => c.status === 'published')
@@ -20,7 +20,7 @@ export async function listChapters(slug: string, opts: ListOpts = {}): Promise<P
 
 export async function getChapter(slug: string, n: number): Promise<Chapter | null> {
   const repo = getRepo()
-  const story = await repo.findStoryBySlug(slug)
+  const story = await findStoryRow(slug)
   if (!story) return null
   const published = (await repo.listChapters(story.id)).filter((c) => c.status === 'published')
   const i = published.findIndex((c) => c.n === n)
@@ -37,7 +37,7 @@ export async function getChapter(slug: string, n: number): Promise<Chapter | nul
 
 export async function getChapterAudio(slug: string, n: number): Promise<ChapterAudio | null> {
   const repo = getRepo()
-  const story = await repo.findStoryBySlug(slug)
+  const story = await findStoryRow(slug)
   const ch = story ? await repo.findChapter(story.id, n) : null
   return ch && ch.status === 'published' ? ch.audio : null
 }
@@ -45,7 +45,7 @@ export async function getChapterAudio(slug: string, n: number): Promise<ChapterA
 // Audio has gaps, so prev/next must skip published chapters without a narration.
 export async function getAudioNeighbours(slug: string, n: number): Promise<{ prevN: number | null; nextN: number | null }> {
   const repo = getRepo()
-  const story = await repo.findStoryBySlug(slug)
+  const story = await findStoryRow(slug)
   const ns = story ? (await repo.listChapters(story.id)).filter((c) => c.status === 'published' && c.audio).map((c) => c.n) : []
   return { prevN: ns.filter((x) => x < n).at(-1) ?? null, nextN: ns.find((x) => x > n) ?? null }
 }

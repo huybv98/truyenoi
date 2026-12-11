@@ -18,7 +18,7 @@ export interface Repo {
   findStoryBySlug(slug: string): Promise<StoryRow | null>
   findStoryById(id: string): Promise<StoryRow | null>
   insertStory(row: StoryRow): Promise<void>
-  deleteStory(id: string): Promise<void> // also drops its chapters and comments
+  deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, follows and progress
   saveStory(row: StoryRow): Promise<void>
   listGenres(): Promise<Genre[]>
   nextId(prefix: string): Promise<string>
@@ -53,7 +53,7 @@ export interface Repo {
   saveUser(row: AdminUser): Promise<void>
 }
 
-// Mock repo is the only implementation in this phase; MOCK unset or '1' both select it.
+// Mock repo is the only implementation in this phase; MOCK unset or '1' selects it (README: default on); any other value has no backend yet and throws.
 export const isMockMode = () => process.env.MOCK === undefined || process.env.MOCK === '1'
 
 export function getRepo(): Repo {

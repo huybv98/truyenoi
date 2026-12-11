@@ -1,3 +1,4 @@
+import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
@@ -134,4 +135,16 @@ it('truyện chưa có chương đã đăng bị ẩn khỏi danh sách công kh
   const c = await createChapter(s.id, U1, { n: 1, title: 'a', paragraphs: ['a'] })
   await publishChapter(c.id, U1)
   expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(1)
+})
+
+it('vai trò mod không được vào khu tác giả (allowlist)', async () => {
+  await expect(getAuthorDashboard(viewerOf('u1', 'mod'))).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 })
+  await expect(createStory(viewerOf('u1', 'mod'), storyInput)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+})
+it('truyện audio dưới 3 chương vẫn có audio ở mọi chương', async () => {
+  const repo = getRepo()
+  const s = (await repo.findStoryBySlug('quan-tro-cuoi-duong'))!
+  await repo.insertStory({ ...s, id: 'ngan-id', slug: 'ngan', chapterCount: 1, hasAudio: true })
+  const [c] = await repo.listChapters('ngan-id')
+  expect(c.audio).not.toBeNull()
 })

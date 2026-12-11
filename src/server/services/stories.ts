@@ -1,8 +1,7 @@
 import type { AuthorRef, Genre, Paginated, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
-import { cache } from 'react'
 import { norm } from '@/lib/text'
 import { getRepo, type StoryRow } from '@/server/repo'
-import { paginate, toChapterItem, toSummary } from './shared'
+import { findStoryRow, paginate, toDetail, toSummary } from './shared'
 
 const SORTS: Record<NonNullable<StoryQuery['sort']>, (a: StoryRow, b: StoryRow) => number> = {
   updated: (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
@@ -32,9 +31,6 @@ export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummar
   return { ...page, items: page.items.map(toSummary) }
 }
 
-// One repo lookup per request: the [slug] layout's existence check and the page share it.
-const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
-
 export async function storyExists(slug: string): Promise<boolean> {
   return (await findStoryRow(slug)) !== null
 }
@@ -43,13 +39,12 @@ export async function getStory(slug: string, viewerId: string | null): Promise<S
   const repo = getRepo()
   const s = await findStoryRow(slug)
   if (!s) return null
-  const latest = (await repo.listChapters(s.id)).filter((c) => c.status === 'published').slice(-5).reverse()
   let viewer: StoryDetail['viewer'] = null
   if (viewerId) {
     const p = await repo.getProgress(viewerId, s.id)
     viewer = { following: await repo.isFollowing(viewerId, s.id), readChapter: p?.read ?? null, listenChapter: p?.listen ?? null, listenPositionSec: p?.listenPositionSec ?? null }
   }
-  return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer }
+  return toDetail(s, viewer)
 }
 
 // Same author first, then shared genres (more overlap first), at most 10.

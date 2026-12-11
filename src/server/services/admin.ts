@@ -4,10 +4,7 @@ import { norm } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
 import { forbidden, invalid, notFound, paginate, requireSession, toSummary } from './shared'
-
-// Rough mock sizes so the storage panel has plausible numbers.
-const COVER_BYTES = 200_000
-const PAGE_BYTES = 120_000
+import { storyBytes } from './usage'
 
 const R2_LIMIT = 10 * 1024 ** 3
 const DB_LIMIT = 0.5 * 1024 ** 3
@@ -18,15 +15,14 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   const repo = getRepo()
   const stories = await repo.listStories()
   let chapters = 0
-  let imageBytes = stories.length * COVER_BYTES
+  let imageBytes = 0
   let audioBytes = 0
   for (const s of stories) {
     const list = await repo.listChapters(s.id)
     chapters += list.length
-    for (const c of list) {
-      audioBytes += c.audio?.sizeBytes ?? 0
-      if (s.type === 'comic') imageBytes += (c.pageKeys?.length ?? 8) * PAGE_BYTES
-    }
+    const b = storyBytes(s, list)
+    imageBytes += b.image
+    audioBytes += b.audio
   }
   return {
     users: (await repo.listUsers()).length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size,
@@ -51,7 +47,13 @@ export async function updateUser(id: string, patch: { role?: Role; imageQuotaByt
   const repo = getRepo()
   const u = await repo.findUser(id)
   if (!u) throw notFound('Không tìm thấy người dùng')
-  const next: AdminUser = { ...u, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) }
+  // Spread field by field: Object.fromEntries would widen the patch to `any`.
+  const next: AdminUser = {
+    ...u,
+    ...(patch.role !== undefined && { role: patch.role }),
+    ...(patch.imageQuotaBytes !== undefined && { imageQuotaBytes: patch.imageQuotaBytes }),
+    ...(patch.audioQuotaBytes !== undefined && { audioQuotaBytes: patch.audioQuotaBytes }),
+  }
   await repo.saveUser(next)
   return next
 }

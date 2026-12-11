@@ -1,3 +1,4 @@
+import { getRepo } from '@/server/repo'
 import { PRESETS } from '@/lib/story-query'
 import { resetMockState } from '@/server/mock/repo'
 import { getRelated, getStory, queryStories } from '@/server/services/stories'
@@ -63,4 +64,13 @@ it('storyExists đúng/sai theo slug', async () => {
   const { storyExists } = await import('@/server/services/stories')
   expect(await storyExists('kiem-tam-van-dao')).toBe(true)
   expect(await storyExists('khong-co-truyen-nay')).toBe(false)
+})
+
+it('toSummary sao chép author và genres, không giữ tham chiếu tới dòng gốc', async () => {
+  const { toSummary } = await import('@/server/services/shared')
+  const row = (await getRepo().findStoryBySlug('kiem-tam-van-dao'))!
+  const s = toSummary(row)
+  expect(s.author).toEqual(row.author)
+  expect(s.author).not.toBe(row.author)
+  expect(s.genres[0]).not.toBe(row.genres[0])
 })
