@@ -31,20 +31,22 @@ test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context },
   await page.goto('/truyen/kiem-tam-van-dao')
   const btn = page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first()
   const before = await btn.getAttribute('aria-pressed')
-  // A second tap while the first request is in flight is ignored by design, so wait for the reply.
+  // Follow is last-tap-wins; waiting for the reply keeps the assertion on the settled state.
   await Promise.all([page.waitForResponse((r) => r.url().includes('/me/follows/')), btn.click()])
   await expect(btn).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true')
   await btn.click()
   await expect(btn).toHaveAttribute('aria-pressed', before ?? 'false')
 })
 
-test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context }) => {
+test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context }, info) => {
+  // Unique per project and run: both projects post to the same story, and a reused server keeps earlier comments.
+  const body = `Bình luận thử ${info.project.name} ${Date.now()}`
   await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
   await page.goto('/truyen/kiem-tam-van-dao/binh-luan')
   await expect(page.getByRole('heading', { name: /^Bình luận \(/ })).toBeVisible()
-  await page.getByPlaceholder('Viết bình luận…').fill('Bình luận thử từ e2e')
+  await page.getByPlaceholder('Viết bình luận…').fill(body)
   await page.getByRole('button', { name: 'Gửi' }).click()
-  await expect(page.getByText('Bình luận thử từ e2e')).toBeVisible()
+  await expect(page.getByText(body)).toBeVisible()
   await context.clearCookies()
   await page.getByPlaceholder('Viết bình luận…').fill('x')
   await page.getByRole('button', { name: 'Gửi' }).click()
