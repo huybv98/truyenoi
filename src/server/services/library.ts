@@ -35,10 +35,7 @@ export async function setFollow(slug: string, viewerId: string | null, on: boole
   const user = await requireUser(viewerId)
   const s = await findStoryRow(slug)
   if (!s) throw notFound('Không tìm thấy truyện')
-  if ((await repo.isFollowing(user.id, s.id)) !== on) {
-    await repo.setFollowing(user.id, s.id, on)
-    await repo.saveStory({ ...s, followers: Math.max(0, s.followers + (on ? 1 : -1)) })
-  }
+  await repo.setFollowing(user.id, s.id, on)
   return { following: on }
 }
 

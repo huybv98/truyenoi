@@ -33,18 +33,9 @@ export async function listUsers(opts: { q?: string; role?: Role; page?: number; 
 export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }, viewer: Me | null): Promise<AdminUser> {
   // Demoting yourself would lock the only admin session out of this screen.
   if (patch.role !== undefined && viewer?.id === id) throw new AppError('FORBIDDEN', 403, 'Không thể đổi vai trò của chính bạn')
-  const repo = getRepo()
-  const u = await repo.findUser(id)
+  const u = await getRepo().updateUser(id, patch)
   if (!u) throw notFound('Không tìm thấy người dùng')
-  // Spread field by field: Object.fromEntries would widen the patch to `any`.
-  const next: AdminUser = {
-    ...u,
-    ...(patch.role !== undefined && { role: patch.role }),
-    ...(patch.imageQuotaBytes !== undefined && { imageQuotaBytes: patch.imageQuotaBytes }),
-    ...(patch.audioQuotaBytes !== undefined && { audioQuotaBytes: patch.audioQuotaBytes }),
-  }
-  await repo.saveUser(next)
-  return next
+  return u
 }
 
 export async function listDuplicates(): Promise<DuplicateCandidate[]> {
@@ -61,14 +52,13 @@ function requireAdmin(viewer: Me | null) {
   if (requireSession(viewer).role !== 'admin') throw forbidden()
 }
 
-// shortcut: merge only removes the duplicate; moving its followers and comments waits for the real backend.
 export async function mergeStory(id: string, intoId: string, viewer: Me | null): Promise<void> {
   requireAdmin(viewer)
   const repo = getRepo()
   if (id === intoId) throw invalid({ intoId: 'Không thể gộp truyện vào chính nó' })
   if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
   if (!(await repo.findStoryById(intoId))) throw notFound('Không tìm thấy truyện đích')
-  await repo.deleteStory(id)
+  await repo.mergeStory(id, intoId)
 }
 
 export async function deleteStory(id: string, viewer: Me | null): Promise<void> {

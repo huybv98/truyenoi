@@ -1,12 +1,13 @@
 import type { AdminUser, AuthorRef, SortKey } from '@/lib/api/types'
 import { norm } from '@/lib/text'
-import type { ChapterBody, ChapterRow, CommentRow, PageArgs, ProgressRow, ReportRow, Repo, Rows, StoryRow } from '@/server/repo'
+import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, Rows, StoryRow } from '@/server/repo'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
 import { storyBytes } from './usage'
 
 const PAGES_PER_CHAPTER = 8
+const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 const SAMPLE_AUDIO = { url: '/mock/audio/sample.wav', durationSec: 60, sizeBytes: 480044 }
 
 interface State {
@@ -34,7 +35,7 @@ function initState(): State {
     if (p.read !== null || p.listen !== null) progress.set(`${MOCK_USER_ID}|${s.id}`, { read: p.read, listen: p.listen, listenPositionSec: p.listen === null ? null : 0, lastReadAt: p.lastReadAt })
   }
   return {
-    // Shallow copies are enough: rows are replaced wholesale and nested values are never mutated.
+    // Shallow copies are enough: writes assign fields or replace rows, never mutate nested values.
     // A seeded cover is already a URL, so it doubles as the key the edit form sends back.
     stories: mockDb.stories.map((s) => ({ ...s, coverKey: s.coverUrl })),
     chapters: new Map(),
@@ -93,17 +94,23 @@ const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   const i = list.findIndex((x) => x.id === row.id)
   if (i >= 0) list[i] = row
 }
+// Services check that a row exists before writing it, so a miss here is a bug.
+const must = <T>(row: T | undefined, what: string): T => {
+  if (!row) throw new Error(`Mock repo: no ${what}`)
+  return row
+}
+const storyRow = (id: string) => st().stories.find((s) => s.id === id)
+const chapterRow = (id: string) => chaptersOf(id.slice(0, id.lastIndexOf(':'))).find((c) => c.id === id)
 const likeKey = (c: string, u: string) => `${c}|${u}`
-// Uploaded keys are resolved when stored, so every reader of the row sees a URL that renders.
-const withCover = (row: StoryRow): StoryRow => {
-  const coverUrl = resolveUploadKey('cover', row.coverUrl)
-  return { ...row, coverUrl, coverKey: coverUrl }
+const genresOf = (slugs: string[]) => cp(mockDb.genres.filter((g) => slugs.includes(g.slug)))
+// Uploaded keys are resolved when stored, so every reader of the row sees a URL that renders; the URL doubles as the key.
+const coverOf = (key: string | null) => {
+  const coverUrl = resolveUploadKey('cover', key ?? DEFAULT_COVER)
+  return { coverUrl, coverKey: coverUrl }
 }
-const withKeysResolved = (row: ChapterRow): ChapterRow => {
-  const audio = row.audio && { ...row.audio, url: resolveUploadKey('audio', row.audio.url) }
-  return { ...row, pages: row.pages?.map((p) => ({ ...p, key: resolveUploadKey('page', p.key) })), audio, audioKey: audio?.url ?? null }
-}
+const resolvePages = (pages?: PageRef[]) => pages?.map((p) => ({ ...p, key: resolveUploadKey('page', p.key) }))
 const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
+const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.audio)
 
 export const mockRepo: Repo = {
   async queryStories(f, sort, p) {
@@ -155,7 +162,24 @@ export const mockRepo: Repo = {
     }
     return out
   },
-  async insertStory(row) { st().stories.push(withCover(cp(row))) },
+  async insertStory(input) {
+    const { now, genres, coverKey, ...rest } = cp(input)
+    const id = `s${++st().seq}`
+    st().stories.push({
+      ...rest, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, followers: 0,
+      hasAudio: false, editorPick: false, createdAt: now, updatedAt: now, commentCount: 0,
+    })
+    return id
+  },
+  async updateStory(id, patch) {
+    const s = must(storyRow(id), `story ${id}`)
+    const p = cp(patch)
+    replaceById(st().stories, {
+      ...s, title: p.title ?? s.title, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
+      description: p.description ?? s.description, summary: p.summary ?? s.summary,
+      ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
+    })
+  },
   async deleteStory(id) {
     st().stories = st().stories.filter((s) => s.id !== id)
     st().chapters.delete(id)
@@ -167,9 +191,11 @@ export const mockRepo: Repo = {
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
   },
-  async saveStory(row) { replaceById(st().stories, withCover(cp(row))) },
+  // shortcut: merge only removes the duplicate; moving its followers and comments waits for the real backend.
+  async mergeStory(id) { await mockRepo.deleteStory(id) },
+  // Seeded view counts stay fixed in mock mode.
+  async incrementViews() {},
   async listGenres() { return cp(mockDb.genres) },
-  async nextId(prefix) { return `${prefix}${++st().seq}` },
 
   async listChapterPage(storyId, o) {
     const q = o.q
@@ -189,12 +215,52 @@ export const mockRepo: Repo = {
     return { prevN: ns.filter((x) => x < n).at(-1) ?? null, nextN: ns.find((x) => x > n) ?? null }
   },
   async findChapter(storyId, n) { return cp(chaptersOf(storyId).find((c) => c.n === n) ?? null) },
-  async findChapterById(id) {
-    const storyId = id.slice(0, id.lastIndexOf(':'))
-    return cp(chaptersOf(storyId).find((c) => c.id === id) ?? null)
+  async findChapterById(id) { return cp(chapterRow(id) ?? null) },
+  async insertChapter(input) {
+    const { now, pages, ...rest } = cp(input)
+    const row: ChapterRow = {
+      id: `${input.storyId}:new${++st().seq}`, ...rest, status: 'draft', updatedAt: now, publishedAt: null, audio: null, audioKey: null,
+      ...(pages && { pages: resolvePages(pages) }),
+    }
+    const list = chaptersOf(input.storyId)
+    list.push(row)
+    sorted(list)
+    return cp(row)
   },
-  async insertChapter(row) { const l = chaptersOf(row.storyId); l.push(withKeysResolved(cp(row))); sorted(l) },
-  async saveChapter(row) { const l = chaptersOf(row.storyId); replaceById(l, withKeysResolved(cp(row))); sorted(l) },
+  async updateChapter(id, patch) {
+    const c = must(chapterRow(id), `chapter ${id}`)
+    const p = cp(patch)
+    const n = p.n ?? c.n
+    // Audio carries its chapter number, so it moves with the chapter.
+    const next: ChapterRow = {
+      ...c, n, title: p.title ?? c.title, paragraphs: p.paragraphs ?? c.paragraphs, pages: resolvePages(p.pages) ?? c.pages,
+      audio: c.audio && { ...c.audio, n }, updatedAt: p.now,
+    }
+    const list = chaptersOf(c.storyId)
+    replaceById(list, next)
+    sorted(list)
+    return cp(next)
+  },
+  async publishChapter(id, now) {
+    const c = must(chapterRow(id), `chapter ${id}`)
+    c.status = 'published'
+    c.publishedAt = now
+    c.updatedAt = now
+    const s = must(storyRow(c.storyId), `story ${c.storyId}`)
+    // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
+    s.chapterCount = Math.max(0, ...published(s.id).map((x) => x.n))
+    s.updatedAt = now
+    s.hasAudio = hasPublishedAudio(s.id)
+    return cp(c)
+  },
+  async setChapterAudio(id, input, now) {
+    const c = must(chapterRow(id), `chapter ${id}`)
+    c.audio = input && { n: c.n, url: resolveUploadKey('audio', input.key), durationSec: input.durationSec, sizeBytes: input.sizeBytes, narrator: input.narrator }
+    c.audioKey = c.audio?.url ?? null
+    c.updatedAt = now
+    must(storyRow(c.storyId), `story ${c.storyId}`).hasAudio = hasPublishedAudio(c.storyId)
+    return cp(c)
+  },
   async getChapterBody(story, ch): Promise<ChapterBody> {
     if (story.type === 'text') return { paragraphs: ch.paragraphs ?? Array.from({ length: 6 }, (_, i) => TXT[(ch.n + i) % TXT.length]) }
     // Mock keys are resolved to URLs when stored.
@@ -219,18 +285,32 @@ export const mockRepo: Repo = {
     return st().comments.filter((c) => c.parentId === null).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
   },
   async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
-  async insertComment(row) { st().comments.push(cp(row)) },
-  async saveComment(row) { replaceById(st().comments, cp(row)) },
-  async hasLike(c, u) { return st().likes.has(likeKey(c, u)) },
-  async setLike(c, u, on) { if (on) st().likes.add(likeKey(c, u)); else st().likes.delete(likeKey(c, u)) },
+  async insertComment(input) {
+    const row: CommentRow = { ...cp(input), id: `c${++st().seq}`, likes: 0 }
+    st().comments.push(row)
+    must(storyRow(row.storyId), `story ${row.storyId}`).commentCount += 1
+    return cp(row)
+  },
+  async setLike(commentId, u, on) {
+    const c = must(st().comments.find((x) => x.id === commentId), `comment ${commentId}`)
+    const k = likeKey(commentId, u)
+    if (st().likes.has(k) !== on) {
+      if (on) st().likes.add(k); else st().likes.delete(k)
+      c.likes += on ? 1 : -1
+    }
+    return c.likes
+  },
 
   async insertReport(row) { st().reports.push(cp(row)) },
 
   async isFollowing(u, s) { return st().follows.get(u)?.has(s) ?? false },
-  async setFollowing(u, s, on) {
+  async setFollowing(u, storyId, on) {
     const set = st().follows.get(u) ?? new Set<string>()
-    if (on) set.add(s); else set.delete(s)
+    if (set.has(storyId) === on) return
+    if (on) set.add(storyId); else set.delete(storyId)
     st().follows.set(u, set)
+    const s = storyRow(storyId)
+    if (s) s.followers = Math.max(0, s.followers + (on ? 1 : -1))
   },
   async listFollowing(u) { return [...(st().follows.get(u) ?? [])] },
   async getProgress(u, s) { return cp(st().progress.get(`${u}|${s}`) ?? null) },
@@ -247,7 +327,19 @@ export const mockRepo: Repo = {
     const nq = o.nq
     return pageOf(st().users.filter((u) => (!nq || norm(u.name).includes(nq) || norm(u.email).includes(nq)) && (!o.role || u.role === o.role)), o)
   },
-  async saveUser(row) { replaceById(st().users, cp(row)) },
+  async updateUser(id, patch) {
+    const u = st().users.find((x) => x.id === id)
+    if (!u) return null
+    // Spread field by field: Object.fromEntries would widen the patch to `any`.
+    const next: AdminUser = {
+      ...u,
+      ...(patch.role !== undefined && { role: patch.role }),
+      ...(patch.imageQuotaBytes !== undefined && { imageQuotaBytes: patch.imageQuotaBytes }),
+      ...(patch.audioQuotaBytes !== undefined && { audioQuotaBytes: patch.audioQuotaBytes }),
+    }
+    replaceById(st().users, next)
+    return cp(next)
+  },
 
   async adminCounts() {
     const stories = st().stories

@@ -1,4 +1,4 @@
-import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType } from '@/lib/api/types'
 import { mockRepo } from '@/server/mock/repo'
 
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
@@ -16,6 +16,12 @@ export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; wid
 export type StoryFilter = Omit<StoryQuery, 'sort' | 'page' | 'pageSize'>
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
+export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string }
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey'>> & { genres?: string[] }
+export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
+export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
+export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
+export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
 
 export interface Repo {
   queryStories(f: StoryFilter, sort: SortKey, p: PageArgs): Promise<Rows<StoryRow>> // chapterCount > 0 only; ties keep insertion order
@@ -26,11 +32,12 @@ export interface Repo {
   findStoriesByIds(ids: string[]): Promise<StoryRow[]>
   listStoriesByOwner(ownerId: string): Promise<StoryRow[]> // includes unpublished
   duplicatePairs(): Promise<{ story: StoryRow; original: StoryRow }[]>
-  insertStory(row: StoryRow): Promise<void>
+  insertStory(s: NewStory): Promise<string> // returns id
+  updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
   deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, follows and progress
-  saveStory(row: StoryRow): Promise<void>
+  mergeStory(id: string, intoId: string): Promise<void>
+  incrementViews(storyId: string): Promise<void>
   listGenres(): Promise<Genre[]>
-  nextId(prefix: string): Promise<string>
 
   listChapterPage(storyId: string, o: { q?: string; sort: 'asc' | 'desc' } & PageArgs): Promise<Rows<ChapterRow>> // published
   listAuthorChapterPage(storyId: string, o: { status?: 'draft' | 'published' } & PageArgs): Promise<Rows<ChapterRow>> // drafts first, then n desc
@@ -38,22 +45,22 @@ export interface Repo {
   chapterNeighbours(storyId: string, n: number, audioOnly: boolean): Promise<{ prevN: number | null; nextN: number | null }>
   findChapter(storyId: string, n: number): Promise<ChapterRow | null>
   findChapterById(id: string): Promise<ChapterRow | null>
-  insertChapter(row: ChapterRow): Promise<void>
-  saveChapter(row: ChapterRow): Promise<void>
+  insertChapter(c: NewChapter): Promise<ChapterRow> // status draft
+  updateChapter(id: string, patch: ChapterPatch): Promise<ChapterRow>
+  publishChapter(id: string, now: string): Promise<ChapterRow> // story: chapterCount = max published n, updatedAt = now, hasAudio
+  setChapterAudio(id: string, audio: AudioInput | null, now: string): Promise<ChapterRow> // story.hasAudio
   getChapterBody(story: StoryRow, chapter: ChapterRow): Promise<ChapterBody>
 
   listCommentPage(storyId: string, o: { chapterN?: number; sort: 'new' | 'top'; viewerId: string | null } & PageArgs): Promise<{ roots: CommentRow[]; replies: CommentRow[]; likedIds: string[]; total: number }>
   countComments(storyId: string, chapterN: number): Promise<number>
   listRecentComments(limit: number): Promise<CommentRow[]> // top-level only, newest first
   findComment(id: string): Promise<CommentRow | null>
-  insertComment(row: CommentRow): Promise<void>
-  saveComment(row: CommentRow): Promise<void>
-  hasLike(commentId: string, userId: string): Promise<boolean>
-  setLike(commentId: string, userId: string, on: boolean): Promise<void>
-  insertReport(row: ReportRow): Promise<void>
+  insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
+  setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state
+  insertReport(r: ReportRow): Promise<void>
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
-  setFollowing(userId: string, storyId: string, on: boolean): Promise<void>
+  setFollowing(userId: string, storyId: string, on: boolean): Promise<void> // followers ± 1 only when state changes
   listFollowing(userId: string): Promise<string[]>
   getProgress(userId: string, storyId: string): Promise<ProgressRow | null>
   setProgress(userId: string, storyId: string, row: ProgressRow): Promise<void>
@@ -63,7 +70,7 @@ export interface Repo {
 
   findUser(id: string): Promise<AdminUser | null>
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
-  saveUser(row: AdminUser): Promise<void>
+  updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
 
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number }>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system

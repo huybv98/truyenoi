@@ -5,8 +5,6 @@ import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 
-const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
-
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
 
 // Role comes from the session; the stored user is only the source of name and quota limits.
@@ -60,17 +58,13 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   const user = await requireAuthor(viewer)
   const genres = await repo.listGenres()
   validateStory(input, genres.map((g) => g.slug), true)
-  const now = nowIso()
-  const row: StoryRow = {
-    id: await repo.nextId('s'), slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status,
-    coverUrl: input.coverKey ?? DEFAULT_COVER, bannerUrl: null, author: authorRefOf(user.name),
-    genres: genres.filter((g) => input.genres.includes(g.slug)), chapterCount: 0, views: 0, rating: 0, followers: 0, hasAudio: false,
-    translated: input.translated, editorPick: false, summary: input.description, description: input.description, createdAt: now, updatedAt: now,
-    commentCount: 0, ownerId: user.id, coverKey: input.coverKey ?? DEFAULT_COVER,
-  }
-  await repo.insertStory(row)
-  // Re-read: the repo may turn an upload key into a displayable URL.
-  return toDetail((await repo.findStoryById(row.id)) ?? row)
+  const id = await repo.insertStory({
+    slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status, translated: input.translated,
+    description: input.description, summary: input.description, genres: input.genres, coverKey: input.coverKey,
+    ownerId: user.id, author: authorRefOf(user.name), now: nowIso(),
+  })
+  // Re-read: the repo fills defaults and turns the upload key into a displayable URL.
+  return toDetail((await repo.findStoryById(id))!)
 }
 
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
@@ -83,15 +77,13 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
   const s = await requireStoryAccess(storyId, viewer)
   const genres = await repo.listGenres()
   validateStory(patch, genres.map((g) => g.slug), false)
-  const next: StoryRow = {
-    ...s,
-    title: patch.title?.trim() ?? s.title, type: patch.type ?? s.type, status: patch.status ?? s.status, translated: patch.translated ?? s.translated,
-    description: patch.description ?? s.description, summary: patch.description ?? s.summary,
-    genres: patch.genres ? genres.filter((g) => patch.genres!.includes(g.slug)) : s.genres,
-    coverUrl: patch.coverKey ?? s.coverUrl, coverKey: patch.coverKey ?? s.coverKey,
-  }
-  await repo.saveStory(next)
-  return toDetail((await repo.findStoryById(next.id)) ?? next)
+  await repo.updateStory(s.id, {
+    title: patch.title?.trim(), type: patch.type, status: patch.status, translated: patch.translated,
+    description: patch.description, summary: patch.description, genres: patch.genres,
+    // A null cover from the form means "unchanged", not "remove".
+    coverKey: patch.coverKey ?? undefined,
+  })
+  return toDetail((await repo.findStoryById(s.id))!)
 }
 
 export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
@@ -117,12 +109,10 @@ export async function createChapter(storyId: string, viewer: Me | null, input: C
   const story = await requireStoryAccess(storyId, viewer)
   validateChapter(story, input, true)
   if (await repo.findChapter(story.id, input.n)) throw conflict()
-  const row: ChapterRow = {
-    id: `${story.id}:new${await repo.nextId('')}`, storyId: story.id, n: input.n, title: input.title.trim(), status: 'draft',
-    updatedAt: nowIso(), publishedAt: null, audio: null, audioKey: null,
+  const row = await repo.insertChapter({
+    storyId: story.id, n: input.n, title: input.title.trim(), now: nowIso(),
     ...(story.type === 'text' ? { paragraphs: input.paragraphs } : { pages: toPages(input.pageKeys) }),
-  }
-  await repo.insertChapter(row)
+  })
   return toAuthorChapter(row)
 }
 
@@ -148,33 +138,14 @@ export async function updateChapter(chapterId: string, viewer: Me | null, patch:
   const { story, chapter } = await requireChapter(chapterId, viewer)
   validateChapter(story, patch, false)
   if (patch.n !== undefined && patch.n !== chapter.n && (await repo.findChapter(story.id, patch.n))) throw conflict()
-  const next: ChapterRow = {
-    ...chapter, n: patch.n ?? chapter.n, title: patch.title?.trim() ?? chapter.title, updatedAt: nowIso(),
-    paragraphs: patch.paragraphs ?? chapter.paragraphs, pages: toPages(patch.pageKeys) ?? chapter.pages,
-    audio: chapter.audio && patch.n !== undefined ? { ...chapter.audio, n: patch.n } : chapter.audio,
-  }
-  await repo.saveChapter(next)
-  return toAuthorChapter(next)
+  const row = await repo.updateChapter(chapter.id, { n: patch.n, title: patch.title?.trim(), paragraphs: patch.paragraphs, pages: toPages(patch.pageKeys), now: nowIso() })
+  return toAuthorChapter(row)
 }
 
 export async function publishChapter(chapterId: string, viewer: Me | null): Promise<AuthorChapter> {
-  const repo = getRepo()
-  const { story, chapter } = await requireChapter(chapterId, viewer)
+  const { chapter } = await requireChapter(chapterId, viewer)
   if (chapter.status === 'published') return toAuthorChapter(chapter)
-  const now = nowIso()
-  const next: ChapterRow = { ...chapter, status: 'published', publishedAt: now, updatedAt: now }
-  await repo.saveChapter(next)
-  // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
-  const count = (await repo.latestChapters(story.id, 1))[0]?.n ?? 0
-  await repo.saveStory({ ...story, chapterCount: count, updatedAt: now })
-  await syncHasAudio({ ...story, chapterCount: count, updatedAt: now })
-  return toAuthorChapter(next)
-}
-
-async function syncHasAudio(story: StoryRow) {
-  const repo = getRepo()
-  const hasAudio = (await repo.chapterNeighbours(story.id, 0, true)).nextN !== null
-  if (hasAudio !== story.hasAudio) await repo.saveStory({ ...story, hasAudio })
+  return toAuthorChapter(await getRepo().publishChapter(chapter.id, nowIso()))
 }
 
 export async function setChapterAudio(chapterId: string, viewer: Me | null, input: { key: string; durationSec: number; sizeBytes: number }): Promise<ChapterAudio> {
@@ -186,16 +157,13 @@ export async function setChapterAudio(chapterId: string, viewer: Me | null, inpu
     const { audio } = await quotas(owner.id, owner)
     if (audio.usedBytes - (chapter.audio?.sizeBytes ?? 0) + input.sizeBytes > audio.limitBytes) throw new AppError('QUOTA_EXCEEDED', 413, 'Vượt hạn mức dung lượng audio')
   }
-  const audio: ChapterAudio = { n: chapter.n, url: input.key, durationSec: input.durationSec, sizeBytes: input.sizeBytes, narrator: story.author.name }
-  await repo.saveChapter({ ...chapter, audio, updatedAt: nowIso() })
-  await syncHasAudio(story)
-  return (await repo.findChapterById(chapter.id))?.audio ?? audio
+  const row = await repo.setChapterAudio(chapter.id, { key: input.key, durationSec: input.durationSec, sizeBytes: input.sizeBytes, narrator: story.author.name }, nowIso())
+  return row.audio!
 }
 
 export async function removeChapterAudio(chapterId: string, viewer: Me | null): Promise<void> {
-  const { story, chapter } = await requireChapter(chapterId, viewer)
-  await getRepo().saveChapter({ ...chapter, audio: null, updatedAt: nowIso() })
-  await syncHasAudio(story)
+  const { chapter } = await requireChapter(chapterId, viewer)
+  await getRepo().setChapterAudio(chapter.id, null, nowIso())
 }
 
 // The edit page only knows the chapter id; this resolves the story it belongs to plus the data the form needs.

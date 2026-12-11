@@ -50,8 +50,12 @@ it('tiến độ chỉ nghe không hiện trong tab đang đọc', async () => {
 })
 it('truyện chưa có chương đã đăng bị ẩn ở cả hai tab', async () => {
   const repo = getRepo()
-  const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
-  await repo.saveStory({ ...s, chapterCount: 0 })
-  expect((await getLibrary('u1', 'reading')).some((x) => x.story.id === s.id)).toBe(false)
-  expect((await getLibrary('u1', 'following')).some((x) => x.story.id === s.id)).toBe(false)
+  const id = await repo.insertStory({
+    slug: 'chua-dang', title: 'Chưa Đăng', type: 'text', status: 'ongoing', translated: false, description: 'x', summary: 'x',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z',
+  })
+  await repo.setFollowing('u1', id, true)
+  await repo.setProgress('u1', id, { read: 1, listen: null, listenPositionSec: null, lastReadAt: '2026-12-10T07:59:00Z' })
+  expect((await getLibrary('u1', 'reading')).some((x) => x.story.id === id)).toBe(false)
+  expect((await getLibrary('u1', 'following')).some((x) => x.story.id === id)).toBe(false)
 })

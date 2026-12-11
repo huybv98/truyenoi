@@ -34,26 +34,18 @@ export async function addComment(slug: string, viewerId: string | null, input: {
     if (parent.parentId) parent = await repo.findComment(parent.parentId)
     if (!parent) throw notFound('Không tìm thấy bình luận')
   }
-  const row: CommentRow = {
-    id: await repo.nextId('c'), storyId: story.id, parentId: parent?.id ?? null, user: { id: user.id, name: user.name, avatarUrl: null },
-    body, chapterN: parent ? parent.chapterN : input.chapterN ?? null, likes: 0, createdAt: nowIso(),
-  }
-  await repo.insertComment(row)
-  await repo.saveStory({ ...story, commentCount: story.commentCount + 1 })
+  const row = await repo.insertComment({
+    storyId: story.id, parentId: parent?.id ?? null, user: { id: user.id, name: user.name, avatarUrl: null },
+    body, chapterN: parent ? parent.chapterN : input.chapterN ?? null, createdAt: nowIso(),
+  })
   return toComment(row, false, [])
 }
 
 export async function toggleLike(commentId: string, viewerId: string | null, on: boolean): Promise<{ likes: number; likedByViewer: boolean }> {
   const repo = getRepo()
   const user = await requireUser(viewerId)
-  const c = await repo.findComment(commentId)
-  if (!c) throw notFound('Không tìm thấy bình luận')
-  const had = await repo.hasLike(commentId, user.id)
-  if (had === on) return { likes: c.likes, likedByViewer: on }
-  await repo.setLike(commentId, user.id, on)
-  const likes = c.likes + (on ? 1 : -1)
-  await repo.saveComment({ ...c, likes })
-  return { likes, likedByViewer: on }
+  if (!(await repo.findComment(commentId))) throw notFound('Không tìm thấy bình luận')
+  return { likes: await repo.setLike(commentId, user.id, on), likedByViewer: on }
 }
 
 export async function reportComment(commentId: string, viewerId: string | null, reason: string): Promise<void> {
