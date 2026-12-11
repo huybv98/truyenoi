@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Pool } from 'pg'
+import { seedDatabase } from '../../scripts/seed'
 
 export default async function setup() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 })
@@ -9,4 +10,6 @@ export default async function setup() {
   } finally {
     await pool.end()
   }
+  // Every run starts from the mock dataset; per-test transactions roll back on top of it.
+  await seedDatabase({ assets: false })
 }

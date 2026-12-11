@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto'
+import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm'
+import { norm } from '@/lib/text'
+import { db, type Db } from '@/server/db/client'
+import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schema'
+import { mediaUrl } from '@/server/media-url'
+import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
+import { contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
+
+const published = (storyId: string) => and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'))
+const hasAudio = sql`exists (select 1 from ${chapterAudio} where ${chapterAudio.chapterId} = ${chapters.id})`
+
+// Called by repo methods directly (not through the repo object), so a spy on findChapterById counts only service calls.
+async function findDetail(where: SQL | undefined): Promise<ChapterRow | null> {
+  const [r] = await selectChapterDetails().where(where).limit(1)
+  return r ? toChapterRow(r) : null
+}
+const mustFind = async (id: string): Promise<ChapterRow> => {
+  const row = await findDetail(eq(chapters.id, id))
+  // Services check that a row exists before writing it, so a miss here is a bug.
+  if (!row) throw new Error(`pg repo: no chapter ${id}`)
+  return row
+}
+
+async function setPages(tx: Db, chapterId: string, pages: PageRef[]) {
+  await tx.delete(chapterPages).where(eq(chapterPages.chapterId, chapterId))
+  if (pages.length) await tx.insert(chapterPages).values(pages.map((p, position) => ({ chapterId, position, ...p })))
+}
+
+// Story fields derived from its chapters; called inside the same transaction as the chapter write.
+async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; updatedAt?: Date }) {
+  await tx.update(stories).set({
+    ...set,
+    hasAudio: sql`exists (select 1 from ${chapters} join ${chapterAudio} on ${chapterAudio.chapterId} = ${chapters.id}
+      where ${chapters.storyId} = ${storyId} and ${chapters.status} = 'published')`,
+  }).where(eq(stories.id, storyId))
+}
+
+type ChapterMethods = Pick<Repo, 'listChapterPage' | 'listAuthorChapterPage' | 'latestChapters' | 'chapterNeighbours' | 'findChapter' | 'findChapterById'
+  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'setChapterAudio' | 'getChapterBody'>
+
+export const chapterMethods: ChapterMethods = {
+  async listChapterPage(storyId, o) {
+    const q = o.q
+    // Digits-only query matches the chapter number prefix, anything else matches the title.
+    const where = and(published(storyId), !q ? undefined : /^\d+$/.test(q) ? sql`${chapters.n}::text like ${`${q}%`}` : contains(chapters.titleNorm, norm(q)))
+    const [rows, [{ total }]] = await Promise.all([
+      selectChapters().where(where).orderBy(o.sort === 'desc' ? desc(chapters.n) : asc(chapters.n)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
+      db().select({ total: count() }).from(chapters).where(where),
+    ])
+    return { rows: rows.map(toChapterRow), total }
+  },
+  async listAuthorChapterPage(storyId, o) {
+    const where = and(eq(chapters.storyId, storyId), o.status ? eq(chapters.status, o.status) : undefined)
+    const [rows, [{ total }]] = await Promise.all([
+      selectChapters().where(where).orderBy(sql`${chapters.status} = 'draft' desc`, desc(chapters.n)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
+      db().select({ total: count() }).from(chapters).where(where),
+    ])
+    return { rows: rows.map(toChapterRow), total }
+  },
+  async latestChapters(storyId, limit) {
+    return (await selectChapters().where(published(storyId)).orderBy(desc(chapters.n)).limit(limit)).map(toChapterRow)
+  },
+  async chapterNeighbours(storyId, n, audioOnly) {
+    const [r] = await db()
+      .select({
+        prevN: sql<number | null>`max(${chapters.n}) filter (where ${chapters.n} < ${n})`,
+        nextN: sql<number | null>`min(${chapters.n}) filter (where ${chapters.n} > ${n})`,
+      })
+      .from(chapters)
+      .where(and(published(storyId), audioOnly ? hasAudio : undefined))
+    return r
+  },
+  findChapter: (storyId, n) => findDetail(and(eq(chapters.storyId, storyId), eq(chapters.n, n))),
+  findChapterById: (id) => findDetail(eq(chapters.id, id)),
+  async insertChapter(c) {
+    const id = randomUUID()
+    await db().transaction(async (tx) => {
+      await tx.insert(chapters).values({
+        id, storyId: c.storyId, n: c.n, title: c.title, titleNorm: norm(c.title), status: 'draft', paragraphs: c.paragraphs ?? null, updatedAt: new Date(c.now),
+      })
+      if (c.pages) await setPages(tx, id, c.pages)
+    })
+    return mustFind(id)
+  },
+  // Audio is keyed by chapter id, so it moves with a renumbered chapter.
+  async updateChapter(id, { now, n, title, paragraphs, pages }) {
+    await db().transaction(async (tx) => {
+      await tx.update(chapters)
+        .set({ n, paragraphs, updatedAt: new Date(now), ...(title !== undefined && { title, titleNorm: norm(title) }) })
+        .where(eq(chapters.id, id))
+      if (pages) await setPages(tx, id, pages)
+    })
+    return mustFind(id)
+  },
+  async publishChapter(id, now) {
+    await db().transaction(async (tx) => {
+      const at = new Date(now)
+      const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId })
+      // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
+      await refreshStory(tx, c.storyId, {
+        updatedAt: at,
+        chapterCount: sql`(select coalesce(max(${chapters.n}), 0) from ${chapters} where ${chapters.storyId} = ${c.storyId} and ${chapters.status} = 'published')`,
+      })
+    })
+    return mustFind(id)
+  },
+  async setChapterAudio(id, audio, now) {
+    await db().transaction(async (tx) => {
+      if (audio) {
+        await tx.insert(chapterAudio).values({ chapterId: id, ...audio })
+          .onConflictDoUpdate({ target: chapterAudio.chapterId, set: { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes, narrator: audio.narrator } })
+      } else {
+        await tx.delete(chapterAudio).where(eq(chapterAudio.chapterId, id))
+      }
+      const [c] = await tx.update(chapters).set({ updatedAt: new Date(now) }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId })
+      await refreshStory(tx, c.storyId, {})
+    })
+    return mustFind(id)
+  },
+  async getChapterBody(story, ch): Promise<ChapterBody> {
+    // List rows carry no body; detail rows from findChapter* do.
+    const full = ch.paragraphs || ch.pages ? ch : await findDetail(eq(chapters.id, ch.id))
+    if (story.type === 'text') return { paragraphs: full?.paragraphs ?? [] }
+    return { pages: (full?.pages ?? []).map((p) => ({ url: mediaUrl(p.key), width: p.width, height: p.height })) }
+  },
+}

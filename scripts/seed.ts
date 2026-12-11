@@ -1,0 +1,126 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { sql } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { Pool } from 'pg'
+import { norm } from '@/lib/text'
+import * as schema from '@/server/db/schema'
+import { mockDb, MOCK_USER_ID } from '@/server/mock/data'
+import { PAGE_IMAGES, SAMPLE_AUDIO_URL } from '@/server/mock/keys'
+import { mockNotifications } from '@/server/mock/notifications'
+import { mockRepo, seedChapters } from '@/server/mock/repo'
+import type { StoryRow } from '@/server/repo'
+
+type Kind = 'cover' | 'page' | 'audio'
+// Plausible sizes for the uploads table; the files themselves arrive with storage support.
+const SIZES: Record<Kind, number> = { cover: 200_000, page: 120_000, audio: 480_044 }
+
+const keyOf = (kind: Kind, mockUrl: string) => (kind === 'audio' ? 'audio/seed-sample.mp3' : `${kind}/seed-${path.posix.basename(mockUrl, '.svg')}.webp`)
+
+// Seed file key -> the mock asset it stands for (covers and banners are cover files; comic pages reuse the cover images).
+export const SEED_KEYS: Record<string, string> = Object.fromEntries([
+  ...mockDb.stories.flatMap((s) => [s.coverUrl, ...(s.bannerUrl ? [s.bannerUrl] : [])]).map((u) => [keyOf('cover', u), u]),
+  ...PAGE_IMAGES.map((u) => [keyOf('page', u), u]),
+  [keyOf('audio', SAMPLE_AUDIO_URL), SAMPLE_AUDIO_URL],
+])
+
+const BATCH = 1000
+async function inBatches<T>(rows: T[], write: (part: T[]) => Promise<unknown>) {
+  for (let i = 0; i < rows.length; i += BATCH) await write(rows.slice(i, i + BATCH))
+}
+
+// Wipes every app table except genres, then loads exactly the mock dataset with its ids, so both repos answer alike.
+export async function seedDatabase(opts: { assets: boolean }): Promise<void> {
+  if (opts.assets) throw new Error('Uploading seed files is not available yet: run with --no-assets')
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set')
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 })
+  try {
+    await drizzle(pool, { schema, casing: 'snake_case' }).transaction(async (tx) => {
+      // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
+      await tx.execute(sql`truncate table "user", stories, story_genres, chapters, chapter_pages, chapter_audio, uploads, comments,
+        comment_likes, comment_reports, follows, reading_progress, notifications, rate_limits, usage_alerts restart identity cascade`)
+
+      // Shared seed files belong to the owner of the first story that uses them.
+      const used = new Map<string, { kind: Kind; ownerId: string | null }>()
+      const seedKey = (kind: Kind, mockUrl: string, ownerId: string | null) => {
+        const key = keyOf(kind, mockUrl)
+        if (!(key in SEED_KEYS)) throw new Error(`${key} is missing from SEED_KEYS`)
+        if (!used.has(key)) used.set(key, { kind, ownerId })
+        return key
+      }
+
+      // Created one second apart in list order, so the admin list sorts like mock mode.
+      const base = Date.parse('2026-01-01T00:00:00Z')
+      await tx.insert(schema.user).values(mockDb.users.map((u, i) => ({ ...u, createdAt: new Date(base + i * 1000), updatedAt: new Date(base + i * 1000) })))
+
+      await tx.insert(schema.stories).values(mockDb.stories.map((s) => ({
+        id: s.id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,
+        authorId: s.author.id, authorName: s.author.name, authorNorm: norm(s.author.name), translated: s.translated, editorPick: s.editorPick,
+        summary: s.summary, description: s.description, coverKey: seedKey('cover', s.coverUrl, s.ownerId),
+        bannerKey: s.bannerUrl && seedKey('cover', s.bannerUrl, s.ownerId), chapterCount: s.chapterCount, views: s.views, rating: s.rating,
+        followers: s.followers, commentCount: s.commentCount, hasAudio: s.hasAudio, createdAt: new Date(s.createdAt), updatedAt: new Date(s.updatedAt),
+      })))
+      await tx.insert(schema.storyGenres).values(mockDb.stories.flatMap((s) => s.genres.map((g) => ({ storyId: s.id, genreSlug: g.slug }))))
+
+      const chapters: (typeof schema.chapters.$inferInsert)[] = []
+      const pages: (typeof schema.chapterPages.$inferInsert)[] = []
+      const audio: (typeof schema.chapterAudio.$inferInsert)[] = []
+      for (const s of mockDb.stories) {
+        const story: StoryRow = { ...s, coverKey: s.coverUrl }
+        for (const c of seedChapters(story)) {
+          // The mock generator and body are the source, so chapter text and page order match mock mode.
+          const body = await mockRepo.getChapterBody(story, c)
+          chapters.push({
+            id: c.id, storyId: s.id, n: c.n, title: c.title, titleNorm: norm(c.title), status: c.status, paragraphs: body.paragraphs ?? null,
+            updatedAt: new Date(c.updatedAt), publishedAt: c.publishedAt === null ? null : new Date(c.publishedAt),
+          })
+          body.pages?.forEach((p, position) => pages.push({ chapterId: c.id, position, key: seedKey('page', p.url, s.ownerId), width: p.width, height: p.height }))
+          if (c.audio) {
+            const { durationSec, sizeBytes, narrator, url } = c.audio
+            audio.push({ chapterId: c.id, key: seedKey('audio', url, s.ownerId), durationSec, sizeBytes, narrator })
+          }
+        }
+      }
+      await inBatches(chapters, (part) => tx.insert(schema.chapters).values(part))
+      await inBatches(pages, (part) => tx.insert(schema.chapterPages).values(part))
+      await inBatches(audio, (part) => tx.insert(schema.chapterAudio).values(part))
+
+      // Roots each followed by their replies: the same insertion order as mock mode, so comment seq ties match.
+      await tx.insert(schema.comments).values(mockDb.comments.flatMap((c) => [c, ...c.replies].map((x) => ({
+        id: x.id, storyId: c.storyId, parentId: x === c ? null : c.id, userId: x.user.id, body: x.body, chapterN: x.chapterN, likes: x.likes,
+        createdAt: new Date(x.createdAt),
+      }))))
+      await tx.insert(schema.follows).values([...mockDb.followed].map((storyId) => ({ userId: MOCK_USER_ID, storyId })))
+      await tx.insert(schema.readingProgress).values(mockDb.stories.filter((s) => s.progress.read !== null || s.progress.listen !== null).map((s) => ({
+        userId: MOCK_USER_ID, storyId: s.id, readN: s.progress.read, listenN: s.progress.listen, listenPositionSec: s.progress.listen === null ? null : 0,
+        lastReadAt: s.progress.lastReadAt === null ? null : new Date(s.progress.lastReadAt),
+      })))
+      // Mock mode shows these to everyone; here they belong to the mock user.
+      await tx.insert(schema.notifications).values(mockNotifications.map((n) => ({ ...n, userId: MOCK_USER_ID, createdAt: new Date(n.createdAt) })))
+      await tx.insert(schema.uploads).values([...used].map(([key, { kind, ownerId }]) => ({ key, ownerId, kind, sizeBytes: SIZES[kind], status: 'attached' as const })))
+    })
+  } finally {
+    await pool.end()
+  }
+}
+
+const DEV_URL = 'postgres://truyen:truyen@localhost:5434/truyen'
+
+async function main(args: string[]) {
+  process.env.DATABASE_URL ??= DEV_URL
+  const host = new URL(process.env.DATABASE_URL).hostname
+  // The seed wipes every table, so a remote database needs an explicit --force.
+  if (!['localhost', '127.0.0.1'].includes(host) && !args.includes('--force')) {
+    throw new Error(`Refusing to wipe the database at ${host}; pass --force if that is really intended`)
+  }
+  await seedDatabase({ assets: !args.includes('--no-assets') })
+  console.info(`Seeded ${host}`)
+}
+
+// Only as a script (pnpm db:seed); test setup imports seedDatabase without running this. relative() compares paths case-insensitively on Windows.
+if (process.argv[1] && path.relative(path.resolve(process.argv[1]), fileURLToPath(import.meta.url)) === '') {
+  main(process.argv.slice(2)).catch((e: unknown) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exit(1)
+  })
+}

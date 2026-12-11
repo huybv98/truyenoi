@@ -10,7 +10,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    include: ['tests/db/**/*.test.ts'],
+    // Service tests double as the Repo contract: they run here against Postgres too.
+    include: ['tests/db/**/*.test.ts', 'tests/unit/services/**/*.test.ts'],
     globalSetup: ['tests/db/global-setup.ts'],
     setupFiles: ['tests/db/setup.ts'],
     // Files share one database, so they must not run in parallel.

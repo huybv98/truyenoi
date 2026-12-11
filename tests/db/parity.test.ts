@@ -1,0 +1,72 @@
+import { PRESETS } from '@/lib/story-query'
+import { pgRepo } from '@/server/db/repo'
+import { mockRepo, resetMockState } from '@/server/mock/repo'
+
+// Same seeded data, same answers from both repos: tie order included.
+beforeEach(resetMockState)
+
+const sorts = ['updated', 'newest', 'views', 'rating'] as const
+it.each(Object.keys(PRESETS))('preset %s cho cùng danh sách', async (k) => {
+  for (const sort of sorts) {
+    const f = { ...PRESETS[k as keyof typeof PRESETS].query }
+    const a = await mockRepo.queryStories(f, sort, { page: 1, pageSize: 50 })
+    const b = await pgRepo.queryStories(f, sort, { page: 1, pageSize: 50 })
+    expect(b.rows.map((s) => s.slug)).toEqual(a.rows.map((s) => s.slug)); expect(b.total).toBe(a.total)
+  }
+})
+it('tìm chương theo số và theo tên giống nhau', async () => {
+  for (const q of ['31', 'chuong', 'CHƯƠNG 1']) for (const sort of ['asc', 'desc'] as const) {
+    const a = await mockRepo.listChapterPage('kiem-tam-id', { q, sort, page: 2, pageSize: 50 })
+    expect((await pgRepo.listChapterPage('kiem-tam-id', { q, sort, page: 2, pageSize: 50 })).rows.map((c) => c.n)).toEqual(a.rows.map((c) => c.n))
+  }
+})
+
+it('lọc khác, trang 2, và dòng truyện giống hệt', async () => {
+  const filters = [{ q: 'kiem' }, { q: 'nhom' }, { genres: ['hai-huoc', 'doi-thuong'] }, { author: 'Lăng Vân' }, { minChapters: 100, maxChapters: 400 }]
+  for (const f of filters) for (const sort of sorts) {
+    const a = await mockRepo.queryStories(f, sort, { page: 2, pageSize: 7 })
+    const b = await pgRepo.queryStories(f, sort, { page: 2, pageSize: 7 })
+    expect(b.rows.map((s) => s.slug)).toEqual(a.rows.map((s) => s.slug)); expect(b.total).toBe(a.total)
+  }
+  const [a, b] = await Promise.all([mockRepo.findStoryBySlug('kiem-tam-van-dao'), pgRepo.findStoryBySlug('kiem-tam-van-dao')])
+  // URLs differ by design (mock assets vs media base URL); every other StoryRow field must match. Mock rows also carry seed-only fields.
+  const strip = ({ coverUrl, bannerUrl, coverKey, genres, ...rest }: NonNullable<typeof a>) => ({ ...rest, genres: genres.map((g) => g.slug).sort(), urls: [coverUrl, bannerUrl, coverKey].map(Boolean) })
+  expect(strip(a!)).toMatchObject(strip(b!))
+})
+it('truyện liên quan, gợi ý tác giả, truyện trùng giống nhau', async () => {
+  for (const id of ['kiem-tam-id', 'hai-tac-id', 'gen-7-id']) {
+    expect((await pgRepo.relatedStories(id, 10)).map((s) => s.slug)).toEqual((await mockRepo.relatedStories(id, 10)).map((s) => s.slug))
+  }
+  for (const nq of ['nhom', 'an', 'v']) expect(await pgRepo.searchAuthors(nq, 10)).toEqual(await mockRepo.searchAuthors(nq, 10))
+  const pairs = async (r: typeof pgRepo) => (await r.duplicatePairs()).map((p) => [p.story.slug, p.original.slug])
+  expect(await pairs(pgRepo)).toEqual(await pairs(mockRepo))
+})
+it('chương: danh sách tác giả, mới nhất, kề, audio', async () => {
+  const pick = (c: { n: number; title: string; status: string; audio: { durationSec: number; sizeBytes: number; narrator: string } | null }) =>
+    [c.n, c.title, c.status, c.audio && [c.audio.durationSec, c.audio.sizeBytes, c.audio.narrator]]
+  const a = await mockRepo.listAuthorChapterPage('long-vuong-id', { page: 3, pageSize: 20 })
+  const b = await pgRepo.listAuthorChapterPage('long-vuong-id', { page: 3, pageSize: 20 })
+  expect(b.rows.map(pick)).toEqual(a.rows.map(pick)); expect(b.total).toBe(a.total)
+  expect((await pgRepo.latestChapters('hai-tac-id', 5)).map(pick)).toEqual((await mockRepo.latestChapters('hai-tac-id', 5)).map(pick))
+  for (const [n, audioOnly] of [[1, false], [3, true], [500, true], [250, false]] as const) {
+    expect(await pgRepo.chapterNeighbours('kiem-tam-id', n, audioOnly)).toEqual(await mockRepo.chapterNeighbours('kiem-tam-id', n, audioOnly))
+  }
+})
+it('bình luận theo trang và bình luận gần đây giống nhau', async () => {
+  for (const sort of ['new', 'top'] as const) {
+    const a = await mockRepo.listCommentPage('kiem-tam-id', { sort, viewerId: 'u1', page: 1, pageSize: 3 })
+    const b = await pgRepo.listCommentPage('kiem-tam-id', { sort, viewerId: 'u1', page: 1, pageSize: 3 })
+    expect(b).toEqual(a)
+  }
+  expect(await pgRepo.listRecentComments(10)).toEqual(await mockRepo.listRecentComments(10))
+  expect(await pgRepo.countComments('kiem-tam-id', 312)).toBe(await mockRepo.countComments('kiem-tam-id', 312))
+})
+it('người dùng, tiến độ, theo dõi, đếm quản trị giống nhau', async () => {
+  for (const o of [{ page: 1, pageSize: 20 }, { nq: 'a', page: 2, pageSize: 3 }, { role: 'reader' as const, page: 1, pageSize: 50 }]) {
+    expect(await pgRepo.queryUsers(o)).toEqual(await mockRepo.queryUsers(o))
+  }
+  const sortById = <T extends { storyId: string }>(xs: T[]) => [...xs].sort((x, y) => x.storyId.localeCompare(y.storyId))
+  expect(sortById(await pgRepo.listProgress('u1'))).toEqual(sortById(await mockRepo.listProgress('u1')))
+  expect((await pgRepo.listFollowing('u1')).sort()).toEqual((await mockRepo.listFollowing('u1')).sort())
+  expect(await pgRepo.adminCounts()).toEqual(await mockRepo.adminCounts())
+})

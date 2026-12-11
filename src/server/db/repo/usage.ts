@@ -1,0 +1,28 @@
+import { and, eq, ne, sql } from 'drizzle-orm'
+import { db } from '@/server/db/client'
+import { uploads } from '@/server/db/schema'
+import type { Repo } from '@/server/repo'
+
+export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeBytes'> = {
+  // Every chapter row counts, drafts included, as in mock mode.
+  async adminCounts() {
+    const { rows: [r] } = await db().execute<{ users: number; stories: number; chapters: number; authors: number }>(sql`select
+      (select count(*)::int from "user") as users, (select count(*)::int from stories) as stories,
+      (select count(*)::int from chapters) as chapters, (select count(distinct author_id)::int from stories) as authors`)
+    return r
+  },
+  // Orphaned files are about to be deleted, so they no longer count against anyone.
+  async storageUsed(ownerId) {
+    const rows = await db()
+      .select({ kind: uploads.kind, bytes: sql`coalesce(sum(${uploads.sizeBytes}), 0)`.mapWith(Number) })
+      .from(uploads)
+      .where(and(ne(uploads.status, 'orphaned'), ownerId === undefined ? undefined : eq(uploads.ownerId, ownerId)))
+      .groupBy(uploads.kind)
+    const of = (kind: string) => rows.find((r) => r.kind === kind)?.bytes ?? 0
+    return { image: of('cover') + of('page'), audio: of('audio') }
+  },
+  async dbSizeBytes() {
+    const { rows: [r] } = await db().execute<{ size: string }>(sql`select pg_database_size(current_database()) as size`)
+    return Number(r.size)
+  },
+}

@@ -1,4 +1,4 @@
-import { getRepo } from '@/server/repo'
+import { getRepo, isMockMode } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
@@ -49,7 +49,16 @@ it('audio: đặt, gỡ, truyện tranh bị từ chối', async () => {
   await removeChapterAudio(id, U1)
   expect(await getChapterAudio('kiem-tam-van-dao', 1)).toBeNull()
   await expect(setChapterAudio('hai-tac-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 1 })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-  await expect(setChapterAudio(id, U1, { key: 'k', durationSec: 1, sizeBytes: 999_999_999 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED', status: 413 })
+})
+// Mock-only: 999_999_999 crosses the 1GB default only on top of the mock usage estimate (~160MB); Postgres counts uploads rows instead.
+it.runIf(isMockMode())('audio vượt hạn mức theo ước lượng dung lượng giả', async () => {
+  await expect(setChapterAudio('kiem-tam-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 999_999_999 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED', status: 413 })
+})
+it('audio vượt hạn mức khi dung lượng đã dùng cộng tệp mới lớn hơn hạn mức', async () => {
+  const used = (await getAuthorDashboard(U1)).audio.usedBytes
+  await updateUser('u1', { audioQuotaBytes: used + 10 }, ADMIN)
+  await expect(setChapterAudio('kiem-tam-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 11 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED', status: 413 })
+  expect((await setChapterAudio('kiem-tam-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 10 })).sizeBytes).toBe(10)
 })
 it('bảng điều khiển tác giả', async () => {
   const d = await getAuthorDashboard(U1)
@@ -94,7 +103,8 @@ it('hạ vai trò đã lưu không chặn phiên tác giả', async () => {
   expect((await getAuthorDashboard(U1)).storyCount).toBe(2)
 })
 
-describe('khóa tải lên được đổi thành URL hiển thị được (ranh giới mock)', () => {
+// Mock-only: these assert the /mock/... asset URLs that mock mode resolves keys to; Postgres builds URLs from MEDIA_BASE_URL (tests/db/repo-pg.test.ts).
+describe.runIf(isMockMode())('khóa tải lên được đổi thành URL hiển thị được (ranh giới mock)', () => {
   it('bìa: khóa thành SVG mẫu, cùng khóa cùng ảnh', async () => {
     const a = await createStory(U1, { ...storyInput, coverKey: 'cover/abc-123.webp' })
     const b = await createStory(U1, { ...storyInput, coverKey: 'cover/abc-123.webp' })

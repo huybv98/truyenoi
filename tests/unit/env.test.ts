@@ -18,7 +18,29 @@ it('đủ nhóm Google thì bật', () => {
 it('chế độ giả chạy không cần biến backend', async () => {
   vi.stubEnv('MOCK', undefined)
   vi.stubEnv('DATABASE_URL', undefined)
-  const { getRepo } = await import('@/server/repo')
-  expect(getRepo().findStoryBySlug).toBeTypeOf('function')
-  vi.unstubAllEnvs()
+  // Fresh module graph, and proof that repo.ts really pulls in the db client: an env read at import time would throw here.
+  vi.resetModules()
+  let dbLoaded = false
+  vi.doMock('@/server/db/client', async (importOriginal) => {
+    dbLoaded = true
+    return importOriginal()
+  })
+  try {
+    const { getRepo } = await import('@/server/repo')
+    const { mockRepo } = await import('@/server/mock/repo')
+    expect(dbLoaded).toBe(true)
+    expect(getRepo()).toBe(mockRepo)
+  } finally {
+    vi.doUnmock('@/server/db/client')
+    vi.unstubAllEnvs()
+  }
+})
+it('MOCK khác 0 và 1 thì báo lỗi', async () => {
+  vi.stubEnv('MOCK', 'true')
+  try {
+    const { getRepo } = await import('@/server/repo')
+    expect(() => getRepo()).toThrow('MOCK must be 0 or 1')
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

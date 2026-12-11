@@ -29,6 +29,20 @@ it('theo dõi xếp theo cập nhật, bật tắt', async () => {
   expect(await setFollow('kiem-tam-van-dao', 'u1', false)).toEqual({ following: false })
   expect(await getLibrary('u1', 'following')).toHaveLength(3)
 })
+it('bỏ theo dõi thật giảm followers đúng 1 và không xuống dưới 0', async () => {
+  const repo = getRepo()
+  const before = (await repo.findStoryBySlug('kiem-tam-van-dao'))!.followers
+  await setFollow('kiem-tam-van-dao', 'u1', false)
+  expect((await repo.findStoryBySlug('kiem-tam-van-dao'))!.followers).toBe(before - 1)
+  const id = await repo.insertStory({
+    slug: 'moi-tinh', title: 'Mới Tinh', type: 'text', status: 'ongoing', translated: false, description: 'x', summary: 'x',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z',
+  })
+  await repo.setFollowing('u1', id, true)
+  await repo.setFollowing('u1', id, false)
+  await repo.setFollowing('u1', id, false)
+  expect((await repo.findStoryById(id))!.followers).toBe(0)
+})
 it('khách bị từ chối', async () => { await expect(getLibrary(null, 'reading')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' }) })
 it('trang chủ: đủ phần, đang đọc chỉ cho người đăng nhập', async () => {
   const g = await getHomeFeed(null)

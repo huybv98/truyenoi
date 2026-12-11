@@ -1,4 +1,5 @@
 import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType } from '@/lib/api/types'
+import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
@@ -77,10 +78,11 @@ export interface Repo {
   dbSizeBytes(): Promise<number>
 }
 
-// Mock repo is the only implementation in this phase; MOCK unset or '1' selects it (README: default on); any other value has no backend yet and throws.
+// MOCK unset or '1' selects mock data (README: default on), '0' the Postgres backend; anything else is a typo, so it throws.
 export const isMockMode = () => process.env.MOCK === undefined || process.env.MOCK === '1'
 
 export function getRepo(): Repo {
-  if (!isMockMode()) throw new Error('No backend is configured: set MOCK=1')
-  return mockRepo
+  if (isMockMode()) return mockRepo
+  if (process.env.MOCK === '0') return pgRepo
+  throw new Error('MOCK must be 0 or 1')
 }

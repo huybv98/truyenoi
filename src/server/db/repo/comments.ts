@@ -1,0 +1,66 @@
+import { randomUUID } from 'node:crypto'
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { db } from '@/server/db/client'
+import { commentLikes, commentReports, comments, stories } from '@/server/db/schema'
+import type { Repo } from '@/server/repo'
+import { selectComments, toCommentRow } from './map'
+
+type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRecentComments' | 'findComment' | 'insertComment' | 'setLike' | 'insertReport'>
+
+export const commentMethods: CommentMethods = {
+  async listCommentPage(storyId, o) {
+    const where = and(eq(comments.storyId, storyId), isNull(comments.parentId), o.chapterN === undefined ? undefined : eq(comments.chapterN, o.chapterN))
+    // Ties fall back to insertion order (seq), like mock mode's stable sort.
+    const order = o.sort === 'top' ? [desc(comments.likes), asc(comments.seq)] : [desc(comments.createdAt), asc(comments.seq)]
+    const [roots, [{ total }]] = await Promise.all([
+      selectComments().where(where).orderBy(...order).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
+      db().select({ total: count() }).from(comments).where(where),
+    ])
+    const rootIds = roots.map((r) => r.id)
+    const replies = rootIds.length
+      ? await selectComments().where(inArray(comments.parentId, rootIds)).orderBy(asc(comments.createdAt), asc(comments.seq))
+      : []
+    const shown = [...roots, ...replies]
+    const liked = o.viewerId && shown.length
+      ? new Set((await db().select({ id: commentLikes.commentId }).from(commentLikes)
+        .where(and(eq(commentLikes.userId, o.viewerId), inArray(commentLikes.commentId, shown.map((c) => c.id))))).map((l) => l.id))
+      : new Set<string>()
+    return { roots: roots.map(toCommentRow), replies: replies.map(toCommentRow), likedIds: shown.filter((c) => liked.has(c.id)).map((c) => c.id), total }
+  },
+  // Replies inherit their root's chapter, so they count too, as in mock mode.
+  async countComments(storyId, n) {
+    const [{ total }] = await db().select({ total: count() }).from(comments).where(and(eq(comments.storyId, storyId), eq(comments.chapterN, n)))
+    return total
+  },
+  async listRecentComments(limit) {
+    return (await selectComments().where(isNull(comments.parentId)).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
+  },
+  async findComment(id) {
+    const [r] = await selectComments().where(eq(comments.id, id)).limit(1)
+    return r ? toCommentRow(r) : null
+  },
+  async insertComment(c) {
+    const id = randomUUID()
+    await db().transaction(async (tx) => {
+      await tx.insert(comments).values({ id, storyId: c.storyId, parentId: c.parentId, userId: c.user.id, body: c.body, chapterN: c.chapterN, createdAt: new Date(c.createdAt) })
+      await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + 1` }).where(eq(stories.id, c.storyId))
+    })
+    return { ...c, id, likes: 0 }
+  },
+  // The like row decides whether anything changed: a concurrent duplicate waits on its key and then inserts nothing.
+  async setLike(commentId, userId, on) {
+    return db().transaction(async (tx) => {
+      const changed = on
+        ? await tx.insert(commentLikes).values({ commentId, userId }).onConflictDoNothing().returning({ id: commentLikes.commentId })
+        : await tx.delete(commentLikes).where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId))).returning({ id: commentLikes.commentId })
+      const [r] = changed.length
+        ? await tx.update(comments).set({ likes: sql`${comments.likes} + ${on ? 1 : -1}` }).where(eq(comments.id, commentId)).returning({ likes: comments.likes })
+        : await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId))
+      return r.likes
+    })
+  },
+  // One report per user per comment; reporting again is not an error.
+  async insertReport(r) {
+    await db().insert(commentReports).values({ ...r, createdAt: new Date(r.createdAt) }).onConflictDoNothing()
+  },
+}
