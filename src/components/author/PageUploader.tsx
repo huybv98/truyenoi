@@ -1,0 +1,84 @@
+'use client'
+
+import { ArrowLeft, ArrowRight, Trash, UploadSimple } from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { errText, uploadFile } from './uploadFile'
+
+export type PageItem = { key: string; src: string }
+
+export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pages: PageItem[]; onChange: (p: PageItem[]) => void; remainingBytes: number; storyId: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [dragFrom, setDragFrom] = useState<number | null>(null)
+
+  async function add(files: File[]) {
+    setError(''); setBusy(true)
+    let left = remainingBytes
+    const added: PageItem[] = []
+    for (const f of files.filter((x) => x.type.startsWith('image/'))) {
+      try {
+        const key = await uploadFile('page', f, left, storyId)
+        left -= f.size
+        added.push({ key, src: URL.createObjectURL(f) })
+      } catch (e) { setError(`${f.name}: ${errText(e)}`); break }
+    }
+    onChange([...pages, ...added])
+    setBusy(false)
+  }
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= pages.length || from === to) return
+    const next = [...pages]
+    next.splice(to, 0, next.splice(from, 1)[0])
+    onChange(next)
+  }
+
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-medium">Ảnh trang truyện</span>
+      <input ref={ref} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh trang" onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+      <div
+        onDragOver={(e) => { if (dragFrom === null) e.preventDefault() }}
+        onDrop={(e) => { if (dragFrom === null) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
+        className="rounded-xl border-2 border-dashed border-bd p-4 text-center text-sm text-mu"
+      >
+        <UploadSimple size={22} aria-hidden className="mx-auto" />
+        <div className="mt-1.5">Kéo thả ảnh vào đây hoặc{' '}
+          <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8">{busy ? 'Đang tải lên…' : 'chọn tệp'}</button>
+        </div>
+        <div className="text-xs">Mỗi ảnh tối đa 1MB sau khi chuyển WebP.</div>
+      </div>
+      {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
+      {pages.length > 0 && (
+        <>
+          <ul className="grid grid-cols-3 gap-2 md:grid-cols-5">
+            {pages.map((p, i) => (
+              <li
+                key={p.key}
+                draggable
+                data-testid="page-item"
+                onDragStart={() => setDragFrom(i)}
+                onDragEnd={() => setDragFrom(null)}
+                onDragOver={(e) => { if (dragFrom !== null) e.preventDefault() }}
+                onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null) }}
+                className="overflow-hidden rounded-lg border border-bd bg-sf"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
+                <img src={p.src} alt={`Trang ${i + 1}`} className="aspect-[3/4] w-full cursor-grab object-cover" />
+                <div className="flex items-center justify-between px-1">
+                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
+                  <span className="text-xs text-mu">{i + 1}</span>
+                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Xóa trang ${i + 1}`} onClick={() => onChange(pages.filter((_, j) => j !== i))}><Trash size={16} aria-hidden /></Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="text-xs text-mu">{pages.length} trang · kéo để sắp xếp lại, hoặc dùng nút mũi tên.</div>
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,152 @@
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useRef, useState } from 'react'
+import { ApiClientError, apiFetch } from '@/lib/api/client'
+import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
+import type { ChapterAudio, ChapterInput } from '@/lib/api/types'
+import { Segmented } from '@/components/common/Segmented'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { z } from 'zod'
+import { AudioField, type AudioDraft } from './AudioField'
+import { ChapterPreview } from './ChapterPreview'
+import { PageUploader, type PageItem } from './PageUploader'
+import { errText } from './uploadFile'
+
+export type ChapterFormProps = {
+  storyId: string; storyTitle: string; type: 'text' | 'comic'
+  // Present when editing an existing chapter.
+  chapter?: { id: string; status: 'draft' | 'published'; audio: ChapterAudio | null }
+  initial: ChapterInput
+  imageRemaining: number; audioRemaining: number; startPreview?: boolean
+}
+
+const BTN = 'min-h-11 md:min-h-8'
+const splitParagraphs = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean)
+const AUDIO_NAME = (n: number) => `chuong-${n}.mp3`
+
+export function ChapterForm(p: ChapterFormProps) {
+  const router = useRouter()
+  const [mode, setMode] = useState<'edit' | 'preview'>(p.startPreview ? 'preview' : 'edit')
+  const [n, setN] = useState(String(p.initial.n))
+  const [title, setTitle] = useState(p.initial.title)
+  const [text, setText] = useState((p.initial.paragraphs ?? []).join('\n\n'))
+  const [pages, setPages] = useState<PageItem[]>((p.initial.pageKeys ?? []).map((key) => ({ key, src: key })))
+  const [audio, setAudio] = useState<AudioDraft | null>(p.chapter?.audio ? { key: p.chapter.audio.url, name: AUDIO_NAME(p.chapter.audio.n), durationSec: p.chapter.audio.durationSec, sizeBytes: p.chapter.audio.sizeBytes, existing: true } : null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  // After a half-failed "Đăng chương" (created, publish failed) a retry must not create a duplicate.
+  const createdId = useRef<string | null>(null)
+  const area = useRef<HTMLTextAreaElement>(null)
+
+  const num = Number(n)
+  const paragraphs = splitParagraphs(text)
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0
+  const editing = !!p.chapter
+  const backHref = `/tac-gia/truyen/${p.storyId}`
+
+  function format(open: string, close = '') {
+    const el = area.current
+    if (!el) return
+    const { selectionStart: s, selectionEnd: e } = el
+    let next: string
+    if (!close) {
+      // Quote marks the line, not the selection, because the reader treats "> " only at paragraph start.
+      const ls = text.lastIndexOf('\n', s - 1) + 1
+      next = text.slice(0, ls) + open + text.slice(ls)
+    } else next = text.slice(0, s) + open + text.slice(s, e) + close + text.slice(e)
+    setText(next)
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + open.length, e + open.length) })
+  }
+
+  async function submit() {
+    const f: Record<string, string> = {}
+    if (!Number.isInteger(num) || num < 1) f.n = 'Số chương không hợp lệ'
+    if (!title.trim()) f.title = 'Nhập tên chương'
+    if (p.type === 'text' ? paragraphs.length === 0 : pages.length === 0) f.body = p.type === 'text' ? 'Nhập nội dung chương' : 'Thêm ít nhất một trang'
+    setErrors(f)
+    if (Object.keys(f).length) { setMode('edit'); return }
+    setBusy(true)
+    const body: ChapterInput = p.type === 'text' ? { n: num, title: title.trim(), paragraphs } : { n: num, title: title.trim(), pageKeys: pages.map((x) => x.key) }
+    const json = (path: string, method: string, b?: unknown) => ({ path, method, body: b === undefined ? undefined : JSON.stringify(b) })
+    const call = <T,>(c: ReturnType<typeof json>, schema: z.ZodType<T>) => apiFetch(c.path, schema, { method: c.method, body: c.body })
+    try {
+      let id = p.chapter?.id ?? createdId.current
+      if (id) await call(json(`/api/v1/author/chapters/${id}`, 'PATCH', body), authorChapterSchema)
+      else {
+        id = (await call(json(`/api/v1/author/stories/${p.storyId}/chapters`, 'POST', body), authorChapterSchema)).id
+        createdId.current = id
+      }
+      if (p.type === 'text') {
+        if (audio && !audio.existing) await call(json(`/api/v1/author/chapters/${id}/audio`, 'PUT', { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes }), chapterAudioSchema)
+        else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
+      }
+      if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
+      router.push(backHref)
+      router.refresh()
+    } catch (e) {
+      setErrors(e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) })
+      setMode('edit'); setBusy(false)
+    }
+  }
+
+  const err = (k: string) => errors[k] && <p role="alert" className="text-[13px] text-destructive">{errors[k]}</p>
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-2">
+        <h1 className="text-xl font-bold">{editing ? `Sửa chương ${p.initial.n}` : 'Đăng chương mới'}</h1>
+        <div className="w-56"><Segmented label="Chế độ" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Soạn' }, { value: 'preview', label: 'Xem trước' }]} /></div>
+      </div>
+      <div className="px-4 pt-3">
+        {mode === 'preview' ? (
+          <ChapterPreview type={p.type} storyTitle={p.storyTitle} n={num || p.initial.n} title={title} paragraphs={paragraphs} pages={pages} />
+        ) : (
+          <div className="grid gap-2">
+            <div className="flex gap-3">
+              <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5 h-11 md:h-8" value={n} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
+              <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5 h-11 md:h-8" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>
+            </div>
+            {p.type === 'text' ? (
+              <>
+                <Label htmlFor="cf-body" className="mt-2">Nội dung</Label>
+                <div className="overflow-hidden rounded-lg border border-input">
+                  <div className="flex items-center gap-1 border-b border-bd bg-sf px-1">
+                    <Button type="button" variant="ghost" size="icon" className="size-11 font-bold md:size-8" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-11 italic md:size-8" aria-label="In nghiêng" onClick={() => format('*', '*')}>I</Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label="Trích dẫn" onClick={() => format('> ')}>“”</Button>
+                    <span className="ml-auto pr-2 text-xs text-mu tabular-nums">{words.toLocaleString('vi-VN')} chữ</span>
+                  </div>
+                  <Textarea id="cf-body" ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 focus-visible:ring-0" aria-invalid={!!errors.body} />
+                </div>
+                {err('body')}
+                <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} />
+              </>
+            ) : (
+              <>
+                <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} />
+                {err('body')}
+              </>
+            )}
+            <Label className="mt-2">Giá chương</Label>
+            <div className="flex max-w-xs gap-1 rounded-[10px] bg-sf p-[3px]">
+              <button type="button" aria-pressed className="min-h-11 flex-1 rounded-lg bg-bg text-[13px] font-semibold text-ac shadow-sm md:min-h-8">Miễn phí</button>
+              <button type="button" disabled className="min-h-11 flex-1 rounded-lg text-[13px] text-mu opacity-60 md:min-h-8">VIP (xu) <span className="rounded bg-sf2 px-1 text-[11px]">P2</span></button>
+            </div>
+            {err('form')}
+          </div>
+        )}
+      </div>
+      <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-bg px-4 py-3">
+        <Button asChild variant="outline" className={BTN}><Link href={backHref}>Hủy</Link></Button>
+        <span className="flex-1" />
+        <Button type="button" variant="outline" disabled className={BTN}>Lưu nháp <span className="rounded bg-sf2 px-1 text-[11px]">P1</span></Button>
+        {mode === 'edit' && <Button type="button" variant="outline" className={BTN} onClick={() => setMode('preview')}>Xem trước</Button>}
+        <Button type="button" disabled={busy} className={BTN} onClick={() => void submit()}>{editing ? 'Cập nhật chương' : 'Đăng chương'}</Button>
+      </div>
+    </div>
+  )
+}

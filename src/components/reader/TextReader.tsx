@@ -7,6 +7,7 @@ import type { Chapter } from '@/lib/api/types'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { RBG, useTextSettings, WIDTHS, type TextSettings } from './readerSettings'
+import { Paragraph } from './inline'
 import { ChapterEndNav } from './ChapterEndNav'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { TextSettingsPanel } from './TextSettingsPanel'
@@ -64,7 +65,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
         {shown.map((c) => (
           <section key={c.n} data-n={c.n} className="mb-6">
             <h2 className="mb-4 text-[1.2em] font-bold">Chương {c.n}: {c.title}</h2>
-            {c.paragraphs.map((p, i) => <p key={i} className="mb-[0.8em] md:text-justify">{p}</p>)}
+            {c.paragraphs.map((p, i) => <Paragraph key={i} text={p} className="mb-[0.8em] md:text-justify" />)}
             {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-[13px] opacity-70">Hết chương {c.n}</div>}
           </section>
         ))}

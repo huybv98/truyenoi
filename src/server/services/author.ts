@@ -206,3 +206,9 @@ export async function removeChapterAudio(chapterId: string, viewerId: string | n
   await getRepo().saveChapter({ ...chapter, audio: null, updatedAt: nowIso() })
   await syncHasAudio(story)
 }
+
+// The edit page only knows the chapter id; this resolves the story it belongs to plus the data the form needs.
+export async function getAuthorChapterContext(chapterId: string, viewerId: string | null) {
+  const { story, chapter } = await requireChapter(chapterId, viewerId)
+  return { storyId: story.id, storyTitle: story.title, type: story.type, chapter: toAuthorChapter(chapter), input: await getAuthorChapter(chapterId, viewerId) }
+}
