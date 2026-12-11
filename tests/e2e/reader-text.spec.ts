@@ -4,6 +4,10 @@ test('app: chạm 2 lần hiện thanh công cụ', async ({ page }, info) => {
   test.skip(info.project.name !== 'app'); await page.goto('/truyen/kiem-tam-van-dao/chuong/312')
   await expect(page.getByText('Chạm 2 lần để mở menu')).toBeVisible()
   await page.getByTestId('reader-body').dblclick(); await expect(page.getByText('Chương 312/500 · 62%')).toBeVisible()
+  // Visible per Playwright also holds for a bar translated off-screen, so check it really sits inside the viewport.
+  const vh = page.viewportSize()!.height
+  await expect.poll(async () => { const b = await page.getByText('Chương 312/500 · 62%').boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= vh }).toBe(true)
+  await expect.poll(async () => (await page.getByRole('link', { name: 'Quay lại' }).boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0)
 })
 test('app: cuộn nối chương', async ({ page }, info) => {
   test.skip(info.project.name !== 'app'); await page.goto('/truyen/kiem-tam-van-dao/chuong/312')
@@ -48,4 +52,22 @@ test('app: URL theo chương đang đọc, quay lại về trang truyện', asyn
   await expect(page).toHaveURL(new RegExp(`/chuong/${first}$`))
   await page.goBack()
   await expect(page).toHaveURL(/\/truyen\/kiem-tam-van-dao$/)
+})
+
+test('app: nối chương giữ tối đa 5 chương trong DOM và không nhảy khi bỏ chương đầu', async ({ page }, info) => {
+  test.skip(info.project.name !== 'app'); await page.goto('/truyen/kiem-tam-van-dao/chuong/312')
+  const body = page.getByTestId('reader-body')
+  const sections = page.locator('[data-testid=reader-article] section[data-n]')
+  for (let n = 313; n <= 316; n++) {
+    await body.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect(page.locator(`section[data-n="${n}"]`)).toHaveCount(1)
+  }
+  await expect(sections).toHaveCount(5)
+  // Scroll to the bottom and note where chapter 316 sits; loading 317 drops 312 above it and must not move 316.
+  const topOf = (n: number) => body.evaluate((el, k) => el.querySelector(`section[data-n="${k}"]`)!.getBoundingClientRect().top, n)
+  const y0 = await body.evaluate((el) => { el.scrollTo(0, el.scrollHeight); return el.querySelector('section[data-n="316"]')!.getBoundingClientRect().top })
+  await expect(page.locator('section[data-n="317"]')).toHaveCount(1)
+  await expect(sections).toHaveCount(5)
+  await expect(page.locator('section[data-n="312"]')).toHaveCount(0)
+  expect(Math.abs((await topOf(316)) - y0)).toBeLessThan(2)
 })
