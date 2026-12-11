@@ -59,3 +59,49 @@ export function useTextSettings() {
   }, [settings])
   return [settings, update] as const
 }
+
+export interface ComicSettings {
+  gap: boolean
+  quality: 'auto' | 'save'
+  bg: 'black' | 'gray' | 'white'
+  width: 'sm' | 'md' | 'lg'
+}
+
+export const DEFAULT_COMIC_SETTINGS: ComicSettings = { gap: false, quality: 'auto', bg: 'black', width: 'md' }
+export const COMIC_SETTINGS_KEY = 'truyen-reader-comic'
+
+// Comic backgrounds, spec 6.9.
+export const CBG: Record<ComicSettings['bg'], { bg: string; fg: string; name: string }> = {
+  black: { bg: '#000000', fg: '#a1a1aa', name: 'Đen' },
+  gray: { bg: '#1f1f23', fg: '#d4d4d8', name: 'Xám đen' },
+  white: { bg: '#f4f4f5', fg: '#18181b', name: 'Trắng' },
+}
+export const COMIC_WIDTHS: Record<ComicSettings['width'], string> = { sm: '600px', md: '760px', lg: '960px' }
+
+export function parseComicSettings(raw: string | null): ComicSettings {
+  const d = DEFAULT_COMIC_SETTINGS
+  let o: unknown
+  try { o = raw ? JSON.parse(raw) : null } catch { return d }
+  if (typeof o !== 'object' || o === null) return d
+  const r = o as Record<string, unknown>
+  return {
+    gap: typeof r.gap === 'boolean' ? r.gap : d.gap,
+    quality: r.quality === 'auto' || r.quality === 'save' ? r.quality : d.quality,
+    bg: isKey(CBG, r.bg) ? r.bg : d.bg,
+    width: isKey(COMIC_WIDTHS, r.width) ? r.width : d.width,
+  }
+}
+
+let comicMemory: string | null | undefined
+const getComicRaw = () => (comicMemory !== undefined ? comicMemory : safeGet(COMIC_SETTINGS_KEY))
+
+export function useComicSettings() {
+  const raw = useSyncExternalStore(subscribe, getComicRaw, () => null)
+  const settings = useMemo(() => parseComicSettings(raw), [raw])
+  const update = useCallback((patch: Partial<ComicSettings>) => {
+    comicMemory = JSON.stringify({ ...settings, ...patch })
+    safeSet(COMIC_SETTINGS_KEY, comicMemory)
+    listeners.forEach((l) => l())
+  }, [settings])
+  return [settings, update] as const
+}

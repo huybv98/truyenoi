@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { ComicReader } from '@/components/reader/ComicReader'
 import { TextReader } from '@/components/reader/TextReader'
 import { getChapter } from '@/server/services/chapters'
 import { getViewer } from '@/server/session'
@@ -9,6 +10,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
   const chapter = await getChapter(slug, Number(n))
   if (!chapter) notFound() // unknown slug, or n beyond the published chapters
   const viewer = await getViewer()
-  if (chapter.kind === 'comic') return <p className="p-6">Đọc truyện tranh sẽ có ở bản sau.</p>
-  return <TextReader key={chapter.n} slug={slug} first={chapter} total={chapter.story.chapterCount} isLoggedIn={viewer !== null} />
+  const total = chapter.story.chapterCount
+  if (chapter.kind === 'comic') return <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
+  return <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
 }

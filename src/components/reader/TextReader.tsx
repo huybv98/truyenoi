@@ -1,13 +1,13 @@
 'use client'
 
-import { CaretLeft, CaretRight, ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
-import Link from 'next/link'
+import { ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Chapter } from '@/lib/api/types'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { RBG, useTextSettings, WIDTHS, type TextSettings } from './readerSettings'
+import { ChapterEndNav } from './ChapterEndNav'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { TextSettingsPanel } from './TextSettingsPanel'
 import { TocPanel } from './TocPanel'
@@ -16,12 +16,6 @@ import { useReadProgress } from './useReadProgress'
 
 type TextChapter = Extract<Chapter, { kind: 'text' }>
 type Panel = 'toc' | 'text' | null
-
-const navBtn = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-current/30 px-4 text-sm focus-visible:outline-2 focus-visible:outline-ac'
-
-function NavLink({ href, disabled, children }: { href: string | null; disabled: string; children: React.ReactNode }) {
-  return href ? <Link href={href} className={navBtn}>{children}</Link> : <button type="button" disabled className={cn(navBtn, 'opacity-40')} aria-label={disabled}>{children}</button>
-}
 
 export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean }) {
   const router = useRouter()
@@ -75,15 +69,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
           </section>
         ))}
         {isWeb ? (
-          <div className="mt-8 font-sans text-sm">
-            <div className="flex justify-between gap-3">
-              <NavLink href={first.prevN === null ? null : `/truyen/${slug}/chuong/${first.prevN}`} disabled="Chương trước"><CaretLeft size={16} aria-hidden />Chương trước</NavLink>
-              <NavLink href={first.nextN === null ? null : `/truyen/${slug}/chuong/${first.nextN}`} disabled="Chương sau">Chương sau<CaretRight size={16} aria-hidden /></NavLink>
-            </div>
-            <Link href={`/truyen/${slug}/binh-luan?chapter=${first.n}`} className={cn(navBtn, 'mt-4 flex w-full justify-start')}>
-              <ChatCircle size={18} aria-hidden />Bình luận chương {first.n} ({first.commentCount})
-            </Link>
-          </div>
+          <ChapterEndNav slug={slug} chapter={first} />
         ) : (
           <div ref={sentinelRef} className="pb-24 text-center text-[13px]">
             {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}

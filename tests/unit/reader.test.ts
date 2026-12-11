@@ -11,3 +11,27 @@ describe('reader', () => {
     expect(parseSettings('{"fontSize":99,"bg":"nope","width":"full","lineHeight":3}')).toEqual({ ...DEFAULT_TEXT_SETTINGS, fontSize: 28, width: 'full' })
   })
 })
+
+import { DEFAULT_COMIC_SETTINGS, parseComicSettings } from '@/components/reader/readerSettings'
+import { shouldPrefetch } from '@/components/reader/useNextPrefetch'
+
+describe('parseComicSettings', () => {
+  it('defaults on null or bad JSON', () => {
+    expect(parseComicSettings(null)).toEqual(DEFAULT_COMIC_SETTINGS)
+    expect(parseComicSettings('{bad')).toEqual(DEFAULT_COMIC_SETTINGS)
+  })
+  it('falls back per field', () => {
+    expect(parseComicSettings('{"gap":"x","quality":"save","bg":"pink","width":"lg"}')).toEqual({ gap: false, quality: 'save', bg: 'black', width: 'lg' })
+  })
+})
+
+describe('shouldPrefetch', () => {
+  it('once per chapter, never on save, never without next', () => {
+    const done = new Set<number>()
+    expect(shouldPrefetch(done, 1, 2, 'auto')).toBe(true)
+    done.add(1)
+    expect(shouldPrefetch(done, 1, 2, 'auto')).toBe(false)
+    expect(shouldPrefetch(done, 2, 3, 'save')).toBe(false)
+    expect(shouldPrefetch(done, 2, null, 'auto')).toBe(false)
+  })
+})
