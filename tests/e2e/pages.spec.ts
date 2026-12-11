@@ -6,14 +6,14 @@ test.describe('tủ truyện', () => {
   test('tủ truyện 2 tab có số, dòng không có nút', async ({ page }) => {
     await page.goto('/tu-truyen'); await expect(page.getByRole('tab', { name: /Đang đọc \(\d+\)/ })).toBeVisible()
     await expect(page.getByTestId('library-row').first().getByRole('button')).toHaveCount(0)
-})
-test('tủ truyện của người đăng nhập có dòng, bấm cả dòng mở truyện', async ({ page }) => {
-  await page.goto('/tu-truyen')
-  const row = page.getByTestId('library-row').first()
-  await expect(row).toBeVisible()
-  await expect(row.getByRole('button')).toHaveCount(0)
-  await row.click(); await expect(page).toHaveURL(/\/truyen\//)
-})
+  })
+  test('tủ truyện của người đăng nhập có dòng, bấm cả dòng mở truyện', async ({ page }) => {
+    await page.goto('/tu-truyen')
+    const row = page.getByTestId('library-row').first()
+    await expect(row).toBeVisible()
+    await expect(row.getByRole('button')).toHaveCount(0)
+    await row.click(); await expect(page).toHaveURL(/\/truyen\//)
+  })
 })
 test('đổi màu nhấn ở Tôi', async ({ page }) => {
   await page.goto('/toi'); await page.getByRole('button', { name: 'Xanh ngọc' }).click()
