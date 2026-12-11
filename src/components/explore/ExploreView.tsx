@@ -55,14 +55,24 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const [panelKey, setPanelKey] = useState(0)
+  // URLs we replaced to and have not yet seen a page 1 for. Replies come in order, so a reply that matches
+  // an entry with newer entries behind it answers an older edit and must not undo the newer optimistic state.
+  const [sentQueue, setSentQueue] = useState<string[]>([])
+  const [staleReply, setStaleReply] = useState(false)
   if (src !== initial) {
     setSrc(initial)
-    setQ(query)
     setExtra([])
     setMore({ page: initial.page, hasMore: initial.hasMore })
     setFailed(false)
-    // Back/forward (or a link) changed the filters outside the panel; remount so its local text follows.
-    if (toSearchParams(query).toString() !== toSearchParams(q).toString()) setPanelKey((k) => k + 1)
+    const at = sentQueue.indexOf(buildUrl(query, list, view))
+    const stale = at >= 0 && at < sentQueue.length - 1
+    setStaleReply(stale)
+    setSentQueue(at >= 0 ? sentQueue.slice(at + 1) : [])
+    if (!stale) {
+      setQ(query)
+      // Back/forward (or a link) changed the filters outside the panel; remount so its local text follows.
+      if (at < 0 && toSearchParams(query).toString() !== toSearchParams(q).toString()) setPanelKey((k) => k + 1)
+    }
   }
 
   const [text, setText] = useState(query.q ?? '')
@@ -78,6 +88,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const replaceTo = useCallback((url: string): boolean => {
     if (url === sentUrl.current) return false
     sentUrl.current = url
+    setSentQueue((qu) => [...qu, url])
     blocked.current = true
     gen.current++
     ctrl.current?.abort()
@@ -123,9 +134,12 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // A new page 1 arrived: loading may resume against the new query.
-    blocked.current = false
+    // A reply to an older edit leaves the newer one pending, so loading stays blocked.
+    if (!staleReply) {
+      blocked.current = false
+      sentUrl.current = buildUrl(query, list, view)
+    }
     gen.current++
-    sentUrl.current = buildUrl(query, list, view)
     return () => { ctrl.current?.abort(); ctrl.current = null; setLoading(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per server page 1
   }, [initial])

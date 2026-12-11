@@ -161,4 +161,22 @@ describe('ExploreView bộ lọc và tìm kiếm', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(400) })
     expect(screen.getByRole('button', { name: 'Xem 3 truyện' })).toBeInTheDocument()
   })
+
+  it('trả lời muộn của lần sửa cũ không đè lựa chọn mới hơn và không remount panel', () => {
+    web()
+    apiFetch.mockResolvedValue([])
+    const { rerender } = render(<ExploreView {...withGenres(props(page1('a')))} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bb' }))
+    const bb = screen.getByRole('button', { name: 'Bb' })
+    expect(replace).toHaveBeenCalledTimes(2)
+    // The reply to the first edit (genres=a) arrives while genres=a,b is still pending.
+    rerender(<ExploreView {...withGenres(props(page1('r1'), { genres: ['a'] }))} />)
+    expect(screen.getByRole('button', { name: 'Bb' })).toBe(bb)
+    expect(bb).toHaveAttribute('aria-pressed', 'true')
+    // The reply to the latest edit is consumed normally.
+    rerender(<ExploreView {...withGenres(props(page1('r2'), { genres: ['a', 'b'] }))} />)
+    expect(screen.getByRole('button', { name: 'Bb' })).toHaveAttribute('aria-pressed', 'true')
+  })
 })
