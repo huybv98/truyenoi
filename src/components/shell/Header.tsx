@@ -20,6 +20,7 @@ export function Header({ variant, title, viewer, genres, path }: {
   const { theme, toggle } = useTheme()
   const router = useRouter()
   // history.length also counts pages from other sites, so track in-site navigation ourselves.
+  const pathname = path.split('?')[0]
   const inSite = useRef(false)
   const first = useRef(true)
   useEffect(() => {
@@ -27,7 +28,8 @@ export function Header({ variant, title, viewer, genres, path }: {
       first.current = false
       inSite.current = document.referrer.startsWith(window.location.origin)
     } else inSite.current = true
-  }, [path])
+    // Only a pathname change is a history push; query edits are router.replace and add no entry.
+  }, [pathname])
   const back = (e: MouseEvent) => {
     // Let the browser handle new-tab / new-window clicks.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -63,9 +65,9 @@ export function Header({ variant, title, viewer, genres, path }: {
           </button>
           <Link href="/thong-bao" aria-label="Thông báo" className={ibtn}><Bell size={22} /></Link>
           {viewer ? (
-            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 items-center justify-center rounded-full bg-acs text-[13px] font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
+            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-[13px] font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
           ) : (
-            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-[10px] bg-acb px-3 py-1.5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex">Đăng nhập</Link>
+            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-[10px] bg-acb px-3 py-1.5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
           )}
         </div>
       </div>

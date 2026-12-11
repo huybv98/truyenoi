@@ -119,6 +119,22 @@ describe('Header', () => {
     expect(nav.back).toHaveBeenCalledTimes(1)
   })
 
+  it('đổi query (router.replace) không tính là lịch sử trong site', () => {
+    const { rerender } = render(sub('/kham-pha'))
+    rerender(sub('/kham-pha?type=comic'))
+    fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
+    expect(nav.back).not.toHaveBeenCalled()
+    expect(nav.push).toHaveBeenCalledWith('/')
+  })
+
+  it('avatar và nút Đăng nhập đủ 44px trên máy tính bảng cảm ứng', () => {
+    const { unmount } = render(sub())
+    expect(screen.getByRole('link', { name: 'Tài khoản' }).className).toContain('md:pointer-coarse:size-11')
+    unmount()
+    render(<ThemeProvider><Header variant="main" viewer={null} genres={[]} path="/" /></ThemeProvider>)
+    expect(screen.getByRole('link', { name: 'Đăng nhập' }).className).toContain('md:pointer-coarse:min-h-11')
+  })
+
   it('referrer cùng origin cho phép quay lại', () => {
     Object.defineProperty(document, 'referrer', { value: `${window.location.origin}/kham-pha`, configurable: true })
     render(sub())
