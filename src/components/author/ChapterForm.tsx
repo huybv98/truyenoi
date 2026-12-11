@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
 import type { ChapterAudio, ChapterInput } from '@/lib/api/types'
@@ -41,6 +41,10 @@ export function ChapterForm(p: ChapterFormProps) {
   const [busy, setBusy] = useState(false)
   // After a half-failed "Đăng chương" (created, publish failed) a retry must not create a duplicate.
   const createdId = useRef<string | null>(null)
+  // Blob URLs of freshly uploaded pages are kept for the preview; release them when the form unmounts.
+  const pagesRef = useRef(pages)
+  useEffect(() => { pagesRef.current = pages }, [pages])
+  useEffect(() => () => { for (const x of pagesRef.current) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src) }, [])
   const area = useRef<HTMLTextAreaElement>(null)
 
   const num = Number(n)
@@ -90,7 +94,9 @@ export function ChapterForm(p: ChapterFormProps) {
       router.push(backHref)
       router.refresh()
     } catch (e) {
-      setErrors(e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) })
+      // The form shows one body field; the server names it paragraphs or pageKeys.
+      const { paragraphs, pageKeys, ...rest } = e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) }
+      setErrors({ ...rest, ...((paragraphs ?? pageKeys) && { body: (paragraphs ?? pageKeys)! }) })
       setMode('edit'); setBusy(false)
     }
   }

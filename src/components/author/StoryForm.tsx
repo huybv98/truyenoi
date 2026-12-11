@@ -3,7 +3,7 @@
 import { UploadSimple } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { storyDetailSchema } from '@/lib/api/schemas'
 import type { Genre, StoryInput } from '@/lib/api/types'
@@ -25,6 +25,10 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
   const [preview, setPreview] = useState<string | null>(initial?.coverKey ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  // The preview is a blob URL we created, so we must release it when it is replaced or the form goes away.
+  const blobRef = useRef<string | null>(null)
+  useEffect(() => () => { if (blobRef.current) URL.revokeObjectURL(blobRef.current) }, [])
   const fileRef = useRef<HTMLInputElement>(null)
   const set = <K extends keyof StoryInput>(k: K, x: StoryInput[K]) => setV((s) => ({ ...s, [k]: x }))
   const toggle = (slug: string) => setV((s) => {
@@ -34,15 +38,21 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
 
   async function pickCover(file: File | undefined) {
     if (!file) return
+    if (!file.type.startsWith('image/')) { setErrors((e) => ({ ...e, cover: 'Chỉ nhận tệp ảnh' })); return }
     setErrors((e) => ({ ...e, cover: '' }))
+    setUploading(true)
     try {
       const key = await uploadFile('cover', file, imageRemaining, storyId)
       set('coverKey', key)
-      setPreview(URL.createObjectURL(file))
+      if (blobRef.current) URL.revokeObjectURL(blobRef.current)
+      blobRef.current = URL.createObjectURL(file)
+      setPreview(blobRef.current)
     } catch (e) { setErrors((x) => ({ ...x, cover: errText(e) })) }
+    setUploading(false)
   }
 
   async function submit() {
+    if (uploading) return
     const f: Record<string, string> = {}
     if (!v.title.trim()) f.title = 'Nhập tên truyện'
     if (v.genres.length < 1) f.genres = 'Chọn 1–4 thể loại'
@@ -94,7 +104,7 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
 
       <div className="mt-3 flex justify-end gap-2">
         <Button asChild variant="outline" className="min-h-11 md:min-h-8"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
-        <Button type="submit" disabled={busy} className="min-h-11 md:min-h-8">{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+        <Button type="submit" disabled={busy || uploading} className="min-h-11 md:min-h-8">{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
       </div>
     </form>
   )

@@ -29,6 +29,7 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
 
   async function pick(file: File | undefined) {
     if (!file) return
+    if (!/\.(mp3|m4a|wav)$/i.test(file.name)) { setError('Chỉ nhận tệp MP3, M4A hoặc WAV'); return }
     setError(''); setBusy(true)
     try {
       // The replaced file's bytes are freed once saved, so they count toward what is available.
@@ -43,7 +44,7 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
   return (
     <div className="grid gap-2">
       <span className="text-sm font-medium">Tệp audio <span className="font-normal text-mu">(không bắt buộc)</span></span>
-      <input ref={ref} type="file" accept=".mp3,.m4a,.wav,audio/*" hidden aria-label="Chọn tệp audio" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={ref} type="file" accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav" hidden aria-label="Chọn tệp audio" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
       {value ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-bd p-3">
           <Headphones size={18} aria-hidden />
@@ -55,9 +56,10 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
         <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-bd p-4 text-center text-sm text-mu focus-visible:outline-2 focus-visible:outline-ac">
           <UploadSimple size={22} aria-hidden />
           <span>{busy ? 'Đang tải lên…' : <>Chọn <b className="text-ac">tệp audio</b> của chương</>}</span>
-          <small className="text-xs">MP3, M4A hoặc WAV. Sau khi nén tối đa 30MB. Hạn mức audio còn {(remainingBytes / MB).toLocaleString('vi-VN', { maximumFractionDigits: 0 })} MB.</small>
+          <small className="text-xs">MP3, M4A hoặc WAV. Sau khi nén tối đa 30MB.</small>
         </button>
       )}
+      <p className="text-xs text-mu">Hạn mức audio còn {(remainingBytes / MB).toLocaleString('vi-VN', { maximumFractionDigits: 0 })} MB.</p>
       {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
     </div>
   )

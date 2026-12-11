@@ -19,8 +19,8 @@ test.describe('khu tác giả: luồng đăng và sửa chương', () => {
   test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
   // Mock state is shared by both projects and survives reruns against a reused server (the API has no chapter delete),
   // so numbers derive from the clock: the *4 spacing keeps project and test slots apart, a new second gives new numbers.
-  const stamp = 10_000 + (Math.floor(Date.now() / 1000) % 10_000_000) * 4
-  const num = (name: string, slot: 0 | 2) => stamp + slot + (name === 'app' ? 0 : 1)
+  // Read the clock per call (not at module load) so a same-worker retry gets a fresh number; the API has no upper bound on n.
+  const num = (name: string, slot: 0 | 2) => 10_000 + Math.floor(Date.now() / 1000) * 4 + slot + (name === 'app' ? 0 : 1)
 
   test('đăng chương mới: tạo rồi gọi đăng, quay về trang quản lý', async ({ page }, info) => {
     // Really publishing would change kiem-tam-van-dao (story.spec expects chapter 500 newest) and creating a story would

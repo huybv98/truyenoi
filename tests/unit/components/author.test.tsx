@@ -1,0 +1,114 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AudioField } from '@/components/author/AudioField'
+import { ChapterForm } from '@/components/author/ChapterForm'
+import { PageUploader, type PageItem } from '@/components/author/PageUploader'
+import { StoryForm } from '@/components/author/StoryForm'
+import { ApiClientError } from '@/lib/api/client'
+
+const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
+vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
+
+let n = 0
+const revoke = vi.fn()
+beforeEach(() => {
+  n = 0
+  revoke.mockReset()
+  h.apiFetch.mockReset()
+  h.uploadFile.mockReset()
+  URL.createObjectURL = vi.fn(() => `blob:t${n++}`)
+  URL.revokeObjectURL = revoke
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const file = (name: string, type: string) => new File(['x'], name, { type })
+const pick = (el: HTMLElement, f: File) => fireEvent.change(el, { target: { files: [f] } })
+
+describe('ChapterForm lỗi từ máy chủ', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  it('lỗi paragraphs hiện ở ô nội dung', async () => {
+    h.apiFetch.mockRejectedValue(new ApiClientError(422, 'VALIDATION_ERROR', 'x', { paragraphs: 'Máy chủ từ chối nội dung' }))
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    expect(await screen.findByText('Máy chủ từ chối nội dung')).toBeInTheDocument()
+  })
+  it('lỗi pageKeys hiện ở khu ảnh trang', async () => {
+    h.apiFetch.mockRejectedValue(new ApiClientError(422, 'VALIDATION_ERROR', 'x', { pageKeys: 'Trang không hợp lệ' }))
+    render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['k'] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    expect(await screen.findByText('Trang không hợp lệ')).toBeInTheDocument()
+  })
+})
+
+describe('StoryForm ảnh bìa', () => {
+  const form = () => <StoryForm genres={[]} imageRemaining={1e9} />
+  it('khóa nút lưu trong lúc tải bìa', async () => {
+    let done!: (k: string) => void
+    h.uploadFile.mockReturnValue(new Promise((r) => { done = r }))
+    render(form())
+    pick(screen.getByLabelText('Chọn ảnh bìa'), file('a.webp', 'image/webp'))
+    expect(screen.getByRole('button', { name: 'Tạo truyện' })).toBeDisabled()
+    await act(async () => { done('cover/a') })
+    expect(screen.getByRole('button', { name: 'Tạo truyện' })).toBeEnabled()
+  })
+  it('tệp không phải ảnh bị từ chối bằng tiếng Việt', async () => {
+    render(form())
+    pick(screen.getByLabelText('Chọn ảnh bìa'), file('a.pdf', 'application/pdf'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chỉ nhận tệp ảnh')
+    expect(h.uploadFile).not.toHaveBeenCalled()
+  })
+  it('thu hồi URL xem trước khi đổi bìa và khi rời trang', async () => {
+    h.uploadFile.mockResolvedValue('cover/x')
+    const { unmount } = render(form())
+    const input = screen.getByLabelText('Chọn ảnh bìa')
+    pick(input, file('a.webp', 'image/webp'))
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1))
+    pick(input, file('b.webp', 'image/webp'))
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:t0'))
+    unmount()
+    expect(revoke).toHaveBeenCalledWith('blob:t1')
+  })
+})
+
+describe('PageUploader', () => {
+  function Host() {
+    const [pages, setPages] = useState<PageItem[]>([])
+    return <PageUploader pages={pages} onChange={setPages} remainingBytes={1e9} storyId="s" />
+  }
+  it('tệp không phải ảnh được báo, ảnh hợp lệ vẫn thêm', async () => {
+    h.uploadFile.mockResolvedValue('page/a')
+    render(<Host />)
+    fireEvent.change(screen.getByLabelText('Chọn ảnh trang'), { target: { files: [file('a.webp', 'image/webp'), file('ghi-chu.pdf', 'application/pdf')] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('ghi-chu.pdf: chỉ nhận tệp ảnh')
+    expect(screen.getAllByTestId('page-item')).toHaveLength(1)
+  })
+  it('xóa trang thu hồi URL của trang đó', async () => {
+    h.uploadFile.mockResolvedValue('page/a')
+    render(<Host />)
+    pick(screen.getByLabelText('Chọn ảnh trang'), file('a.webp', 'image/webp'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Xóa trang 1' }))
+    expect(revoke).toHaveBeenCalledWith('blob:t0')
+  })
+})
+
+describe('AudioField', () => {
+  it('chỉ nhận MP3, M4A, WAV', () => {
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={5 * 1024 ** 2} />)
+    const accept = screen.getByLabelText('Chọn tệp audio').getAttribute('accept')!.split(',')
+    expect(accept).not.toContain('audio/*')
+    expect(accept).toEqual(expect.arrayContaining(['.mp3', '.m4a', '.wav']))
+  })
+  it('hạn mức còn lại vẫn hiện sau khi đã chọn tệp', () => {
+    render(<AudioField value={{ key: 'k', name: 'a.mp3', durationSec: 60, sizeBytes: 1024 ** 2, existing: false }} onChange={() => {}} remainingBytes={5 * 1024 ** 2} />)
+    expect(screen.getByText(/Hạn mức audio còn 5 MB/)).toBeInTheDocument()
+  })
+  it('tệp sai đuôi bị từ chối', async () => {
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} />)
+    pick(screen.getByLabelText('Chọn tệp audio'), file('a.ogg', 'audio/ogg'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('MP3, M4A hoặc WAV')
+    expect(h.uploadFile).not.toHaveBeenCalled()
+  })
+})

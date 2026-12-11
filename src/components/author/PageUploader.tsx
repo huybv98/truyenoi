@@ -14,16 +14,18 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
   const [dragFrom, setDragFrom] = useState<number | null>(null)
 
   async function add(files: File[]) {
-    setError(''); setBusy(true)
+    setBusy(true)
     let left = remainingBytes
     const added: PageItem[] = []
+    const notes = files.filter((x) => !x.type.startsWith('image/')).map((x) => `${x.name}: chỉ nhận tệp ảnh`)
     for (const f of files.filter((x) => x.type.startsWith('image/'))) {
       try {
         const key = await uploadFile('page', f, left, storyId)
         left -= f.size
         added.push({ key, src: URL.createObjectURL(f) })
-      } catch (e) { setError(`${f.name}: ${errText(e)}`); break }
+      } catch (e) { notes.push(`${f.name}: ${errText(e)}`); break }
     }
+    setError(notes.join(' '))
     onChange([...pages, ...added])
     setBusy(false)
   }
@@ -71,7 +73,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
                 <div className="grid grid-cols-2 gap-0.5 p-0.5">
                   <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-8" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
                   <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-8" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-8" aria-label={`Xóa trang ${i + 1}`} onClick={() => onChange(pages.filter((_, j) => j !== i))}><Trash size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-8" aria-label={`Xóa trang ${i + 1}`} onClick={() => { if (p.src.startsWith('blob:')) URL.revokeObjectURL(p.src); onChange(pages.filter((_, j) => j !== i)) }}><Trash size={16} aria-hidden /></Button>
                 </div>
               </li>
             ))}
