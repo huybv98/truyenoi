@@ -65,6 +65,7 @@ test.describe('quản trị', () => {
     const row = await pickReader(page, info.project.name)
     await row.getByRole('button', { name: /Sửa hạn mức/ }).click()
     await page.getByLabel('Audio (GB)').fill('1e3'); await page.getByRole('button', { name: 'Lưu' }).click()
-    await expect(page.getByRole('alert')).toContainText('Nhập số GB')
+    // Next also renders its route announcer with role=alert (brief item 8); this locator skips it so it matches only the form error.
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText('Nhập số GB')
   })
 })

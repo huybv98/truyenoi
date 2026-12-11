@@ -1,12 +1,11 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
+import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, paginate, requireSession, requireStoryAccess, requireUser, toDetail, toSummary } from './shared'
 import { storyBytes } from './usage'
 
-const DEFAULT_IMAGE_LIMIT = 2 * 1024 ** 3
-const DEFAULT_AUDIO_LIMIT = 1024 ** 3
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { AdminUser, Role } from '@/lib/api/types'
 import { apiFetch } from '@/lib/api/client'
 import { adminUserSchema } from '@/lib/api/schemas'
-import { bytesToGbInput, formatGb, quotaChange } from '@/lib/admin'
+import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT, bytesToGbInput, formatGb, quotaChange } from '@/lib/admin'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -32,7 +32,7 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>Hạn mức của {user.name}</DialogTitle><DialogDescription>Để trống để dùng mặc định (ảnh 2 GB, audio 1 GB).</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Hạn mức của {user.name}</DialogTitle><DialogDescription>Để trống để dùng mặc định (ảnh {formatGb(DEFAULT_IMAGE_LIMIT)}, audio {formatGb(DEFAULT_AUDIO_LIMIT)}).</DialogDescription></DialogHeader>
         <div className="grid gap-3">
           <div className="grid gap-1.5"><Label htmlFor="q-image">Ảnh (GB)</Label><Input id="q-image" inputMode="decimal" className="min-h-11 md:min-h-8" value={image} onChange={(e) => setImage(e.target.value)} placeholder="mặc định" /></div>
           <div className="grid gap-1.5"><Label htmlFor="q-audio">Audio (GB)</Label><Input id="q-audio" inputMode="decimal" className="min-h-11 md:min-h-8" value={audio} onChange={(e) => setAudio(e.target.value)} placeholder="mặc định" /></div>
@@ -49,6 +49,9 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
 
 export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }: { initial: AdminUser[]; viewerId: string; page: number; total: number; pageSize: number; hasMore: boolean }) {
   const [items, setItems] = useState(initial)
+  // router.refresh() hands down a new array; adopt it so the table never shows stale rows.
+  const [src, setSrc] = useState(initial)
+  if (src !== initial) { setSrc(initial); setItems(initial) }
   const [editing, setEditing] = useState<AdminUser | null>(null)
   const [err, setErr] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -70,7 +73,7 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
               <tr key={u.id} data-testid="admin-user" className="border-b border-bd">
                 <td className="py-2 pr-3">{u.name}</td><td className="py-2 pr-3 text-mu">{u.email}</td><td className="py-2 pr-3">{ROLE[u.role]}</td>
                 <td className="py-2 pr-3 whitespace-nowrap">
-                  <Button variant="ghost" size="sm" className={BTN} aria-label={`Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
+                  <Button variant="ghost" size="sm" className={BTN} aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
                 </td>
                 <td className="py-2 whitespace-nowrap">
                   {/* The server refuses a role change on your own account, so the toggle is not offered. */}

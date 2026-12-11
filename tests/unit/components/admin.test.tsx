@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { formatQuota } from '@/components/author/QuotaBars'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { UsersTable } from '@/components/admin/UsersTable'
@@ -54,4 +55,54 @@ it('bảng người dùng không có nút đổi vai trò ở dòng của chính
   const rows = screen.getAllByTestId('admin-user')
   expect(rows[0].textContent).not.toContain('Thu quyền tác giả')
   expect(rows[1].textContent).toContain('Thu quyền tác giả')
+})
+
+const GB = 1024 ** 3
+const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, ...o })
+const table = (users: AdminUser[]) => <UsersTable viewerId="u1" initial={users} page={1} total={users.length} pageSize={10} hasMore={false} />
+
+it('nút hạn mức có tên truy cập bắt đầu bằng chữ nhìn thấy', () => {
+  render(table([user({ imageQuotaBytes: 2 * GB })]))
+  const b = screen.getByRole('button', { name: /Sửa hạn mức/ })
+  expect(b.getAttribute('aria-label')!.startsWith(b.textContent!)).toBe(true)
+})
+it('bảng người dùng theo props mới sau router.refresh', () => {
+  const { rerender } = render(table([user()]))
+  expect(screen.getByText('Người khác')).toBeInTheDocument()
+  rerender(table([user({ name: 'Tên mới' })]))
+  expect(screen.getByText('Tên mới')).toBeInTheDocument()
+})
+it('hạn mức: chỉ gửi trường đã đổi, trường không đụng giữ nguyên byte gốc', async () => {
+  const odd = Math.round(1.234567 * GB)
+  apiFetch.mockResolvedValue(user({ imageQuotaBytes: odd, audioQuotaBytes: 3 * GB }))
+  render(table([user({ imageQuotaBytes: odd })]))
+  fireEvent.click(screen.getByRole('button', { name: /Sửa hạn mức/ }))
+  expect((screen.getByLabelText('Ảnh (GB)') as HTMLInputElement).value).toBe('1.23')
+  fireEvent.change(screen.getByLabelText('Audio (GB)'), { target: { value: '3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+  expect(JSON.parse(apiFetch.mock.calls[0][2].body)).toEqual({ audioQuotaBytes: 3 * GB })
+})
+it('hạn mức: không đổi gì thì không gửi, nhập sai thì báo lỗi và không gửi', () => {
+  render(table([user({ imageQuotaBytes: 2 * GB })]))
+  fireEvent.click(screen.getByRole('button', { name: /Sửa hạn mức/ }))
+  fireEvent.change(screen.getByLabelText('Audio (GB)'), { target: { value: '1e3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Nhập số GB')
+  fireEvent.change(screen.getByLabelText('Audio (GB)'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+  expect(apiFetch).not.toHaveBeenCalled()
+})
+it('mô tả mặc định lấy từ hằng số dùng chung', () => {
+  render(table([user()]))
+  fireEvent.click(screen.getByRole('button', { name: /Sửa hạn mức/ }))
+  expect(screen.getByText(/ảnh 2 GB, audio 1 GB/)).toBeInTheDocument()
+})
+it('formatQuota dùng formatGb', () => {
+  expect(formatQuota({ usedBytes: 0.5 * GB, limitBytes: 2 * GB })).toBe('0,5 GB / 2 GB')
+  expect(formatQuota({ usedBytes: 5 * 1024 ** 2, limitBytes: 100 * 1024 ** 2 })).toBe('5 / 100 MB')
+})
+it('liên kết tên truyện trùng đủ 44px trên app', () => {
+  render(<DuplicatesTable items={[dup]} />)
+  expect(screen.getByRole('link', { name: 'Bản hai' }).className).toContain('min-h-11')
 })

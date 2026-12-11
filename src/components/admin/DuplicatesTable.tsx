@@ -15,6 +15,9 @@ type Pending = { kind: 'merge' | 'delete'; item: DuplicateCandidate }
 export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
   const router = useRouter()
   const [pending, setPending] = useState<Pending | null>(null)
+  // The dialog keeps its wording while it animates closed; pending is already null by then.
+  const [shown, setShown] = useState<Pending | null>(null)
+  const ask = (p: Pending) => { setPending(p); setShown(p) }
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function confirm() {
@@ -40,11 +43,11 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
             <tbody>
               {items.map((d) => (
                 <tr key={d.story.id} data-testid="admin-duplicate" className="border-b border-bd">
-                  <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="font-medium focus-visible:outline-2 focus-visible:outline-ac">{d.story.title}</Link></td>
+                  <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8">{d.story.title}</Link></td>
                   <td className="py-2 pr-3 text-mu">{d.uploader}</td><td className="py-2 pr-3">{d.duplicateOf.title}</td>
                   <td className="py-2 whitespace-nowrap">
-                    <Button variant="outline" size="sm" className={BTN} onClick={() => setPending({ kind: 'merge', item: d })}>Gộp</Button>{' '}
-                    <Button variant="outline" size="sm" className={BTN} onClick={() => setPending({ kind: 'delete', item: d })}>Xóa</Button>
+                    <Button variant="outline" size="sm" className={BTN} onClick={() => ask({ kind: 'merge', item: d })}>Gộp</Button>{' '}
+                    <Button variant="outline" size="sm" className={BTN} onClick={() => ask({ kind: 'delete', item: d })}>Xóa</Button>
                   </td>
                 </tr>
               ))}
@@ -55,15 +58,15 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
       <Dialog open={pending !== null} onOpenChange={(o) => { if (!o) close() }}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>{pending?.kind === 'merge' ? 'Gộp truyện trùng?' : 'Xóa truyện?'}</DialogTitle>
+            <DialogTitle>{shown?.kind === 'merge' ? 'Gộp truyện trùng?' : 'Xóa truyện?'}</DialogTitle>
             <DialogDescription>
-              {pending?.kind === 'merge' ? `“${pending.item.story.title}” sẽ bị xóa và gộp vào “${pending.item.duplicateOf.title}”.` : `“${pending?.item.story.title}” sẽ bị xóa vĩnh viễn.`} Không hoàn tác được.
+              {shown?.kind === 'merge' ? `“${shown.item.story.title}” sẽ bị xóa và gộp vào “${shown.item.duplicateOf.title}”.` : `“${shown?.item.story.title}” sẽ bị xóa vĩnh viễn.`} Không hoàn tác được.
             </DialogDescription>
           </DialogHeader>
           {err && <p role="alert" className="text-[13px] text-destructive">{err}</p>}
           <DialogFooter>
             <Button variant="outline" className={BTN} onClick={close}>Hủy</Button>
-            <Button variant="destructive" className={BTN} onClick={confirm} disabled={busy}>{pending?.kind === 'merge' ? 'Gộp' : 'Xóa'}</Button>
+            <Button variant="destructive" className={BTN} onClick={confirm} disabled={busy}>{shown?.kind === 'merge' ? 'Gộp' : 'Xóa'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

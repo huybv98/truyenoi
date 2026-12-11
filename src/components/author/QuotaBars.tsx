@@ -1,12 +1,13 @@
+import { formatGb } from '@/lib/admin'
 import type { Quota } from '@/lib/api/types'
 
 const GB = 1024 ** 3
 const MB = 1024 ** 2
 
 export function formatQuota({ usedBytes, limitBytes }: Quota): string {
-  const unit = limitBytes >= GB ? GB : MB
-  const n = (b: number) => (b / unit).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-  return `${n(usedBytes)} / ${n(limitBytes)} ${unit === GB ? 'GB' : 'MB'}`
+  if (limitBytes >= GB) return `${formatGb(usedBytes)} / ${formatGb(limitBytes)}`
+  const n = (b: number) => (b / MB).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+  return `${n(usedBytes)} / ${n(limitBytes)} MB`
 }
 
 function Bar({ label, quota }: { label: string; quota: Quota }) {

@@ -2,6 +2,10 @@ import type { UploadKind } from '@/lib/api/types'
 
 const GB = 1024 ** 3
 
+// Quota when the admin has not set one; shared by the quota service and the admin UI wording.
+export const DEFAULT_IMAGE_LIMIT = 2 * GB
+export const DEFAULT_AUDIO_LIMIT = GB
+
 // Warn from 90%; a zero limit with any usage is already over.
 export function usageLevel(used: number, limit: number): 'ok' | 'warn' {
   return used > 0 && used >= limit * 0.9 ? 'warn' : 'ok'
