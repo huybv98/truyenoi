@@ -36,6 +36,21 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
   const { report, save } = useListenProgress(slug, n, isLoggedIn, playing)
 
   useEffect(() => { if (el.current) el.current.playbackRate = rate }, [rate])
+  // One <audio> element for the whole session: iOS only lets an element that was started by a gesture keep playing.
+  // load() is needed because mock chapters share one URL, so React would not change src.
+  const loadedN = useRef(n)
+  useEffect(() => {
+    if (loadedN.current === n) return
+    loadedN.current = n
+    const a = el.current
+    if (!a) return
+    a.load()
+    if (autoplay.current) {
+      autoplay.current = false
+      // A rejected play() leaves playing=false, so the Phát button shows the truth.
+      a.play().catch(() => setPlaying(false))
+    }
+  }, [n])
   useEffect(() => {
     if (typeof timer !== 'number') return
     const id = setTimeout(() => { el.current?.pause(); setTimer('off') }, timer * 60_000)
@@ -73,12 +88,11 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
         <audio
-          key={n} ref={el} src={audio.url} preload="metadata"
+          ref={el} src={audio.url} preload="metadata"
           onLoadedMetadata={(e) => {
             const a = e.currentTarget
             a.playbackRate = rate
             if (startSec > 0 && startSec < audio.durationSec) a.currentTime = startSec
-            if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
           }}
           onTimeUpdate={(e) => { setTime(e.currentTarget.currentTime); report(e.currentTarget.currentTime) }}
           onPlay={() => setPlaying(true)}
