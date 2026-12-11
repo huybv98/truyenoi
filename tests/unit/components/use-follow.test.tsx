@@ -84,8 +84,20 @@ describe('useFollow', () => {
     await act(async () => { calls[0]!.resolve({ error: { code: 'UNAUTHORIZED', message: 'x' } }, 401) })
 
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
-    expect(String(push.mock.calls[0]![0])).toMatch(/^\/dang-nhap\?next=/)
+    expect(push.mock.calls[0]![0]).toBe('/dang-nhap?next=%2Ftruyen%2Fkt')
     expect(result.current.error).toBeNull()
+  })
+
+  it('401 đến sau khi đã unmount thì không chuyển trang', async () => {
+    const { fn, calls } = deferredFetch()
+    vi.stubGlobal('fetch', fn)
+    const { result, unmount } = renderHook(() => useFollow('kt', false, true))
+
+    act(() => { void result.current.toggle() })
+    unmount()
+    await act(async () => { calls[0]!.resolve({ error: { code: 'UNAUTHORIZED', message: 'x' } }, 401) })
+
+    expect(push).not.toHaveBeenCalled()
   })
 
   it('prop từ server đổi (router.refresh) thì trạng thái theo dõi đồng bộ lại', () => {

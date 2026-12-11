@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { followResultSchema } from '@/lib/api/schemas'
 
-// Optimistic follow toggle: last tap wins; requests are sent one at a time. Guests (and 401s) go to the login screen.
+// Optimistic toggle, last tap wins, one request at a time. Guests and 401s go to login.
 export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const router = useRouter()
   const pathname = usePathname()
@@ -16,6 +16,9 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const want = useRef(initial)
   const sent = useRef(initial)
   const inflight = useRef(false)
+  // A request can settle after unmount; it must not navigate or set state then.
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
   // router.refresh() delivers a new server value; adopt it unless a request is still settling our own toggle.
   useEffect(() => {
@@ -44,6 +47,7 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
         sent.current = target
       }
     } catch (e) {
+      if (!alive.current) return
       want.current = sent.current
       setFollowing(sent.current)
       if (e instanceof ApiClientError && e.status === 401) login()
