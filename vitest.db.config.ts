@@ -2,7 +2,7 @@ import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 // Set on process.env too: globalSetup runs in this process, outside the worker env below.
-const url = process.env.TEST_DATABASE_URL ?? 'postgres://truyen:truyen@localhost:5433/truyen_test'
+const url = process.env.TEST_DATABASE_URL ?? 'postgres://truyen:truyen@localhost:5434/truyen_test'
 process.env.DATABASE_URL = url
 
 export default defineConfig({
