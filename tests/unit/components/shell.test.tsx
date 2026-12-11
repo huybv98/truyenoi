@@ -1,15 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { Header } from '@/components/shell/Header'
-import { activeNavKey } from '@/components/shell/BottomNav'
+import { BottomNav, activeNavKey } from '@/components/shell/BottomNav'
+import { MegaMenu } from '@/components/shell/MegaMenu'
+import { Rail } from '@/components/story/Rail'
+import { Chip } from '@/components/common/Chip'
+import { StoryCard } from '@/components/story/StoryCard'
 import { screenTitle } from '@/components/shell/SiteChrome'
 import { GenreTags } from '@/components/story/GenreTags'
 import { HeroCarousel } from '@/components/story/HeroCarousel'
 import { StoryListItem } from '@/components/story/StoryListItem'
 import type { StorySummary } from '@/lib/api/types'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ back() {}, push() {} }) }))
+const nav = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => nav }))
 window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
 
 const g = (n: number) => ({ slug: `g${n}`, name: `Thể loại ${n}` })
@@ -91,6 +96,145 @@ describe('HeroCarousel', () => {
       fireEvent.pointerLeave(sec, { pointerType: 'mouse' })
       act(() => { vi.advanceTimersByTime(4600) })
       expect(x()).toBe('translateX(0%)')
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('Header', () => {
+  const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const }
+  const sub = (path = '/truyen/x') => <ThemeProvider><Header variant="sub" title="Trang truyện" viewer={me} genres={[]} path={path} /></ThemeProvider>
+  afterEach(() => { nav.back.mockClear(); nav.push.mockClear(); Object.defineProperty(document, 'referrer', { value: '', configurable: true }) })
+
+  it('không có lịch sử trong site thì về trang chủ, không router.back', () => {
+    render(sub())
+    fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
+    expect(nav.back).not.toHaveBeenCalled()
+    expect(nav.push).toHaveBeenCalledWith('/')
+  })
+
+  it('đã điều hướng trong site thì quay lại; referrer cùng origin cũng tính', () => {
+    const { rerender } = render(sub('/'))
+    rerender(sub('/truyen/x'))
+    fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
+    expect(nav.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('referrer cùng origin cho phép quay lại', () => {
+    Object.defineProperty(document, 'referrer', { value: `${window.location.origin}/kham-pha`, configurable: true })
+    render(sub())
+    fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
+    expect(nav.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('phím bổ trợ để trình duyệt xử lý', () => {
+    render(sub())
+    const a = screen.getByRole('link', { name: /Trang truyện/ })
+    fireEvent.click(a, { ctrlKey: true })
+    fireEvent.click(a, { metaKey: true })
+    expect(nav.back).not.toHaveBeenCalled()
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it('nút đổi giao diện có aria-pressed theo chế độ tối', () => {
+    render(sub())
+    const b = screen.getByRole('button', { name: 'Đổi sáng / tối' })
+    expect(b).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(b)
+    expect(b).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('BottomNav', () => {
+  it('chỉ mục đang xem có aria-current', () => {
+    render(<BottomNav active="library" />)
+    expect(screen.getByRole('link', { name: 'Tủ truyện' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Trang chủ' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('MegaMenu', () => {
+  const genres = [g(1), g(2)]
+  it('là disclosure: không aria-haspopup, mở bằng focus và đóng bằng Escape', () => {
+    render(<MegaMenu genres={genres} active={false} />)
+    const t = screen.getByRole('link', { name: /Khám phá/ })
+    expect(t).not.toHaveAttribute('aria-haspopup')
+    expect(t).toHaveAttribute('aria-expanded', 'false')
+    act(() => t.focus())
+    expect(t).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById(t.getAttribute('aria-controls')!)).toBeInTheDocument()
+    fireEvent.keyDown(t, { key: 'Escape' })
+    expect(t).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Thể loại 1')).not.toBeInTheDocument()
+  })
+  it('Tab ra ngoài thì đóng', () => {
+    render(<><MegaMenu genres={genres} active={false} /><button>ngoài</button></>)
+    const t = screen.getByRole('link', { name: /Khám phá/ })
+    act(() => t.focus())
+    act(() => screen.getByText('ngoài').focus())
+    expect(t).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('Chip / StoryCard', () => {
+  it('Chip có thể bỏ có tên truy cập "Bỏ x"', () => {
+    render(<Chip removable>Đang ra</Chip>)
+    expect(screen.getByRole('button', { name: 'Bỏ Đang ra' })).toBeInTheDocument()
+  })
+  it('icon audio của StoryCard có role img', () => {
+    render(<StoryCard story={{ ...story, hasAudio: true }} href="/x" meta="m" />)
+    expect(screen.getByRole('img', { name: 'Có audio' })).toBeInTheDocument()
+  })
+})
+
+describe('Rail', () => {
+  const mm = (matches: boolean) => { window.matchMedia = ((q: string) => ({ matches, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia }
+  afterEach(() => { vi.unstubAllGlobals(); mm(false) })
+
+  it('ngoài màn hình thì không tự cuộn, vào lại thì chạy', () => {
+    vi.useFakeTimers()
+    let cb: IntersectionObserverCallback = () => {}
+    vi.stubGlobal('IntersectionObserver', class { constructor(c: IntersectionObserverCallback) { cb = c } observe() {} disconnect() {} })
+    try {
+      const { container } = render(<Rail><div>a</div><div>b</div></Rail>)
+      const el = container.firstElementChild as HTMLElement
+      const scroll = vi.fn()
+      el.scrollTo = scroll as unknown as typeof el.scrollTo
+      act(() => cb([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver))
+      act(() => { vi.advanceTimersByTime(20000) })
+      expect(scroll).not.toHaveBeenCalled()
+      act(() => cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+      act(() => { vi.advanceTimersByTime(6100) })
+      expect(scroll).toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('trên web không tự cuộn', () => {
+    vi.useFakeTimers()
+    mm(true)
+    try {
+      const { container } = render(<Rail><div>a</div><div>b</div></Rail>)
+      const el = container.firstElementChild as HTMLElement
+      const scroll = vi.fn()
+      el.scrollTo = scroll as unknown as typeof el.scrollTo
+      act(() => { vi.advanceTimersByTime(20000) })
+      expect(scroll).not.toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('HeroCarousel focus', () => {
+  it('focus bàn phím tạm dừng, blur chạy tiếp', () => {
+    vi.useFakeTimers()
+    try {
+      render(<HeroCarousel stories={[story, { ...story, id: 's2', slug: 's2' }]} />)
+      const sec = screen.getByRole('region')
+      const x = () => document.querySelector<HTMLElement>('section > div')!.style.transform
+      fireEvent.focus(sec)
+      act(() => { vi.advanceTimersByTime(60000) })
+      expect(x()).toBe('translateX(0%)')
+      fireEvent.blur(sec)
+      act(() => { vi.advanceTimersByTime(4600) })
+      expect(x()).toBe('translateX(-100%)')
     } finally { vi.useRealTimers() }
   })
 })

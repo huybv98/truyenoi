@@ -2,7 +2,7 @@
 
 import { CaretDown } from '@phosphor-icons/react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Genre } from '@/lib/api/types'
 import { PRESETS, type ListKey } from '@/lib/story-query'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,7 @@ const item = 'block rounded-lg px-2.5 py-1.5 text-sm hover:bg-acs hover:text-ac 
 
 export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean }) {
   const [open, setOpen] = useState(false)
+  const panelId = useId()
   return (
     <div
       className="relative"
@@ -23,8 +24,8 @@ export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean 
     >
       <Link
         href="/kham-pha"
-        aria-haspopup="true"
         aria-expanded={open}
+        aria-controls={panelId}
         aria-current={active ? 'page' : undefined}
         className={cn('inline-flex items-center gap-1 rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac', active ? 'bg-acs font-semibold text-ac' : 'text-mu hover:text-fg')}
       >
@@ -32,7 +33,7 @@ export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean 
       </Link>
       {open && (
         // pt-2 bridges the hover gap between the link and the panel
-        <div className="absolute top-full -left-3 z-40 pt-2">
+        <div id={panelId} className="absolute top-full -left-3 z-40 pt-2">
           <div onClick={() => setOpen(false)} className="grid w-[600px] grid-cols-[190px_1fr] gap-4 rounded-2xl border border-bd bg-bg p-3.5 shadow-xl">
             <ul>
               {LISTS.map((k, i) =>

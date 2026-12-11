@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, useRef, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAutoplay } from '@/lib/use-autoplay'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,15 @@ export function Rail({ children, variant = 'default' }: { children: ReactNode; v
   const ref = useRef<HTMLDivElement>(null)
   const isWeb = useMediaQuery('(min-width: 768px)')
   const comments = variant === 'comments'
+  // Off-screen rails must not scroll themselves; without IntersectionObserver assume visible.
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   const { pause } = useAutoplay(() => {
     const el = ref.current
@@ -19,7 +28,7 @@ export function Rail({ children, variant = 'default' }: { children: ReactNode; v
     const step = b ? b.offsetLeft - a.offsetLeft : a.offsetWidth
     const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
     el.scrollTo({ left: atEnd ? 0 : (Math.round(el.scrollLeft / step) + 1) * step, behavior: 'smooth' })
-  }, { intervalMs: 6000, pauseMs: 8000, enabled: !isWeb })
+  }, { intervalMs: 6000, pauseMs: 8000, enabled: !isWeb && visible })
 
   return (
     <div
