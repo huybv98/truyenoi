@@ -19,6 +19,11 @@ test('lật trang bị khóa (P1)', async ({ page }, info) => {
 })
 test('cuối chương gắn tải trước 3 ảnh chương sau', async ({ page }) => {
   await page.goto('/truyen/hai-tac-bien-suong/chuong/60')
-  await page.getByTestId('reader-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  // Second-to-last page (the first one watched) ends up 300px below the viewport: inside rootMargin, not yet visible.
+  await page.getByTestId('reader-body').evaluate((el) => {
+    const pages = el.querySelectorAll('[data-testid=comic-page]')
+    const target = pages[pages.length - 2].getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop
+    el.scrollTop = target - el.clientHeight - 300
+  })
   await expect(page.locator('link[rel=prefetch][as=image]')).toHaveCount(3)
 })

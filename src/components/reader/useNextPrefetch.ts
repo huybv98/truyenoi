@@ -8,6 +8,9 @@ export function shouldPrefetch(done: Set<number>, n: number, nextN: number | nul
   return quality !== 'save' && nextN !== null && !done.has(n)
 }
 
+// Mock pages repeat across chapters; duplicates would also collide as React keys.
+export const mergeUrls = (a: string[], b: string[]): string[] => [...new Set([...a, ...b])]
+
 // Resolves to the URLs on success; null when skipped or failed (a failure frees the chapter so the next intersection retries).
 export async function prefetchOnce(done: Set<number>, n: number, nextN: number | null, quality: 'auto' | 'save', load: () => Promise<Chapter>): Promise<string[] | null> {
   if (!shouldPrefetch(done, n, nextN, quality)) return null
@@ -35,7 +38,7 @@ export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'aut
       if (!es.some((e) => e.isIntersecting)) return
       const load = async () => chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
       const found = await prefetchOnce(done.current, last.n, nextN, quality, load)
-      if (found) { setUrls((u) => [...u, ...found]); io.disconnect() }
+      if (found) { setUrls((u) => mergeUrls(u, found)); io.disconnect() }
     }, { root: rootEl, rootMargin: '0px 0px 800px 0px' })
     Array.from(imgs).slice(-2).forEach((el) => io.observe(el))
     return () => io.disconnect()
