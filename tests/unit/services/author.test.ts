@@ -2,7 +2,7 @@ import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
-import { createChapter, createStory, getAuthorChapter, getAuthorDashboard, getAuthorStory, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
 import { getHomeFeed } from '@/server/services/home'
@@ -147,4 +147,19 @@ it('truyện audio dưới 3 chương vẫn có audio ở mọi chương', async
   await repo.insertStory({ ...s, id: 'ngan-id', slug: 'ngan', chapterCount: 1, hasAudio: true })
   const [c] = await repo.listChapters('ngan-id')
   expect(c.audio).not.toBeNull()
+})
+
+describe('getAuthorChapterContext', () => {
+  it('tác giả khác bị cấm, id lạ là NOT_FOUND', async () => {
+    const c = await createChapter('kiem-tam-id', U1, { n: 901, title: 'x', paragraphs: ['a'] })
+    await expect(getAuthorChapterContext(c.id, KHAC)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(getAuthorChapterContext('khong-co:1', U1)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+  it('chỉ tra chương một lần và trả đủ dữ liệu cho form', async () => {
+    const c = await createChapter('kiem-tam-id', U1, { n: 902, title: 'Chín', paragraphs: ['a'] })
+    const find = vi.spyOn(getRepo(), 'findChapterById')
+    const ctx = await getAuthorChapterContext(c.id, U1)
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(ctx).toMatchObject({ storyId: 'kiem-tam-id', type: 'text', input: { n: 902, title: 'Chín', paragraphs: ['a'] } })
+  })
 })

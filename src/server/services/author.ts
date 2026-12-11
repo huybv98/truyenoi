@@ -141,10 +141,14 @@ async function requireChapter(chapterId: string, viewer: Me | null): Promise<{ s
   return { story: await requireStoryAccess(chapter.storyId, viewer), chapter }
 }
 
-export async function getAuthorChapter(chapterId: string, viewer: Me | null): Promise<ChapterInput> {
-  const { story, chapter } = await requireChapter(chapterId, viewer)
+async function chapterInput(story: StoryRow, chapter: ChapterRow): Promise<ChapterInput> {
   const body = await getRepo().getChapterBody(story, chapter)
   return story.type === 'text' ? { n: chapter.n, title: chapter.title, paragraphs: body.paragraphs } : { n: chapter.n, title: chapter.title, pageKeys: chapter.pageKeys ?? body.pages?.map((p) => p.url) }
+}
+
+export async function getAuthorChapter(chapterId: string, viewer: Me | null): Promise<ChapterInput> {
+  const { story, chapter } = await requireChapter(chapterId, viewer)
+  return chapterInput(story, chapter)
 }
 
 export async function updateChapter(chapterId: string, viewer: Me | null, patch: Partial<ChapterInput>): Promise<AuthorChapter> {
@@ -203,7 +207,10 @@ export async function removeChapterAudio(chapterId: string, viewer: Me | null): 
 }
 
 // The edit page only knows the chapter id; this resolves the story it belongs to plus the data the form needs.
-export async function getAuthorChapterContext(chapterId: string, viewer: Me | null) {
+export interface AuthorChapterContext {
+  storyId: string; storyTitle: string; type: StoryRow['type']; chapter: AuthorChapter; input: ChapterInput
+}
+export async function getAuthorChapterContext(chapterId: string, viewer: Me | null): Promise<AuthorChapterContext> {
   const { story, chapter } = await requireChapter(chapterId, viewer)
-  return { storyId: story.id, storyTitle: story.title, type: story.type, chapter: toAuthorChapter(chapter), input: await getAuthorChapter(chapterId, viewer) }
+  return { storyId: story.id, storyTitle: story.title, type: story.type, chapter: toAuthorChapter(chapter), input: await chapterInput(story, chapter) }
 }
