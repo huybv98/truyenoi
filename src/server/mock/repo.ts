@@ -1,5 +1,6 @@
 import type { AdminUser } from '@/lib/api/types'
 import type { ChapterBody, ChapterRow, CommentRow, ProgressRow, ReportRow, Repo, StoryRow } from '@/server/repo'
+import { mockNotifications } from './notifications'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
 
 const SCENES = ['blood', 'city', 'desert', 'forest', 'galaxy', 'lake', 'peaks', 'sea', 'snow', 'sunset']
@@ -132,6 +133,8 @@ export const mockRepo: Repo = {
   async listProgress(u) {
     return [...st.progress].filter(([k]) => k.startsWith(`${u}|`)).map(([k, progress]) => ({ storyId: k.slice(u.length + 1), progress: cp(progress) }))
   },
+
+  async listNotifications() { return cp(mockNotifications) },
 
   async findUser(id) { return cp(st.users.find((u) => u.id === id) ?? null) },
   async listUsers() { return cp(st.users) },

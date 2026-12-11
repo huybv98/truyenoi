@@ -1,4 +1,4 @@
-import type { AdminUser, ChapterAudio, Comment, Genre, StoryDetail } from '@/lib/api/types'
+import type { AdminUser, ChapterAudio, Comment, Genre, Notification, StoryDetail } from '@/lib/api/types'
 import { mockRepo } from '@/server/mock/repo'
 
 // Raw data rows. Filtering, sorting, pagination and permissions live in services so a real backend can reuse them.
@@ -45,6 +45,8 @@ export interface Repo {
   getProgress(userId: string, storyId: string): Promise<ProgressRow | null>
   setProgress(userId: string, storyId: string, row: ProgressRow): Promise<void>
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>
+
+  listNotifications(userId: string): Promise<Notification[]>
 
   findUser(id: string): Promise<AdminUser | null>
   listUsers(): Promise<AdminUser[]>

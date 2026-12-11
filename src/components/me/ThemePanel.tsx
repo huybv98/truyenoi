@@ -1,0 +1,35 @@
+'use client'
+
+import { Segmented } from '@/components/common/Segmented'
+import { useTheme } from '@/components/theme/ThemeProvider'
+import { ACCENTS, type Accent, type ThemePref } from '@/lib/theme'
+import { cn } from '@/lib/utils'
+
+const PREFS: { value: ThemePref; label: string }[] = [
+  { value: 'light', label: 'Sáng' },
+  { value: 'dark', label: 'Tối' },
+  { value: 'system', label: 'Theo hệ thống' },
+]
+
+export function ThemePanel() {
+  const { pref, setPref, accent, setAccent } = useTheme()
+  return (
+    <section aria-labelledby="giao-dien" className="mx-4 mt-4 rounded-xl border border-bd p-4">
+      <h2 id="giao-dien" className="mb-3 text-[15px] font-bold">Giao diện</h2>
+      <div className="mb-1.5 text-xs text-mu">Chế độ</div>
+      <Segmented label="Chế độ" options={PREFS} value={pref} onChange={setPref} />
+      <div className="mt-4 mb-1.5 text-xs text-mu">Màu nhấn</div>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(ACCENTS) as Accent[]).map((k) => (
+          <button
+            key={k} type="button" aria-pressed={accent === k} onClick={() => setAccent(k)}
+            className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8', accent === k ? 'border-ac font-semibold text-ac' : 'border-bd text-mu')}
+          >
+            <span aria-hidden className="size-4 rounded-full" style={{ background: ACCENTS[k].acb }} />
+            {ACCENTS[k].label}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
