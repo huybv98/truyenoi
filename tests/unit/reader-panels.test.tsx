@@ -58,6 +58,15 @@ describe('TocPanel', () => {
     const cur = await screen.findByRole('link', { name: 'Chương 120: T120' })
     expect(cur.getAttribute('aria-current')).toBe('true')
   })
+  it('báo onJump khi chọn chương trong danh sách hoặc đi tới', async () => {
+    const onJump = vi.fn()
+    render(<TocPanel slug="s" current={1} total={500} onClose={() => {}} onJump={onJump} />)
+    fireEvent.click(await screen.findByRole('link', { name: 'Chương 3: T3' }))
+    expect(onJump).toHaveBeenLastCalledWith(3)
+    const input = screen.getByLabelText('Số chương')
+    fireEvent.change(input, { target: { value: '9' } }); fireEvent.submit(input.closest('form')!)
+    expect(onJump).toHaveBeenLastCalledWith(9)
+  })
   it('lỗi tải thì báo', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 500 }))
     render(<TocPanel slug="s" current={1} total={500} onClose={() => {}} />)

@@ -12,7 +12,7 @@ const PAGE_SIZE = 50
 const pageSchema = paginated(chapterListItemSchema)
 const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8 md:pointer-coarse:min-h-11'
 
-export function TocPanel({ slug, current, total, onClose }: { slug: string; current: number; total: number; onClose: () => void }) {
+export function TocPanel({ slug, current, total, onClose, onJump }: { slug: string; current: number; total: number; onClose: () => void; onJump?: (n: number) => void }) {
   const router = useRouter()
   const [page, setPage] = useState(Math.ceil(current / PAGE_SIZE))
   // The panel stays open while the reader moves on; follow the chapter being read.
@@ -34,7 +34,7 @@ export function TocPanel({ slug, current, total, onClose }: { slug: string; curr
   const go = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jump)
-    if (Number.isInteger(n) && n >= 1 && n <= total) { onClose(); router.push(`/truyen/${slug}/chuong/${n}`) }
+    if (Number.isInteger(n) && n >= 1 && n <= total) { onJump?.(n); onClose(); router.push(`/truyen/${slug}/chuong/${n}`) }
   }
   return (
     <div>
@@ -50,7 +50,7 @@ export function TocPanel({ slug, current, total, onClose }: { slug: string; curr
       <div>
         {data?.res.items.map((c) => (
           <Link
-            key={c.n} href={`/truyen/${slug}/chuong/${c.n}`} onClick={onClose} aria-current={c.n === current ? 'true' : undefined}
+            key={c.n} href={`/truyen/${slug}/chuong/${c.n}`} onClick={() => { onJump?.(c.n); onClose() }} aria-current={c.n === current ? 'true' : undefined}
             className={cn('flex min-h-11 items-center border-b border-bd text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11', c.n === current && 'font-semibold text-ac')}
           >
             <span className="truncate">Chương {c.n}: {c.title}</span>

@@ -26,7 +26,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   const hydrated = useHydrated()
   const [settings, update] = useComicSettings()
   const [panel, setPanel] = useState<Panel>(null)
-  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry } = useChapterChain(slug, first, total, hydrated && !isWeb)
+  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry, reset } = useChapterChain(slug, first, total, hydrated && !isWeb)
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is ComicChapter => c.kind === 'comic')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
@@ -45,7 +45,7 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   const close = () => setPanel(null)
   const panels = panel && (
     <ReaderPanel title={panel === 'toc' ? 'Mục lục' : 'Cài đặt đọc'} onClose={close}>
-      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
+      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) reset() }} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
     </ReaderPanel>
   )
 

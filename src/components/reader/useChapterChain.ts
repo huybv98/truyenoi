@@ -23,6 +23,15 @@ export function useChapterChain(slug: string, first: Chapter, total: number, ena
   }, [])
   // Position of the first kept section before older chapters are removed, to restore it afterwards.
   const anchor = useRef<{ n: number; top: number } | null>(null)
+  // A TOC jump to the chapter the page opened on keeps the same route key, so the reader is not remounted:
+  // drop everything loaded, cancel in-flight loads and go back to the top.
+  const reset = useCallback(() => {
+    ctrl.current?.abort(); ctrl.current = new AbortController()
+    pending.current.clear(); anchor.current = null
+    setChapters([first]); setCurrentN(first.n); setError(false); setLoading(false)
+    const root = sentinelRef.current?.closest('[data-reader-body]')
+    if (root) root.scrollTop = 0
+  }, [first])
   const last = chapters[chapters.length - 1]
   const atEnd = last.nextN === null || last.n >= total
 
@@ -75,5 +84,5 @@ export function useChapterChain(slug: string, first: Chapter, total: number, ena
     return () => io.disconnect()
   }, [enabled, chapters])
 
-  return { chapters, currentN, atEnd, sentinelRef, loading, error, retry: loadNext }
+  return { chapters, currentN, atEnd, sentinelRef, loading, error, retry: loadNext, reset }
 }

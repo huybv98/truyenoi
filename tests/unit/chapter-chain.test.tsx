@@ -6,7 +6,7 @@ import type { Chapter } from '@/lib/api/types'
 
 const ch = (n: number): Chapter => ({ kind: 'text', story: { slug: 's', title: 'T', type: 'text', chapterCount: 50 }, n, title: 't', prevN: null, nextN: n + 1, commentCount: 0, paragraphs: ['a'] })
 let signals: (AbortSignal | undefined)[] = []
-type Chain = Pick<ReturnType<typeof useChapterChain>, 'chapters' | 'retry' | 'atEnd'>
+type Chain = Pick<ReturnType<typeof useChapterChain>, 'chapters' | 'retry' | 'atEnd' | 'reset'>
 let latest: Chain | null = null
 let rootEl: HTMLElement | null = null
 
@@ -22,8 +22,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 // Layout is faked: every section is 1000px tall and sits at index * 1000 - scrollTop inside the scroller.
 function Probe() {
-  const { chapters, retry, atEnd, sentinelRef } = useChapterChain('s', ch(1), 50, true)
-  useEffect(() => { latest = { chapters, retry, atEnd } })
+  const { chapters, retry, atEnd, reset, sentinelRef } = useChapterChain('s', ch(1), 50, true)
+  useEffect(() => { latest = { chapters, retry, atEnd, reset } })
   return (
     <div data-reader-body ref={(el) => { rootEl = el }}>
       {chapters.map((c) => <section key={c.n} data-n={c.n} />)}
@@ -71,4 +71,19 @@ it('huỷ request đang bay khi unmount', async () => {
   expect(signals[0]!.aborted).toBe(false)
   unmount()
   expect(signals[0]!.aborted).toBe(true)
+})
+
+it('reset (nhảy TOC về chương mở đầu): chỉ còn chương đầu, về đầu trang, huỷ request đang bay', async () => {
+  render(<Probe />)
+  fakeLayout(rootEl!)
+  await loadMore(2)
+  rootEl!.scrollTop = 2500
+  act(() => { void latest!.retry() })
+  const inflight = signals[signals.length - 1]!
+  act(() => { latest!.reset() })
+  expect(inflight.aborted).toBe(true)
+  expect(latest!.chapters.map((c) => c.n)).toEqual([1])
+  expect(rootEl!.scrollTop).toBe(0)
+  await loadMore(1)
+  expect(latest!.chapters.map((c) => c.n)).toEqual([1, 2])
 })

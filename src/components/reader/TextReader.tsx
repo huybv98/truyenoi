@@ -27,7 +27,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
   const [settings, update] = useTextSettings()
   const [panel, setPanel] = useState<Panel>(null)
   const [lastLight, setLastLight] = useState<TextSettings['bg']>('paper')
-  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry } = useChapterChain(slug, first, total, hydrated && !isWeb)
+  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry, reset } = useChapterChain(slug, first, total, hydrated && !isWeb)
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is TextChapter => c.kind === 'text')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
@@ -50,7 +50,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
   const close = () => setPanel(null)
   const panels = panel && (
     <ReaderPanel title={panel === 'toc' ? 'Mục lục' : 'Chữ và màu'} onClose={close}>
-      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} /> : <TextSettingsPanel settings={settings} onChange={update} />}
+      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) reset() }} /> : <TextSettingsPanel settings={settings} onChange={update} />}
     </ReaderPanel>
   )
 
