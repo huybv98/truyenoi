@@ -30,8 +30,8 @@ export function SiteChrome({ viewer, genres, children }: { viewer: Me | null; ge
     <>
       <Header variant={title ? 'sub' : 'main'} title={title ?? undefined} viewer={viewer} genres={genres} path={qs ? `${pathname}?${qs}` : pathname} />
       <div className="flex-1">{children}</div>
-      {/* The author workspace is a tool, not a reading page: no marketing footer (its copy also collides with the quota labels). */}
-      {!pathname.startsWith('/tac-gia') && <Footer />}
+      {/* The author and admin workspaces are tools, not a reading page: no marketing footer (its copy also collides with the quota labels). */}
+      {!pathname.startsWith('/tac-gia') && !pathname.startsWith('/quan-tri') && <Footer />}
       {MAIN_SCREENS.includes(pathname) && <BottomNav active={activeNavKey(pathname, sp)} />}
     </>
   )
