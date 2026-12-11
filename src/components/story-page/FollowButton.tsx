@@ -1,6 +1,7 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useHydrated } from '@/lib/use-hydrated'
 import { cn } from '@/lib/utils'
 
 // Guests get a real GET form to the login page so the button works before hydration;
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
 export function FollowButton({ loggedIn, loginNext, onToggle, following, label, className, children }: {
   loggedIn: boolean; loginNext: string; onToggle: () => void; following: boolean; label?: string; className?: string; children: ReactNode
 }) {
-  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false)
+  const hydrated = useHydrated()
   const button = (
     <button type={loggedIn ? 'button' : 'submit'} aria-label={label} aria-pressed={following} onClick={loggedIn ? onToggle : undefined} disabled={loggedIn && !hydrated} className={loggedIn ? cn(className, 'disabled:opacity-60') : className}>
       {children}

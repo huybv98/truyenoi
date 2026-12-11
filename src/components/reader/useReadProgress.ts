@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { apiFetch } from '@/lib/api/client'
 import { safeSet } from '@/lib/storage'
+import { useFlushOnLeave } from '@/lib/use-flush-on-leave'
 
 const GAP_MS = 2000
 
@@ -30,15 +31,6 @@ export function useReadProgress(slug: string, n: number, isLoggedIn: boolean) {
     if (wait <= 0) send(false); else timer.current = setTimeout(() => send(false), wait)
   }, [slug, n, isLoggedIn, send])
 
-  useEffect(() => {
-    const hide = () => { if (document.visibilityState === 'hidden') send(true) }
-    const leave = () => send(true)
-    window.addEventListener('pagehide', leave)
-    document.addEventListener('visibilitychange', hide)
-    return () => {
-      window.removeEventListener('pagehide', leave)
-      document.removeEventListener('visibilitychange', hide)
-      send(true)
-    }
-  }, [send])
+  useFlushOnLeave(send)
+  useEffect(() => () => send(true), [send])
 }

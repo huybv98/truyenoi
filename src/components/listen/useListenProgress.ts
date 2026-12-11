@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { apiFetch } from '@/lib/api/client'
+import { useFlushOnLeave } from '@/lib/use-flush-on-leave'
 
 const EVERY_MS = 10_000
 
@@ -26,16 +27,7 @@ export function useListenProgress(slug: string, n: number, isLoggedIn: boolean, 
     return () => clearInterval(id)
   }, [playing, send])
 
-  useEffect(() => {
-    const hide = () => { if (document.visibilityState === 'hidden') send(true) }
-    const leave = () => send(true)
-    window.addEventListener('pagehide', leave)
-    document.addEventListener('visibilitychange', hide)
-    return () => {
-      window.removeEventListener('pagehide', leave)
-      document.removeEventListener('visibilitychange', hide)
-    }
-  }, [send])
+  useFlushOnLeave(send)
   // Cleanup runs before the new n's effect, so state.current still holds the old chapter.
   useEffect(() => () => send(true), [n, send])
 

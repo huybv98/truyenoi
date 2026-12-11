@@ -2,8 +2,9 @@
 
 import { ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { Chapter } from '@/lib/api/types'
+import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { RBG, useTextSettings, WIDTHS, type TextSettings } from './readerSettings'
@@ -21,7 +22,7 @@ type Panel = 'toc' | 'text' | null
 export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean }) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
-  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false)
+  const hydrated = useHydrated()
   const [settings, update] = useTextSettings()
   const [panel, setPanel] = useState<Panel>(null)
   const [lastLight, setLastLight] = useState<TextSettings['bg']>('paper')
