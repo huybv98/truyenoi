@@ -179,4 +179,20 @@ describe('ExploreView bộ lọc và tìm kiếm', () => {
     rerender(<ExploreView {...withGenres(props(page1('r2'), { genres: ['a', 'b'] }))} />)
     expect(screen.getByRole('button', { name: 'Bb' })).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('hàng đợi [Y, X, Y] chỉ nhận trả lời của Y cuối thì không bị coi là cũ, cuộn vô hạn vẫn chạy', () => {
+    web()
+    apiFetch.mockResolvedValue([])
+    const { rerender } = render(<ExploreView {...withGenres(props(page1('a')))} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aa' })) // Y
+    fireEvent.click(screen.getByRole('button', { name: 'Bb' })) // X
+    fireEvent.click(screen.getByRole('button', { name: 'Bb' })) // Y again
+    expect(replace).toHaveBeenCalledTimes(3)
+    // Next skipped the superseded navigations: only the last Y reply arrives.
+    rerender(<ExploreView {...withGenres(props(page1('r1'), { genres: ['a'] }))} />)
+    apiFetch.mockClear()
+    sentinelHit()
+    expect(apiFetch).toHaveBeenCalledTimes(1)
+  })
 })

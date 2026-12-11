@@ -64,7 +64,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
     setExtra([])
     setMore({ page: initial.page, hasMore: initial.hasMore })
     setFailed(false)
-    const at = sentQueue.indexOf(buildUrl(query, list, view))
+    const at = sentQueue.lastIndexOf(buildUrl(query, list, view))
     const stale = at >= 0 && at < sentQueue.length - 1
     setStaleReply(stale)
     setSentQueue(at >= 0 ? sentQueue.slice(at + 1) : [])
