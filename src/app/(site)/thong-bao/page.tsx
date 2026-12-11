@@ -29,7 +29,7 @@ export default async function Page() {
                     <div className={`text-[14px] leading-snug ${n.read ? 'text-mu' : 'font-semibold'}`}>{n.text}</div>
                     <div className="mt-0.5 text-xs text-mu">{timeAgo(n.createdAt, now)} trước</div>
                   </div>
-                  {!n.read && <span aria-label="Chưa đọc" className="mt-1.5 size-2 flex-none rounded-full bg-ac" />}
+                  {!n.read && <><span aria-hidden className="mt-1.5 size-2 flex-none rounded-full bg-ac" /><span className="sr-only">Chưa đọc</span></>}
                 </Link>
               </li>
             )

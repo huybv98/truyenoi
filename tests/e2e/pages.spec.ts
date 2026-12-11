@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 
 // auth.spec.ts requires guests to be redirected from /tu-truyen, so these library tests sign in first.
 test.describe('tủ truyện', () => {
-test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }]) })
-test('tủ truyện 2 tab có số, dòng không có nút', async ({ page }) => {
-  await page.goto('/tu-truyen'); await expect(page.getByRole('tab', { name: /Đang đọc \(\d+\)/ })).toBeVisible()
-  await expect(page.getByTestId('library-row').first().getByRole('button')).toHaveCount(0)
+  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }]) })
+  test('tủ truyện 2 tab có số, dòng không có nút', async ({ page }) => {
+    await page.goto('/tu-truyen'); await expect(page.getByRole('tab', { name: /Đang đọc \(\d+\)/ })).toBeVisible()
+    await expect(page.getByTestId('library-row').first().getByRole('button')).toHaveCount(0)
 })
 test('tủ truyện của người đăng nhập có dòng, bấm cả dòng mở truyện', async ({ page }) => {
   await page.goto('/tu-truyen')
@@ -22,4 +22,31 @@ test('đổi màu nhấn ở Tôi', async ({ page }) => {
 test('404 tiếng Việt', async ({ page }) => {
   const r = await page.goto('/truyen/khong-co-truyen-nay'); expect(r?.status()).toBe(404)
   await expect(page.getByText('Không tìm thấy trang')).toBeVisible()
+})
+
+test.describe('Tôi: đăng xuất và đổi vai trò', () => {
+  // Contexts are per test, but the original cookie is restored anyway so a later change to shared state cannot leak.
+  const role = (value: string, url: string) => ({ name: 'mock_role', value, url })
+
+  test('đăng xuất xóa cookie vai trò rồi về trang chủ', async ({ page, context, baseURL }) => {
+    await context.addCookies([role('reader', baseURL!)])
+    try {
+      await page.goto('/toi')
+      await page.getByRole('button', { name: 'Đăng xuất' }).click()
+      await expect(page).toHaveURL('/')
+      expect((await context.cookies()).find((c) => c.name === 'mock_role')).toBeUndefined()
+    } finally { await context.addCookies([role('reader', baseURL!)]) }
+  })
+
+  test('đổi vai trò đặt lại cookie và mở khu tác giả', async ({ page, context, baseURL }) => {
+    await context.addCookies([role('reader', baseURL!)])
+    try {
+      await page.goto('/toi')
+      await expect(page.getByRole('link', { name: 'Khu tác giả' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Tác giả', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Tác giả', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('link', { name: 'Khu tác giả' })).toBeVisible()
+      expect((await context.cookies()).find((c) => c.name === 'mock_role')?.value).toBe('author')
+    } finally { await context.addCookies([role('reader', baseURL!)]) }
+  })
 })
