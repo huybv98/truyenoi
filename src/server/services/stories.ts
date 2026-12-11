@@ -16,6 +16,8 @@ export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummar
   const na = q.author ? norm(q.author) : ''
   const items = (await getRepo().listStories())
     .filter((s) =>
+      // Stories with nothing published yet stay visible only in the author area.
+      s.chapterCount > 0 &&
       (!nq || norm(s.title).includes(nq) || norm(s.author.name).includes(nq)) &&
       (!q.type || (q.type === 'audio' ? s.hasAudio : s.type === q.type)) &&
       (!q.status || s.status === q.status) &&
@@ -57,7 +59,7 @@ export async function getRelated(slug: string): Promise<StorySummary[]> {
   if (!me) return []
   const overlap = (s: StoryRow) => s.genres.filter((g) => me.genres.some((x) => x.slug === g.slug)).length
   return all
-    .filter((s) => s.id !== me.id && (s.author.id === me.author.id || overlap(s) > 0))
+    .filter((s) => s.id !== me.id && s.chapterCount > 0 && (s.author.id === me.author.id || overlap(s) > 0))
     .sort((a, b) => Number(b.author.id === me.author.id) - Number(a.author.id === me.author.id) || overlap(b) - overlap(a) || b.views - a.views)
     .slice(0, 10)
     .map(toSummary)
@@ -68,6 +70,6 @@ export const listGenres = (): Promise<Genre[]> => getRepo().listGenres()
 export async function searchAuthors(q: string): Promise<AuthorRef[]> {
   const nq = norm(q)
   const seen = new Map<string, AuthorRef>()
-  for (const s of await getRepo().listStories()) if (norm(s.author.name).includes(nq)) seen.set(s.author.id, s.author)
+  for (const s of await getRepo().listStories()) if (s.chapterCount > 0 && norm(s.author.name).includes(nq)) seen.set(s.author.id, s.author)
   return [...seen.values()].slice(0, 10)
 }

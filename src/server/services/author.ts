@@ -175,7 +175,8 @@ export async function publishChapter(chapterId: string, viewer: Me | null): Prom
   const now = nowIso()
   const next: ChapterRow = { ...chapter, status: 'published', publishedAt: now, updatedAt: now }
   await repo.saveChapter(next)
-  const count = (await repo.listChapters(story.id)).filter((c) => c.status === 'published').length
+  // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
+  const count = Math.max(0, ...(await repo.listChapters(story.id)).filter((c) => c.status === 'published').map((c) => c.n))
   await repo.saveStory({ ...story, chapterCount: count, updatedAt: now })
   await syncHasAudio({ ...story, chapterCount: count, updatedAt: now })
   return toAuthorChapter(next)

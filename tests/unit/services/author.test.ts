@@ -4,7 +4,8 @@ import { resetMockState } from '@/server/mock/repo'
 import { createChapter, createStory, getAuthorChapter, getAuthorDashboard, getAuthorStory, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
-import { getStory } from '@/server/services/stories'
+import { getHomeFeed } from '@/server/services/home'
+import { getStory, queryStories } from '@/server/services/stories'
 
 beforeEach(resetMockState)
 
@@ -117,4 +118,20 @@ describe('khóa tải lên được đổi thành URL hiển thị được (ran
     expect(read).toMatchObject({ kind: 'comic' })
     expect(read!.kind === 'comic' && read!.pages.map((p) => p.url).every((u) => u.startsWith('/mock/img/'))).toBe(true)
   })
+})
+
+it('đăng chương có số lớn hơn số chương hiện có: chapterCount là số chương cao nhất đã đăng', async () => {
+  const c = await createChapter('kiem-tam-id', U1, { n: 600, title: 'Nhảy số', paragraphs: ['a'] })
+  await publishChapter(c.id, U1)
+  expect((await getStory('kiem-tam-van-dao', null))!.chapterCount).toBe(600)
+})
+it('truyện chưa có chương đã đăng bị ẩn khỏi danh sách công khai nhưng vẫn có trong khu tác giả', async () => {
+  const s = await createStory(U1, storyInput)
+  expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(0)
+  expect((await queryStories({ pageSize: 50 })).items.some((x) => x.id === s.id)).toBe(false)
+  expect((await getHomeFeed(null)).updated.some((x) => x.id === s.id)).toBe(false)
+  expect((await getAuthorDashboard(U1)).stories.some((x) => x.id === s.id)).toBe(true)
+  const c = await createChapter(s.id, U1, { n: 1, title: 'a', paragraphs: ['a'] })
+  await publishChapter(c.id, U1)
+  expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(1)
 })
