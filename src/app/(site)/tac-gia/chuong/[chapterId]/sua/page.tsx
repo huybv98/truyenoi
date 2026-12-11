@@ -10,7 +10,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [{ chapterId: raw }, { xem }] = await Promise.all([params, searchParams])
   const chapterId = decodeURIComponent(raw)
   const viewer = await requireViewer(`/tac-gia/chuong/${chapterId}/sua`, 'author')
-  const [ctx, { image, audio }] = await Promise.all([getAuthorChapterContext(chapterId, viewer.id), getAuthorDashboard(viewer.id)])
+  const [ctx, { image, audio }] = await Promise.all([getAuthorChapterContext(chapterId, viewer), getAuthorDashboard(viewer)])
   return (
     <>
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: ctx.storyTitle, href: `/tac-gia/truyen/${ctx.storyId}` }, { label: `Sửa chương ${ctx.input.n}` }]} />

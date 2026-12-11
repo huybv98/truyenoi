@@ -13,7 +13,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [{ id }, { trang }] = await Promise.all([params, searchParams])
   const pageNo = Math.max(1, Math.floor(Number(trang)) || 1)
   const viewer = await requireViewer(`/tac-gia/truyen/${id}`, 'author')
-  const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer.id), listAuthorChapters(id, viewer.id, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer.id)])
+  const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer), listAuthorChapters(id, viewer, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer)])
   // Admins may open stories they do not own; those are absent from their dashboard, so fall back to the raw cover key.
   const summary = dash.stories.find((s) => s.id === id)
   const drafts = summary?.draftCount ?? 0

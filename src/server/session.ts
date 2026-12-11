@@ -1,13 +1,15 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Me, Role } from '@/lib/api/types'
-import { getRepo } from '@/server/repo'
+import { getRepo, isMockMode } from '@/server/repo'
 
 export const ROLE_COOKIE = 'mock_role'
 const MOCK_USER_ID = 'u1'
 const COOKIE_ROLES = ['reader', 'author', 'admin'] as const
 
+// The role cookie is a mock-only login; outside mock mode it must never grant a role.
 export async function getViewer(): Promise<Me | null> {
+  if (!isMockMode()) return null
   const raw = (await cookies()).get(ROLE_COOKIE)?.value
   const role = COOKIE_ROLES.find((r) => r === raw)
   if (!role) return null

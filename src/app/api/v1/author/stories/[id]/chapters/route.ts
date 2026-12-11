@@ -1,10 +1,11 @@
 import { chapterInputSchema } from '@/lib/api/schemas'
 import { json, withRoute } from '@/server/http'
-import { readBody, requireViewer, viewerId } from '@/server/route'
+import { readBody, requireViewer } from '@/server/route'
+import { getViewer } from '@/server/session'
 import { createChapter } from '@/server/services/author'
 
 export const POST = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   await requireViewer()
   const input = await readBody(req, chapterInputSchema)
-  return json(await createChapter((await params).id, await viewerId(), input), { status: 201 })
+  return json(await createChapter((await params).id, await getViewer(), input), { status: 201 })
 })

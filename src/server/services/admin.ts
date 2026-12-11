@@ -1,8 +1,9 @@
-import type { AdminOverview, AdminUser, DuplicateCandidate, Paginated, Role } from '@/lib/api/types'
+import type { AdminOverview, AdminUser, DuplicateCandidate, Me, Paginated, Role } from '@/lib/api/types'
 import { blockedKinds } from '@/lib/admin'
 import { norm } from '@/lib/text'
+import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
-import { forbidden, invalid, notFound, paginate, requireUser, toSummary } from './shared'
+import { forbidden, invalid, notFound, paginate, requireSession, toSummary } from './shared'
 
 // Rough mock sizes so the storage panel has plausible numbers.
 const COVER_BYTES = 200_000
@@ -44,7 +45,9 @@ export async function listUsers(opts: { q?: string; role?: Role; page?: number; 
   return paginate(items, opts.page, opts.pageSize, 20, 50)
 }
 
-export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }): Promise<AdminUser> {
+export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }, viewer: Me | null): Promise<AdminUser> {
+  // Demoting yourself would lock the only admin session out of this screen.
+  if (patch.role !== undefined && viewer?.id === id) throw new AppError('FORBIDDEN', 403, 'Không thể đổi vai trò của chính bạn')
   const repo = getRepo()
   const u = await repo.findUser(id)
   if (!u) throw notFound('Không tìm thấy người dùng')
@@ -69,13 +72,13 @@ export async function listDuplicates(): Promise<DuplicateCandidate[]> {
   return out
 }
 
-async function requireAdmin(viewerId: string | null) {
-  if ((await requireUser(viewerId)).role !== 'admin') throw forbidden()
+function requireAdmin(viewer: Me | null) {
+  if (requireSession(viewer).role !== 'admin') throw forbidden()
 }
 
 // shortcut: merge only removes the duplicate; moving its followers and comments waits for the real backend.
-export async function mergeStory(id: string, intoId: string, viewerId: string | null): Promise<void> {
-  await requireAdmin(viewerId)
+export async function mergeStory(id: string, intoId: string, viewer: Me | null): Promise<void> {
+  requireAdmin(viewer)
   const repo = getRepo()
   if (id === intoId) throw invalid({ intoId: 'Không thể gộp truyện vào chính nó' })
   if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
@@ -83,8 +86,8 @@ export async function mergeStory(id: string, intoId: string, viewerId: string | 
   await repo.deleteStory(id)
 }
 
-export async function deleteStory(id: string, viewerId: string | null): Promise<void> {
-  await requireAdmin(viewerId)
+export async function deleteStory(id: string, viewer: Me | null): Promise<void> {
+  requireAdmin(viewer)
   const repo = getRepo()
   if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
   await repo.deleteStory(id)

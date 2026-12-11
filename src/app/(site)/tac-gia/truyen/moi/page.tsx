@@ -8,7 +8,7 @@ export const metadata = { title: 'Tạo truyện mới · Truyện Ơi', robots:
 
 export default async function Page() {
   const viewer = await requireViewer('/tac-gia/truyen/moi', 'author')
-  const [genres, { image }] = await Promise.all([listGenres(), getAuthorDashboard(viewer.id)])
+  const [genres, { image }] = await Promise.all([listGenres(), getAuthorDashboard(viewer)])
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: 'Tạo truyện mới' }]} />

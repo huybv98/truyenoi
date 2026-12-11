@@ -10,6 +10,6 @@ const body = z.object({
 })
 
 export const PATCH = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-  await requireRole('admin')
-  return json(await updateUser((await params).id, await readBody(req, body)))
+  const me = await requireRole('admin')
+  return json(await updateUser((await params).id, await readBody(req, body), me))
 })

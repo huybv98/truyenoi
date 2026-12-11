@@ -6,5 +6,5 @@ export const metadata = { title: 'Khu tác giả · Truyện Ơi', robots: { ind
 
 export default async function Page() {
   const viewer = await requireViewer('/tac-gia', 'author')
-  return <AuthorDashboard data={await getAuthorDashboard(viewer.id)} />
+  return <AuthorDashboard data={await getAuthorDashboard(viewer)} />
 }

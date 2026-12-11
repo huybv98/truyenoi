@@ -1,0 +1,52 @@
+// @vitest-environment node
+import { POST as createStoryRoute } from '@/app/api/v1/author/stories/route'
+import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
+import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
+import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
+import { resetMockState } from '@/server/mock/repo'
+import { getViewer } from '@/server/session'
+import { listDuplicates } from '@/server/services/admin'
+
+// Real getViewer: only the cookie store is faked, so the role really comes from the cookie.
+let cookie: string | undefined
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (cookie === undefined ? undefined : { value: cookie }) }) }))
+
+beforeEach(() => { resetMockState(); cookie = undefined; delete process.env.MOCK })
+afterEach(() => { delete process.env.MOCK })
+
+const req = (method: string, body?: unknown) => new Request('http://x', { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const idCtx = (id: string) => ({ params: Promise.resolve({ id }) })
+const storyBody = { title: 'Truyện Mới', type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'mô tả', coverKey: null }
+
+it('cookie admin xóa được truyện trùng', async () => {
+  cookie = 'admin'
+  const dup = (await listDuplicates())[0]
+  expect((await deleteStoryRoute(req('DELETE'), idCtx(dup.story.id))).status).toBe(204)
+})
+it('cookie admin gộp được truyện trùng', async () => {
+  cookie = 'admin'
+  const dup = (await listDuplicates())[0]
+  expect((await mergeRoute(req('POST', { intoId: dup.duplicateOf.id }), idCtx(dup.story.id))).status).toBe(204)
+})
+it('cookie reader không gọi được API tác giả', async () => {
+  cookie = 'reader'
+  expect((await createStoryRoute(req('POST', storyBody))).status).toBe(403)
+})
+it('cookie admin không đổi được vai trò của chính mình', async () => {
+  cookie = 'admin'
+  const r = await patchUser(req('PATCH', { role: 'reader' }), idCtx('u1'))
+  expect(r.status).toBe(403)
+  expect((await r.json()).error.code).toBe('FORBIDDEN')
+  expect((await patchUser(req('PATCH', { audioQuotaBytes: 5 }), idCtx('u1'))).status).toBe(200)
+})
+it('hạ vai trò trong bảng quản trị không chặn phiên tác giả khác', async () => {
+  cookie = 'author'
+  expect((await createStoryRoute(req('POST', storyBody))).status).toBe(201)
+})
+it('getViewer bỏ qua cookie khi không phải chế độ mock', async () => {
+  cookie = 'admin'
+  process.env.MOCK = '0'
+  expect(await getViewer()).toBeNull()
+  process.env.MOCK = '1'
+  expect((await getViewer())?.role).toBe('admin')
+})

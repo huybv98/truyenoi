@@ -9,7 +9,7 @@ export const metadata = { title: 'Sửa truyện · Truyện Ơi', robots: { ind
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const viewer = await requireViewer(`/tac-gia/truyen/${id}/sua`, 'author')
-  const [initial, genres, { image }] = await Promise.all([getAuthorStory(id, viewer.id), listGenres(), getAuthorDashboard(viewer.id)])
+  const [initial, genres, { image }] = await Promise.all([getAuthorStory(id, viewer), listGenres(), getAuthorDashboard(viewer)])
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: initial.title, href: `/tac-gia/truyen/${id}` }, { label: 'Sửa thông tin' }]} />

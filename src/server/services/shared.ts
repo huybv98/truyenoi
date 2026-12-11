@@ -1,4 +1,4 @@
-import type { AdminUser, ChapterListItem, Paginated, StorySummary } from '@/lib/api/types'
+import type { AdminUser, ChapterListItem, Me, Paginated, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
 
@@ -34,11 +34,16 @@ export async function requireUser(viewerId: string | null): Promise<AdminUser> {
   return user
 }
 
-// Owner or admin only; no or unknown viewer is 401, a signed-in non-owner is 403.
-export async function requireStoryAccess(storyId: string, viewerId: string | null): Promise<StoryRow> {
-  const user = await requireUser(viewerId)
+export function requireSession(viewer: Me | null): Me {
+  if (!viewer) throw new AppError('UNAUTHENTICATED', 401, 'Cần đăng nhập')
+  return viewer
+}
+
+// Owner or admin only; the role is the SESSION role (the stored role of the mock user can differ). No viewer is 401, a non-owner is 403.
+export async function requireStoryAccess(storyId: string, viewer: Me | null): Promise<StoryRow> {
+  const me = requireSession(viewer)
   const story = await getRepo().findStoryById(storyId)
   if (!story) throw notFound('Không tìm thấy truyện')
-  if (story.ownerId !== user.id && user.role !== 'admin') throw forbidden()
+  if (story.ownerId !== me.id && me.role !== 'admin') throw forbidden()
   return story
 }

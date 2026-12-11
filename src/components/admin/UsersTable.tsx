@@ -47,7 +47,7 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
   )
 }
 
-export function UsersTable({ initial, page, total, pageSize, hasMore }: { initial: AdminUser[]; page: number; total: number; pageSize: number; hasMore: boolean }) {
+export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }: { initial: AdminUser[]; viewerId: string; page: number; total: number; pageSize: number; hasMore: boolean }) {
   const [items, setItems] = useState(initial)
   const [editing, setEditing] = useState<AdminUser | null>(null)
   const [err, setErr] = useState('')
@@ -73,7 +73,8 @@ export function UsersTable({ initial, page, total, pageSize, hasMore }: { initia
                   <Button variant="ghost" size="sm" className={BTN} aria-label={`Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
                 </td>
                 <td className="py-2 whitespace-nowrap">
-                  {(u.role === 'reader' || u.role === 'author') && (
+                  {/* The server refuses a role change on your own account, so the toggle is not offered. */}
+                  {u.id !== viewerId && (u.role === 'reader' || u.role === 'author') && (
                     <Button variant="outline" size="sm" className={BTN} disabled={busyId === u.id} onClick={() => toggle(u)}>{u.role === 'author' ? 'Thu quyền tác giả' : 'Cấp quyền tác giả'}</Button>
                   )}
                 </td>

@@ -8,7 +8,7 @@ import { requireViewer } from '@/server/session'
 export const metadata = { title: 'Quản trị · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ trang?: string | string[] }> }) {
-  await requireViewer('/quan-tri', 'admin')
+  const viewer = await requireViewer('/quan-tri', 'admin')
   const raw = (await searchParams).trang
   const page = Math.max(1, Math.floor(Number(Array.isArray(raw) ? raw[0] : raw)) || 1)
   const [overview, users, duplicates] = await Promise.all([getAdminOverview(), listUsers({ page, pageSize: 10 }), listDuplicates()])
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-xl bg-sf px-3.5 py-3"><b className="block text-lg tabular-nums">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
       </div>
       <StorageUsage usage={overview.storage} />
-      <UsersTable key={page} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />
+      <UsersTable key={page} viewerId={viewer.id} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />
       <DuplicatesTable items={duplicates} />
     </div>
   )

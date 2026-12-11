@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
+import { UsersTable } from '@/components/admin/UsersTable'
 import { StorageUsage } from '@/components/admin/StorageUsage'
-import type { DuplicateCandidate, StorageUsage as Usage, StorySummary } from '@/lib/api/types'
+import type { AdminUser, DuplicateCandidate, StorageUsage as Usage, StorySummary } from '@/lib/api/types'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -46,3 +47,11 @@ it('lỗi thì hiện thông báo và không làm mới', async () => {
 
 // The confirm button shares its label with the row button; the dialog one is the last match.
 function within_dialog(name: string) { const all = screen.getAllByRole('button', { name }); return all[all.length - 1] }
+
+it('bảng người dùng không có nút đổi vai trò ở dòng của chính mình', () => {
+  const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null })
+  render(<UsersTable viewerId="u1" initial={[u('u1', 'Tôi'), u('u2', 'Người khác')]} page={1} total={2} pageSize={10} hasMore={false} />)
+  const rows = screen.getAllByTestId('admin-user')
+  expect(rows[0].textContent).not.toContain('Thu quyền tác giả')
+  expect(rows[1].textContent).toContain('Thu quyền tác giả')
+})

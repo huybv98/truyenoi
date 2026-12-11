@@ -1,8 +1,8 @@
-import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
+import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
-import { forbidden, invalid, notFound, nowIso, paginate, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
+import { forbidden, invalid, notFound, nowIso, paginate, requireSession, requireStoryAccess, requireUser, toChapterItem, toSummary } from './shared'
 
 const DEFAULT_IMAGE_LIMIT = 2 * 1024 ** 3
 const DEFAULT_AUDIO_LIMIT = 1024 ** 3
@@ -12,10 +12,11 @@ const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
 
-async function requireAuthor(viewerId: string | null) {
-  const user = await requireUser(viewerId)
-  if (user.role === 'reader') throw forbidden()
-  return user
+// Role comes from the session; the stored user is only the source of name and quota limits.
+async function requireAuthor(viewer: Me | null) {
+  const me = requireSession(viewer)
+  if (me.role === 'reader') throw forbidden()
+  return requireUser(me.id)
 }
 
 async function quotas(userId: string, limits: { imageQuotaBytes: number | null; audioQuotaBytes: number | null }): Promise<{ image: Quota; audio: Quota }> {
@@ -32,9 +33,9 @@ async function quotas(userId: string, limits: { imageQuotaBytes: number | null; 
   return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
 }
 
-export async function getAuthorDashboard(viewerId: string | null): Promise<AuthorDashboard> {
+export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashboard> {
   const repo = getRepo()
-  const user = await requireAuthor(viewerId)
+  const user = await requireAuthor(viewer)
   const owned = (await repo.listStories()).filter((s) => s.ownerId === user.id)
   let published = 0
   const stories = []
@@ -68,9 +69,9 @@ async function toDetail(s: StoryRow): Promise<StoryDetail> {
   return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer: null }
 }
 
-export async function createStory(viewerId: string | null, input: StoryInput): Promise<StoryDetail> {
+export async function createStory(viewer: Me | null, input: StoryInput): Promise<StoryDetail> {
   const repo = getRepo()
-  const user = await requireAuthor(viewerId)
+  const user = await requireAuthor(viewer)
   const genres = await repo.listGenres()
   validateStory(input, genres.map((g) => g.slug), true)
   const now = nowIso()
@@ -86,14 +87,14 @@ export async function createStory(viewerId: string | null, input: StoryInput): P
   return toDetail(row)
 }
 
-export async function getAuthorStory(storyId: string, viewerId: string | null): Promise<StoryInput> {
-  const s = await requireStoryAccess(storyId, viewerId)
+export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
+  const s = await requireStoryAccess(storyId, viewer)
   return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverUrl }
 }
 
-export async function updateStory(storyId: string, viewerId: string | null, patch: Partial<StoryInput>): Promise<StoryDetail> {
+export async function updateStory(storyId: string, viewer: Me | null, patch: Partial<StoryInput>): Promise<StoryDetail> {
   const repo = getRepo()
-  const s = await requireStoryAccess(storyId, viewerId)
+  const s = await requireStoryAccess(storyId, viewer)
   const genres = await repo.listGenres()
   validateStory(patch, genres.map((g) => g.slug), false)
   const next: StoryRow = {
@@ -107,8 +108,8 @@ export async function updateStory(storyId: string, viewerId: string | null, patc
   return toDetail(next)
 }
 
-export async function listAuthorChapters(storyId: string, viewerId: string | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
-  await requireStoryAccess(storyId, viewerId)
+export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
+  await requireStoryAccess(storyId, viewer)
   const all = (await getRepo().listChapters(storyId)).filter((c) => !opts.status || c.status === opts.status)
   // Drafts first, then published newest first.
   all.sort((a, b) => Number(b.status === 'draft') - Number(a.status === 'draft') || b.n - a.n)
@@ -127,9 +128,9 @@ function validateChapter(story: StoryRow, input: Partial<ChapterInput>, full: bo
 
 const conflict = () => new AppError('CONFLICT', 409, 'Số chương đã tồn tại')
 
-export async function createChapter(storyId: string, viewerId: string | null, input: ChapterInput): Promise<AuthorChapter> {
+export async function createChapter(storyId: string, viewer: Me | null, input: ChapterInput): Promise<AuthorChapter> {
   const repo = getRepo()
-  const story = await requireStoryAccess(storyId, viewerId)
+  const story = await requireStoryAccess(storyId, viewer)
   validateChapter(story, input, true)
   if (await repo.findChapter(story.id, input.n)) throw conflict()
   const row: ChapterRow = {
@@ -141,21 +142,21 @@ export async function createChapter(storyId: string, viewerId: string | null, in
   return toAuthorChapter(row)
 }
 
-async function requireChapter(chapterId: string, viewerId: string | null): Promise<{ story: StoryRow; chapter: ChapterRow }> {
+async function requireChapter(chapterId: string, viewer: Me | null): Promise<{ story: StoryRow; chapter: ChapterRow }> {
   const chapter = await getRepo().findChapterById(chapterId)
   if (!chapter) throw notFound('Không tìm thấy chương')
-  return { story: await requireStoryAccess(chapter.storyId, viewerId), chapter }
+  return { story: await requireStoryAccess(chapter.storyId, viewer), chapter }
 }
 
-export async function getAuthorChapter(chapterId: string, viewerId: string | null): Promise<ChapterInput> {
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
+export async function getAuthorChapter(chapterId: string, viewer: Me | null): Promise<ChapterInput> {
+  const { story, chapter } = await requireChapter(chapterId, viewer)
   const body = await getRepo().getChapterBody(story, chapter)
   return story.type === 'text' ? { n: chapter.n, title: chapter.title, paragraphs: body.paragraphs } : { n: chapter.n, title: chapter.title, pageKeys: chapter.pageKeys ?? body.pages?.map((p) => p.url) }
 }
 
-export async function updateChapter(chapterId: string, viewerId: string | null, patch: Partial<ChapterInput>): Promise<AuthorChapter> {
+export async function updateChapter(chapterId: string, viewer: Me | null, patch: Partial<ChapterInput>): Promise<AuthorChapter> {
   const repo = getRepo()
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
+  const { story, chapter } = await requireChapter(chapterId, viewer)
   validateChapter(story, patch, false)
   if (patch.n !== undefined && patch.n !== chapter.n && (await repo.findChapter(story.id, patch.n))) throw conflict()
   const next: ChapterRow = {
@@ -167,9 +168,9 @@ export async function updateChapter(chapterId: string, viewerId: string | null, 
   return toAuthorChapter(next)
 }
 
-export async function publishChapter(chapterId: string, viewerId: string | null): Promise<AuthorChapter> {
+export async function publishChapter(chapterId: string, viewer: Me | null): Promise<AuthorChapter> {
   const repo = getRepo()
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
+  const { story, chapter } = await requireChapter(chapterId, viewer)
   if (chapter.status === 'published') return toAuthorChapter(chapter)
   const now = nowIso()
   const next: ChapterRow = { ...chapter, status: 'published', publishedAt: now, updatedAt: now }
@@ -186,9 +187,9 @@ async function syncHasAudio(story: StoryRow) {
   if (hasAudio !== story.hasAudio) await repo.saveStory({ ...story, hasAudio })
 }
 
-export async function setChapterAudio(chapterId: string, viewerId: string | null, input: { key: string; durationSec: number; sizeBytes: number }): Promise<ChapterAudio> {
+export async function setChapterAudio(chapterId: string, viewer: Me | null, input: { key: string; durationSec: number; sizeBytes: number }): Promise<ChapterAudio> {
   const repo = getRepo()
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
+  const { story, chapter } = await requireChapter(chapterId, viewer)
   if (story.type !== 'text') throw invalid({ audio: 'Chỉ truyện chữ mới có audio' })
   const owner = story.ownerId ? await repo.findUser(story.ownerId) : null
   if (owner) {
@@ -201,14 +202,14 @@ export async function setChapterAudio(chapterId: string, viewerId: string | null
   return audio
 }
 
-export async function removeChapterAudio(chapterId: string, viewerId: string | null): Promise<void> {
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
+export async function removeChapterAudio(chapterId: string, viewer: Me | null): Promise<void> {
+  const { story, chapter } = await requireChapter(chapterId, viewer)
   await getRepo().saveChapter({ ...chapter, audio: null, updatedAt: nowIso() })
   await syncHasAudio(story)
 }
 
 // The edit page only knows the chapter id; this resolves the story it belongs to plus the data the form needs.
-export async function getAuthorChapterContext(chapterId: string, viewerId: string | null) {
-  const { story, chapter } = await requireChapter(chapterId, viewerId)
-  return { storyId: story.id, storyTitle: story.title, type: story.type, chapter: toAuthorChapter(chapter), input: await getAuthorChapter(chapterId, viewerId) }
+export async function getAuthorChapterContext(chapterId: string, viewer: Me | null) {
+  const { story, chapter } = await requireChapter(chapterId, viewer)
+  return { storyId: story.id, storyTitle: story.title, type: story.type, chapter: toAuthorChapter(chapter), input: await getAuthorChapter(chapterId, viewer) }
 }

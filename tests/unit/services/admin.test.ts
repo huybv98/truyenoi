@@ -1,8 +1,12 @@
+import type { Me, Role } from '@/lib/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
 import { deleteStory, getAdminOverview, listDuplicates, listUsers, mergeStory, updateUser } from '@/server/services/admin'
 
 beforeEach(resetMockState)
+
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
+const ADMIN = viewerOf('u-khac', 'admin')
 
 it('tổng quan', async () => {
   const o = await getAdminOverview()
@@ -15,8 +19,8 @@ it('tìm người dùng không dấu và lọc vai trò', async () => {
   expect((await listUsers({ role: 'admin' })).items.every(u => u.role === 'admin')).toBe(true)
 })
 it('đổi vai trò và hạn mức', async () => {
-  expect(await updateUser('u1', { role: 'admin', audioQuotaBytes: 5 })).toMatchObject({ role: 'admin', audioQuotaBytes: 5, imageQuotaBytes: null })
-  await expect(updateUser('khong-co', {})).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  expect(await updateUser('u1', { role: 'admin', audioQuotaBytes: 5 }, ADMIN)).toMatchObject({ role: 'admin', audioQuotaBytes: 5, imageQuotaBytes: null })
+  await expect(updateUser('khong-co', {}, ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 it('truyện trùng tên cùng loại bị gom', async () => {
   const d = await listDuplicates()
@@ -28,20 +32,27 @@ it('truyện trùng tên cùng loại bị gom', async () => {
 })
 
 it('sửa đối tượng người dùng trả về không đổi dữ liệu', async () => {
-  const u = await updateUser('u1', { audioQuotaBytes: 7 })
+  const u = await updateUser('u1', { audioQuotaBytes: 7 }, ADMIN)
   u.audioQuotaBytes = 99
   expect((await listUsers({ q: 'minh an' })).items[0].audioQuotaBytes).toBe(7)
 })
 
-it('gộp và xóa truyện chỉ dành cho admin', async () => {
-  await updateUser('u-khac', { role: 'admin' })
+it('không đổi vai trò của chính mình, đổi hạn mức thì được', async () => {
+  const me = viewerOf('u1', 'admin')
+  await expect(updateUser('u1', { role: 'reader' }, me)).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 })
+  expect(await updateUser('u1', { audioQuotaBytes: 3 }, me)).toMatchObject({ audioQuotaBytes: 3, role: 'author' })
+})
+
+it('gộp và xóa truyện chỉ dành cho admin theo vai trò trong phiên', async () => {
   const [a, b] = (await queryStories({ pageSize: 2 })).items
-  await expect(mergeStory(a.id, b.id, 'u1')).rejects.toMatchObject({ status: 403 })
+  // u1 is stored as author and u-khac as author too: only the session role decides.
+  await expect(mergeStory(a.id, b.id, viewerOf('u1', 'author'))).rejects.toMatchObject({ status: 403 })
+  await expect(deleteStory(a.id, viewerOf('u-thu-ha', 'reader'))).rejects.toMatchObject({ status: 403 })
   await expect(deleteStory(a.id, null)).rejects.toMatchObject({ status: 401 })
-  await expect(mergeStory(a.id, a.id, 'u-khac')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-  await mergeStory(a.id, b.id, 'u-khac')
+  await expect(mergeStory(a.id, a.id, ADMIN)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+  await mergeStory(a.id, b.id, ADMIN)
   expect(await getStory(a.slug, null)).toBeNull()
-  await deleteStory(b.id, 'u-khac')
+  await deleteStory(b.id, viewerOf('u1', 'admin'))
   expect(await getStory(b.slug, null)).toBeNull()
-  await expect(deleteStory(b.id, 'u-khac')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  await expect(deleteStory(b.id, ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
