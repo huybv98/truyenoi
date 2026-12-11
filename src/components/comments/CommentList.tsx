@@ -45,6 +45,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const liking = useRef(new Set<string>())
+  const reporting = useRef(new Set<string>())
   // A load belongs to the page 1 it continues; a new page 1 (sort change) or unmount aborts it.
   const loadCtrl = useRef<AbortController | null>(null)
   useEffect(() => () => loadCtrl.current?.abort(), [initial])
@@ -74,11 +75,13 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
 
   const report = async (c: Comment) => {
     if (!loggedIn) return login()
+    if (reporting.current.has(c.id)) return
+    reporting.current.add(c.id)
     setNotice(null)
     try {
       await apiFetch(`/api/v1/comments/${c.id}/report`, z.undefined(), { method: 'POST', body: JSON.stringify({ reason: REPORT_REASON }) })
       setNotice('Đã gửi báo cáo, cảm ơn bạn.')
-    } catch (e) { fail(e, 'Không gửi được báo cáo, vui lòng thử lại.', setNotice) }
+    } catch (e) { fail(e, 'Không gửi được báo cáo, vui lòng thử lại.', setNotice) } finally { reporting.current.delete(c.id) }
   }
 
   const reply = (c: Comment) => {

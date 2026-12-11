@@ -40,7 +40,8 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
           {([['info', 'Thông tin'], ['chapters', 'Chương']] as const).map(([k, label]) => (
             <TabsTrigger
               key={k} value={k}
-              className={cn('-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 bg-transparent px-0 text-[15px] shadow-none after:hidden focus-visible:outline-2 focus-visible:outline-ac', tab === k ? 'border-ac font-semibold text-ac' : 'border-transparent text-mu')}
+              // The shadcn trigger sets dark:/focus-visible: colours that twMerge keeps next to ours (a different variant), so repeat each for dark and focus.
+              className={cn('-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 bg-transparent px-0 py-0 text-[15px] shadow-none after:hidden focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ac', tab === k ? 'border-ac font-semibold text-ac focus-visible:border-ac dark:text-ac' : 'border-transparent text-mu focus-visible:border-transparent dark:text-mu dark:hover:text-fg')}
             >
               {label}
             </TabsTrigger>

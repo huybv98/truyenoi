@@ -15,7 +15,11 @@ afterEach(() => vi.unstubAllGlobals())
 describe('CommentList.loadMore', () => {
   it('trang tải trễ của kiểu sắp xếp cũ không chen vào danh sách mới', async () => {
     let resolve!: (r: Response) => void
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { resolve = r })))
+    // Like real fetch: an aborted request rejects instead of staying pending.
+    vi.stubGlobal('fetch', vi.fn((_u: string, init?: RequestInit) => new Promise<Response>((r, rej) => {
+      resolve = r
+      init?.signal?.addEventListener('abort', () => rej(new DOMException('Aborted', 'AbortError')))
+    })))
     const { rerender } = render(view(page([c('a1', 'cũ một')], true), 'new'))
     fireEvent.click(screen.getByRole('button', { name: 'Xem thêm bình luận' }))
     rerender(view(page([c('b1', 'mới một')], false), 'top'))
@@ -25,5 +29,22 @@ describe('CommentList.loadMore', () => {
     expect(screen.getByText('mới một')).toBeInTheDocument()
     expect(screen.queryByText('cũ hai')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đang tải…' })).not.toBeInTheDocument()
+  })
+})
+
+describe('CommentList.report', () => {
+  it('bấm Báo cáo hai lần khi đang gửi chỉ gửi một yêu cầu', async () => {
+    let resolve!: (r: Response) => void
+    const fetchFn = vi.fn(() => new Promise<Response>((r) => { resolve = r }))
+    vi.stubGlobal('fetch', fetchFn)
+    render(view(page([c('a1', 'một')], false), 'new'))
+    const btn = screen.getByRole('button', { name: 'Báo cáo' })
+    fireEvent.click(btn)
+    fireEvent.click(btn)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    await act(async () => { resolve(new Response(null, { status: 204 })) })
+    expect(screen.getByRole('status')).toHaveTextContent('Đã gửi báo cáo')
+    fireEvent.click(btn)
+    expect(fetchFn).toHaveBeenCalledTimes(2)
   })
 })

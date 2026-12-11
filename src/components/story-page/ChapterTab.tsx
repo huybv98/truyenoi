@@ -2,7 +2,7 @@
 
 import { ArrowsDownUp, Lock, MagnifyingGlass } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api/client'
 import { chapterListItemSchema, paginated } from '@/lib/api/schemas'
 import type { ChapterListItem, Paginated, ReadMode } from '@/lib/api/types'
@@ -41,24 +41,36 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
   const [params, setParams] = useState<Params>({ q: '', sort: 'asc', page: 1 })
   const [data, setData] = useState(initial)
   const [failed, setFailed] = useState(false)
+  const [loading, setLoading] = useState(false)
   const ctrl = useRef<AbortController | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); ctrl.current?.abort() }, [])
   const when = new Date(now)
   const boxRef = useRef<HTMLDivElement>(null)
 
   // Every change aborts the previous request, so a slow older response can never overwrite a newer one.
-  const change = (patch: Partial<Params>) => {
+  // Typing is debounced so each keystroke does not hit the API.
+  const change = (patch: Partial<Params>, delayMs = 0) => {
     const next = { ...params, ...patch }
     setParams(next)
     ctrl.current?.abort()
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
     setFailed(false)
-    if (isDefault(next)) { setData(initial); return }
-    const ac = new AbortController()
-    ctrl.current = ac
-    const sp = new URLSearchParams({ sort: next.sort, page: String(next.page), pageSize: String(PAGE_SIZE) })
-    if (next.q.trim()) sp.set('q', next.q.trim())
-    apiFetch(`/api/v1/stories/${slug}/chapters?${sp}`, pageSchema, { signal: ac.signal })
-      .then((d) => { if (!ac.signal.aborted) setData(d) })
-      .catch(() => { if (!ac.signal.aborted) setFailed(true) })
+    if (isDefault(next)) { setData(initial); setLoading(false); return }
+    setLoading(true)
+    const run = () => {
+      timer.current = null
+      const ac = new AbortController()
+      ctrl.current = ac
+      const sp = new URLSearchParams({ sort: next.sort, page: String(next.page), pageSize: String(PAGE_SIZE) })
+      if (next.q.trim()) sp.set('q', next.q.trim())
+      apiFetch(`/api/v1/stories/${slug}/chapters?${sp}`, pageSchema, { signal: ac.signal })
+        .then((d) => { if (!ac.signal.aborted) { setData(d); setLoading(false) } })
+        .catch(() => { if (!ac.signal.aborted) { setFailed(true); setLoading(false) } })
+    }
+    if (delayMs) timer.current = setTimeout(run, delayMs)
+    else run()
   }
 
   const searching = params.q.trim() !== ''
@@ -76,7 +88,7 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
           <MagnifyingGlass size={16} aria-hidden />
           <input
             type="search" aria-label="Tìm chương" value={params.q} placeholder="Tìm theo số chương hoặc tên chương"
-            onChange={(e) => change({ q: e.target.value, page: 1 })}
+            onChange={(e) => change({ q: e.target.value, page: 1 }, 300)}
             className="min-w-0 flex-1 bg-transparent py-2 text-fg outline-none placeholder:text-mu"
           />
         </label>
@@ -87,7 +99,7 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
           <div className="grid md:grid-cols-2 md:gap-x-6">{latest.map(row)}</div>
         </section>
       )}
-      <section ref={boxRef} className="scroll-mt-16" aria-live="polite">
+      <section ref={boxRef} className="scroll-mt-16" aria-busy={loading}>
         <div className="flex items-center justify-between px-4 pt-5 pb-1 md:px-0">
           <h2 className="text-base font-bold">{searching ? `Kết quả tìm kiếm (${data.total})` : 'Danh sách chương'}</h2>
           <button
@@ -97,7 +109,10 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
             <ArrowsDownUp size={15} aria-hidden />{params.sort === 'asc' ? 'Mới nhất' : 'Cũ nhất'}
           </button>
         </div>
-        {failed && <p role="status" className="px-4 py-3 text-[13px] text-mu md:px-0">Không tải được danh sách chương, vui lòng thử lại.</p>}
+        {/* The only live region: announces loading, errors and result changes without re-reading the whole list. */}
+        <p role="status" className={cn('px-4 text-[13px] text-mu md:px-0', !loading && !failed && 'sr-only')}>
+          {loading ? 'Đang tải…' : failed ? 'Không tải được danh sách chương, vui lòng thử lại.' : searching ? `Tìm thấy ${data.total} chương` : ''}
+        </p>
         {data.items.length ? <div className="grid md:grid-cols-2 md:gap-x-6">{data.items.map(row)}</div>
           : !failed && <p className="px-4 pt-3 text-mu md:px-0">Không tìm thấy chương phù hợp.</p>}
         {pages > 1 && <Pager page={params.page} pages={pages} onGo={goPage} />}

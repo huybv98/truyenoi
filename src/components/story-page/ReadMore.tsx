@@ -20,7 +20,8 @@ export function ReadMore({ text }: { text: string }) {
   }, [open, text])
 
   // Invisible pseudo-element stretches the tap area to >= 44px on touch screens without moving the text.
-  const hit = "before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] md:before:hidden"
+  // It grows upward only (over the paragraph's own earlier lines), so it never covers content below.
+  const hit = "before:absolute before:inset-x-0 before:-top-[18px] before:bottom-0 before:content-[''] md:before:hidden"
   const link = 'font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac'
   return (
     <div className="relative mt-3 leading-[1.65]">

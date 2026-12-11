@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { followResultSchema } from '@/lib/api/schemas'
 
@@ -16,6 +16,14 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const want = useRef(initial)
   const sent = useRef(initial)
   const inflight = useRef(false)
+
+  // router.refresh() delivers a new server value; adopt it unless a request is still settling our own toggle.
+  useEffect(() => {
+    if (inflight.current) return
+    want.current = initial
+    sent.current = initial
+    setFollowing(initial)
+  }, [initial])
 
   const qs = sp.toString()
   const loginNext = qs ? `${pathname}?${qs}` : pathname

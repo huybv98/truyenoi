@@ -8,8 +8,10 @@ import { FollowButton } from './FollowButton'
 
 // Mode only matters for text stories that have audio; everything else is plain reading.
 // guestRead is the on-device reading position of a guest; only reading has one.
+export const isListen = (mode: ReadMode, story: StoryDetail): boolean => mode === 'listen' && story.hasAudio && story.type === 'text'
+
 export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: number | null = null): { label: string; href: string } {
-  const listen = mode === 'listen' && story.hasAudio && story.type === 'text'
+  const listen = isListen(mode, story)
   const n = (listen ? story.viewer?.listenChapter : (story.viewer?.readChapter ?? guestRead)) ?? null
   const verb = listen ? 'Nghe' : 'Đọc'
   return {
@@ -20,7 +22,7 @@ export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: num
 
 export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadMode; story: StoryDetail; guestRead: number | null; className?: string }) {
   const { label, href } = primaryAction(mode, story, guestRead)
-  const listen = href.includes('/nghe/')
+  const listen = isListen(mode, story)
   return (
     <Link
       href={href}

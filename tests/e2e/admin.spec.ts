@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-test('reader vào quản trị bị đưa về trang chủ', async ({ page, context }) => {
-  await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
+test('reader vào quản trị bị đưa về trang chủ', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }])
   await page.goto('/quan-tri'); await expect(page).toHaveURL('/')
 })
 test.describe('quản trị', () => {
-  test.beforeEach(async ({ context }) => { await context.addCookies([{ name: 'mock_role', value: 'admin', url: 'http://localhost:3100' }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'admin', url: baseURL! }]) })
   test('admin thấy 3 thanh dung lượng', async ({ page }) => {
     await page.goto('/quan-tri')
     await expect(page.getByText(/Cloudflare R2/)).toBeVisible(); await expect(page.getByText(/Database \(Neon\)/)).toBeVisible()

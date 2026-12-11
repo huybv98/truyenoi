@@ -87,4 +87,11 @@ describe('useFollow', () => {
     expect(String(push.mock.calls[0]![0])).toMatch(/^\/dang-nhap\?next=/)
     expect(result.current.error).toBeNull()
   })
+
+  it('prop từ server đổi (router.refresh) thì trạng thái theo dõi đồng bộ lại', () => {
+    const { result, rerender } = renderHook(({ init }) => useFollow('kt', init, true), { initialProps: { init: false } })
+    expect(result.current.following).toBe(false)
+    rerender({ init: true })
+    expect(result.current.following).toBe(true)
+  })
 })

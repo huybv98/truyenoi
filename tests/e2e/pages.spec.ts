@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // auth.spec.ts requires guests to be redirected from /tu-truyen, so these library tests sign in first.
 test.describe('tủ truyện', () => {
-test.beforeEach(async ({ context }) => { await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }]) })
+test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }]) })
 test('tủ truyện 2 tab có số, dòng không có nút', async ({ page }) => {
   await page.goto('/tu-truyen'); await expect(page.getByRole('tab', { name: /Đang đọc \(\d+\)/ })).toBeVisible()
   await expect(page.getByTestId('library-row').first().getByRole('button')).toHaveCount(0)

@@ -25,9 +25,9 @@ test('khách bấm theo dõi thì sang đăng nhập', async ({ page }) => {
   await expect(page).toHaveURL(/dang-nhap/)
 })
 
-test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context }, info) => {
+test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context, baseURL }, info) => {
   test.skip(info.project.name !== 'app') // both projects share one mock store
-  await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }])
   await page.goto('/truyen/kiem-tam-van-dao')
   const btn = page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first()
   const before = await btn.getAttribute('aria-pressed')
@@ -38,10 +38,10 @@ test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context },
   await expect(btn).toHaveAttribute('aria-pressed', before ?? 'false')
 })
 
-test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context }, info) => {
+test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context, baseURL }, info) => {
   // Unique per project and run: both projects post to the same story, and a reused server keeps earlier comments.
   const body = `Bình luận thử ${info.project.name} ${Date.now()}`
-  await context.addCookies([{ name: 'mock_role', value: 'reader', url: 'http://localhost:3100' }])
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }])
   await page.goto('/truyen/kiem-tam-van-dao/binh-luan')
   await expect(page.getByRole('heading', { name: /^Bình luận \(/ })).toBeVisible()
   await page.getByPlaceholder('Viết bình luận…').fill(body)

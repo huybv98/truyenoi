@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('khu tác giả', () => {
-  test.beforeEach(async ({ context }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: 'http://localhost:3100' }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
   test('đăng chương: soạn, xem trước, nút đăng', async ({ page }) => {
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi'); await page.getByLabel('Tên chương').fill('Gió nổi')
     await page.getByRole('button', { name: 'Xem trước' }).first().click(); await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
@@ -16,7 +16,7 @@ test.describe('khu tác giả', () => {
 })
 
 test.describe('khu tác giả: luồng đăng và sửa chương', () => {
-  test.beforeEach(async ({ context }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: 'http://localhost:3100' }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
   // Mock state is shared by both projects and survives reruns against a reused server (the API has no chapter delete),
   // so numbers derive from the clock: the *4 spacing keeps project and test slots apart, a new second gives new numbers.
   const stamp = 10_000 + (Math.floor(Date.now() / 1000) % 10_000_000) * 4
