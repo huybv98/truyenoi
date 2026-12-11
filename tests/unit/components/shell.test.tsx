@@ -114,13 +114,24 @@ describe('Header', () => {
 
   it('đã điều hướng trong site thì quay lại; referrer cùng origin cũng tính', () => {
     const { rerender } = render(sub('/'))
+    window.history.pushState({}, '', '/truyen/x') // what a real push navigation adds
     rerender(sub('/truyen/x'))
     fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
     expect(nav.back).toHaveBeenCalledTimes(1)
   })
 
+  it('push chỉ đổi query thì vẫn tính là lịch sử trong site', () => {
+    const { rerender } = render(sub('/kham-pha'))
+    window.history.pushState({}, '', '/kham-pha?genres=a')
+    rerender(sub('/kham-pha?genres=a'))
+    fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
+    expect(nav.back).toHaveBeenCalledTimes(1)
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
   it('đổi query (router.replace) không tính là lịch sử trong site', () => {
     const { rerender } = render(sub('/kham-pha'))
+    window.history.replaceState({}, '', '/kham-pha?type=comic') // replace keeps history.length
     rerender(sub('/kham-pha?type=comic'))
     fireEvent.click(screen.getByRole('link', { name: /Trang truyện/ }))
     expect(nav.back).not.toHaveBeenCalled()

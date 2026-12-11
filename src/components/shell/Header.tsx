@@ -19,17 +19,18 @@ export function Header({ variant, title, viewer, genres, path }: {
 }) {
   const { theme, toggle } = useTheme()
   const router = useRouter()
-  // history.length also counts pages from other sites, so track in-site navigation ourselves.
-  const pathname = path.split('?')[0]
+  // history.length also counts pages from other sites, so track in-site navigation ourselves:
+  // a push (any link, query-only ones included) grows history.length, a router.replace or back/forward does not.
+  // shortcut: browsers cap history.length (about 50), so a session already at the cap before landing here
+  // never sees growth and falls back to '/'; upgrade by storing our own entry counter in history.state.
   const inSite = useRef(false)
-  const first = useRef(true)
+  const baseline = useRef<number | null>(null)
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      inSite.current = document.referrer.startsWith(window.location.origin)
-    } else inSite.current = true
-    // Only a pathname change is a history push; query edits are router.replace and add no entry.
-  }, [pathname])
+    const len = window.history.length
+    if (baseline.current === null) inSite.current = document.referrer.startsWith(window.location.origin)
+    else if (len > baseline.current) inSite.current = true
+    baseline.current = len
+  }, [path])
   const back = (e: MouseEvent) => {
     // Let the browser handle new-tab / new-window clicks.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
