@@ -1,4 +1,5 @@
 import type { AuthorRef, Genre, Paginated, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
+import { cache } from 'react'
 import { norm } from '@/lib/text'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { paginate, toChapterItem, toSummary } from './shared'
@@ -29,9 +30,16 @@ export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummar
   return { ...page, items: page.items.map(toSummary) }
 }
 
+// One repo lookup per request: the [slug] layout's existence check and the page share it.
+const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
+
+export async function storyExists(slug: string): Promise<boolean> {
+  return (await findStoryRow(slug)) !== null
+}
+
 export async function getStory(slug: string, viewerId: string | null): Promise<StoryDetail | null> {
   const repo = getRepo()
-  const s = await repo.findStoryBySlug(slug)
+  const s = await findStoryRow(slug)
   if (!s) return null
   const latest = (await repo.listChapters(s.id)).filter((c) => c.status === 'published').slice(-5).reverse()
   let viewer: StoryDetail['viewer'] = null

@@ -58,3 +58,9 @@ it('sửa đối tượng trả về không đổi dữ liệu', async () => {
   const again = (await getStory('kiem-tam-van-dao', null))!
   expect([again.title, again.genres.length, again.author.name]).toEqual(['Kiếm Tâm Vấn Đạo', 3, 'Thanh Phong'])
 })
+
+it('storyExists đúng/sai theo slug', async () => {
+  const { storyExists } = await import('@/server/services/stories')
+  expect(await storyExists('kiem-tam-van-dao')).toBe(true)
+  expect(await storyExists('khong-co-truyen-nay')).toBe(false)
+})
