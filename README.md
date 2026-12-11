@@ -13,8 +13,7 @@ pnpm dev
 
 ### Biến môi trường
 
-- `MOCK=1`: máy chủ dùng dữ liệu giả trong `src/server/mock/` (chưa có backend thật).
-- `NEXT_PUBLIC_MOCK=1`: phía trình duyệt biết đang chạy bản dữ liệu giả (hiện khối đổi vai trò, đăng nhập giả).
+- `MOCK=1`: máy chủ dùng dữ liệu giả trong `src/server/mock/` (chưa có backend thật). Chế độ này cũng bật khối đổi vai trò và đăng nhập giả, và cookie `mock_role` chỉ có tác dụng khi chế độ này bật. Không đặt biến thì mặc định là bật.
 - `SITE_URL`: địa chỉ gốc của site, dùng cho canonical, sitemap và robots. Bản deploy đặt `https://<tên>.vercel.app`; nếu bỏ trống thì dùng `http://localhost:3000`.
 
 ### Đổi vai trò giả
@@ -42,6 +41,11 @@ Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào 
 
 SEO: trang cá nhân, tác giả, quản trị và đăng nhập có `noindex`; `robots.txt` chặn `/api`, `/tac-gia`, `/quan-tri`, `/toi`, `/tu-truyen`; sitemap gồm trang chủ, Khám phá và mọi trang truyện (không có chương).
 
+### Lưu ý khi chạy thật
+
+- Vercel: dữ liệu giả nằm trong bộ nhớ của từng instance serverless và mất khi cold start, nên theo dõi, bình luận và thay đổi ở trang quản trị có thể không giữ lại, hoặc khác nhau giữa các lần tải. Giới hạn body 4,5 MB của Vercel chặn tải lên audio giả lớn hơn mức đó.
+- Cookie `mock_role` có cờ `secure` khi `NODE_ENV=production`, nên trình duyệt bỏ nó qua HTTP thường. Ví dụ `pnpm start` rồi mở từ điện thoại qua `http://<IP máy>:3000` sẽ không đổi được vai trò. Dùng `pnpm dev` hoặc HTTPS (như bản Vercel). Cố ý không nới cờ này ở production.
+
 ## Lệnh
 
 - `pnpm dev`: chạy dev tại http://localhost:3000
@@ -68,4 +72,4 @@ Chưa so được từng điểm ảnh: ảnh chụp bản mẫu bị cắt bở
 
 ## Bước tiếp theo (chủ dự án)
 
-Tạo repo GitHub và project Vercel (gói Hobby) với biến `MOCK=1`, `NEXT_PUBLIC_MOCK=1`, `SITE_URL=https://<tên>.vercel.app` để xem trên điện thoại thật. Người dựng không tự tạo tài khoản hay project.
+Tạo repo GitHub và project Vercel (gói Hobby) với biến `MOCK=1`, `SITE_URL=https://<tên>.vercel.app` để xem trên điện thoại thật. Người dựng không tự tạo tài khoản hay project.
