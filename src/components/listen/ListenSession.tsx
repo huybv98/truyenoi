@@ -7,8 +7,9 @@ interface Session {
   audioRef: RefObject<HTMLAudioElement | null>
   rate: Rate; setRate(r: Rate): void
   timer: Timer; setTimer(t: Timer): void
-  // Set by chapter buttons / auto-next, consumed by the next AudioPlayer mount (the page remounts per chapter).
-  autoplayRef: MutableRefObject<boolean>
+  // Chapter number to autoplay, set by chapter buttons / auto-next and consumed by that chapter's AudioPlayer mount
+  // (the page remounts per chapter). Keyed by n so an intent for a chapter that 404s cannot leak into another one.
+  autoplayRef: MutableRefObject<number | null>
 }
 
 const Ctx = createContext<Session | null>(null)
@@ -20,7 +21,7 @@ export const useListenSession = (): Session => {
 
 export function ListenSessionProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null)
-  const autoplayRef = useRef(false)
+  const autoplayRef = useRef<number | null>(null)
   const [rate, setRate] = useState<Rate>(1)
   const [timer, setTimer] = useState<Timer>('off')
 
@@ -30,6 +31,7 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     // load() resets playbackRate to the default, so set both.
     a.defaultPlaybackRate = rate; a.playbackRate = rate
   }, [rate])
+  // Counts wall-clock time from the tap, pauses included, like a bedside sleep timer: it is not play time.
   useEffect(() => {
     if (typeof timer !== 'number') return
     const id = setTimeout(() => { audioRef.current?.pause(); setTimer('off') }, timer * 60_000)

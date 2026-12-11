@@ -26,6 +26,8 @@ export async function prefetchOnce(done: Set<number>, n: number, nextN: number |
 export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'auto' | 'save') {
   // Keyed by slug so a different story neither shows nor suppresses the previous story's prefetch.
   const [state, setState] = useState<{ slug: string; urls: string[] }>({ slug, urls: [] })
+  // slug is the reset key, not a value the memo reads.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const done = useMemo(() => new Set<number>(), [slug])
   const ref = useRef<HTMLDivElement>(null)
   const chaptersRef = useRef(chapters)

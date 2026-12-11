@@ -3,7 +3,7 @@
 import { ArrowCounterClockwise, ArrowClockwise, CaretLeft, ChatCircle, List, Pause, Play, SkipBack, SkipForward, Timer as TimerIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Cover } from '@/components/story/Cover'
 import { ReaderPanel } from '@/components/reader/ReaderShell'
 import { Slider } from '@/components/ui/slider'
@@ -20,6 +20,8 @@ interface Props {
 }
 
 const ctl = 'flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40'
+// Gives up on a pending autoplay when the new audio has not started loading by then.
+const AUTOPLAY_GIVE_UP_MS = 15_000
 const pill = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac'
 
 export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle, audio, prevN, nextN, isLoggedIn, startSec }: Props) {
@@ -30,22 +32,31 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
   const [toc, setToc] = useState(false)
   // Keyed by url so a different chapter's audio starts without the previous error.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [buffering, setBuffering] = useState(false)
+  // Read inside the load effect without making it reload when only the resume position changes.
+  const resume = useRef({ startSec, durationSec: audio.durationSec })
+  useEffect(() => { resume.current = { startSec, durationSec: audio.durationSec } })
   const { report, save } = useListenProgress(slug, n, isLoggedIn, playing)
 
   // The page remounts per chapter but the provider's <audio> survives, so (re)load it here.
   useEffect(() => {
     const a = audioRef.current
     if (!a) return
-    const onMeta = () => { if (startSec > 0 && startSec < audio.durationSec) a.currentTime = startSec }
+    const onMeta = () => { const r = resume.current; if (r.startSec > 0 && r.startSec < r.durationSec) a.currentTime = r.startSec }
     a.addEventListener('loadedmetadata', onMeta, { once: true })
     a.src = audio.url
     a.load()
-    if (autoplayRef.current) {
-      // Intent is cleared once play() settles; a rejection leaves the Phát button showing.
-      a.play().catch(() => setPlaying(false)).finally(() => { autoplayRef.current = false })
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const clear = () => { if (autoplayRef.current === n) autoplayRef.current = null }
+    if (autoplayRef.current === n) {
+      // Intent is cleared once play() settles, on error, or if the audio never starts loading;
+      // a rejection leaves the Phát button showing.
+      a.play().catch(() => setPlaying(false)).finally(clear)
+      giveUp = setTimeout(clear, AUTOPLAY_GIVE_UP_MS)
+      a.addEventListener('error', clear, { once: true })
     }
-    return () => a.removeEventListener('loadedmetadata', onMeta)
-  }, [audioRef, autoplayRef, audio.url, audio.durationSec, startSec, n])
+    return () => { clearTimeout(giveUp); a.removeEventListener('error', clear); a.removeEventListener('loadedmetadata', onMeta) }
+  }, [audioRef, autoplayRef, audio.url, n])
 
   const seek = (sec: number) => {
     const a = audioRef.current
@@ -53,7 +64,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
     const t = Math.min(Math.max(0, sec), audio.durationSec)
     a.currentTime = t; setTime(t); report(t)
   }
-  const go = (to: number | null, auto = false) => { if (to !== null) { autoplayRef.current = auto; router.replace(`/truyen/${slug}/nghe/${to}`) } }
+  const go = (to: number | null, auto = false) => { if (to !== null) { autoplayRef.current = auto ? to : null; router.replace(`/truyen/${slug}/nghe/${to}`) } }
   const ended = () => {
     setPlaying(false); report(0); save(false)
     const r = afterEnded(n, total, timer)
@@ -67,11 +78,17 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
     if (!a) return
     const tu = () => { setTime(a.currentTime); report(a.currentTime) }
     const pl = () => setPlaying(true)
+    const wait = () => setBuffering(true)
+    const ready = () => setBuffering(false)
     // ended also fires pause; skip it so the finished position is not saved
-    const er = () => { setPlaying(false); setFailedUrl(audio.url) }
-    const pa = () => { setPlaying(false); if (!a.ended) save(false) }
+    const er = () => { setPlaying(false); setBuffering(false); setFailedUrl(audio.url) }
+    const pa = () => { setPlaying(false); setBuffering(false); if (!a.ended) save(false) }
     a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', ended); a.addEventListener('error', er)
-    return () => { a.removeEventListener('error', er); a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended) }
+    a.addEventListener('waiting', wait); a.addEventListener('playing', ready)
+    return () => {
+      a.removeEventListener('waiting', wait); a.removeEventListener('playing', ready)
+      a.removeEventListener('error', er); a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended)
+    }
   })
 
   return (
@@ -90,9 +107,11 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <h1 className="mt-3 text-lg font-bold">{storyTitle}</h1>
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
+        {/* Always mounted so the polite announcement fires when the text appears. */}
+        <p role="status" className="text-[13px] text-mu">{buffering && failedUrl !== audio.url ? 'Đang tải…' : ''}</p>
         {failedUrl === audio.url && <p role="alert" className="text-[13px] text-destructive">Không phát được audio</p>}
         <div className="mt-4 w-full">
-          <Slider aria-label="Tua audio" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
+          <Slider aria-label="Tua audio" className="min-h-11" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
           <div className="mt-2 flex justify-between text-xs text-mu"><span>{formatDuration(time)}</span><span>{formatDuration(audio.durationSec)}</span></div>
         </div>
         <div className="mt-2 flex items-center gap-1">

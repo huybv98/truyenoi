@@ -92,3 +92,57 @@ it('audio lỗi thì báo "Không phát được audio" và nút ở trạng th�
   expect(getByRole('alert').textContent).toBe('Không phát được audio')
   expect(getByRole('button', { name: 'Phát' })).toBeTruthy()
 })
+
+const audioOf = (c: HTMLElement) => c.querySelector('audio')!
+
+it('đang đệm (waiting) thì báo "Đang tải…" lịch sự, playing thì tắt', () => {
+  const { container, getByRole } = mount()
+  expect(getByRole('status').textContent).toBe('')
+  act(() => { fireEvent(audioOf(container), new Event('waiting')) })
+  expect(getByRole('status').textContent).toBe('Đang tải…')
+  act(() => { fireEvent(audioOf(container), new Event('playing')) })
+  expect(getByRole('status').textContent).toBe('')
+})
+it('startSec đổi mà chưa đổi chương thì không tải lại audio', () => {
+  const { rerender } = mount()
+  expect(load).toHaveBeenCalledTimes(1)
+  rerender(tree(2, { startSec: 30 }))
+  expect(load).toHaveBeenCalledTimes(1)
+})
+it('tốc độ giữ nguyên sau khi sang chương (load)', () => {
+  const { container, rerender } = mount()
+  fireEvent.click(byText(container, /Tốc độ/))
+  rerender(tree(4))
+  expect(audioOf(container).playbackRate).toBe(1.25)
+  expect(audioOf(container).defaultPlaybackRate).toBe(1.25)
+})
+it('chương sau 404 thì ý định tự phát cũ không làm chương khác tự phát', () => {
+  const { container, rerender } = mount()
+  fireEvent.ended(audioOf(container)) // intent for chapter 4, which then 404s: AudioPlayer never mounts for it
+  play.mockClear()
+  rerender(tree(5))
+  expect(play).not.toHaveBeenCalled()
+})
+it('metadata không bao giờ tới (hết giờ) thì bỏ ý định tự phát', () => {
+  const { container, rerender } = mount()
+  fireEvent.ended(audioOf(container))
+  play.mockImplementationOnce(() => new Promise(() => {}))
+  rerender(tree(4))
+  expect(play).toHaveBeenCalledTimes(1)
+  act(() => { vi.advanceTimersByTime(30_000) })
+  rerender(tree(3)); rerender(tree(4))
+  expect(play).toHaveBeenCalledTimes(1)
+})
+it('audio báo lỗi thì bỏ ý định tự phát', () => {
+  const { container, rerender } = mount()
+  fireEvent.ended(audioOf(container))
+  play.mockImplementationOnce(() => new Promise(() => {}))
+  rerender(tree(4))
+  act(() => { fireEvent.error(audioOf(container)) })
+  rerender(tree(3)); rerender(tree(4))
+  expect(play).toHaveBeenCalledTimes(1)
+})
+it('thanh tua cao tối thiểu 44px để chạm được', () => {
+  const { container } = mount()
+  expect(container.querySelector('[data-slot=slider]')!.className).toContain('min-h-11')
+})

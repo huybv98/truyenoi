@@ -34,5 +34,7 @@ test('hết chương tự sang chương sau, giữ thẻ audio, tốc độ và 
   await expect(page).toHaveURL(/\/nghe\/306$/)
   await expect.poll(() => page.evaluate(() => (document.querySelector('audio') as unknown as { __tag?: number }).__tag)).toBe(1)
   await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.paused)).toBe(false)
+  await expect(page.getByRole('button', { name: 'Tạm dừng' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(0)
   await expect(page.getByRole('button', { name: 'Tốc độ 1.5x' })).toBeVisible()
 })
