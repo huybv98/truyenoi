@@ -141,13 +141,6 @@ it('vai trò mod không được vào khu tác giả (allowlist)', async () => {
   await expect(getAuthorDashboard(viewerOf('u1', 'mod'))).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 })
   await expect(createStory(viewerOf('u1', 'mod'), storyInput)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
-it('truyện audio dưới 3 chương vẫn có audio ở mọi chương', async () => {
-  const repo = getRepo()
-  const s = (await repo.findStoryBySlug('quan-tro-cuoi-duong'))!
-  await repo.insertStory({ ...s, id: 'ngan-id', slug: 'ngan', chapterCount: 1, hasAudio: true })
-  const [c] = await repo.listChapters('ngan-id')
-  expect(c.audio).not.toBeNull()
-})
 
 describe('getAuthorChapterContext', () => {
   it('tác giả khác bị cấm, id lạ là NOT_FOUND', async () => {

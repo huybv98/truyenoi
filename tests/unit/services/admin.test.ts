@@ -61,7 +61,7 @@ it('gộp và xóa truyện chỉ dành cho admin theo vai trò trong phiên', a
 it('xóa truyện dọn theo dõi, tiến độ và báo cáo mồ côi', async () => {
   const repo = getRepo()
   const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
-  const cmt = (await repo.listComments(s.id))[0]
+  const cmt = (await repo.listCommentPage(s.id, { sort: 'new', viewerId: null, page: 1, pageSize: 1 })).roots[0]
   await repo.insertReport({ commentId: cmt.id, userId: 'u1', reason: 'x', createdAt: '2026-12-10T00:00:00Z' })
   expect(await repo.isFollowing('u1', s.id)).toBe(true)
   expect(await repo.getProgress('u1', s.id)).not.toBeNull()

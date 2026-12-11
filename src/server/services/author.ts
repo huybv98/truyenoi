@@ -2,9 +2,8 @@ import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Pa
 import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
-import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
-import { forbidden, invalid, notFound, nowIso, paginate, requireSession, requireStoryAccess, requireUser, toDetail, toSummary } from './shared'
-import { storyBytes } from './usage'
+import { getRepo, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
+import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 
@@ -18,29 +17,25 @@ async function requireAuthor(viewer: Me | null) {
   return requireUser(me.id)
 }
 
+// shortcut: real page sizes arrive with upload verification; until then every page is the mock 360x480.
+const toPages = (keys?: string[]): PageRef[] | undefined => keys?.map((key) => ({ key, width: 360, height: 480 }))
+
 async function quotas(userId: string, limits: { imageQuotaBytes: number | null; audioQuotaBytes: number | null }): Promise<{ image: Quota; audio: Quota }> {
-  const repo = getRepo()
-  let image = 0
-  let audio = 0
-  for (const s of (await repo.listStories()).filter((x) => x.ownerId === userId)) {
-    const b = storyBytes(s, await repo.listChapters(s.id))
-    image += b.image
-    audio += b.audio
-  }
+  const { image, audio } = await getRepo().storageUsed(userId)
   return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
 }
 
 export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashboard> {
   const repo = getRepo()
   const user = await requireAuthor(viewer)
-  const owned = (await repo.listStories()).filter((s) => s.ownerId === user.id)
+  const owned = await repo.listStoriesByOwner(user.id)
+  // Only the totals are needed, so ask for the smallest page.
+  const count = async (storyId: string, status: 'draft' | 'published') => (await repo.listAuthorChapterPage(storyId, { status, page: 1, pageSize: 1 })).total
   let published = 0
   const stories = []
   for (const s of owned) {
-    const chapters = await repo.listChapters(s.id)
-    const draftCount = chapters.filter((c) => c.status === 'draft').length
-    published += chapters.length - draftCount
-    stories.push({ ...toSummary(s), draftCount })
+    published += await count(s.id, 'published')
+    stories.push({ ...toSummary(s), draftCount: await count(s.id, 'draft') })
   }
   const q = await quotas(user.id, user)
   return { storyCount: owned.length, publishedChapters: published, totalViews: owned.reduce((n, s) => n + s.views, 0), ...q, stories }
@@ -54,10 +49,9 @@ function validateStory(input: Partial<StoryInput>, genreSlugs: string[], full: b
 }
 
 async function uniqueSlug(title: string): Promise<string> {
-  const taken = new Set((await getRepo().listStories()).map((s) => s.slug))
   const base = slugify(title) || 'truyen'
   let slug = base
-  for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`
+  for (let i = 2; await getRepo().findStoryBySlug(slug); i++) slug = `${base}-${i}`
   return slug
 }
 
@@ -72,7 +66,7 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
     coverUrl: input.coverKey ?? DEFAULT_COVER, bannerUrl: null, author: authorRefOf(user.name),
     genres: genres.filter((g) => input.genres.includes(g.slug)), chapterCount: 0, views: 0, rating: 0, followers: 0, hasAudio: false,
     translated: input.translated, editorPick: false, summary: input.description, description: input.description, createdAt: now, updatedAt: now,
-    commentCount: 0, ownerId: user.id,
+    commentCount: 0, ownerId: user.id, coverKey: input.coverKey ?? DEFAULT_COVER,
   }
   await repo.insertStory(row)
   // Re-read: the repo may turn an upload key into a displayable URL.
@@ -81,7 +75,7 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
 
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
   const s = await requireStoryAccess(storyId, viewer)
-  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverUrl }
+  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey }
 }
 
 export async function updateStory(storyId: string, viewer: Me | null, patch: Partial<StoryInput>): Promise<StoryDetail> {
@@ -94,7 +88,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
     title: patch.title?.trim() ?? s.title, type: patch.type ?? s.type, status: patch.status ?? s.status, translated: patch.translated ?? s.translated,
     description: patch.description ?? s.description, summary: patch.description ?? s.summary,
     genres: patch.genres ? genres.filter((g) => patch.genres!.includes(g.slug)) : s.genres,
-    coverUrl: patch.coverKey ?? s.coverUrl,
+    coverUrl: patch.coverKey ?? s.coverUrl, coverKey: patch.coverKey ?? s.coverKey,
   }
   await repo.saveStory(next)
   return toDetail((await repo.findStoryById(next.id)) ?? next)
@@ -102,11 +96,9 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
 
 export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
   await requireStoryAccess(storyId, viewer)
-  const all = (await getRepo().listChapters(storyId)).filter((c) => !opts.status || c.status === opts.status)
-  // Drafts first, then published newest first.
-  all.sort((a, b) => Number(b.status === 'draft') - Number(a.status === 'draft') || b.n - a.n)
-  const page = paginate(all, opts.page, opts.pageSize, 50, 100)
-  return { ...page, items: page.items.map(toAuthorChapter) }
+  const p = pageArgs(opts.page, opts.pageSize, 50, 100)
+  const { rows, total } = await getRepo().listAuthorChapterPage(storyId, { status: opts.status, ...p })
+  return toPaginated(rows.map(toAuthorChapter), total, p)
 }
 
 function validateChapter(story: StoryRow, input: Partial<ChapterInput>, full: boolean) {
@@ -127,8 +119,8 @@ export async function createChapter(storyId: string, viewer: Me | null, input: C
   if (await repo.findChapter(story.id, input.n)) throw conflict()
   const row: ChapterRow = {
     id: `${story.id}:new${await repo.nextId('')}`, storyId: story.id, n: input.n, title: input.title.trim(), status: 'draft',
-    updatedAt: nowIso(), publishedAt: null, audio: null,
-    ...(story.type === 'text' ? { paragraphs: input.paragraphs } : { pageKeys: input.pageKeys }),
+    updatedAt: nowIso(), publishedAt: null, audio: null, audioKey: null,
+    ...(story.type === 'text' ? { paragraphs: input.paragraphs } : { pages: toPages(input.pageKeys) }),
   }
   await repo.insertChapter(row)
   return toAuthorChapter(row)
@@ -142,7 +134,8 @@ async function requireChapter(chapterId: string, viewer: Me | null): Promise<{ s
 
 async function chapterInput(story: StoryRow, chapter: ChapterRow): Promise<ChapterInput> {
   const body = await getRepo().getChapterBody(story, chapter)
-  return story.type === 'text' ? { n: chapter.n, title: chapter.title, paragraphs: body.paragraphs } : { n: chapter.n, title: chapter.title, pageKeys: chapter.pageKeys ?? body.pages?.map((p) => p.url) }
+  // Seeded mock comic chapters have no stored pages; their generated URLs stand in for keys.
+  return story.type === 'text' ? { n: chapter.n, title: chapter.title, paragraphs: body.paragraphs } : { n: chapter.n, title: chapter.title, pageKeys: chapter.pages?.map((p) => p.key) ?? body.pages?.map((p) => p.url) }
 }
 
 export async function getAuthorChapter(chapterId: string, viewer: Me | null): Promise<ChapterInput> {
@@ -157,7 +150,7 @@ export async function updateChapter(chapterId: string, viewer: Me | null, patch:
   if (patch.n !== undefined && patch.n !== chapter.n && (await repo.findChapter(story.id, patch.n))) throw conflict()
   const next: ChapterRow = {
     ...chapter, n: patch.n ?? chapter.n, title: patch.title?.trim() ?? chapter.title, updatedAt: nowIso(),
-    paragraphs: patch.paragraphs ?? chapter.paragraphs, pageKeys: patch.pageKeys ?? chapter.pageKeys,
+    paragraphs: patch.paragraphs ?? chapter.paragraphs, pages: toPages(patch.pageKeys) ?? chapter.pages,
     audio: chapter.audio && patch.n !== undefined ? { ...chapter.audio, n: patch.n } : chapter.audio,
   }
   await repo.saveChapter(next)
@@ -172,7 +165,7 @@ export async function publishChapter(chapterId: string, viewer: Me | null): Prom
   const next: ChapterRow = { ...chapter, status: 'published', publishedAt: now, updatedAt: now }
   await repo.saveChapter(next)
   // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
-  const count = Math.max(0, ...(await repo.listChapters(story.id)).filter((c) => c.status === 'published').map((c) => c.n))
+  const count = (await repo.latestChapters(story.id, 1))[0]?.n ?? 0
   await repo.saveStory({ ...story, chapterCount: count, updatedAt: now })
   await syncHasAudio({ ...story, chapterCount: count, updatedAt: now })
   return toAuthorChapter(next)
@@ -180,7 +173,7 @@ export async function publishChapter(chapterId: string, viewer: Me | null): Prom
 
 async function syncHasAudio(story: StoryRow) {
   const repo = getRepo()
-  const hasAudio = (await repo.listChapters(story.id)).some((c) => c.audio && c.status === 'published')
+  const hasAudio = (await repo.chapterNeighbours(story.id, 0, true)).nextN !== null
   if (hasAudio !== story.hasAudio) await repo.saveStory({ ...story, hasAudio })
 }
 

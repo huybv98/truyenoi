@@ -11,7 +11,7 @@ export function storyBytes(story: StoryRow, chapters: ChapterRow[]): { image: nu
   let audio = 0
   for (const c of chapters) {
     audio += c.audio?.sizeBytes ?? 0
-    if (story.type === 'comic') image += (c.pageKeys?.length ?? SEEDED_PAGES) * PAGE_BYTES
+    if (story.type === 'comic') image += (c.pages?.length ?? SEEDED_PAGES) * PAGE_BYTES
   }
   return { image, audio }
 }

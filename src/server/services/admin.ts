@@ -3,8 +3,7 @@ import { blockedKinds } from '@/lib/admin'
 import { norm } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
-import { forbidden, invalid, notFound, paginate, requireSession, toSummary } from './shared'
-import { storyBytes } from './usage'
+import { forbidden, invalid, notFound, pageArgs, requireSession, toPaginated, toSummary } from './shared'
 
 const R2_LIMIT = 10 * 1024 ** 3
 const DB_LIMIT = 0.5 * 1024 ** 3
@@ -13,22 +12,12 @@ const WORKER_LIMIT = 100_000
 
 export async function getAdminOverview(): Promise<AdminOverview> {
   const repo = getRepo()
-  const stories = await repo.listStories()
-  let chapters = 0
-  let imageBytes = 0
-  let audioBytes = 0
-  for (const s of stories) {
-    const list = await repo.listChapters(s.id)
-    chapters += list.length
-    const b = storyBytes(s, list)
-    imageBytes += b.image
-    audioBytes += b.audio
-  }
+  const { image: imageBytes, audio: audioBytes } = await repo.storageUsed()
   return {
-    users: (await repo.listUsers()).length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size,
+    ...(await repo.adminCounts()),
     storage: {
       r2: { imageBytes, audioBytes, limitBytes: R2_LIMIT },
-      db: { usedBytes: 120_000_000, limitBytes: DB_LIMIT },
+      db: { usedBytes: await repo.dbSizeBytes(), limitBytes: DB_LIMIT },
       workerRequestsToday: { used: WORKER_USED, limit: WORKER_LIMIT },
       blocked: blockedKinds(imageBytes + audioBytes, R2_LIMIT, WORKER_USED, WORKER_LIMIT),
     },
@@ -36,9 +25,9 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 }
 
 export async function listUsers(opts: { q?: string; role?: Role; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminUser>> {
-  const nq = opts.q ? norm(opts.q) : ''
-  const items = (await getRepo().listUsers()).filter((u) => (!nq || norm(u.name).includes(nq) || norm(u.email).includes(nq)) && (!opts.role || u.role === opts.role))
-  return paginate(items, opts.page, opts.pageSize, 20, 50)
+  const p = pageArgs(opts.page, opts.pageSize, 20, 50)
+  const { rows, total } = await getRepo().queryUsers({ nq: opts.q ? norm(opts.q) : undefined, role: opts.role, ...p })
+  return toPaginated(rows, total, p)
 }
 
 export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }, viewer: Me | null): Promise<AdminUser> {
@@ -58,18 +47,12 @@ export async function updateUser(id: string, patch: { role?: Role; imageQuotaByt
   return next
 }
 
-// A story is a duplicate candidate when an older story has the same normalized title and type.
 export async function listDuplicates(): Promise<DuplicateCandidate[]> {
   const repo = getRepo()
-  const stories = (await repo.listStories()).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-  const first = new Map<string, (typeof stories)[number]>()
   const out: DuplicateCandidate[] = []
-  for (const s of stories) {
-    const key = `${s.type}|${norm(s.title)}`
-    const orig = first.get(key)
-    if (!orig) { first.set(key, s); continue }
-    const owner = s.ownerId ? await repo.findUser(s.ownerId) : null
-    out.push({ story: toSummary(s), uploader: owner?.name ?? s.author.name, duplicateOf: toSummary(orig) })
+  for (const { story, original } of await repo.duplicatePairs()) {
+    const owner = story.ownerId ? await repo.findUser(story.ownerId) : null
+    out.push({ story: toSummary(story), uploader: owner?.name ?? story.author.name, duplicateOf: toSummary(original) })
   }
   return out
 }

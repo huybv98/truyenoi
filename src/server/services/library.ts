@@ -6,18 +6,22 @@ export async function getLibrary(viewerId: string | null, tab: 'reading' | 'foll
   const repo = getRepo()
   const user = await requireUser(viewerId)
   // Stories with nothing published yet stay out of reader lists, like queryStories.
-  const byId = new Map((await repo.listStories()).filter((s) => s.chapterCount > 0).map((s) => [s.id, s]))
+  const listed = async (ids: string[]) => new Map((await repo.findStoriesByIds(ids)).filter((s) => s.chapterCount > 0).map((s) => [s.id, s]))
   const item = (s: StoryRow, read: number | null, lastReadAt: string | null): LibraryItem =>
     ({ story: toSummary(s), readChapter: read, lastReadAt, newChapters: read === null ? 0 : Math.max(0, s.chapterCount - read) })
   if (tab === 'reading') {
-    return (await repo.listProgress(user.id))
-      // Listen-only progress has read === null and belongs to the audio player, not the reading tab.
-      .filter((p) => p.progress.read !== null && p.progress.lastReadAt !== null && byId.has(p.storyId))
+    // Listen-only progress has read === null and belongs to the audio player, not the reading tab.
+    const rows = (await repo.listProgress(user.id)).filter((p) => p.progress.read !== null && p.progress.lastReadAt !== null)
+    const byId = await listed(rows.map((p) => p.storyId))
+    return rows
+      .filter((p) => byId.has(p.storyId))
       .map((p) => item(byId.get(p.storyId)!, p.progress.read, p.progress.lastReadAt))
       .sort((a, b) => b.lastReadAt!.localeCompare(a.lastReadAt!))
   }
+  const following = await repo.listFollowing(user.id)
+  const byId = await listed(following)
   const items: LibraryItem[] = []
-  for (const id of await repo.listFollowing(user.id)) {
+  for (const id of following) {
     const s = byId.get(id)
     if (!s) continue
     const p = await repo.getProgress(user.id, id)

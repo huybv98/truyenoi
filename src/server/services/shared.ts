@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import type { AdminUser, ChapterListItem, Me, Paginated, StoryDetail, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
-import { getRepo, type ChapterRow, type StoryRow } from '@/server/repo'
+import { getRepo, type ChapterRow, type PageArgs, type StoryRow } from '@/server/repo'
 
 export const nowIso = () => new Date().toISOString()
 
@@ -21,7 +21,7 @@ export function toSummary(s: StoryRow): StorySummary {
 export const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
 
 export async function toDetail(s: StoryRow, viewer: StoryDetail['viewer'] = null): Promise<StoryDetail> {
-  const latest = (await getRepo().listChapters(s.id)).filter((c) => c.status === 'published').slice(-5).reverse()
+  const latest = await getRepo().latestChapters(s.id, 5)
   return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer }
 }
 
@@ -30,11 +30,12 @@ export const toChapterItem = (c: ChapterRow): ChapterListItem => ({
   hasAudio: c.audio !== null, audioDurationSec: c.audio?.durationSec ?? null,
 })
 
-export function paginate<T>(all: T[], page: number | undefined, pageSize: number | undefined, def: number, max: number): Paginated<T> {
-  const size = Math.min(max, Math.max(1, Math.floor(pageSize ?? def)))
-  const p = Math.max(1, Math.floor(page ?? 1))
-  const items = all.slice((p - 1) * size, p * size)
-  return { items, page: p, pageSize: size, total: all.length, hasMore: (p - 1) * size + items.length < all.length }
+export function pageArgs(page: number | undefined, pageSize: number | undefined, def: number, max: number): PageArgs {
+  return { page: Math.max(1, Math.floor(page ?? 1)), pageSize: Math.min(max, Math.max(1, Math.floor(pageSize ?? def))) }
+}
+
+export function toPaginated<T>(rows: T[], total: number, p: PageArgs): Paginated<T> {
+  return { items: rows, page: p.page, pageSize: p.pageSize, total, hasMore: (p.page - 1) * p.pageSize + rows.length < total }
 }
 
 export async function requireUser(viewerId: string | null): Promise<AdminUser> {

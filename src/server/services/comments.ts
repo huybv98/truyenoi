@@ -1,6 +1,6 @@
 import type { Comment, Paginated } from '@/lib/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, paginate, requireUser } from './shared'
+import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireUser, toPaginated } from './shared'
 
 const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment => ({
   id: c.id, user: c.user, body: c.body, chapterN: c.chapterN, likes: c.likes, likedByViewer: liked, createdAt: c.createdAt, replies,
@@ -9,20 +9,13 @@ const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment =
 interface ListOpts { chapter?: number; sort?: 'new' | 'top'; page?: number; viewerId?: string | null }
 
 export async function listComments(slug: string, opts: ListOpts = {}): Promise<Paginated<Comment> | null> {
-  const repo = getRepo()
   const story = await findStoryRow(slug)
   if (!story) return null
-  const rows = await repo.listComments(story.id)
-  const liked = async (c: CommentRow) => !!opts.viewerId && (await repo.hasLike(c.id, opts.viewerId))
-  const roots = rows
-    .filter((c) => c.parentId === null && (opts.chapter === undefined || c.chapterN === opts.chapter))
-    .sort(opts.sort === 'top' ? (a, b) => b.likes - a.likes : (a, b) => b.createdAt.localeCompare(a.createdAt))
-  const page = paginate(roots, opts.page, 20, 20, 50)
-  const items = await Promise.all(page.items.map(async (r) => {
-    const replies = await Promise.all(rows.filter((x) => x.parentId === r.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(async (x) => toComment(x, await liked(x), [])))
-    return toComment(r, await liked(r), replies)
-  }))
-  return { ...page, items }
+  const p = pageArgs(opts.page, 20, 20, 50)
+  const { roots, replies, likedIds, total } = await getRepo().listCommentPage(story.id, { chapterN: opts.chapter, sort: opts.sort ?? 'new', viewerId: opts.viewerId ?? null, ...p })
+  const liked = new Set(likedIds)
+  const items = roots.map((r) => toComment(r, liked.has(r.id), replies.filter((x) => x.parentId === r.id).map((x) => toComment(x, liked.has(x.id), []))))
+  return toPaginated(items, total, p)
 }
 
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {
