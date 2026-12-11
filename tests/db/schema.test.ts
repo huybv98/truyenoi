@@ -1,0 +1,18 @@
+import { eq, sql } from 'drizzle-orm'
+import { db } from '@/server/db/client'
+import { genres } from '@/server/db/schema'
+import { mockDb } from '@/server/mock/data'
+
+it('thể loại có sẵn sau migration, đúng thứ tự', async () => {
+  const rows = await db().select().from(genres).orderBy(genres.position)
+  expect(rows.map((g) => g.slug)).toEqual(mockDb.genres.map((g) => g.slug))
+})
+it('có pg_trgm', async () => {
+  expect((await db().execute(sql`select 1 from pg_extension where extname = 'pg_trgm'`)).rows).toHaveLength(1)
+})
+it('test ghi dữ liệu', async () => {
+  await db().insert(genres).values({ slug: 'tam', name: 'Tạm', position: 99 })
+})
+it('test sau không thấy dữ liệu của test trước', async () => {
+  expect(await db().select().from(genres).where(eq(genres.slug, 'tam'))).toHaveLength(0)
+})

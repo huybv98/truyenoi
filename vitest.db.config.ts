@@ -1,0 +1,32 @@
+import path from 'node:path'
+import { defineConfig } from 'vitest/config'
+
+// Set on process.env too: globalSetup runs in this process, outside the worker env below.
+const url = process.env.TEST_DATABASE_URL ?? 'postgres://truyen:truyen@localhost:5433/truyen_test'
+process.env.DATABASE_URL = url
+
+export default defineConfig({
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  test: {
+    environment: 'node',
+    globals: true,
+    include: ['tests/db/**/*.test.ts'],
+    globalSetup: ['tests/db/global-setup.ts'],
+    setupFiles: ['tests/db/setup.ts'],
+    // Files share one database, so they must not run in parallel.
+    fileParallelism: false,
+    env: {
+      MOCK: '0',
+      DATABASE_URL: url,
+      BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret-0',
+      SITE_URL: 'http://localhost:3000',
+      S3_ENDPOINT: 'http://localhost:9000',
+      S3_REGION: 'auto',
+      S3_BUCKET: 'truyen-test',
+      S3_ACCESS_KEY_ID: 'test',
+      S3_SECRET_ACCESS_KEY: 'test',
+      MEDIA_BASE_URL: 'http://localhost:9000/truyen-test',
+      CRON_SECRET: 'test-cron',
+    },
+  },
+})

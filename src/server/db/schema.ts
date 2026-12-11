@@ -1,0 +1,176 @@
+import { sql } from 'drizzle-orm'
+import {
+  type AnyPgColumn, bigint, bigserial, boolean, check, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique,
+} from 'drizzle-orm/pg-core'
+
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
+
+// Better Auth core table plus our role and quota columns. Its other tables arrive with the auth task.
+export const user = pgTable('user', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+  role: text().notNull().default('reader'),
+  imageQuotaBytes: bigint({ mode: 'number' }),
+  audioQuotaBytes: bigint({ mode: 'number' }),
+}, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
+
+export const genres = pgTable('genres', {
+  slug: text().primaryKey(),
+  name: text().notNull(),
+  position: integer().notNull(),
+})
+
+export const stories = pgTable('stories', {
+  id: text().primaryKey(),
+  // Tie-breaker for stable sorting when timestamps or counters are equal.
+  seq: bigserial({ mode: 'number' }).notNull().unique(),
+  slug: text().notNull().unique(),
+  title: text().notNull(),
+  titleNorm: text().notNull(),
+  type: text().notNull(),
+  status: text().notNull(),
+  ownerId: text().references(() => user.id, { onDelete: 'set null' }),
+  authorId: text().notNull(),
+  authorName: text().notNull(),
+  authorNorm: text().notNull(),
+  translated: boolean().notNull().default(false),
+  editorPick: boolean().notNull().default(false),
+  summary: text().notNull().default(''),
+  description: text().notNull().default(''),
+  coverKey: text(),
+  bannerKey: text(),
+  chapterCount: integer().notNull().default(0),
+  views: bigint({ mode: 'number' }).notNull().default(0),
+  rating: doublePrecision().notNull().default(0),
+  followers: integer().notNull().default(0),
+  commentCount: integer().notNull().default(0),
+  hasAudio: boolean().notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+}, (t) => [
+  check('stories_type_check', sql`${t.type} in ('text','comic')`),
+  check('stories_status_check', sql`${t.status} in ('ongoing','completed')`),
+  index().using('gin', t.titleNorm.op('gin_trgm_ops')),
+  index().using('gin', t.authorNorm.op('gin_trgm_ops')),
+  index().on(t.authorId),
+  index().on(t.ownerId),
+])
+
+export const storyGenres = pgTable('story_genres', {
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  genreSlug: text().notNull().references(() => genres.slug),
+}, (t) => [primaryKey({ columns: [t.storyId, t.genreSlug] }), index().on(t.genreSlug)])
+
+export const chapters = pgTable('chapters', {
+  id: text().primaryKey(),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  n: integer().notNull(),
+  title: text().notNull(),
+  titleNorm: text().notNull(),
+  status: text().notNull(),
+  paragraphs: text().array(),
+  updatedAt: createdAt(),
+  publishedAt: timestamp({ withTimezone: true }),
+}, (t) => [
+  unique().on(t.storyId, t.n),
+  index().on(t.storyId, t.status, t.n),
+  check('chapters_status_check', sql`${t.status} in ('draft','published')`),
+  index().using('gin', t.titleNorm.op('gin_trgm_ops')),
+])
+
+export const chapterPages = pgTable('chapter_pages', {
+  chapterId: text().notNull().references(() => chapters.id, { onDelete: 'cascade' }),
+  position: integer().notNull(),
+  key: text().notNull(),
+  width: integer().notNull(),
+  height: integer().notNull(),
+}, (t) => [primaryKey({ columns: [t.chapterId, t.position] })])
+
+export const chapterAudio = pgTable('chapter_audio', {
+  chapterId: text().primaryKey().references(() => chapters.id, { onDelete: 'cascade' }),
+  key: text().notNull(),
+  durationSec: integer().notNull(),
+  sizeBytes: bigint({ mode: 'number' }).notNull(),
+  narrator: text().notNull(),
+})
+
+export const uploads = pgTable('uploads', {
+  key: text().primaryKey(),
+  ownerId: text().references(() => user.id, { onDelete: 'set null' }),
+  kind: text().notNull(),
+  sizeBytes: bigint({ mode: 'number' }).notNull(),
+  status: text().notNull().default('pending'),
+  createdAt: createdAt(),
+}, (t) => [
+  check('uploads_kind_check', sql`${t.kind} in ('cover','page','audio')`),
+  check('uploads_status_check', sql`${t.status} in ('pending','attached','orphaned')`),
+  index().on(t.ownerId, t.status),
+])
+
+export const comments = pgTable('comments', {
+  id: text().primaryKey(),
+  seq: bigserial({ mode: 'number' }).notNull(),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  parentId: text().references((): AnyPgColumn => comments.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  body: text().notNull(),
+  chapterN: integer(),
+  likes: integer().notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.storyId, t.createdAt), index().on(t.parentId)])
+
+export const commentLikes = pgTable('comment_likes', {
+  commentId: text().notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.commentId, t.userId] })])
+
+export const commentReports = pgTable('comment_reports', {
+  commentId: text().notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reason: text().notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.commentId, t.userId] })])
+
+export const follows = pgTable('follows', {
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.storyId] }), index().on(t.storyId)])
+
+export const readingProgress = pgTable('reading_progress', {
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  readN: integer(),
+  listenN: integer(),
+  listenPositionSec: integer(),
+  lastReadAt: timestamp({ withTimezone: true }),
+}, (t) => [primaryKey({ columns: [t.userId, t.storyId] })])
+
+export const notifications = pgTable('notifications', {
+  id: text().primaryKey(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  kind: text().notNull(),
+  text: text().notNull(),
+  href: text().notNull(),
+  read: boolean().notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [
+  check('notifications_kind_check', sql`${t.kind} in ('new_chapter','reply','system')`),
+  index().on(t.userId, t.createdAt),
+])
+
+export const rateLimits = pgTable('rate_limits', {
+  key: text().notNull(),
+  windowStart: timestamp({ withTimezone: true }).notNull(),
+  count: integer().notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.key, t.windowStart] })])
+
+export const usageAlerts = pgTable('usage_alerts', {
+  kind: text().primaryKey(),
+  raisedAt: timestamp({ withTimezone: true }).notNull(),
+})

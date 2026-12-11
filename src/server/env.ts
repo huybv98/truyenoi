@@ -1,0 +1,48 @@
+import { z } from 'zod'
+
+export interface ServerEnv {
+  databaseUrl: string
+  betterAuthSecret: string
+  siteUrl: string
+  s3: { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string }
+  mediaBaseUrl: string
+  cronSecret: string
+  google?: { clientId: string; clientSecret: string }
+  smtp?: { url: string; from: string }
+  cloudflare?: { accountId: string; apiToken: string; workerName: string }
+  sentryDsn?: string
+}
+
+const REQUIRED = [
+  'DATABASE_URL', 'BETTER_AUTH_SECRET', 'SITE_URL', 'S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET',
+  'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'MEDIA_BASE_URL', 'CRON_SECRET',
+] as const
+
+const nonEmpty = z.string().min(1)
+
+// Pure on purpose: callers pass a source, so tests never touch process.env.
+export function parseServerEnv(src: Record<string, string | undefined>): ServerEnv {
+  const bad = REQUIRED.filter((k) => !nonEmpty.safeParse(src[k]).success)
+  if (bad.length) throw new Error(`Missing or invalid env: ${bad.join(', ')}`)
+  const v = (k: string) => src[k] as string
+  // An optional group is on only when every variable in it is set.
+  const group = <T>(keys: string[], make: () => T): T | undefined =>
+    keys.every((k) => nonEmpty.safeParse(src[k]).success) ? make() : undefined
+  return {
+    databaseUrl: v('DATABASE_URL'),
+    betterAuthSecret: v('BETTER_AUTH_SECRET'),
+    siteUrl: v('SITE_URL'),
+    s3: { endpoint: v('S3_ENDPOINT'), region: v('S3_REGION'), bucket: v('S3_BUCKET'), accessKeyId: v('S3_ACCESS_KEY_ID'), secretAccessKey: v('S3_SECRET_ACCESS_KEY') },
+    mediaBaseUrl: v('MEDIA_BASE_URL'),
+    cronSecret: v('CRON_SECRET'),
+    google: group(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], () => ({ clientId: v('GOOGLE_CLIENT_ID'), clientSecret: v('GOOGLE_CLIENT_SECRET') })),
+    smtp: group(['SMTP_URL', 'MAIL_FROM'], () => ({ url: v('SMTP_URL'), from: v('MAIL_FROM') })),
+    cloudflare: group(['CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_WORKER_NAME'], () => ({ accountId: v('CF_ACCOUNT_ID'), apiToken: v('CF_API_TOKEN'), workerName: v('CF_WORKER_NAME') })),
+    sentryDsn: group(['SENTRY_DSN'], () => v('SENTRY_DSN')),
+  }
+}
+
+let cached: ServerEnv | undefined
+export function serverEnv(): ServerEnv {
+  return (cached ??= parseServerEnv(process.env))
+}

@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432' # 5433 avoids clashing with a Postgres already on the machine
+    environment:
+      POSTGRES_USER: truyen
+      POSTGRES_PASSWORD: truyen
+      POSTGRES_DB: truyen
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U truyen -d truyen']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
