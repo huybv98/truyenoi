@@ -56,10 +56,10 @@ const FIELDS: { [K in keyof StoryQuery]-?: (v: string) => StoryQuery[K] } = {
 export function parseStoryQuery(sp: URLSearchParams, mode: 'strict' | 'lenient'): StoryQuery {
   const out: Record<string, unknown> = {}
   const fields: Record<string, string> = {}
-  for (const key of Object.keys(FIELDS) as (keyof StoryQuery)[]) {
+  for (const [key, parse] of Object.entries(FIELDS)) {
     const raw = sp.get(key)
     if (raw === null) continue
-    try { out[key] = FIELDS[key](raw) } catch (e) { fields[key] = (e as Error).message }
+    try { out[key] = parse(raw) } catch (e) { fields[key] = (e as Error).message }
   }
   const { minChapters: lo, maxChapters: hi } = out as StoryQuery
   if (lo !== undefined && hi !== undefined && lo > hi) {

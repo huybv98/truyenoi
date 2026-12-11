@@ -12,6 +12,9 @@ export async function requireRole(...roles: Role[]): Promise<Me> {
   return me
 }
 
+// Author-area routes: check the role before reading a body so a reader sending junk gets 403, not 400.
+export const requireAuthorRole = () => requireRole('author', 'admin')
+
 // Call before reading a body so guests get 401 rather than a validation error.
 export const requireViewer = () => requireRole('reader', 'author', 'mod', 'admin')
 

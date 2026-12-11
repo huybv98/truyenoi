@@ -28,7 +28,7 @@ it('thiếu quyền về trang chủ', async () => {
 })
 it('admin thỏa mọi vai trò, tác giả thỏa author', async () => {
   cookie = 'admin'
-  expect((await need('/x', 'author')).role).toBe('admin')
+  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'admin' })
   cookie = 'author'
-  expect((await need('/x', 'author')).role).toBe('author')
+  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'author' })
 })

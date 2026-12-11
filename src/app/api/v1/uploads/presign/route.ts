@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { validateUpload } from '@/lib/upload'
 import { AppError, json, withRoute } from '@/server/http'
-import { readBody, requireViewer } from '@/server/route'
+import { readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'
 import { getAdminOverview } from '@/server/services/admin'
 import { getAuthorDashboard } from '@/server/services/author'
@@ -12,7 +12,7 @@ const EXT = { cover: 'webp', page: 'webp', audio: 'mp3' }
 const EXPIRES_MS = 15 * 60 * 1000
 
 export const POST = withRoute(async (req: Request) => {
-  await requireViewer()
+  await requireAuthorRole()
   const input = await readBody(req, body)
   // The dashboard call also enforces the author role and gives the remaining quota per kind.
   const viewer = await getViewer()

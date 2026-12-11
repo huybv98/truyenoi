@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { json, withRoute } from '@/server/http'
-import { optInt, readBody, readQuery, viewerId , requireViewer } from '@/server/route'
+import { optInt, readBody, readQuery, viewerId, requireViewer } from '@/server/route'
 import { addComment, listComments } from '@/server/services/comments'
 import { notFound } from '@/server/services/shared'
 

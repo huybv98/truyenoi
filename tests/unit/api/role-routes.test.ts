@@ -4,10 +4,14 @@ import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/rout
 import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
 import { PUT as putAudio } from '@/app/api/v1/author/chapters/[chapterId]/audio/route'
 import { PATCH as patchChapter } from '@/app/api/v1/author/chapters/[chapterId]/route'
+import { PATCH as patchStory } from '@/app/api/v1/author/stories/[id]/route'
+import { POST as createChapterRoute } from '@/app/api/v1/author/stories/[id]/chapters/route'
+import { POST as presign } from '@/app/api/v1/uploads/presign/route'
+import { POST as postReport } from '@/app/api/v1/comments/[id]/report/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
 import { resetMockState } from '@/server/mock/repo'
 import { getViewer } from '@/server/session'
-import { listDuplicates } from '@/server/services/admin'
+import { listDuplicates, updateUser } from '@/server/services/admin'
 
 // Real getViewer: only the cookie store is faked, so the role really comes from the cookie.
 let cookie: string | undefined
@@ -18,6 +22,7 @@ afterEach(() => { delete process.env.MOCK })
 
 const req = (method: string, body?: unknown) => new Request('http://x', { method, body: body === undefined ? undefined : JSON.stringify(body) })
 const idCtx = (id: string) => ({ params: Promise.resolve({ id }) })
+const viewerAdmin = { id: 'u-khac', name: 'x', email: 'x@x', avatarUrl: null, role: 'admin' as const }
 const storyBody = { title: 'Truyện Mới', type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'mô tả', coverKey: null }
 
 it('cookie admin xóa được truyện trùng', async () => {
@@ -73,4 +78,38 @@ describe('khóa tải lên sai dạng bị từ chối 400', () => {
     expect((await putAudio(req('PUT', { key: 'audio/a.mp3', durationSec: 1, sizeBytes: 1 }), ch)).status).toBe(200)
     expect((await patchChapter(req('PATCH', { pageKeys: ['http://x/p.webp'] }), ch)).status).toBe(400)
   })
+})
+
+describe('vai trò được kiểm trước body', () => {
+  const chCtx = { params: Promise.resolve({ chapterId: 'kiem-tam-id:1' }) }
+  it('reader gửi body hỏng nhận 403 chứ không phải 400', async () => {
+    cookie = 'reader'
+    const bad = { title: 5 }
+    expect((await createStoryRoute(req('POST', bad))).status).toBe(403)
+    expect((await patchStory(req('PATCH', bad), idCtx('kiem-tam-id'))).status).toBe(403)
+    expect((await createChapterRoute(req('POST', bad), idCtx('kiem-tam-id'))).status).toBe(403)
+    expect((await patchChapter(req('PATCH', bad), chCtx)).status).toBe(403)
+    expect((await putAudio(req('PUT', bad), chCtx)).status).toBe(403)
+    expect((await presign(req('POST', bad))).status).toBe(403)
+  })
+  it('author gửi body hỏng vẫn nhận 400', async () => {
+    cookie = 'author'
+    expect((await createStoryRoute(req('POST', { title: 5 }))).status).toBe(400)
+  })
+})
+
+it('vượt hạn mức audio khi gắn audio trả 413 QUOTA_EXCEEDED', async () => {
+  cookie = 'author'
+  await updateUser('u1', { audioQuotaBytes: 100 }, viewerAdmin)
+  const r = await putAudio(req('PUT', { key: 'audio/a.mp3', durationSec: 1, sizeBytes: 1000 }), { params: Promise.resolve({ chapterId: 'kiem-tam-id:1' }) })
+  expect(r.status).toBe(413)
+  expect((await r.json()).error.code).toBe('QUOTA_EXCEEDED')
+})
+
+it('lý do báo cáo phải dài 1–500 ký tự ngay ở route', async () => {
+  cookie = 'reader'
+  const ctx = idCtx('c1')
+  expect((await postReport(req('POST', { reason: '' }), ctx)).status).toBe(400)
+  expect((await postReport(req('POST', { reason: 'x'.repeat(501) }), ctx)).status).toBe(400)
+  expect((await postReport(req('POST', { reason: 'spam' }), ctx)).status).toBe(204)
 })

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { uploadKeySchema } from '@/lib/api/schemas'
 import { json, noContent, withRoute } from '@/server/http'
-import { readBody, requireViewer } from '@/server/route'
+import { readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'
 import { removeChapterAudio, setChapterAudio } from '@/server/services/author'
 
@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ chapterId: string }> }
 const body = z.object({ key: uploadKeySchema('audio'), durationSec: z.number().min(0), sizeBytes: z.number().int().min(0) })
 
 export const PUT = withRoute(async (req: Request, { params }: Ctx) => {
-  await requireViewer()
+  await requireAuthorRole()
   const input = await readBody(req, body)
   return json(await setChapterAudio((await params).chapterId, await getViewer(), input))
 })

@@ -18,6 +18,8 @@ export function zodFields(e: ZodError): Record<string, string> {
 export function errorResponse(e: unknown): Response {
   if (e instanceof AppError) return json(errorBody(e.code, e.message, e.fields), { status: e.status })
   if (e instanceof ZodError) return json(errorBody('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', zodFields(e)), { status: 400 })
+  // Log for the server operator only; the response never carries the cause.
+  console.error('Unhandled route error', e)
   return json(errorBody('INTERNAL', 'Có lỗi xảy ra, vui lòng thử lại sau'), { status: 500 })
 }
 

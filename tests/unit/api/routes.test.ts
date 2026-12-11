@@ -8,7 +8,7 @@ import { PUT as mockUpload } from '@/app/api/v1/mock-upload/[...key]/route'
 import { GET } from '@/app/api/v1/stories/route'
 import { GET as getChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]/route'
 import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
-import { errorResponse } from '@/server/http'
+import { withRoute } from '@/server/http'
 
 // Route handlers are called outside a request, so stand in for the cookie store (guest).
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
@@ -31,8 +31,11 @@ it('mock-upload 404 khi không phải mock', async () => {
   vi.stubEnv('MOCK', '0')
   try { expect((await mockUpload()).status).toBe(404) } finally { vi.unstubAllEnvs() }
 })
-it('lỗi lạ 500 INTERNAL không lộ stack', async () => {
-  const r = errorResponse(new Error('boom'))
+it('lỗi lạ 500 INTERNAL không lộ stack nhưng được ghi log', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const r = await withRoute(async () => { throw new Error('boom') })()
+  expect(log).toHaveBeenCalledOnce()
+  log.mockRestore()
   expect(r.status).toBe(500)
   const j = await r.json()
   expect(j.error.code).toBe('INTERNAL'); expect(JSON.stringify(j)).not.toContain('boom')
