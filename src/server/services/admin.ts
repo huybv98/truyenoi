@@ -1,4 +1,5 @@
 import type { AdminOverview, AdminUser, DuplicateCandidate, Paginated, Role } from '@/lib/api/types'
+import { blockedKinds } from '@/lib/admin'
 import { norm } from '@/lib/text'
 import { getRepo } from '@/server/repo'
 import { forbidden, invalid, notFound, paginate, requireUser, toSummary } from './shared'
@@ -6,6 +7,11 @@ import { forbidden, invalid, notFound, paginate, requireUser, toSummary } from '
 // Rough mock sizes so the storage panel has plausible numbers.
 const COVER_BYTES = 200_000
 const PAGE_BYTES = 120_000
+
+const R2_LIMIT = 10 * 1024 ** 3
+const DB_LIMIT = 0.5 * 1024 ** 3
+const WORKER_USED = 12_345
+const WORKER_LIMIT = 100_000
 
 export async function getAdminOverview(): Promise<AdminOverview> {
   const repo = getRepo()
@@ -24,10 +30,10 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return {
     users: (await repo.listUsers()).length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size,
     storage: {
-      r2: { imageBytes, audioBytes, limitBytes: 10_000_000_000 },
-      db: { usedBytes: 120_000_000, limitBytes: 500_000_000 },
-      workerRequestsToday: { used: 12_345, limit: 100_000 },
-      blocked: [],
+      r2: { imageBytes, audioBytes, limitBytes: R2_LIMIT },
+      db: { usedBytes: 120_000_000, limitBytes: DB_LIMIT },
+      workerRequestsToday: { used: WORKER_USED, limit: WORKER_LIMIT },
+      blocked: blockedKinds(imageBytes + audioBytes, R2_LIMIT, WORKER_USED, WORKER_LIMIT),
     },
   }
 }

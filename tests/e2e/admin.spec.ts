@@ -27,4 +27,35 @@ test.describe('quản trị', () => {
     await expect(page.getByRole('button', { name: 'Gộp' }).first()).toBeVisible()
   })
   test('không có chân trang ở khu quản trị', async ({ page }) => { await page.goto('/quan-tri'); await expect(page.locator('footer')).toHaveCount(0) })
+  // Mock state is shared by both projects running in parallel, so each project edits its own reader.
+  async function pickReader(page: import('@playwright/test').Page, project: string) {
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('admin-user').filter({ has: page.getByRole('button', { name: 'Cấp quyền tác giả' }) }).nth(project === 'app' ? 0 : 1)
+    const name = (await row.locator('td').first().innerText()).trim()
+    return page.getByTestId('admin-user').filter({ has: page.getByRole('cell', { name, exact: true }) })
+  }
+  test('cấp rồi thu quyền tác giả', async ({ page }, info) => {
+    const row = await pickReader(page, info.project.name)
+    await row.getByRole('button', { name: 'Cấp quyền tác giả' }).click()
+    await expect(row.getByRole('button', { name: 'Thu quyền tác giả' })).toBeVisible()
+    await expect(row.getByRole('cell', { name: 'Tác giả', exact: true })).toBeVisible()
+    await row.getByRole('button', { name: 'Thu quyền tác giả' }).click()
+    await expect(row.getByRole('button', { name: 'Cấp quyền tác giả' })).toBeVisible()
+    await expect(row.getByRole('cell', { name: 'Độc giả', exact: true })).toBeVisible()
+  })
+  test('sửa hạn mức theo GB rồi trả về mặc định', async ({ page }, info) => {
+    const row = await pickReader(page, info.project.name)
+    await row.getByRole('button', { name: /Sửa hạn mức/ }).click()
+    await page.getByLabel('Ảnh (GB)').fill('3,5'); await page.getByRole('button', { name: 'Lưu' }).click()
+    await expect(row.getByRole('button', { name: /Sửa hạn mức/ })).toContainText('Ảnh 3,5 GB · Audio mặc định')
+    await row.getByRole('button', { name: /Sửa hạn mức/ }).click()
+    await page.getByLabel('Ảnh (GB)').fill(''); await page.getByRole('button', { name: 'Lưu' }).click()
+    await expect(row.getByRole('button', { name: /Sửa hạn mức/ })).toContainText('Ảnh mặc định · Audio mặc định')
+  })
+  test('hạn mức không hợp lệ báo lỗi, không gửi', async ({ page }, info) => {
+    const row = await pickReader(page, info.project.name)
+    await row.getByRole('button', { name: /Sửa hạn mức/ }).click()
+    await page.getByLabel('Audio (GB)').fill('1e3'); await page.getByRole('button', { name: 'Lưu' }).click()
+    await expect(page.getByRole('alert')).toContainText('Nhập số GB')
+  })
 })

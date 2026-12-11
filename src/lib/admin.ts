@@ -1,3 +1,5 @@
+import type { UploadKind } from '@/lib/api/types'
+
 const GB = 1024 ** 3
 
 // Warn from 90%; a zero limit with any usage is already over.
@@ -5,14 +7,32 @@ export function usageLevel(used: number, limit: number): 'ok' | 'warn' {
   return used > 0 && used >= limit * 0.9 ? 'warn' : 'ok'
 }
 
-// Empty input means "use the default" (null); a comma is accepted as decimal separator (vi-VN).
+export const MAX_QUOTA_GB = 1024
+
+// Empty input means "use the default" (null); plain decimals only (comma or dot), so "0x10" and "1e3" are rejected.
 export function gbInputToBytes(raw: string): number | null | 'invalid' {
-  const s = raw.trim().replace(',', '.')
+  const s = raw.trim()
   if (s === '') return null
-  const n = Number(s)
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * GB) : 'invalid'
+  if (!/^\d+([.,]\d+)?$/.test(s)) return 'invalid'
+  const n = Number(s.replace(',', '.'))
+  return n <= MAX_QUOTA_GB ? Math.round(n * GB) : 'invalid'
 }
 
 export function bytesToGbInput(bytes: number | null): string {
   return bytes === null ? '' : String(Math.round((bytes / GB) * 100) / 100)
+}
+
+// Binary GB everywhere (matches the 2 GB / 1 GB defaults), so every screen shows the same unit.
+export function formatGb(bytes: number): string {
+  return `${(bytes / GB).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GB`
+}
+
+// undefined = admin left the field alone, so the original bytes are kept (no silent rounding through the 2-decimal text).
+export function quotaChange(initialText: string, text: string): number | null | 'invalid' | undefined {
+  return text === initialText ? undefined : gbInputToBytes(text)
+}
+
+// Over the plan limit on R2 or Worker requests: block every upload kind.
+export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: number, workerLimit: number): UploadKind[] {
+  return r2UsedBytes >= r2Limit || workerUsed >= workerLimit ? ['cover', 'page', 'audio'] : []
 }

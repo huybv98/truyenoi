@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { AdminUser, Role } from '@/lib/api/types'
 import { apiFetch } from '@/lib/api/client'
 import { adminUserSchema } from '@/lib/api/schemas'
-import { bytesToGbInput, gbInputToBytes } from '@/lib/admin'
+import { bytesToGbInput, formatGb, quotaChange } from '@/lib/admin'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,19 +13,21 @@ import { Label } from '@/components/ui/label'
 
 const ROLE: Record<Role, string> = { reader: 'Độc giả', author: 'Tác giả', mod: 'Điều hành viên', admin: 'Quản trị viên' }
 const BTN = 'min-h-11 md:min-h-8'
-const gbText = (b: number | null) => (b === null ? 'mặc định' : `${bytesToGbInput(b).replace('.', ',')} GB`)
+const gbText = (b: number | null) => (b === null ? 'mặc định' : formatGb(b))
 const patch = (id: string, body: object) => apiFetch(`/api/v1/admin/users/${encodeURIComponent(id)}`, adminUserSchema, { method: 'PATCH', body: JSON.stringify(body) })
 
 function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () => void; onSaved: (u: AdminUser) => void }) {
-  const [image, setImage] = useState(bytesToGbInput(user.imageQuotaBytes))
-  const [audio, setAudio] = useState(bytesToGbInput(user.audioQuotaBytes))
+  const [init] = useState({ image: bytesToGbInput(user.imageQuotaBytes), audio: bytesToGbInput(user.audioQuotaBytes) })
+  const [image, setImage] = useState(init.image)
+  const [audio, setAudio] = useState(init.audio)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function save() {
-    const i = gbInputToBytes(image), a = gbInputToBytes(audio)
-    if (i === 'invalid' || a === 'invalid') { setErr('Nhập số GB hợp lệ (để trống nếu dùng mặc định)'); return }
+    const i = quotaChange(init.image, image), a = quotaChange(init.audio, audio)
+    if (i === 'invalid' || a === 'invalid') { setErr('Nhập số GB từ 0 đến 1024, chỉ gồm chữ số và dấu phẩy hoặc chấm (để trống nếu dùng mặc định)'); return }
+    if (i === undefined && a === undefined) { onClose(); return }
     setBusy(true); setErr('')
-    try { onSaved(await patch(user.id, { imageQuotaBytes: i, audioQuotaBytes: a })); onClose() } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusy(false) }
+    try { onSaved(await patch(user.id, { ...(i !== undefined && { imageQuotaBytes: i }), ...(a !== undefined && { audioQuotaBytes: a }) })); onClose() } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusy(false) }
   }
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
