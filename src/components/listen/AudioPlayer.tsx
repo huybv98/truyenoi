@@ -20,7 +20,7 @@ interface Props {
 }
 
 const ctl = 'flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40'
-// Gives up on a pending autoplay when the new audio has not started loading by then.
+// Drops a stale autoplay intent after this long, whether or not the audio ever started.
 const AUTOPLAY_GIVE_UP_MS = 15_000
 const pill = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac'
 

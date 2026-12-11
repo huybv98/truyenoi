@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api/client'
 import { chapterSchema } from '@/lib/api/schemas'
 import type { Chapter } from '@/lib/api/types'
@@ -25,16 +25,16 @@ export async function prefetchOnce(done: Set<number>, n: number, nextN: number |
 // Attach `ref` to an element inside the [data-reader-body] scroller that wraps the chapter sections.
 export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'auto' | 'save') {
   // Keyed by slug so a different story neither shows nor suppresses the previous story's prefetch.
-  const [state, setState] = useState<{ slug: string; urls: string[] }>({ slug, urls: [] })
-  // slug is the reset key, not a value the memo reads.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const done = useMemo(() => new Set<number>(), [slug])
+  const [state, setState] = useState<{ slug: string; urls: string[]; done: Set<number> }>({ slug, urls: [], done: new Set() })
+  if (state.slug !== slug) setState({ slug, urls: [], done: new Set() })
+  const done = state.slug === slug ? state.done : null
   const ref = useRef<HTMLDivElement>(null)
   const chaptersRef = useRef(chapters)
   useEffect(() => { chaptersRef.current = chapters }, [chapters])
   const last = chapters[chapters.length - 1]
 
   useEffect(() => {
+    if (!done) return
     const rootEl = ref.current?.closest('[data-reader-body]')
     const imgs = ref.current?.querySelectorAll(`section[data-n="${last.n}"] [data-testid=comic-page]`)
     if (!rootEl || !imgs || !imgs.length || quality === 'save' || last.nextN === null) return
@@ -43,7 +43,7 @@ export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'aut
       if (!es.some((e) => e.isIntersecting)) return
       const load = async () => chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
       const found = await prefetchOnce(done, last.n, nextN, quality, load)
-      if (found) { setState((s) => ({ slug, urls: mergeUrls(s.slug === slug ? s.urls : [], found) })); io.disconnect() }
+      if (found) { setState((s) => (s.slug === slug ? { ...s, urls: mergeUrls(s.urls, found) } : s)); io.disconnect() }
     }, { root: rootEl, rootMargin: '0px 0px 800px 0px' })
     Array.from(imgs).slice(-2).forEach((el) => io.observe(el))
     return () => io.disconnect()
