@@ -1,5 +1,5 @@
 import { resetMockState } from '@/server/mock/repo'
-import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
+import { getAudioNeighbours, getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 
 beforeEach(resetMockState)
 
@@ -32,4 +32,10 @@ it('tìm chương theo tên không dấu', async () => {
   const r = await listChapters('kiem-tam-van-dao', { q: 'GIO noi', pageSize: 100 })
   expect(r!.items.length).toBeGreaterThan(0)
   expect(r!.items.every(c => c.title === 'Gió nổi')).toBe(true)
+})
+
+it('chương audio kề bỏ qua chương không có audio', async () => {
+  expect(await getAudioNeighbours('kiem-tam-van-dao', 2)).toEqual({ prevN: null, nextN: 3 })
+  expect(await getAudioNeighbours('kiem-tam-van-dao', 3)).toEqual({ prevN: 2, nextN: 5 })
+  expect(await getAudioNeighbours('kiem-tam-van-dao', 500)).toEqual({ prevN: 498, nextN: null })
 })

@@ -55,8 +55,8 @@ function seedChapters(story: StoryRow): ChapterRow[] {
   return Array.from({ length: story.chapterCount }, (_, i) => {
     const n = i + 1
     const at = new Date(end - (story.chapterCount - n) * step).toISOString()
-    // Audio stories narrate every third chapter.
-    const audio = story.hasAudio && n % 3 === 0 ? { n, ...SAMPLE_AUDIO, narrator: story.author.name } : null
+    // Audio stories narrate chapters whose n % 3 is not 1 (gaps exercise prev/next skipping; e2e opens ch 305).
+    const audio = story.hasAudio && n % 3 !== 1 ? { n, ...SAMPLE_AUDIO, narrator: story.author.name } : null
     return { id: `${story.id}:${n}`, storyId: story.id, n, title: chapterTitle(n), status: 'published' as const, updatedAt: at, publishedAt: at, audio }
   })
 }

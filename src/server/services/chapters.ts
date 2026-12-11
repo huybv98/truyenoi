@@ -41,3 +41,11 @@ export async function getChapterAudio(slug: string, n: number): Promise<ChapterA
   const ch = story ? await repo.findChapter(story.id, n) : null
   return ch && ch.status === 'published' ? ch.audio : null
 }
+
+// Audio has gaps, so prev/next must skip published chapters without a narration.
+export async function getAudioNeighbours(slug: string, n: number): Promise<{ prevN: number | null; nextN: number | null }> {
+  const repo = getRepo()
+  const story = await repo.findStoryBySlug(slug)
+  const ns = story ? (await repo.listChapters(story.id)).filter((c) => c.status === 'published' && c.audio).map((c) => c.n) : []
+  return { prevN: ns.filter((x) => x < n).at(-1) ?? null, nextN: ns.find((x) => x > n) ?? null }
+}
