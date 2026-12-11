@@ -6,7 +6,7 @@ import type { Chapter } from '@/lib/api/types'
 
 const ch = (n: number): Chapter => ({ kind: 'text', story: { slug: 's', title: 'T', type: 'text', chapterCount: 50 }, n, title: 't', prevN: null, nextN: n + 1, commentCount: 0, paragraphs: ['a'] })
 let signals: (AbortSignal | undefined)[] = []
-type Chain = Pick<ReturnType<typeof useChapterChain>, 'chapters' | 'retry' | 'atEnd' | 'reset'>
+type Chain = Pick<ReturnType<typeof useChapterChain>, 'chapters' | 'retry' | 'atEnd' | 'reset' | 'loading'>
 let latest: Chain | null = null
 let rootEl: HTMLElement | null = null
 
@@ -22,8 +22,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 // Layout is faked: every section is 1000px tall and sits at index * 1000 - scrollTop inside the scroller.
 function Probe() {
-  const { chapters, retry, atEnd, reset, sentinelRef } = useChapterChain('s', ch(1), 50, true)
-  useEffect(() => { latest = { chapters, retry, atEnd, reset } })
+  const { chapters, retry, atEnd, reset, loading, sentinelRef } = useChapterChain('s', ch(1), 50, true)
+  useEffect(() => { latest = { chapters, retry, atEnd, reset, loading } })
   return (
     <div data-reader-body ref={(el) => { rootEl = el }}>
       {chapters.map((c) => <section key={c.n} data-n={c.n} />)}
@@ -85,5 +85,23 @@ it('reset (nhảy TOC về chương mở đầu): chỉ còn chương đầu, v�
   expect(latest!.chapters.map((c) => c.n)).toEqual([1])
   expect(rootEl!.scrollTop).toBe(0)
   await loadMore(1)
+  expect(latest!.chapters.map((c) => c.n)).toEqual([1, 2])
+})
+
+it('reset rồi retry ngay: lần tải cũ đã bị huỷ kết thúc muộn không xoá pending hay tắt loading của lần tải mới', async () => {
+  const waiting: ((r: Response) => void)[] = []
+  const fetchMock = vi.fn(() => new Promise<Response>((res) => { waiting.push(res) }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<Probe />)
+  act(() => { void latest!.retry() }) // A
+  act(() => { latest!.reset() })
+  act(() => { void latest!.retry() }) // B, same chapter
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  await act(async () => { waiting[0](new Response(JSON.stringify(ch(2)), { status: 200 })) }) // A settles late
+  expect(latest!.loading).toBe(true)
+  act(() => { void latest!.retry() })
+  expect(fetchMock).toHaveBeenCalledTimes(2) // no duplicate: B is still pending
+  await act(async () => { waiting[1](new Response(JSON.stringify(ch(2)), { status: 200 })) })
+  expect(latest!.loading).toBe(false)
   expect(latest!.chapters.map((c) => c.n)).toEqual([1, 2])
 })

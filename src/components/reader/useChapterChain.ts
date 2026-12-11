@@ -50,7 +50,10 @@ export function useChapterChain(slug: string, first: Chapter, total: number, ena
       const keep = drop > 0 ? root?.querySelector(`section[data-n="${chapters[drop].n}"]`) : null
       if (keep) anchor.current = { n: chapters[drop].n, top: keep.getBoundingClientRect().top }
       setChapters((cs) => [...cs, ch].slice(-MAX_MOUNTED))
-    } catch { if (!signal?.aborted) setError(true) } finally { pending.current.delete(n); setLoading(false) }
+    } catch { if (!signal?.aborted) setError(true) } finally {
+      // An aborted call is stale (unmount or reset); a newer load of the same n may own pending/loading now.
+      if (!signal?.aborted) { pending.current.delete(n); setLoading(false) }
+    }
   }, [slug, chapters, last])
 
   // Dropping chapters above the viewport shifts everything up; scroll by the same amount so nothing jumps.
