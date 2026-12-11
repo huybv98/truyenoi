@@ -65,6 +65,7 @@ export default async function HomePage() {
                 <StoryCard
                   key={story.id}
                   story={story}
+                  audioIcon={false}
                   href={`/truyen/${story.slug}/chuong/${readChapter}`}
                   meta={<span className="text-ac">Đang đọc Ch.{readChapter}</span>}
                   extra={
