@@ -22,7 +22,7 @@
 - Đọc `node_modules/next/dist/docs/` trước khi viết route, `instrumentation.ts` hay cấu hình build (Next 16 khác bản cũ). Đọc tài liệu của bản Better Auth đã cài trước khi gọi API của nó; tên hàm trong kế hoạch là ý định, phải đối chiếu.
 - Id là `text`. Dòng mới dùng `crypto.randomUUID()`. Dữ liệu seed giữ nguyên id của dữ liệu giả (`kiem-tam-id`, `u1`, `kiem-tam-id:1`…).
 - Ngưỡng: giới hạn R2 `10 * 1024 ** 3`, DB `0.5 * 1024 ** 3`, request Worker `100_000`/ngày; chặn ở 90%. Tệp: `cover` WebP ≤ 2MB, `page` WebP ≤ 1MB, `audio` MP3 ≤ 30MB (đã có trong `src/lib/upload.ts`). Presign hết hạn sau 15 phút. Tệp `pending` quá 24 giờ bị dọn.
-- Postgres dev/test chạy ở cổng `5433` (tránh đụng Postgres có sẵn trên máy). DB dev `truyen`, DB test `truyen_test`, user/mật khẩu `truyen`/`truyen`.
+- Postgres dev/test chạy ở cổng `5434` (tránh đụng Postgres có sẵn trên máy). DB dev `truyen`, DB test `truyen_test`, user/mật khẩu `truyen`/`truyen`.
 - Mỗi task ít nhất một commit riêng, Conventional Commits, tiêu đề tiếng Việt, thân ghi lý do và những gì cố ý chưa làm. Không `--no-verify`.
 - Trước khi báo xong một task: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e`, cộng `pnpm test:db` từ Task 1 trở đi (cần Docker Desktop đang chạy). Bước nào không chạy được thì ghi rõ.
 
@@ -39,7 +39,7 @@
 ## Cấu trúc file
 
 ```
-docker-compose.yml                 Postgres 17 (5433) + RustFS (9000)
+docker-compose.yml                 Postgres 17 (5434) + RustFS (9000)
 docker/postgres/init.sql           tạo DB truyen_test
 drizzle.config.ts  drizzle/*.sql   migration (commit)
 vitest.db.config.ts                project test:db (node, MOCK=0)
@@ -105,8 +105,8 @@ it('test sau không thấy dữ liệu của test trước', async () => { expec
 ```
 
 - [ ] **Step 2:** `pnpm test tests/unit/env.test.ts`. Expected: FAIL (`parseServerEnv` chưa có).
-- [ ] **Step 3:** Cài `drizzle-orm pg` và dev `drizzle-kit @types/pg`. Viết `env.ts`, `schema.ts`, `client.ts`, `drizzle.config.ts` (đọc `DATABASE_URL` từ `process.env`). `docker-compose.yml` lúc này chỉ có service `postgres` (`postgres:17`, cổng `5433:5432`, user/pass/db `truyen`, mount `docker/postgres/init.sql` tạo `truyen_test`, healthcheck `pg_isready`). `db:generate` ra `0000`; viết `0001` bằng tay: `create extension if not exists pg_trgm` và `insert` 13 thể loại chép từ `mockDb.genres` theo đúng thứ tự (`position` 1–13).
-- [ ] **Step 4:** `vitest.db.config.ts`: môi trường `node`, alias `@` như config cũ, `include: ['tests/db/**/*.test.ts']`, `globalSetup: tests/db/global-setup.ts` (chạy migration của Drizzle trên DB test), `setupFiles: tests/db/setup.ts`, `env` gồm `MOCK: '0'`, `DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://truyen:truyen@localhost:5433/truyen_test'` và giá trị giả cho các biến bắt buộc còn lại. `setup.ts`: trong `beforeEach`, mở một transaction Drizzle, `setDbOverride(tx)`, giữ nó mở tới `afterEach` rồi ném một lỗi đánh dấu để rollback; bắt và nuốt đúng lỗi đó. `pool` đóng ở `afterAll`. File nằm trong `tests/db/committed/` thì bỏ qua cơ chế này (test cần nhiều kết nối thật, như ghi đồng thời hay Better Auth); các test đó tự dọn dòng mình tạo trong `afterEach`. Test db nào cần người xem thì `vi.mock('@/server/session')` để trả `Me` cố định, trừ `tests/db/committed/auth.test.ts`.
+- [ ] **Step 3:** Cài `drizzle-orm pg` và dev `drizzle-kit @types/pg`. Viết `env.ts`, `schema.ts`, `client.ts`, `drizzle.config.ts` (đọc `DATABASE_URL` từ `process.env`). `docker-compose.yml` lúc này chỉ có service `postgres` (`postgres:17`, cổng `5434:5432`, user/pass/db `truyen`, mount `docker/postgres/init.sql` tạo `truyen_test`, healthcheck `pg_isready`). `db:generate` ra `0000`; viết `0001` bằng tay: `create extension if not exists pg_trgm` và `insert` 13 thể loại chép từ `mockDb.genres` theo đúng thứ tự (`position` 1–13).
+- [ ] **Step 4:** `vitest.db.config.ts`: môi trường `node`, alias `@` như config cũ, `include: ['tests/db/**/*.test.ts']`, `globalSetup: tests/db/global-setup.ts` (chạy migration của Drizzle trên DB test), `setupFiles: tests/db/setup.ts`, `env` gồm `MOCK: '0'`, `DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://truyen:truyen@localhost:5434/truyen_test'` và giá trị giả cho các biến bắt buộc còn lại. `setup.ts`: trong `beforeEach`, mở một transaction Drizzle, `setDbOverride(tx)`, giữ nó mở tới `afterEach` rồi ném một lỗi đánh dấu để rollback; bắt và nuốt đúng lỗi đó. `pool` đóng ở `afterAll`. File nằm trong `tests/db/committed/` thì bỏ qua cơ chế này (test cần nhiều kết nối thật, như ghi đồng thời hay Better Auth); các test đó tự dọn dòng mình tạo trong `afterEach`. Test db nào cần người xem thì `vi.mock('@/server/session')` để trả `Me` cố định, trừ `tests/db/committed/auth.test.ts`.
 - [ ] **Step 5:** `docker compose up -d --wait && pnpm test tests/unit/env.test.ts && pnpm test:db`. Expected: PASS.
 - [ ] **Step 6:** CI: thêm job `db` (Node 22, pnpm): `docker compose up -d --wait`, `pnpm install --frozen-lockfile`, `pnpm test:db`. Job `ci` cũ giữ nguyên. `.env.example`: thêm mọi biến ở `ServerEnv`, mỗi dòng một chú thích tiếng Việt, ghi rõ nhóm nào tùy chọn; giữ `MOCK=1` làm mặc định.
 - [ ] **Step 7:** Chạy cổng kiểm đầy đủ. Commit `chore(db): Postgres, Drizzle, migration đầu và bộ test:db`.
