@@ -15,6 +15,9 @@ const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:out
 export function TocPanel({ slug, current, total, onClose }: { slug: string; current: number; total: number; onClose: () => void }) {
   const router = useRouter()
   const [page, setPage] = useState(Math.ceil(current / PAGE_SIZE))
+  // The panel stays open while the reader moves on; follow the chapter being read.
+  const [seen, setSeen] = useState(current)
+  if (seen !== current) { setSeen(current); setPage(Math.ceil(current / PAGE_SIZE)) }
   const [data, setData] = useState<{ page: number; res: Paginated<ChapterListItem> } | null>(null)
   const [failed, setFailed] = useState(false)
   const [jump, setJump] = useState('')
