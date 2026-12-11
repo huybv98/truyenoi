@@ -15,6 +15,8 @@ export function db(): Db {
   if (override) return override
   if (!real) {
     pool = new Pool({ connectionString: serverEnv().databaseUrl, max: 5 })
+    // An idle client can error (e.g. Postgres restarts); without a listener Node treats it as uncaught and exits.
+    pool.on('error', (e) => console.error('[db] idle client error', e))
     real = drizzle(pool, { schema, casing: 'snake_case' })
   }
   return real

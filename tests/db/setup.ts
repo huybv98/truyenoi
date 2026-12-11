@@ -3,28 +3,32 @@ import { closeDb, db, setDbOverride, type Db } from '@/server/db/client'
 
 class Rollback extends Error {}
 
-// Files under committed/ need real connections (concurrency, Better Auth) and clean up after themselves.
-const isolated = !/[\\/]committed[\\/]/.test(expect.getState().testPath ?? '')
-
+let isolated = false
 let release: (() => void) | undefined
 let finished: Promise<void> | undefined
 
 beforeEach(async () => {
+  // Decided per test from the running file: files under committed/ need real connections (concurrency, Better Auth) and clean up after themselves.
+  isolated = !/[\\/]committed[\\/]/.test(expect.getState().testPath ?? '')
   if (!isolated) return
-  const ready = new Promise<Db>((resolve) => {
+  setDbOverride(await new Promise<Db>((resolve, reject) => {
+    let started = false
     finished = db()
       .transaction(
         (tx) =>
-          new Promise<never>((_, reject) => {
+          new Promise<never>((_, rollback) => {
+            started = true
             resolve(tx)
-            release = () => reject(new Rollback())
+            release = () => rollback(new Rollback())
           }),
       )
       .catch((e: unknown) => {
-        if (!(e instanceof Rollback)) throw e
+        if (e instanceof Rollback) return
+        // BEGIN failed: fail this hook with the real error instead of waiting for the hook timeout.
+        if (!started) return reject(e)
+        throw e
       })
-  })
-  setDbOverride(await ready)
+  }))
 })
 
 afterEach(async () => {
