@@ -22,7 +22,9 @@ export function Header({ variant, title, viewer, genres, path }: {
   // history.length also counts pages from other sites, so track in-site navigation ourselves:
   // a push (any link, query-only ones included) grows history.length, a router.replace or back/forward does not.
   // shortcut: browsers cap history.length (about 50), so a session already at the cap before landing here
-  // never sees growth and falls back to '/'; upgrade by storing our own entry counter in history.state.
+  // never sees growth and falls back to '/'. The same happens when we land on an entry that has forward history
+  // (back from another site, or a bfcache restore): a push truncates those entries, so the length does not grow.
+  // Upgrade by storing our own entry counter in history.state.
   const inSite = useRef(false)
   const baseline = useRef<number | null>(null)
   useEffect(() => {
