@@ -8,14 +8,13 @@ import { Segmented } from '@/components/common/Segmented'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { commentSchema, likeResultSchema, paginated } from '@/lib/api/schemas'
 import type { Comment, Paginated } from '@/lib/api/types'
-import { timeAgo } from '@/lib/format'
+import { initials, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CommentComposer } from './CommentComposer'
 
 type Sort = 'new' | 'top'
 const pageSchema = paginated(commentSchema)
 const REPORT_REASON = 'Nội dung không phù hợp'
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
 // Applies fn to the comment with this id, whether it is a root or a reply.
 const patch = (list: Comment[], id: string, fn: (c: Comment) => Comment): Comment[] =>

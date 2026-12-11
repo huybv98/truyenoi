@@ -6,14 +6,13 @@ import { useEffect, useRef, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Logo } from '@/components/brand/Logo'
 import type { Genre, Me } from '@/lib/api/types'
+import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
 import { MegaMenu } from './MegaMenu'
 
 const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf focus-visible:outline-2 focus-visible:outline-ac md:size-9'
 const navLink = 'rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac'
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 export function Header({ variant, title, viewer, genres, path }: {
   variant: 'main' | 'sub'; title?: string; viewer: Me | null; genres: Genre[]; path: string

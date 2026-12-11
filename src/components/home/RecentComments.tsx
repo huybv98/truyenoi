@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Rail } from '@/components/story/Rail'
 import type { RecentComment } from '@/lib/api/types'
-import { timeAgo } from '@/lib/format'
+import { initials, timeAgo } from '@/lib/format'
 
 // `now` comes from the server so server and client markup agree.
 export function RecentComments({ comments, now }: { comments: RecentComment[]; now: Date }) {
@@ -15,7 +15,7 @@ export function RecentComments({ comments, now }: { comments: RecentComment[]; n
         >
           <div className="flex items-center gap-2 text-[12.5px]">
             <span aria-hidden className="flex size-[26px] flex-none items-center justify-center rounded-full bg-sf2 text-[10px] font-bold text-mu">
-              {c.userName.split(' ').map((w) => w[0]).join('').slice(0, 2)}
+              {initials(c.userName)}
             </span>
             <b className="truncate">{c.userName}</b>
             <span className="ml-auto flex-none text-xs text-mu">{timeAgo(c.createdAt, now)}</span>

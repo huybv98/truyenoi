@@ -23,3 +23,8 @@ export function timeAgo(iso: string, now: Date): string {
   if (min < 1440) return `${Math.floor(min / 60)} giờ`
   return `${Math.floor(min / 1440)} ngày`
 }
+
+// First letters of the first two words; split on any whitespace run so double spaces never yield undefined.
+export function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+}

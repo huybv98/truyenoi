@@ -4,10 +4,7 @@ import type { ReactNode } from 'react'
 import type { StorySummary } from '@/lib/api/types'
 import { Cover } from './Cover'
 
-// `audioIcon` is off in the "Truyện audio mới" section, where every story has audio.
-export function StoryCard({ story, href, meta, extra, audioIcon = true }: {
-  story: StorySummary; href: string; meta?: ReactNode; extra?: ReactNode; audioIcon?: boolean
-}) {
+export function StoryCard({ story, href, meta, extra }: { story: StorySummary; href: string; meta?: ReactNode; extra?: ReactNode }) {
   return (
     <div className="group min-w-0">
       <Link href={href} className="block rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac">
@@ -15,7 +12,7 @@ export function StoryCard({ story, href, meta, extra, audioIcon = true }: {
         <div className="mt-1.5 line-clamp-2 min-h-[2.6em] text-[13px] leading-snug font-semibold">{story.title}</div>
         {meta && (
           <div className="mt-0.5 truncate text-[11.5px] text-mu">
-            {audioIcon && story.hasAudio && <Headphones size={12} role="img" aria-label="Có audio" className="mr-1 inline align-[-2px] text-ac" />}
+            {story.hasAudio && <Headphones size={12} role="img" aria-label="Có audio" className="mr-1 inline align-[-2px] text-ac" />}
             {meta}
           </div>
         )}

@@ -29,11 +29,11 @@ function NewRail({ stories, audio = false }: { stories: StorySummary[]; audio?: 
           key={s.id}
           story={s}
           href={audio ? `/truyen/${s.slug}?mode=listen` : `/truyen/${s.slug}`}
-          audioIcon={false}
           extra={
-            <div className="mt-1 line-clamp-2 text-xs leading-snug text-mu">
-              {!audio && s.hasAudio && <Headphones size={12} aria-label="Có audio" className="mr-1 inline align-[-2px] text-ac" />}
-              {s.summary}
+            // The icon sits beside the clamped summary so line-clamp cannot cut it off.
+            <div className="mt-1 flex items-start gap-1 text-xs leading-snug text-mu">
+              {!audio && s.hasAudio && <Headphones size={12} role="img" aria-label="Có audio" className="mt-0.5 flex-none text-ac" />}
+              <span className="line-clamp-2 min-w-0">{s.summary}</span>
             </div>
           }
         />
@@ -59,27 +59,29 @@ export default async function HomePage() {
       {viewer && feed.continueReading.length > 0 && (
         <Section id="reading" title="Đang đọc" href="/tu-truyen">
           <Rail>
-            {feed.continueReading.map(({ story, readChapter }) => (
-              <StoryCard
-                key={story.id}
-                story={story}
-                href={`/truyen/${story.slug}/chuong/${readChapter}`}
-                audioIcon={false}
-                meta={<span className="text-ac">Đang đọc Ch.{readChapter}</span>}
-                extra={
-                  <div
-                    role="progressbar"
-                    aria-label={`Tiến độ ${story.title}`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.min(100, Math.round((readChapter / Math.max(1, story.chapterCount)) * 100))}
-                    className="mt-1.5 h-1 overflow-hidden rounded bg-sf2"
-                  >
-                    <b className="block h-full rounded bg-ac" style={{ width: `${Math.min(100, (readChapter / Math.max(1, story.chapterCount)) * 100)}%` }} />
-                  </div>
-                }
-              />
-            ))}
+            {feed.continueReading.map(({ story, readChapter }) => {
+              const pct = Math.min(100, (readChapter / Math.max(1, story.chapterCount)) * 100)
+              return (
+                <StoryCard
+                  key={story.id}
+                  story={story}
+                  href={`/truyen/${story.slug}/chuong/${readChapter}`}
+                  meta={<span className="text-ac">Đang đọc Ch.{readChapter}</span>}
+                  extra={
+                    <div
+                      role="progressbar"
+                      aria-label={`Tiến độ ${story.title}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(pct)}
+                      className="mt-1.5 h-1 overflow-hidden rounded bg-sf2"
+                    >
+                      <b className="block h-full rounded bg-ac" style={{ width: `${pct}%` }} />
+                    </div>
+                  }
+                />
+              )
+            })}
           </Rail>
         </Section>
       )}
