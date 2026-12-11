@@ -1,5 +1,6 @@
 import { Eye, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
+import { pageParam } from '@/lib/params'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ const BTN = 'min-h-11 md:min-h-8'
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
   const [{ id }, { trang }] = await Promise.all([params, searchParams])
-  const pageNo = Math.max(1, Math.floor(Number(trang)) || 1)
+  const pageNo = pageParam(trang)
   const viewer = await requireViewer(`/tac-gia/truyen/${id}`, 'author')
   const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer), listAuthorChapters(id, viewer, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer)])
   // Admins may open stories they do not own; those are absent from their dashboard, so fall back to the raw cover key.

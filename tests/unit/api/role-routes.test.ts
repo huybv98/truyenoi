@@ -113,3 +113,10 @@ it('lý do báo cáo phải dài 1–500 ký tự ngay ở route', async () => {
   expect((await postReport(req('POST', { reason: 'x'.repeat(501) }), ctx)).status).toBe(400)
   expect((await postReport(req('POST', { reason: 'spam' }), ctx)).status).toBe(204)
 })
+
+it('chapterId hỏng mã hóa là 404, đã mã hóa %3A vẫn tìm được chương', async () => {
+  cookie = 'author'
+  const ctx = (chapterId: string) => ({ params: Promise.resolve({ chapterId }) })
+  expect((await patchChapter(req('PATCH', { title: 'x' }), ctx('%E0%A4%A'))).status).toBe(404)
+  expect((await patchChapter(req('PATCH', { title: 'x' }), ctx('kiem-tam-id%3A1'))).status).toBe(200)
+})

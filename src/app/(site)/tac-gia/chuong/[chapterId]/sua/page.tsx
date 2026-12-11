@@ -1,5 +1,7 @@
+import { notFound } from 'next/navigation'
 import { Crumbs } from '@/components/author/Crumbs'
 import { ChapterForm } from '@/components/author/ChapterForm'
+import { decodeParam } from '@/lib/params'
 import { getAuthorChapterContext, getAuthorDashboard } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
@@ -8,7 +10,8 @@ export const metadata = { title: 'Sửa chương · Truyện Ơi', robots: { ind
 export default async function Page({ params, searchParams }: { params: Promise<{ chapterId: string }>; searchParams: Promise<{ xem?: string }> }) {
   // Chapter ids contain ':' which arrives percent-encoded in params.
   const [{ chapterId: raw }, { xem }] = await Promise.all([params, searchParams])
-  const chapterId = decodeURIComponent(raw)
+  const chapterId = decodeParam(raw)
+  if (chapterId === null) notFound()
   const viewer = await requireViewer(`/tac-gia/chuong/${chapterId}/sua`, 'author')
   const [ctx, { image, audio }] = await Promise.all([getAuthorChapterContext(chapterId, viewer), getAuthorDashboard(viewer)])
   return (

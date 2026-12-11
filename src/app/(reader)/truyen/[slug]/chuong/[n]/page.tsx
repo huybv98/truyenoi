@@ -1,9 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import { ComicReader } from '@/components/reader/ComicReader'
 import { TextReader } from '@/components/reader/TextReader'
-import { getChapter } from '@/server/services/chapters'
+import { getChapter as loadChapter } from '@/server/services/chapters'
 import { getViewer } from '@/server/session'
+
+// generateMetadata and the page both need the chapter; cache() makes it one lookup per request.
+const getChapter = cache(loadChapter)
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
   const { slug, n } = await params

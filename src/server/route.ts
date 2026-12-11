@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Me, Role } from '@/lib/api/types'
+import { decodeParam } from '@/lib/params'
 import { AppError } from '@/server/http'
 import { getViewer } from '@/server/session'
 
@@ -22,6 +23,13 @@ export const requireViewer = () => requireRole('reader', 'author', 'mod', 'admin
 export function intParam(v: string): number {
   if (!/^[1-9]\d*$/.test(v)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy nội dung')
   return Number(v)
+}
+
+// Same decoding as the pages, so one malformed id is a plain 404 everywhere.
+export function chapterIdParam(raw: string): string {
+  const id = decodeParam(raw)
+  if (id === null) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy chương')
+  return id
 }
 
 export async function readBody<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
