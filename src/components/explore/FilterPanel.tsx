@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { apiFetch } from '@/lib/api/client'
 import { authorRefSchema } from '@/lib/api/schemas'
 import type { Genre, SortKey, StoryQuery } from '@/lib/api/types'
-import { norm } from '@/lib/text'
 
 const TYPES = [{ value: 'all', label: 'Tất cả' }, { value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }, { value: 'audio', label: 'Audio' }] as const
 const STATUSES = [{ value: 'all', label: 'Tất cả' }, { value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }] as const
@@ -37,8 +36,9 @@ const digits = (v: string) => v.replace(/\D/g, '')
 
 // Controlled by `value`; local state only holds text that is not yet a valid query value.
 // Remount (key) to resync after changes made outside the panel.
-export function FilterPanel({ value, onChange, genres }: { value: StoryQuery; onChange: (q: StoryQuery) => void; genres: Genre[] }) {
-  const set = (patch: Partial<StoryQuery>) => onChange({ ...value, ...patch })
+// onChange takes an updater so two edits in one tick both apply, instead of the second overwriting the first.
+export function FilterPanel({ value, onChange, genres }: { value: StoryQuery; onChange: (update: (q: StoryQuery) => StoryQuery) => void; genres: Genre[] }) {
+  const set = (patch: Partial<StoryQuery>) => onChange((q) => ({ ...q, ...patch }))
   const [custom, setCustom] = useState(chapterMode(value) === 'custom')
   const [min, setMin] = useState(value.minChapters?.toString() ?? '')
   const [max, setMax] = useState(value.maxChapters?.toString() ?? '')
@@ -71,8 +71,13 @@ export function FilterPanel({ value, onChange, genres }: { value: StoryQuery; on
         <div className="flex flex-wrap gap-2">
           {genres.map((g) => {
             const on = value.genres?.includes(g.slug) ?? false
-            const next = on ? value.genres?.filter((x) => x !== g.slug) : [...(value.genres ?? []), g.slug]
-            return <Chip key={g.slug} selected={on} onClick={() => set({ genres: next?.length ? next : undefined })}>{g.name}</Chip>
+            return (
+              <Chip key={g.slug} selected={on} onClick={() => onChange((q) => {
+                const cur = q.genres ?? []
+                const next = cur.includes(g.slug) ? cur.filter((x) => x !== g.slug) : [...cur, g.slug]
+                return { ...q, genres: next.length ? next : undefined }
+              })}>{g.name}</Chip>
+            )
           })}
         </div>
       </Block>
@@ -120,7 +125,7 @@ function AuthorInput({ value, onCommit }: { value: string; onCommit: (author: st
   const commit = (v: string) => { const a = v.trim() || undefined; if (a !== (value || undefined)) onCommit(a) }
   const change = (v: string) => {
     setText(v)
-    if (!v.trim() || options.some((o) => norm(o) === norm(v) && o === v)) commit(v)
+    if (!v.trim() || options.includes(v)) commit(v)
   }
   return (
     <>

@@ -37,14 +37,14 @@ export function activeFilters(q: StoryQuery, genres: Genre[]): ActiveFilter[] {
 export const activeFilterCount = (q: StoryQuery): number => activeFilters(q, []).length
 
 export function ActiveChips({ query, genres, onChange, onReset }: {
-  query: StoryQuery; genres: Genre[]; onChange: (q: StoryQuery) => void; onReset: () => void
+  query: StoryQuery; genres: Genre[]; onChange: (update: (q: StoryQuery) => StoryQuery) => void; onReset: () => void
 }) {
   const items = activeFilters(query, genres)
   if (!items.length) return null
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-4 pt-2.5 md:px-7">
       {items.map((f) => (
-        <Chip key={f.key} removable aria-pressed={undefined} aria-label={`Bỏ ${f.label}`} className="border-acs bg-acs font-semibold text-ac" onClick={() => onChange(f.clear(query))}>
+        <Chip key={f.key} removable aria-pressed={undefined} aria-label={`Bỏ ${f.label}`} className="border-acs bg-acs font-semibold text-ac" onClick={() => onChange(f.clear)}>
           {f.label}
         </Chip>
       ))}

@@ -54,18 +54,20 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const [more, setMore] = useState({ page: initial.page, hasMore: initial.hasMore })
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [panelKey, setPanelKey] = useState(0)
   if (src !== initial) {
     setSrc(initial)
     setQ(query)
     setExtra([])
     setMore({ page: initial.page, hasMore: initial.hasMore })
     setFailed(false)
+    // Back/forward (or a link) changed the filters outside the panel; remount so its local text follows.
+    if (toSearchParams(query).toString() !== toSearchParams(q).toString()) setPanelKey((k) => k + 1)
   }
 
   const [text, setText] = useState(query.q ?? '')
   const [panelOpen, setPanelOpen] = useState(false)
   const [sheet, setSheet] = useState<'filter' | 'menu' | null>(null)
-  const [panelKey, setPanelKey] = useState(0)
 
   // Page loads are tied to the page 1 they continue. From the moment a replace starts until the server
   // sends the new page 1, nothing may fetch or append: `gen` invalidates in-flight loads, `blocked` stops new ones.
@@ -73,8 +75,8 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const gen = useRef(0)
   const blocked = useRef(false)
   const sentUrl = useRef(buildUrl(query, list, view))
-  const replaceTo = useCallback((url: string) => {
-    if (url === sentUrl.current) return
+  const replaceTo = useCallback((url: string): boolean => {
+    if (url === sentUrl.current) return false
     sentUrl.current = url
     blocked.current = true
     gen.current++
@@ -82,13 +84,17 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
     ctrl.current = null
     setLoading(false)
     startTransition(() => router.replace(url, { scroll: false }))
+    return true
   }, [router])
-  const apply = useCallback((next: StoryQuery) => {
-    setQ(next)
-    replaceTo(buildUrl(next, list, view))
-  }, [replaceTo, list, view])
+  // qRef is the live query: written synchronously so back-to-back updaters build on each other, not on a stale render.
   const qRef = useRef(q)
   useEffect(() => { qRef.current = q }, [q])
+  const apply = useCallback((update: (q: StoryQuery) => StoryQuery): boolean => {
+    const next = update(qRef.current)
+    qRef.current = next
+    setQ(next)
+    return replaceTo(buildUrl(next, list, view))
+  }, [replaceTo, list, view])
 
   // Debounced search; the timer ref tells the URL-sync effect below whether the user is still typing.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -98,8 +104,9 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       timer.current = null
-      sentQs.current.push(v.trim() || undefined)
-      apply({ ...qRef.current, q: v.trim() || undefined })
+      const nq = v.trim() || undefined
+      // Only a search that changes the URL gets a reply; queueing one that does not would swallow a later outside change.
+      if (apply((cur) => ({ ...cur, q: nq }))) sentQs.current.push(nq)
     }, 300)
   }
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
@@ -163,15 +170,15 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
   const items = [...src.items, ...extra]
   const count = activeFilterCount(q)
-  const reset = () => { setPanelKey((k) => k + 1); apply({ q: q.q }) }
-  const change = (next: StoryQuery) => { setPanelKey((k) => k + 1); apply(next) }
+  const reset = () => { setPanelKey((k) => k + 1); apply((cur) => ({ q: cur.q })) }
+  const change = (update: (q: StoryQuery) => StoryQuery) => { setPanelKey((k) => k + 1); apply(update) }
 
   return (
     <div className="pb-8 md:mx-auto md:max-w-[1120px]">
       <div className="flex flex-col gap-2.5 px-4 pt-3.5 md:flex-row md:items-center md:justify-between md:px-7 md:pt-5">
         <h1 className="text-[22px] font-extrabold tracking-tight">
           {isWeb ? title : (
-            <button type="button" onClick={() => setSheet('menu')} className="inline-flex min-h-11 items-center gap-1 text-left font-extrabold focus-visible:outline-2 focus-visible:outline-ac">
+            <button type="button" aria-haspopup="dialog" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')} className="inline-flex min-h-11 items-center gap-1 text-left font-extrabold focus-visible:outline-2 focus-visible:outline-ac">
               {title} <CaretDown size={18} aria-hidden />
             </button>
           )}
@@ -184,7 +191,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
           <button
             type="button"
             aria-label={count ? `Bộ lọc (${count})` : 'Bộ lọc'}
-            aria-expanded={isWeb ? panelOpen : undefined}
+            aria-expanded={isWeb ? panelOpen : sheet === 'filter'}
             onClick={() => (isWeb ? setPanelOpen((o) => !o) : setSheet('filter'))}
             className={cn(iconBtn, 'relative', panelOpen && isWeb && 'bg-acs text-ac')}
           >
@@ -198,7 +205,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
                 type="button"
                 aria-label={label}
                 aria-pressed={view === v}
-                onClick={() => replaceTo(buildUrl(q, list, v))}
+                onClick={() => { replaceTo(buildUrl(qRef.current, list, v)) }}
                 className={cn(iconBtn, view === v && 'bg-acs text-ac')}
               >
                 <Icon size={17} aria-hidden />
@@ -210,7 +217,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
       {isWeb && panelOpen && (
         <section aria-label="Bộ lọc" className="mx-7 mt-3.5 rounded-2xl border border-bd px-5 pt-4 pb-4">
-          <FilterPanel key={panelKey} value={q} onChange={apply} genres={genres} />
+          <FilterPanel key={panelKey} value={q} onChange={(u) => { apply(u) }} genres={genres} />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={reset}>Đặt lại</Button>
             <Button onClick={() => setPanelOpen(false)}>Đóng</Button>
@@ -237,14 +244,14 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
       <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 px-4 py-4 text-[13px] text-mu" aria-live="polite">
         {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
-          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" onClick={() => void loadMore()}>Thử lại</Button></>)
+          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" className="min-h-11 md:min-h-8" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
           : `Đã hiện hết ${src.total} truyện`}
       </div>
 
       <ListMenuSheet open={sheet === 'menu'} onOpenChange={(o) => setSheet(o ? 'menu' : null)} genres={genres} />
       <BottomSheet open={sheet === 'filter'} onOpenChange={(o) => setSheet(o ? 'filter' : null)} title="Bộ lọc">
-        {sheet === 'filter' && <FilterSheetBody initial={q} genres={genres} onApply={(next) => { change(next); setSheet(null) }} />}
+        {sheet === 'filter' && <FilterSheetBody initial={q} genres={genres} onApply={(next) => { change(() => next); setSheet(null) }} />}
       </BottomSheet>
     </div>
   )
@@ -254,16 +261,19 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 function FilterSheetBody({ initial, genres, onApply }: { initial: StoryQuery; genres: Genre[]; onApply: (q: StoryQuery) => void }) {
   const [draft, setDraft] = useState(initial)
   const [key, setKey] = useState(0)
-  const [total, setTotal] = useState<number | null>(null)
+  // The count is tagged with the draft it was computed for, so a stale total is never shown for a newer draft.
+  const draftKey = toSearchParams(draft).toString()
+  const [counted, setCounted] = useState<{ key: string; total: number | null } | null>(null)
 
   useEffect(() => {
     let stale = false
     const t = setTimeout(() => {
       const sp = toSearchParams({ ...draft, page: 1, pageSize: 1 })
-      apiFetch(`/api/v1/stories?${sp}`, pageSchema).then((r) => { if (!stale) setTotal(r.total) }).catch(() => { if (!stale) setTotal(null) })
+      apiFetch(`/api/v1/stories?${sp}`, pageSchema).then((r) => { if (!stale) setCounted({ key: draftKey, total: r.total }) }).catch(() => { if (!stale) setCounted({ key: draftKey, total: null }) })
     }, 300)
     return () => { stale = true; clearTimeout(t) }
-  }, [draft])
+  }, [draft, draftKey])
+  const total = counted?.key === draftKey ? counted.total : undefined
 
   return (
     <>
@@ -272,7 +282,7 @@ function FilterSheetBody({ initial, genres, onApply }: { initial: StoryQuery; ge
       </div>
       <FilterPanel key={key} value={draft} onChange={setDraft} genres={genres} />
       <div className="sticky bottom-0 -mx-4 bg-bg px-4 pt-2 pb-2">
-        <Button className="h-11 w-full" onClick={() => onApply(draft)}>{total === null ? 'Xem kết quả' : `Xem ${total} truyện`}</Button>
+        <Button className="h-11 w-full" onClick={() => onApply(draft)}>{total === undefined ? 'Đang đếm…' : total === null ? 'Xem kết quả' : `Xem ${total} truyện`}</Button>
       </div>
     </>
   )

@@ -88,3 +88,77 @@ describe('ExploreView races', () => {
     expect(input.value).toBe('')
   })
 })
+
+describe('ExploreView bộ lọc và tìm kiếm', () => {
+  const web = () => { window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia }
+  const genres = [{ slug: 'a', name: 'Aa' }, { slug: 'b', name: 'Bb' }]
+  const withGenres = (p: ReturnType<typeof props>) => ({ ...p, genres })
+
+  it('hai thay đổi liên tiếp trước khi render lại không mất nhau', () => {
+    web()
+    apiFetch.mockResolvedValue([])
+    render(<ExploreView {...withGenres(props(page1('a')))} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    const a = screen.getByRole('button', { name: 'Aa' })
+    const b = screen.getByRole('button', { name: 'Bb' })
+    act(() => { a.click(); b.click() })
+    expect(replace).toHaveBeenLastCalledWith('/kham-pha?genres=a%2Cb', { scroll: false })
+  })
+
+  it('lùi/tiến làm ô tác giả của bảng lọc theo URL', () => {
+    web()
+    apiFetch.mockResolvedValue([])
+    const { rerender } = render(<ExploreView {...props(page1('a'))} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    rerender(<ExploreView {...props(page1('b'), { author: 'Minh' })} />)
+    expect((screen.getByLabelText('Tác giả') as HTMLInputElement).value).toBe('Minh')
+  })
+
+  it('tìm kiếm có URL trùng URL hiện tại không để lại giá trị trong hàng đợi', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<ExploreView {...props(page1('a'))} />)
+    const input = screen.getByPlaceholderText('Tìm theo từ khóa…') as HTMLInputElement
+    for (const v of ['a', 'a ']) {
+      fireEvent.change(input, { target: { value: v } })
+      act(() => { vi.advanceTimersByTime(300) })
+    }
+    expect(replace).toHaveBeenCalledTimes(1)
+    rerender(<ExploreView {...props(page1('r1'), { q: 'a' })} />)
+    rerender(<ExploreView {...props(page1('r2'), { q: 'b' })} />)
+    expect(input.value).toBe('b')
+    rerender(<ExploreView {...props(page1('r3'), { q: 'a' })} />)
+    expect(input.value).toBe('a')
+  })
+
+  it('nút lọc và tiêu đề có thuộc tính trạng thái trên app', () => {
+    render(<ExploreView {...props(page1('a'))} />)
+    const f = screen.getByRole('button', { name: 'Bộ lọc' })
+    expect(screen.getByRole('button', { name: /Khám phá/ })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(f).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(f)
+    expect(f).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('nút Thử lại đủ 44px trên app', async () => {
+    apiFetch.mockRejectedValue(new Error('x'))
+    render(<ExploreView {...props(page1('a'))} />)
+    sentinelHit()
+    const retry = await screen.findByRole('button', { name: 'Thử lại' })
+    expect(retry.className).toContain('min-h-11')
+  })
+
+  it('số truyện trên nút áp dụng báo đang đếm khi bộ lọc nháp đổi, không giữ số cũ', async () => {
+    let n = 0
+    apiFetch.mockImplementation(() => new Promise((r) => { n++; setTimeout(() => r({ ...page1('x'), total: n === 1 ? 7 : 3 }), 50) }))
+    vi.useFakeTimers()
+    render(<ExploreView {...withGenres(props(page1('a')))} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(400) })
+    expect(screen.getByRole('button', { name: 'Xem 7 truyện' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Aa' }))
+    expect(screen.queryByRole('button', { name: 'Xem 7 truyện' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Đang đếm/ })).toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(400) })
+    expect(screen.getByRole('button', { name: 'Xem 3 truyện' })).toBeInTheDocument()
+  })
+})
