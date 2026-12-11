@@ -48,8 +48,8 @@ describe('FollowButton', () => {
     expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false}>x</FollowButton>)).not.toContain('<form')
   })
   it('đã đăng nhập: nút bị khóa trước khi hydrate, khách thì không khóa', () => {
-    expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).toContain('disabled')
-    expect(renderToString(<FollowButton loggedIn={false} loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).not.toContain('disabled')
+    expect(renderToString(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).toContain('disabled=""')
+    expect(renderToString(<FollowButton loggedIn={false} loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)).not.toContain('disabled=""')
   })
   it('đã đăng nhập: nút mở khóa sau khi mount', () => {
     render(<FollowButton loggedIn loginNext="/" onToggle={() => {}} following={false} label="Theo dõi">x</FollowButton>)

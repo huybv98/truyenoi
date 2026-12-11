@@ -2,8 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useFollow } from '@/components/story-page/use-follow'
 
+const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/truyen/kt',
   useSearchParams: () => new URLSearchParams(),
 }))
@@ -22,7 +23,7 @@ function deferredFetch() {
   return { fn, calls }
 }
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); push.mockClear() })
 
 describe('useFollow', () => {
   it('tap cuối cùng thắng: bấm hai lần khi đang chờ thì gửi PUT rồi DELETE, kết quả theo lần bấm cuối', async () => {
@@ -53,5 +54,37 @@ describe('useFollow', () => {
 
     await waitFor(() => expect(result.current.error).toBe('Không cập nhật được theo dõi, vui lòng thử lại.'))
     expect(result.current.following).toBe(false)
+  })
+
+  it('tap thứ hai lỗi: hoàn tác về giá trị đã xác nhận, báo lỗi, rồi tap sau vẫn gửi request', async () => {
+    const { fn, calls } = deferredFetch()
+    vi.stubGlobal('fetch', fn)
+    const { result } = renderHook(() => useFollow('kt', false, true))
+
+    act(() => { void result.current.toggle() })
+    act(() => { void result.current.toggle() })
+    await act(async () => { calls[0]!.resolve({ following: true }) })
+    await waitFor(() => expect(calls).toHaveLength(2))
+    await act(async () => { calls[1]!.resolve({ error: { code: 'X', message: 'x' } }, 500) })
+
+    await waitFor(() => expect(result.current.error).toBe('Không cập nhật được theo dõi, vui lòng thử lại.'))
+    expect(result.current.following).toBe(true)
+
+    act(() => { void result.current.toggle() })
+    await waitFor(() => expect(calls).toHaveLength(3))
+    expect(calls[2]!.method).toBe('DELETE')
+  })
+
+  it('401: chuyển sang đăng nhập và quay lại đúng trang', async () => {
+    const { fn, calls } = deferredFetch()
+    vi.stubGlobal('fetch', fn)
+    const { result } = renderHook(() => useFollow('kt', false, true))
+
+    act(() => { void result.current.toggle() })
+    await act(async () => { calls[0]!.resolve({ error: { code: 'UNAUTHORIZED', message: 'x' } }, 401) })
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
+    expect(String(push.mock.calls[0]![0])).toMatch(/^\/dang-nhap\?next=/)
+    expect(result.current.error).toBeNull()
   })
 })
