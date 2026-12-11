@@ -3,7 +3,7 @@ import { ChapterForm } from '@/components/author/ChapterForm'
 import { getAuthorChapterContext, getAuthorDashboard } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Sửa chương · Truyện Ơi' }
+export const metadata = { title: 'Sửa chương · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ chapterId: string }>; searchParams: Promise<{ xem?: string }> }) {
   // Chapter ids contain ':' which arrives percent-encoded in params.

@@ -1,7 +1,7 @@
 import { AuthShell } from '@/components/auth/AuthShell'
 import { ForgotForm } from '@/components/auth/ForgotForm'
 
-export const metadata = { title: 'Quên mật khẩu · Truyện Ơi' }
+export const metadata = { title: 'Quên mật khẩu · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default function Page() {
   return (

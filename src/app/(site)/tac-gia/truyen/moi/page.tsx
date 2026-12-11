@@ -4,7 +4,7 @@ import { getAuthorDashboard } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 import { listGenres } from '@/server/services/stories'
 
-export const metadata = { title: 'Tạo truyện mới · Truyện Ơi' }
+export const metadata = { title: 'Tạo truyện mới · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page() {
   const viewer = await requireViewer('/tac-gia/truyen/moi', 'author')

@@ -1,12 +1,20 @@
+import type { Metadata } from 'next'
 import { PAGE_SIZE, type View } from '@/components/explore/config'
 import { ExploreView } from '@/components/explore/ExploreView'
 import type { StoryQuery } from '@/lib/api/types'
-import { PRESETS, parseStoryQuery, type ListKey } from '@/lib/story-query'
+import { PRESETS, exploreCanonical, parseStoryQuery, type ListKey } from '@/lib/story-query'
 import { listGenres, queryStories } from '@/server/services/stories'
 
 type Params = Record<string, string | string[] | undefined>
 
 const listKeyOf = (v: string | null): ListKey | undefined => (Object.keys(PRESETS) as ListKey[]).find((k) => k === v)
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const raw = (await searchParams).list
+  const list = Array.isArray(raw) ? raw[0] : raw
+  const title = (list && listKeyOf(list) ? PRESETS[listKeyOf(list)!].title : 'Khám phá') + ' · Truyện Ơi'
+  return { title, alternates: { canonical: exploreCanonical(list) } }
+}
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<Params> }) {
   const raw = await searchParams

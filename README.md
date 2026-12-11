@@ -5,10 +5,42 @@ Web đọc truyện (Next.js App Router, TypeScript, Tailwind v4, shadcn/ui).
 ## Chạy thử
 
 ```bash
-pnpm install
+pnpm i
 cp .env.example .env.local
+node scripts/gen-mock-audio.mjs   # tạo public/mock/audio/sample.wav cho trang nghe
 pnpm dev
 ```
+
+### Biến môi trường
+
+- `MOCK=1`: máy chủ dùng dữ liệu giả trong `src/server/mock/` (chưa có backend thật).
+- `NEXT_PUBLIC_MOCK=1`: phía trình duyệt biết đang chạy bản dữ liệu giả (hiện khối đổi vai trò, đăng nhập giả).
+- `SITE_URL`: địa chỉ gốc của site, dùng cho canonical, sitemap và robots. Bản deploy đặt `https://<tên>.vercel.app`; nếu bỏ trống thì dùng `http://localhost:3000`.
+
+### Đổi vai trò giả
+
+Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào `/toi`, khối "Đổi vai trò (chỉ bản dữ liệu giả)", hoặc dùng đăng nhập giả ở `/dang-nhap`. Không có cookie nghĩa là khách.
+
+### Danh sách đường dẫn để duyệt
+
+| Đường dẫn | Màn | Vai trò cần |
+| --- | --- | --- |
+| `/` | Trang chủ | khách |
+| `/kham-pha` (thêm `?list=hot`, `done`, `comic`, `audio`...) | Khám phá, bộ lọc, lưới/danh sách | khách |
+| `/truyen/kiem-tam-van-dao` | Trang truyện | khách |
+| `/truyen/kiem-tam-van-dao/binh-luan` | Bình luận | khách (gửi bình luận cần đăng nhập) |
+| `/truyen/kiem-tam-van-dao/chuong/1` | Đọc chữ | khách |
+| `/truyen/<slug truyện tranh>/chuong/1` (lấy slug ở Khám phá, lọc truyện tranh) | Đọc tranh | khách |
+| `/truyen/kiem-tam-van-dao/nghe/305` | Nghe audio (chương có audio) | khách |
+| `/dang-nhap`, `/dang-ky`, `/quen-mat-khau` | Tài khoản | khách |
+| `/tu-truyen` | Tủ truyện | reader trở lên |
+| `/toi` | Tôi, giao diện, đổi vai trò | reader trở lên |
+| `/thong-bao` | Thông báo | reader trở lên |
+| `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/<id>`, `/tac-gia/truyen/<id>/sua`, `/tac-gia/truyen/<id>/chuong/moi`, `/tac-gia/chuong/<id>/sua`) | Khu tác giả | author |
+| `/quan-tri` | Quản trị | admin |
+| `/sitemap.xml`, `/robots.txt` | SEO | khách |
+
+SEO: trang cá nhân, tác giả, quản trị và đăng nhập có `noindex`; `robots.txt` chặn `/api`, `/tac-gia`, `/quan-tri`, `/toi`, `/tu-truyen`; sitemap gồm trang chủ, Khám phá và mọi trang truyện (không có chương).
 
 ## Lệnh
 
@@ -17,4 +49,23 @@ pnpm dev
 - `pnpm lint`: ESLint
 - `pnpm typecheck`: kiểm tra kiểu TypeScript
 - `pnpm test`: test đơn vị (Vitest)
-- `pnpm e2e`: test e2e (Playwright; lần đầu chạy `pnpm exec playwright install chromium`)
+- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Lần đầu cần `pnpm exec playwright install chromium`.
+
+## Chênh lệch với bản mẫu
+
+So bằng ảnh chụp Playwright ở 390px và 1280px, sáng và tối, cả 3 màu nhấn (Chàm, Xanh ngọc, Cam đất) ở Trang chủ và Trang truyện, với `docs/prototype/ban-mau-truyen.html`. Bố cục, màu và chữ khớp ở các màn chính. Còn lại:
+
+- Logo: bản thật là biểu tượng sách cùng chữ "truyện ơi", bản mẫu là chữ "truyen." (theo tên thương hiệu đã chốt trong spec).
+- Trang chủ bản app: bản thật có lời chào "Xin chào, <tên>" ở thanh trên và carousel không hiện chấm trang; bản mẫu hiện chấm trang trên banner.
+- Số liệu giả: Quản trị và một số số đếm lấy từ dữ liệu giả của bản thật, khác con số cứng của bản mẫu (ví dụ 72 truyện, 11 người dùng, dung lượng 7,27 GB); bản mẫu có thêm dòng cảnh báo Database vượt 90%.
+- Khám phá bản web: dòng truyện bản mẫu có biểu tượng loại ở đầu dòng meta và chữ "Cập nhật ... trước"; bản thật ghi thời gian ở dòng cuối theo tác giả.
+- Tôi: bản mẫu chọn sẵn chế độ Sáng, bản thật mặc định "Theo hệ thống"; bản thật có thêm khối "Đổi vai trò (chỉ bản dữ liệu giả)".
+- Bản mẫu có thanh công cụ riêng (chọn thiết bị, đăng nhập/khách, chế độ) mà bản thật không có, vì đó là công cụ của bản mẫu.
+- Đọc chữ: nền giấy và chữ khớp; gợi ý "Chạm 2 lần để mở menu" nằm đè lên đoạn văn ở cả hai bản.
+- Trang nghe `/nghe/1` trả 404 vì chương 1 của truyện này không có audio (đúng dữ liệu giả, chương có audio như 305).
+
+Chưa so được từng điểm ảnh: ảnh chụp bản mẫu bị cắt bởi khung thiết bị và thanh công cụ của nó. Chưa phát hiện lỗi rõ ràng cần sửa.
+
+## Bước tiếp theo (chủ dự án)
+
+Tạo repo GitHub và project Vercel (gói Hobby) với biến `MOCK=1`, `NEXT_PUBLIC_MOCK=1`, `SITE_URL=https://<tên>.vercel.app` để xem trên điện thoại thật. Người dựng không tự tạo tài khoản hay project.

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SectionHeader } from '@/components/story/SectionHeader'
 import { Rail } from '@/components/story/Rail'
@@ -6,6 +7,17 @@ import { StoryView } from '@/components/story-page/StoryView'
 import { listChapters } from '@/server/services/chapters'
 import { getRelated, getStory } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const story = await getStory(slug, null)
+  if (!story) return {}
+  return {
+    title: `${story.title} · Truyện Ơi`,
+    description: story.summary,
+    alternates: { canonical: `/truyen/${slug}` },
+  }
+}
 
 export default async function StoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

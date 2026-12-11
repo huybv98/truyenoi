@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/story/SectionHeader'
 import { StoryCard } from '@/components/story/StoryCard'
 import { Headphones } from '@phosphor-icons/react/dist/ssr'
 import type { StorySummary } from '@/lib/api/types'
+import type { Metadata } from 'next'
 import { listHref } from '@/lib/story-query'
 import { getHomeFeed } from '@/server/services/home'
 import { listGenres } from '@/server/services/stories'
@@ -39,6 +40,11 @@ function NewRail({ stories, audio = false }: { stories: StorySummary[]; audio?: 
       ))}
     </Rail>
   )
+}
+
+export const metadata: Metadata = {
+  title: 'Truyện Ơi · Đọc truyện chữ, truyện tranh, nghe truyện audio',
+  alternates: { canonical: '/' },
 }
 
 export default async function HomePage() {

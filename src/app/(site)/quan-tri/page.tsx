@@ -5,7 +5,7 @@ import { formatCount } from '@/lib/format'
 import { getAdminOverview, listDuplicates, listUsers } from '@/server/services/admin'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Quản trị · Truyện Ơi' }
+export const metadata = { title: 'Quản trị · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ trang?: string | string[] }> }) {
   await requireViewer('/quan-tri', 'admin')

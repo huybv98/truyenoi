@@ -4,7 +4,7 @@ import { getAuthorDashboard, getAuthorStory } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 import { listGenres } from '@/server/services/stories'
 
-export const metadata = { title: 'Sửa truyện · Truyện Ơi' }
+export const metadata = { title: 'Sửa truyện · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

@@ -88,3 +88,8 @@ export function listHref(key: ListKey): string {
   toSearchParams(PRESETS[key].query).forEach((v, k) => sp.set(k, v))
   return `/kham-pha?${sp}`
 }
+
+// Canonical for the explore screen keeps only the preset: filters, sort and page would split one list into many URLs.
+export function exploreCanonical(list: string | null | undefined): string {
+  return list && Object.hasOwn(PRESETS, list) ? `/kham-pha?list=${list}` : '/kham-pha'
+}

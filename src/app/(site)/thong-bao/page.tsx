@@ -5,7 +5,7 @@ import { timeAgo } from '@/lib/format'
 import { listNotifications } from '@/server/services/notifications'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Thông báo · Truyện Ơi' }
+export const metadata = { title: 'Thông báo · Truyện Ơi', robots: { index: false, follow: false } }
 
 const ICON = { new_chapter: BookOpen, reply: ChatCircle, system: Info } as const
 

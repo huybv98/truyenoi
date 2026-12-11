@@ -7,7 +7,7 @@ import { ThemePanel } from '@/components/me/ThemePanel'
 import { isMockMode } from '@/server/repo'
 import { getViewer } from '@/server/session'
 
-export const metadata = { title: 'Tôi · Truyện Ơi' }
+export const metadata = { title: 'Tôi · Truyện Ơi', robots: { index: false, follow: false } }
 
 const ROLE_LABEL = { reader: 'Độc giả', author: 'Tác giả', mod: 'Điều hành viên', admin: 'Quản trị viên' } as const
 const ITEM = 'flex min-h-11 w-full items-center gap-3 border-b border-bd px-4 text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac'

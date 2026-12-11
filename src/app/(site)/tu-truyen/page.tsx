@@ -2,7 +2,7 @@ import { LibraryTabs } from '@/components/library/LibraryTabs'
 import { getLibrary } from '@/server/services/library'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Tủ truyện · Truyện Ơi' }
+export const metadata = { title: 'Tủ truyện · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page() {
   const viewer = await requireViewer('/tu-truyen')

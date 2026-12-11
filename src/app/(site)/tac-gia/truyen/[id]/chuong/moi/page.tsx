@@ -3,7 +3,7 @@ import { ChapterForm } from '@/components/author/ChapterForm'
 import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Đăng chương mới · Truyện Ơi' }
+export const metadata = { title: 'Đăng chương mới · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

@@ -1,8 +1,20 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ComicReader } from '@/components/reader/ComicReader'
 import { TextReader } from '@/components/reader/TextReader'
 import { getChapter } from '@/server/services/chapters'
 import { getViewer } from '@/server/session'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
+  const { slug, n } = await params
+  if (!/^[1-9]\d*$/.test(n)) return {}
+  const chapter = await getChapter(slug, Number(n))
+  if (!chapter) return {}
+  return {
+    title: `${chapter.story.title} - Chương ${chapter.n} · Truyện Ơi`,
+    alternates: { canonical: `/truyen/${slug}/chuong/${chapter.n}` },
+  }
+}
 
 export default async function ChapterPage({ params }: { params: Promise<{ slug: string; n: string }> }) {
   const { slug, n } = await params

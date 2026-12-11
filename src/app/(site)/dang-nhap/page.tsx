@@ -2,7 +2,7 @@ import { AuthForm } from '@/components/auth/AuthForm'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { safeNext } from '@/server/session'
 
-export const metadata = { title: 'Đăng nhập · Truyện Ơi' }
+export const metadata = { title: 'Đăng nhập · Truyện Ơi', robots: { index: false, follow: false } }
 
 export default async function Page({ searchParams }: PageProps<'/dang-nhap'>) {
   const { next } = await searchParams

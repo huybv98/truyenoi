@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
-export const metadata = { title: 'Quản lý truyện · Truyện Ơi' }
+export const metadata = { title: 'Quản lý truyện · Truyện Ơi', robots: { index: false, follow: false } }
 const BTN = 'min-h-11 md:min-h-8'
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
