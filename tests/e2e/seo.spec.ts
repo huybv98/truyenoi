@@ -10,3 +10,8 @@ test('sitemap có truyện', async ({ request }) => {
 test('trang cá nhân không cho index', async ({ page }) => {
   await page.goto('/tu-truyen'); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
 })
+
+test('trang nghe có title, bình luận không index', async ({ page }) => {
+  await page.goto('/truyen/kiem-tam-van-dao/nghe/305'); await expect(page).toHaveTitle(/Kiếm Tâm Vấn Đạo/)
+  await page.goto('/truyen/kiem-tam-van-dao/binh-luan'); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+})

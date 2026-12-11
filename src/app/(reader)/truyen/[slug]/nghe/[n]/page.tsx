@@ -1,8 +1,17 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AudioPlayer } from '@/components/listen/AudioPlayer'
 import { getAudioNeighbours, getChapter, getChapterAudio } from '@/server/services/chapters'
 import { getStory } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
+  const { slug, n } = await params
+  if (!/^[1-9]\d*$/.test(n)) return {}
+  const story = await getStory(slug, null)
+  if (!story) return {}
+  return { title: `Nghe ${story.title} – Chương ${n} · Truyện Ơi`, alternates: { canonical: `/truyen/${slug}/nghe/${n}` } }
+}
 
 export default async function ListenPage({ params }: { params: Promise<{ slug: string; n: string }> }) {
   const { slug, n } = await params

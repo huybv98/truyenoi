@@ -34,7 +34,7 @@ Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào 
 | `/truyen/kiem-tam-van-dao/nghe/305` | Nghe audio (chương có audio) | khách |
 | `/dang-nhap`, `/dang-ky`, `/quen-mat-khau` | Tài khoản | khách |
 | `/tu-truyen` | Tủ truyện | reader trở lên |
-| `/toi` | Tôi, giao diện, đổi vai trò | reader trở lên |
+| `/toi` | Tôi, giao diện; khối đổi vai trò hiện cho cả khách ở bản dữ liệu giả | khách |
 | `/thong-bao` | Thông báo | reader trở lên |
 | `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/<id>`, `/tac-gia/truyen/<id>/sua`, `/tac-gia/truyen/<id>/chuong/moi`, `/tac-gia/chuong/<id>/sua`) | Khu tác giả | author |
 | `/quan-tri` | Quản trị | admin |
