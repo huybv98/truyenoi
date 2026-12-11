@@ -403,8 +403,8 @@ it('cron sai hoặc thiếu Bearer thì 401', ...)
 ### Task 6: Hạn mức, bộ đếm và chặn tải lên
 
 **Files:**
-- Create: `src/server/cloudflare.ts`, `src/server/services/alerts.ts`, `tests/unit/cloudflare.test.ts`, `tests/db/usage.test.ts`
-- Modify: `src/lib/admin.ts` (`blockedKinds`), `src/server/services/{usage,admin,author}.ts`, `src/app/api/v1/uploads/presign/route.ts`, `src/app/api/cron/cleanup/route.ts`, `src/server/repo.ts` + hai repo (method cảnh báo), `tests/unit/` test của `blockedKinds` nếu có
+- Create: `src/server/cloudflare.ts`, `src/server/services/alerts.ts`, `src/server/services/usage.ts` (ước lượng `storyBytes` của chế độ giả đã chuyển sang `src/server/mock/usage.ts` ở Task 2), `tests/unit/cloudflare.test.ts`, `tests/db/usage.test.ts`
+- Modify: `src/lib/admin.ts` (`blockedKinds`), `src/server/services/{admin,author}.ts`, `src/app/api/v1/uploads/presign/route.ts`, `src/app/api/cron/cleanup/route.ts`, `src/server/repo.ts` + hai repo (method cảnh báo), `tests/unit/` test của `blockedKinds` nếu có
 
 **Interfaces:**
 - Produces:
