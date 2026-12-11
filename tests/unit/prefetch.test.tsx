@@ -30,8 +30,10 @@ describe('useNextPrefetch', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  // Stable identity: a fresh array per render would recreate the observer and mask the disconnect.
+  const chapters = [ch(1)]
   function Probe() {
-    const urls = useNextPrefetch('s', [ch(1)], 'auto')
+    const urls = useNextPrefetch('s', chapters, 'auto')
     return <div data-reader-body><section data-n={1}><div data-testid="comic-page" /></section><output>{urls.join(',')}</output></div>
   }
   const hit = () => act(async () => { observers[0].cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver) })
@@ -44,6 +46,7 @@ describe('useNextPrefetch', () => {
     await hit()
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(observers[0].live).toBe(false)
+    expect(observers).toHaveLength(1)
     expect(container.querySelector('output')?.textContent).toBe('/c2p1.svg,/c2p2.svg,/c2p3.svg')
   })
 })
