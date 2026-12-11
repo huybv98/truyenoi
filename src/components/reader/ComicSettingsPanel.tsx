@@ -13,8 +13,8 @@ export function ComicSettingsPanel({ settings, onChange }: { settings: ComicSett
     <div>
       <Row label="Kiểu đọc">
         <div role="group" aria-label="Kiểu đọc" className="flex gap-[3px] rounded-[10px] bg-sf p-[3px]">
-          <button type="button" aria-pressed className="min-h-11 rounded-lg bg-bg px-3 text-[13px] font-semibold text-ac shadow-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8">Cuộn dọc</button>
-          <button type="button" disabled className="min-h-11 rounded-lg px-3 text-[13px] whitespace-nowrap text-mu opacity-60 md:min-h-8">Lật trang <span className="text-[10px]">P1</span></button>
+          <button type="button" aria-pressed className="min-h-11 rounded-lg bg-bg px-3 text-[13px] font-semibold text-ac shadow-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">Cuộn dọc</button>
+          <button type="button" disabled className="min-h-11 rounded-lg px-3 text-[13px] whitespace-nowrap text-mu opacity-60 md:min-h-8 md:pointer-coarse:min-h-11">Lật trang <span className="text-[10px]">P1</span></button>
         </div>
       </Row>
       <Row label="Khoảng cách">
@@ -35,7 +35,7 @@ export function ComicSettingsPanel({ settings, onChange }: { settings: ComicSett
             <button
               key={k} type="button" aria-label={CBG[k].name} aria-pressed={settings.bg === k} onClick={() => onChange({ bg: k })}
               style={{ background: CBG[k].bg }}
-              className={cn('size-11 rounded-full border md:size-7 focus-visible:outline-2 focus-visible:outline-ac', settings.bg === k ? 'border-2 border-ac' : 'border-bd')}
+              className={cn('size-11 rounded-full border md:size-7 md:pointer-coarse:size-11 focus-visible:outline-2 focus-visible:outline-ac', settings.bg === k ? 'border-2 border-ac' : 'border-bd')}
             />
           ))}
         </div>

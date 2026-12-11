@@ -23,7 +23,7 @@ export function ThemePanel() {
         {(Object.keys(ACCENTS) as Accent[]).map((k) => (
           <button
             key={k} type="button" aria-pressed={accent === k} onClick={() => setAccent(k)}
-            className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8', accent === k ? 'border-ac font-semibold text-ac' : 'border-bd text-mu')}
+            className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11', accent === k ? 'border-ac font-semibold text-ac' : 'border-bd text-mu')}
           >
             {/* Raw hex on purpose: the swatch previews this accent, which is not the active theme's --ac. */}
             <span aria-hidden className="size-4 rounded-full" style={{ background: ACCENTS[k].acb }} />

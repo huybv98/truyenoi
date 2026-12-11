@@ -15,7 +15,7 @@ export function pageList(current: number, total: number): (number | 'gap')[] {
   return out
 }
 
-const pg = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-bd px-2 text-[13px] tabular-nums focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-9 md:min-w-9'
+const pg = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-bd px-2 text-[13px] tabular-nums focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-9 md:pointer-coarse:min-h-11 md:min-w-9 md:pointer-coarse:min-w-11'
 
 export function Pager({ page, pages, onGo }: { page: number; pages: number; onGo: (p: number) => void }) {
   const [text, setText] = useState('')
@@ -38,7 +38,7 @@ export function Pager({ page, pages, onGo }: { page: number; pages: number; onGo
           id="pager-jump" inputMode="numeric" value={text} placeholder={String(page)}
           onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
           onKeyDown={(e) => { if (e.key === 'Enter') jump() }}
-          className="h-11 w-14 rounded-lg border border-bd bg-transparent px-2 text-center text-fg focus-visible:outline-2 focus-visible:outline-ac md:h-9"
+          className="h-11 w-14 rounded-lg border border-bd bg-transparent px-2 text-center text-fg focus-visible:outline-2 focus-visible:outline-ac md:h-9 md:pointer-coarse:h-11"
         />
         / {pages}
         <button type="button" onClick={jump} className={cn(pg, 'text-fg')}>Đi</button>

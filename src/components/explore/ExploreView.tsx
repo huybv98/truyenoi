@@ -38,7 +38,7 @@ function buildUrl(q: StoryQuery, list: ListKey | undefined, view: View): string 
   return s ? `/kham-pha?${s}` : '/kham-pha'
 }
 
-const iconBtn = 'inline-flex size-11 items-center justify-center rounded-lg text-mu focus-visible:outline-2 focus-visible:outline-ac md:size-9'
+const iconBtn = 'inline-flex size-11 items-center justify-center rounded-lg text-mu focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
 
 export function ExploreView({ initial, query, list, title, view, genres, now }: {
   initial: Paginated<StorySummary>; query: StoryQuery; list?: ListKey; title: string; view: View; genres: Genre[]; now: string
@@ -184,7 +184,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
           )}
         </h1>
         <div className="flex items-center gap-1.5">
-          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sf px-3 focus-within:outline-2 focus-within:outline-ac md:h-9 md:w-80 md:flex-none">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sf px-3 focus-within:outline-2 focus-within:outline-ac md:h-9 md:pointer-coarse:h-11 md:w-80 md:flex-none">
             <MagnifyingGlass size={16} aria-hidden className="flex-none text-mu" />
             <input value={text} onChange={(e) => onSearch(e.target.value)} placeholder="Tìm theo từ khóa…" aria-label="Tìm theo từ khóa" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mu" />
           </label>
@@ -244,7 +244,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
       <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 px-4 py-4 text-[13px] text-mu" aria-live="polite">
         {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
-          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" className="min-h-11 md:min-h-8" onClick={() => void loadMore()}>Thử lại</Button></>)
+          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
           : `Đã hiện hết ${src.total} truyện`}
       </div>

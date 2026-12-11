@@ -8,7 +8,7 @@ import { QuotaBars } from './QuotaBars'
 
 const TYPE = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
 const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
-const BTN = 'min-h-11 md:min-h-8'
+const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 
 export function AuthorDashboard({ data }: { data: Data }) {
   const stats = [[data.storyCount, 'Truyện'], [data.publishedChapters, 'Chương đã đăng'], [formatCount(data.totalViews), 'Lượt đọc']] as const

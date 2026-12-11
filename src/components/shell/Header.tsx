@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
 import { MegaMenu } from './MegaMenu'
 
-const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf focus-visible:outline-2 focus-visible:outline-ac md:size-9'
+const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
 const navLink = 'rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac'
 
 export function Header({ variant, title, viewer, genres, path }: {

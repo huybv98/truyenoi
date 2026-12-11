@@ -48,7 +48,7 @@ export function ActiveChips({ query, genres, onChange, onReset }: {
           {f.label}
         </Chip>
       ))}
-      <button type="button" onClick={onReset} className="min-h-11 px-2 text-xs font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8">Xóa hết</button>
+      <button type="button" onClick={onReset} className="min-h-11 px-2 text-xs font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">Xóa hết</button>
     </div>
   )
 }

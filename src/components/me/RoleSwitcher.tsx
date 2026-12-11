@@ -12,7 +12,7 @@ export function RoleSwitcher({ current }: { current: string | null }) {
           <form key={role} action={setMockRole.bind(null, role)}>
             <button
               type="submit" aria-pressed={current === role}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8 ${current === role ? 'border-ac font-semibold text-ac' : 'border-bd text-mu'}`}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11 ${current === role ? 'border-ac font-semibold text-ac' : 'border-bd text-mu'}`}
             >
               {label}
             </button>

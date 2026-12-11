@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 50
 const pageSchema = paginated(chapterListItemSchema)
-const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8'
+const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8 md:pointer-coarse:min-h-11'
 
 // Lists only narrated chapters of the current page of 50, with each one's length.
 export function ListenToc({ slug, current, total, onClose }: { slug: string; current: number; total: number; onClose: () => void }) {
@@ -31,7 +31,7 @@ export function ListenToc({ slug, current, total, onClose }: { slug: string; cur
       {data?.items.filter((c) => c.hasAudio).map((c) => (
         <Link
           key={c.n} href={`/truyen/${slug}/nghe/${c.n}`} onClick={onClose} aria-current={c.n === current ? 'true' : undefined}
-          className={cn('flex min-h-11 items-center justify-between gap-2 border-b border-bd text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-9', c.n === current && 'font-semibold text-ac')}
+          className={cn('flex min-h-11 items-center justify-between gap-2 border-b border-bd text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11', c.n === current && 'font-semibold text-ac')}
         >
           <span className="truncate">Chương {c.n}: {c.title}</span>
           <span className="flex-none text-xs text-mu">{formatDuration(c.audioDurationSec ?? 0)}</span>

@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const ROLE: Record<Role, string> = { reader: 'Độc giả', author: 'Tác giả', mod: 'Điều hành viên', admin: 'Quản trị viên' }
-const BTN = 'min-h-11 md:min-h-8'
+const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 const gbText = (b: number | null) => (b === null ? 'mặc định' : formatGb(b))
 const patch = (id: string, body: object) => apiFetch(`/api/v1/admin/users/${encodeURIComponent(id)}`, adminUserSchema, { method: 'PATCH', body: JSON.stringify(body) })
 
@@ -34,8 +34,8 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
       <DialogContent showCloseButton={false}>
         <DialogHeader><DialogTitle>Hạn mức của {user.name}</DialogTitle><DialogDescription>Để trống để dùng mặc định (ảnh {formatGb(DEFAULT_IMAGE_LIMIT)}, audio {formatGb(DEFAULT_AUDIO_LIMIT)}).</DialogDescription></DialogHeader>
         <div className="grid gap-3">
-          <div className="grid gap-1.5"><Label htmlFor="q-image">Ảnh (GB)</Label><Input id="q-image" inputMode="decimal" className="min-h-11 md:min-h-8" value={image} onChange={(e) => setImage(e.target.value)} placeholder="mặc định" /></div>
-          <div className="grid gap-1.5"><Label htmlFor="q-audio">Audio (GB)</Label><Input id="q-audio" inputMode="decimal" className="min-h-11 md:min-h-8" value={audio} onChange={(e) => setAudio(e.target.value)} placeholder="mặc định" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="q-image">Ảnh (GB)</Label><Input id="q-image" inputMode="decimal" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" value={image} onChange={(e) => setImage(e.target.value)} placeholder="mặc định" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="q-audio">Audio (GB)</Label><Input id="q-audio" inputMode="decimal" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" value={audio} onChange={(e) => setAudio(e.target.value)} placeholder="mặc định" /></div>
           {err && <p role="alert" className="text-[13px] text-destructive">{err}</p>}
         </div>
         <DialogFooter>

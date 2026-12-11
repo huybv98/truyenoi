@@ -91,9 +91,9 @@ export function FilterPanel({ value, onChange, genres }: { value: StoryQuery; on
         </div>
         {mode === 'custom' && (
           <div className="mt-2 flex items-center gap-2">
-            <Input aria-label="Từ chương" inputMode="numeric" placeholder="Từ" value={min} onChange={(e) => setRange(digits(e.target.value), max)} className="h-11 md:h-8" />
+            <Input aria-label="Từ chương" inputMode="numeric" placeholder="Từ" value={min} onChange={(e) => setRange(digits(e.target.value), max)} className="h-11 md:h-8 md:pointer-coarse:h-11" />
             <span className="text-mu">–</span>
-            <Input aria-label="Đến chương" inputMode="numeric" placeholder="Đến" value={max} onChange={(e) => setRange(min, digits(e.target.value))} className="h-11 md:h-8" />
+            <Input aria-label="Đến chương" inputMode="numeric" placeholder="Đến" value={max} onChange={(e) => setRange(min, digits(e.target.value))} className="h-11 md:h-8 md:pointer-coarse:h-11" />
           </div>
         )}
       </Block>
@@ -137,7 +137,7 @@ function AuthorInput({ value, onCommit }: { value: string; onCommit: (author: st
         onChange={(e) => change(e.target.value)}
         onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') commit(e.currentTarget.value) }}
-        className="h-11 md:h-8"
+        className="h-11 md:h-8 md:pointer-coarse:h-11"
       />
       <datalist id={listId}>{options.map((o) => <option key={o} value={o} />)}</datalist>
     </>

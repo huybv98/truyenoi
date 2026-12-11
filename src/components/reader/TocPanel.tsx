@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 50
 const pageSchema = paginated(chapterListItemSchema)
-const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8'
+const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8 md:pointer-coarse:min-h-11'
 
 export function TocPanel({ slug, current, total, onClose }: { slug: string; current: number; total: number; onClose: () => void }) {
   const router = useRouter()
@@ -39,7 +39,7 @@ export function TocPanel({ slug, current, total, onClose }: { slug: string; curr
         <input
           type="number" min={1} max={total} value={jump} onChange={(e) => setJump(e.target.value)} aria-label="Số chương"
           placeholder={`Đi tới chương (1–${total})`}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-bg px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-bg px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11"
         />
         <button type="submit" className={nav}>Đi</button>
       </form>
@@ -48,7 +48,7 @@ export function TocPanel({ slug, current, total, onClose }: { slug: string; curr
         {data?.res.items.map((c) => (
           <Link
             key={c.n} href={`/truyen/${slug}/chuong/${c.n}`} onClick={onClose} aria-current={c.n === current ? 'true' : undefined}
-            className={cn('flex min-h-11 items-center border-b border-bd text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-9', c.n === current && 'font-semibold text-ac')}
+            className={cn('flex min-h-11 items-center border-b border-bd text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11', c.n === current && 'font-semibold text-ac')}
           >
             <span className="truncate">Chương {c.n}: {c.title}</span>
           </Link>

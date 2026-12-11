@@ -26,13 +26,13 @@ export function InfoTab({ story }: { story: StoryDetail }) {
       </div>
       <div className="mt-3.5 flex items-baseline gap-3">
         <span className="w-16 flex-none text-[13px] text-mu">Tác giả</span>
-        <Link href={`/kham-pha?author=${encodeURIComponent(story.author.name)}`} className={`${link} inline-flex min-h-11 items-center md:min-h-0`}>{story.author.name}</Link>
+        <Link href={`/kham-pha?author=${encodeURIComponent(story.author.name)}`} className={`${link} inline-flex min-h-11 items-center md:min-h-0 md:pointer-coarse:min-h-11`}>{story.author.name}</Link>
       </div>
       <div className="flex items-baseline gap-3">
         <span className="w-16 flex-none text-[13px] text-mu">Thể loại</span>
         <span className="flex flex-wrap gap-1.5">
           {story.genres.map((g) => (
-            <Link key={g.slug} href={`/kham-pha?genres=${g.slug}`} className="inline-flex min-h-11 items-center rounded-md bg-acs px-2 text-xs font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-7">{g.name}</Link>
+            <Link key={g.slug} href={`/kham-pha?genres=${g.slug}`} className="inline-flex min-h-11 items-center rounded-md bg-acs px-2 text-xs font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-7 md:pointer-coarse:min-h-11">{g.name}</Link>
           ))}
         </span>
       </div>

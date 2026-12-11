@@ -12,7 +12,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-11 flex-1 rounded-lg px-1 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ac md:min-h-8',
+            'min-h-11 flex-1 rounded-lg px-1 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11',
             o.value === value ? 'bg-bg font-semibold text-ac shadow-sm' : 'text-mu',
           )}
         >

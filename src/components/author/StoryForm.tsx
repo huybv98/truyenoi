@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null }
-const FIELD = 'h-11 md:h-8'
+const FIELD = 'h-11 md:h-8 md:pointer-coarse:h-11'
 
 export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; imageRemaining: number }) {
   const router = useRouter()
@@ -76,7 +76,7 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
           {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed border-bd p-2 text-center text-[13px] text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-[11px]">Tỉ lệ 3:4, tối đa 2MB</small></div>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Chọn ảnh bìa" onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = '' }} />
-        <Button type="button" variant="outline" className="min-h-11 md:min-h-8" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
+        <Button type="button" variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
       </div>
       {errors.cover && <p role="alert" className="text-[13px] text-destructive">{errors.cover}</p>}
 
@@ -103,8 +103,8 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
       {errors.form && <p role="alert" className="text-[13px] text-destructive">{errors.form}</p>}
 
       <div className="mt-3 flex justify-end gap-2">
-        <Button asChild variant="outline" className="min-h-11 md:min-h-8"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
-        <Button type="submit" disabled={busy || uploading} className="min-h-11 md:min-h-8">{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+        <Button asChild variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
+        <Button type="submit" disabled={busy || uploading} className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11">{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
       </div>
     </form>
   )

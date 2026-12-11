@@ -104,7 +104,7 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
           <h2 className="text-base font-bold">{searching ? `Kết quả tìm kiếm (${data.total})` : 'Danh sách chương'}</h2>
           <button
             type="button" onClick={() => change({ sort: params.sort === 'asc' ? 'desc' : 'asc', page: 1 })}
-            className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-9"
+            className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11"
           >
             <ArrowsDownUp size={15} aria-hidden />{params.sort === 'asc' ? 'Mới nhất' : 'Cũ nhất'}
           </button>

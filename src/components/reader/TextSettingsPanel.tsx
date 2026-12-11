@@ -7,7 +7,7 @@ import { clampFontSize, RBG, type TextSettings } from './readerSettings'
 const Row = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
   <div className={cn('flex items-center justify-between gap-3 py-2', className)}><span className="text-sm">{label}</span>{children}</div>
 )
-const step = 'flex size-11 items-center justify-center rounded-lg border border-bd font-semibold focus-visible:outline-2 focus-visible:outline-ac md:size-8'
+const step = 'flex size-11 items-center justify-center rounded-lg border border-bd font-semibold focus-visible:outline-2 focus-visible:outline-ac md:size-8 md:pointer-coarse:size-11'
 
 export function TextSettingsPanel({ settings, onChange }: { settings: TextSettings; onChange: (p: Partial<TextSettings>) => void }) {
   return (
@@ -36,7 +36,7 @@ export function TextSettingsPanel({ settings, onChange }: { settings: TextSettin
             <button
               key={k} type="button" aria-label={RBG[k].name} aria-pressed={settings.bg === k} onClick={() => onChange({ bg: k })}
               style={{ background: RBG[k].bg }}
-              className={cn('size-11 rounded-full border md:size-7 focus-visible:outline-2 focus-visible:outline-ac', settings.bg === k ? 'border-2 border-ac' : 'border-bd')}
+              className={cn('size-11 rounded-full border md:size-7 md:pointer-coarse:size-11 focus-visible:outline-2 focus-visible:outline-ac', settings.bg === k ? 'border-2 border-ac' : 'border-bd')}
             />
           ))}
         </div>

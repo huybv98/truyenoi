@@ -52,7 +52,7 @@ export function ReaderShell({ title, progressText, backHref, tools, panels, bg, 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden" style={{ background: bg, color: fg }}>
       <header className={cn('absolute inset-x-0 top-0 z-10 flex items-center gap-1 px-2 md:static', hide('-translate-y-full'))} style={{ background: bg }}>
-        <Link href={backHref} aria-label="Quay lại" className="flex size-11 flex-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac md:size-10">
+        <Link href={backHref} aria-label="Quay lại" className="flex size-11 flex-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac md:size-10 md:pointer-coarse:size-11">
           <CaretLeft size={20} aria-hidden />
         </Link>
         <div className="min-w-0 flex-1 truncate py-2 text-sm font-semibold">{title}</div>

@@ -20,7 +20,7 @@ const REPORT_REASON = 'Nội dung không phù hợp'
 const patch = (list: Comment[], id: string, fn: (c: Comment) => Comment): Comment[] =>
   list.map((c) => (c.id === id ? fn(c) : { ...c, replies: c.replies.map((r) => (r.id === id ? fn(r) : r)) }))
 
-const act = 'inline-flex min-h-11 items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-8'
+const act = 'inline-flex min-h-11 items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
 
 export function CommentList({ slug, title, initial, total, sort, loggedIn, now, chapter }: {
   slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; loggedIn: boolean; now: string; chapter?: number

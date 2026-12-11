@@ -8,7 +8,7 @@ import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Quản lý truyện · Truyện Ơi', robots: { index: false, follow: false } }
-const BTN = 'min-h-11 md:min-h-8'
+const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
   const [{ id }, { trang }] = await Promise.all([params, searchParams])
@@ -19,7 +19,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const summary = dash.stories.find((s) => s.id === id)
   const drafts = summary?.draftCount ?? 0
   const published = summary?.chapterCount ?? list.total - drafts
-  const pager = 'inline-flex min-h-11 items-center rounded-lg border border-bd px-4 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8'
+  const pager = 'inline-flex min-h-11 items-center rounded-lg border border-bd px-4 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />

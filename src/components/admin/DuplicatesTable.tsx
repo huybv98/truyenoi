@@ -9,7 +9,7 @@ import { apiFetch } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const BTN = 'min-h-11 md:min-h-8'
+const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 type Pending = { kind: 'merge' | 'delete'; item: DuplicateCandidate }
 
 export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
@@ -43,7 +43,7 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
             <tbody>
               {items.map((d) => (
                 <tr key={d.story.id} data-testid="admin-duplicate" className="border-b border-bd">
-                  <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8">{d.story.title}</Link></td>
+                  <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{d.story.title}</Link></td>
                   <td className="py-2 pr-3 text-mu">{d.uploader}</td><td className="py-2 pr-3">{d.duplicateOf.title}</td>
                   <td className="py-2 whitespace-nowrap">
                     <Button variant="outline" size="sm" className={BTN} onClick={() => ask({ kind: 'merge', item: d })}>Gộp</Button>{' '}
