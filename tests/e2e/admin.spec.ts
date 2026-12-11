@@ -30,14 +30,18 @@ test.describe('quản trị', () => {
   // Mock state is shared by both projects running in parallel, so each project edits its own seeded reader that no other spec touches.
   // Tests in this file run serially per project (fullyParallel is off), so they may share it.
   const READER = { app: { id: 'u-mai-chi', name: 'Mai Chi' }, web: { id: 'u-duc-huy', name: 'Đức Huy' } } as const
-  const me = (project: string) => READER[project === 'web' ? 'web' : 'app']
+  const me = (project: string) => {
+    if (project !== 'app' && project !== 'web') throw new Error(`Unknown Playwright project: ${project}`)
+    return READER[project]
+  }
   async function pickReader(page: import('@playwright/test').Page, project: string) {
     await page.goto('/quan-tri')
     return page.getByTestId('admin-user').filter({ has: page.getByRole('cell', { name: me(project).name, exact: true }) })
   }
   // Restores through the API even when a test failed midway; harmless when nothing changed.
   test.afterEach(async ({ page }, info) => {
-    await page.request.patch(`/api/v1/admin/users/${me(info.project.name).id}`, { data: { role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null } })
+    const res = await page.request.patch(`/api/v1/admin/users/${me(info.project.name).id}`, { data: { role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null } })
+    expect(res.ok(), 'cleanup PATCH must succeed').toBe(true)
   })
   test('cấp rồi thu quyền tác giả', async ({ page }, info) => {
     const row = await pickReader(page, info.project.name)

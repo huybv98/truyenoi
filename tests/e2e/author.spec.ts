@@ -17,13 +17,15 @@ test.describe('khu tác giả', () => {
 
 test.describe('khu tác giả: luồng đăng và sửa chương', () => {
   test.beforeEach(async ({ context }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: 'http://localhost:3100' }]) })
-  // Mock state is shared by both projects, so each project uses its own chapter number.
-  const num = (name: string) => (name === 'app' ? 9101 : 9102)
+  // Mock state is shared by both projects and survives reruns against a reused server (the API has no chapter delete),
+  // so numbers derive from the clock: the *4 spacing keeps project and test slots apart, a new second gives new numbers.
+  const stamp = 10_000 + (Math.floor(Date.now() / 1000) % 10_000_000) * 4
+  const num = (name: string, slot: 0 | 2) => stamp + slot + (name === 'app' ? 0 : 1)
 
   test('đăng chương mới: tạo rồi gọi đăng, quay về trang quản lý', async ({ page }, info) => {
     // Really publishing would change kiem-tam-van-dao (story.spec expects chapter 500 newest) and creating a story would
     // change the explore count (explore.spec expects exactly 72), so only the publish call is stubbed; the chapter is created for real.
-    const n = num(info.project.name)
+    const n = num(info.project.name, 0)
     await page.route('**/api/v1/author/chapters/*/publish', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'x', n, title: 'Gió nổi', status: 'published', updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString(), audio: null }) }))
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
     await page.getByLabel('Số chương').fill(String(n)); await page.getByLabel('Tên chương').fill('Gió nổi')
@@ -36,7 +38,7 @@ test.describe('khu tác giả: luồng đăng và sửa chương', () => {
   })
 
   test('sửa chương nháp: form có sẵn dữ liệu, nút là Đăng chương', async ({ page }, info) => {
-    const n = num(info.project.name) + 100
+    const n = num(info.project.name, 2)
     const res = await page.request.post('/api/v1/author/stories/kiem-tam-id/chapters', { data: { n, title: 'Bản nháp', paragraphs: ['Nội dung nháp'] } })
     expect(res.status()).toBe(201)
     const { id } = await res.json()
