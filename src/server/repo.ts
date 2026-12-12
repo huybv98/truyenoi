@@ -3,7 +3,7 @@ import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
-export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters'> & { ownerId: string | null; coverKey: string | null }
+export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> & { ownerId: string | null; coverKey: string | null }
 export interface PageRef { key: string; width: number; height: number }
 export interface ChapterRow {
   id: string; storyId: string; n: number; title: string; status: 'draft' | 'published'

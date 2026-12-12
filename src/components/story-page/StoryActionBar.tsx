@@ -16,7 +16,7 @@ export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: num
   const verb = listen ? 'Nghe' : 'Đọc'
   return {
     label: n ? `${verb} tiếp chương ${n}` : `${verb} từ đầu`,
-    href: `/truyen/${story.slug}/${listen ? 'nghe' : 'chuong'}/${n ?? 1}`,
+    href: `/truyen/${story.slug}/${listen ? 'nghe' : 'chuong'}/${n ?? (listen ? story.firstAudioN : null) ?? 1}`,
   }
 }
 

@@ -21,8 +21,9 @@ export function toSummary(s: StoryRow): StorySummary {
 export const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
 
 export async function toDetail(s: StoryRow, viewer: StoryDetail['viewer'] = null): Promise<StoryDetail> {
-  const latest = await getRepo().latestChapters(s.id, 5)
-  return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), viewer }
+  // Audio is optional per chapter, so "Nghe từ đầu" needs the first narrated chapter, not chapter 1.
+  const [latest, firstAudio] = await Promise.all([getRepo().latestChapters(s.id, 5), getRepo().chapterNeighbours(s.id, 0, true)])
+  return { ...toSummary(s), description: s.description, bannerUrl: s.bannerUrl, commentCount: s.commentCount, latestChapters: latest.map(toChapterItem), firstAudioN: firstAudio.nextN, viewer }
 }
 
 export const toChapterItem = (c: ChapterRow): ChapterListItem => ({

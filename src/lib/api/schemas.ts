@@ -27,6 +27,7 @@ export const chapterListItemSchema: z.ZodType<ChapterListItem> = z.object({
 export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
   ...storySummaryShape,
   description: z.string(), bannerUrl: z.string().nullable(), commentCount: z.number(), latestChapters: z.array(chapterListItemSchema),
+  firstAudioN: z.number().nullable(),
   viewer: z.object({ following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable() }).nullable(),
 })
 

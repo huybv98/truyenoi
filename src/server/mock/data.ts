@@ -12,7 +12,7 @@ interface Proto {
   audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; desc: string
 }
 
-export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters'> {
+export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> {
   protoId: string
   ownerId: string | null
   progress: { read: number | null; listen: number | null; lastReadAt: string | null }

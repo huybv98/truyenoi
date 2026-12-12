@@ -10,8 +10,8 @@ import { isListen, primaryAction } from '@/components/story-page/StoryActionBar'
 import type { StoryDetail } from '@/lib/api/types'
 
 const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null }
-function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {
-  return { slug: 'kt', type: o.type ?? 'text', hasAudio: o.hasAudio ?? true, viewer: o.viewer === null ? null : { ...viewer, ...o.viewer } } as StoryDetail
+function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; firstAudioN?: number | null; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {
+  return { slug: 'kt', type: o.type ?? 'text', hasAudio: o.hasAudio ?? true, firstAudioN: o.firstAudioN ?? 1, viewer: o.viewer === null ? null : { ...viewer, ...o.viewer } } as StoryDetail
 }
 
 describe('primaryAction', () => {
@@ -24,6 +24,12 @@ describe('primaryAction', () => {
   it('đường dẫn đọc và nghe', () => {
     expect(primaryAction('read', s({ viewer: { readChapter: 312 } })).href).toBe('/truyen/kt/chuong/312')
     expect(primaryAction('listen', s()).href).toBe('/truyen/kt/nghe/1')
+  })
+  it('nghe từ đầu mở chương có audio đầu tiên', () => {
+    // Chapter 1 without narration made "Nghe từ đầu" a 404.
+    expect(primaryAction('listen', s({ firstAudioN: 4 }))).toEqual({ label: 'Nghe từ đầu', href: '/truyen/kt/nghe/4' })
+    expect(primaryAction('listen', s({ firstAudioN: 4, viewer: { listenChapter: 9 } })).href).toBe('/truyen/kt/nghe/9')
+    expect(primaryAction('read', s({ firstAudioN: 4 })).href).toBe('/truyen/kt/chuong/1')
   })
   it('truyện không có audio luôn là Đọc', () => {
     expect(primaryAction('listen', s({ hasAudio: false })).label).toBe('Đọc từ đầu')

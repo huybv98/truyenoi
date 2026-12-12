@@ -23,6 +23,7 @@ export interface StoryDetail extends StorySummary {
   bannerUrl: string | null;   // ảnh carousel trang chủ
   commentCount: number;
   latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
+  firstAudioN: number | null; // chương đã đăng có audio đầu tiên, null khi không có
   viewer: { following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null } | null; // null khi là khách
 }
 

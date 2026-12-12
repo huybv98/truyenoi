@@ -18,6 +18,12 @@ it('preset BTV và dịch', async () => {
   expect((await queryStories({ ...PRESETS.dich.query, pageSize: 50 })).items.every(s => s.translated)).toBe(true)
 })
 it('chương mới nhất 5 cái, mới trước', async () => { const s = await getStory('kiem-tam-van-dao', null); expect(s!.latestChapters.map(c => c.n)).toEqual([500, 499, 498, 497, 496]) })
+it('chương có audio đầu tiên bỏ qua chương không có audio', async () => {
+  // Mock audio skips chapters with n % 3 === 1, so chapter 1 has none.
+  expect((await getStory('kiem-tam-van-dao', null))!.firstAudioN).toBe(2)
+  const noAudio = (await queryStories({ pageSize: 50 })).items.find((x) => !x.hasAudio)!
+  expect((await getStory(noAudio.slug, null))!.firstAudioN).toBeNull()
+})
 it('khách không có viewer', async () => { expect((await getStory('kiem-tam-van-dao', null))!.viewer).toBeNull() })
 it('viewer u1 có tiến độ và theo dõi', async () => { const v = (await getStory('kiem-tam-van-dao', 'u1'))!.viewer!; expect(v.following).toBe(true); expect(v.readChapter).toBe(312) })
 it('không có truyện thì null', async () => { expect(await getStory('khong-co', null)).toBeNull() })
