@@ -9,7 +9,9 @@ const TEXT: Record<string, string> = {
 }
 
 // Better Auth error codes (1.7) as Vietnamese text. Its own messages are English, so they are never shown.
-export function authErrorText(e: { status: number; code?: string }): string {
+// VALIDATION_ERROR carries the field only in its message; the browser's type="email" accepts a@b.c, Better Auth does not.
+export function authErrorText(e: { status: number; code?: string; message?: string }): string {
   if (e.status === 429) return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.'
+  if (e.code === 'VALIDATION_ERROR' && e.message?.includes('[body.email]')) return TEXT.INVALID_EMAIL!
   return (e.code && TEXT[e.code]) || 'Có lỗi xảy ra, vui lòng thử lại'
 }

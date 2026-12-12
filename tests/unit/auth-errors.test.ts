@@ -15,3 +15,9 @@ it('429 luôn là câu thao tác quá nhanh, kể cả khi có mã khác', () =>
   expect(authErrorText({ status: 429, code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe('Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.')
   expect(authErrorText({ status: 429 })).toBe('Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.')
 })
+
+// Better Auth's own schema rejects addresses the browser's type="email" accepts (a one-letter TLD such as a@b.c).
+it('VALIDATION_ERROR về email là câu email không hợp lệ; lỗi kiểm tra khác giữ câu chung', () => {
+  expect(authErrorText({ status: 400, code: 'VALIDATION_ERROR', message: '[body.email] Invalid email address' })).toBe('Email không hợp lệ.')
+  expect(authErrorText({ status: 400, code: 'VALIDATION_ERROR', message: '[body.newPassword] Expected string' })).toBe('Có lỗi xảy ra, vui lòng thử lại')
+})
