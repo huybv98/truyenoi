@@ -7,11 +7,11 @@ vi.mock('@/app/(site)/auth-actions', () => ({ signOut: h.mockSignOut }))
 vi.mock('@/lib/auth-client', () => ({ authClient: { signOut: h.signOut, getSession: h.getSession }, goTo: h.goTo }))
 beforeEach(() => { h.signOut.mockReset(); h.getSession.mockReset(); h.goTo.mockReset() })
 
-it('SignOutButton backend: gọi Better Auth signOut rồi về trang chủ', async () => {
+it('SignOutButton backend: gọi Better Auth signOut rồi về màn đăng nhập', async () => {
   h.signOut.mockResolvedValue({ data: { success: true }, error: null })
   render(<SignOutButton backend />)
   fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
-  await waitFor(() => expect(h.goTo).toHaveBeenCalledWith('/'))
+  await waitFor(() => expect(h.goTo).toHaveBeenCalledWith('/dang-nhap'))
   expect(h.signOut).toHaveBeenCalledTimes(1)
 })
 it('SignOutButton backend: đăng xuất lỗi thì ở lại trang, không chuyển về trang chủ', async () => {

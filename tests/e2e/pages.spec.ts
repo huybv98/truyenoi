@@ -47,13 +47,13 @@ test.describe('Tôi: đăng xuất và đổi vai trò', () => {
   // Contexts are per test, but the original cookie is restored anyway so a later change to shared state cannot leak.
   const role = (value: string, url: string) => ({ name: 'mock_role', value, url })
 
-  test('đăng xuất xóa cookie vai trò rồi về trang chủ', async ({ page, context, baseURL }) => {
+  test('đăng xuất xóa cookie vai trò rồi về màn đăng nhập', async ({ page, context, baseURL }) => {
     test.skip(BACKEND, 'cookie mock_role chỉ có ở chế độ dữ liệu giả; bản backend ở test dưới')
     await context.addCookies([role('reader', baseURL!)])
     try {
       await page.goto('/toi')
       await page.getByRole('button', { name: 'Đăng xuất' }).click()
-      await expect(page).toHaveURL('/')
+      await expect(page).toHaveURL('/dang-nhap')
       expect((await context.cookies()).find((c) => c.name === 'mock_role')).toBeUndefined()
     } finally { await context.addCookies([role('reader', baseURL!)]) }
   })
@@ -70,15 +70,15 @@ test.describe('Tôi: đăng xuất và đổi vai trò', () => {
       expect((await context.cookies()).find((c) => c.name === 'mock_role')?.value).toBe('author')
     } finally { await context.addCookies([role('reader', baseURL!)]) }
   })
-  test('backend: đăng xuất về trang chủ, sau đó là khách', async ({ page, baseURL }, info) => {
+  test('backend: đăng xuất về màn đăng nhập, sau đó là khách', async ({ page, baseURL }, info) => {
     test.skip(!BACKEND, 'đăng xuất bằng Better Auth chỉ có khi MOCK=0')
     test.skip(info.project.name !== 'app', 'Better Auth cho 3 lần đăng nhập mỗi 10 giây; một project là đủ')
     // A session of its own: signing out deletes it in the DB, which would log out every test sharing the saved reader session.
     await signInSeed(page.request, baseURL!, 'nguoikhac@example.com')
     await page.goto('/toi')
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
-    await expect(page).toHaveURL('/')
+    await expect(page).toHaveURL('/dang-nhap')
     await page.goto('/toi')
-    await expect(page.getByRole('main').getByRole('link', { name: 'Đăng nhập' })).toBeVisible()
+    await expect(page).toHaveURL('/dang-nhap?next=%2Ftoi')
   })
 })

@@ -30,7 +30,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 export async function signOut(): Promise<void> {
   if (!isMockMode()) throw new Error('signOut chỉ dùng được ở chế độ dữ liệu giả')
   ;(await cookies()).delete(ROLE_COOKIE)
-  redirect('/')
+  // Straight to the login wall: a redirect to '/' would render the home page as a guest, because the shared (site) layout is not re-run.
+  redirect('/dang-nhap')
 }
 
 export async function setMockRole(role: MockRole): Promise<void> {

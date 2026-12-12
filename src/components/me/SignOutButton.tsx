@@ -8,7 +8,7 @@ import { authClient, goTo } from '@/lib/auth-client'
 
 const ITEM = 'flex min-h-12 w-full items-center gap-3 px-4 text-left text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac'
 
-// backend: Better Auth clears its cookie through /api/auth/sign-out; a full load then re-renders every server page as a guest.
+// backend: Better Auth clears its cookie through /api/auth/sign-out, then a full load opens the login page (the login wall keeps guests out of every other page).
 // Mock: the server action deletes the role cookie.
 export function SignOutButton({ backend }: { backend: boolean }) {
   const toast = useToast()
@@ -25,7 +25,7 @@ export function SignOutButton({ backend }: { backend: boolean }) {
       onClick={async () => {
         setBusy(true)
         const { error } = await authClient.signOut()
-        if (!error) return goTo('/')
+        if (!error) return goTo('/dang-nhap')
         setBusy(false)
         toast(TOAST_FAILED, 'error')
       }}
