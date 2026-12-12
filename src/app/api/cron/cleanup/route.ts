@@ -14,6 +14,8 @@ const NOTIFICATION_RETENTION_MS = 90 * 86_400_000
 const CLEANUP_BATCH = 1000
 // Leaves room in the function's time limit for the steps after the file cleanup.
 const CLEANUP_BUDGET_MS = 20_000
+// The budget above needs more than the platform default (10 s on older Vercel projects); 60 s is allowed on every Vercel plan.
+export const maxDuration = 60
 
 // Vercel Cron calls this daily with "Authorization: Bearer <CRON_SECRET>" (vercel.json).
 export const GET = withRoute(async (req: Request) => {
