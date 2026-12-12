@@ -45,7 +45,8 @@ export function Rail({ children, variant = 'default' }: { children: ReactNode; v
       )}
     >
       {Children.map(children, (child) => (
-        <div className={cn('flex-none snap-start md:w-auto', comments ? 'basis-[calc((100%-16px)/1.15)]' : 'basis-[calc((100%-32px)/2.3)]')}>
+        // min-w-0: otherwise a flex item grows to its longest unbreakable line (the truncated meta) and cards differ in width.
+        <div className={cn('min-w-0 flex-none snap-start md:w-auto', comments ? 'basis-[calc((100%-16px)/1.15)]' : 'basis-[calc((100%-32px)/2.3)]')}>
           {child}
         </div>
       ))}
