@@ -17,6 +17,7 @@ beforeEach(() => {
   storage.deleteObjects.mockReset()
   vi.spyOn(pgRepo, 'deleteUploads').mockImplementation(async (ks) => ks)
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
+  vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
 })
 afterEach(() => {
   vi.useRealTimers()

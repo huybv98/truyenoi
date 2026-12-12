@@ -321,6 +321,8 @@ export const mockRepo: Repo = {
 
   // P1 notifications are a static list shared by every user.
   async listNotificationPage(userId, p) { return pageOf([...mockNotifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
+  // The static list never grows, so there is nothing to prune.
+  async deleteNotifications() {},
 
   // Mock mode never throttles (rateLimit returns before reaching here), so there is nothing to count or clean.
   async hitRateLimit() { return 0 },

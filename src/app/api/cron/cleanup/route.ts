@@ -8,6 +8,8 @@ import { checkUsageAlerts } from '@/server/services/alerts'
 const digest = (s: string) => createHash('sha256').update(s).digest()
 // Windows last at most an hour (reports), so one that started 25 hours ago ended over a day ago.
 const RATE_LIMIT_RETENTION_MS = 25 * 3600_000
+// Each publish writes one row per follower; old notices go so the free-tier DB does not fill up with them.
+const NOTIFICATION_RETENTION_MS = 90 * 86_400_000
 // listCleanup returns at most this many keys (Repo); a full batch means more may be waiting.
 const CLEANUP_BATCH = 1000
 // Leaves room in the function's time limit for the steps after the file cleanup.
@@ -37,6 +39,7 @@ export const GET = withRoute(async (req: Request) => {
   }
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
+  await repo.deleteNotifications(new Date(Date.parse(now) - NOTIFICATION_RETENTION_MS).toISOString())
   // Last, so a failure here never strands rows already deleted above with their objects still stored.
   await checkUsageAlerts(now)
   return json({ deleted })

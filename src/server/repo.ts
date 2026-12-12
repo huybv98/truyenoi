@@ -70,6 +70,7 @@ export interface Repo {
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>
 
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first
+  deleteNotifications(before: string): Promise<void> // created before `before`
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   hitRateLimit(key: string, windowSec: number, now: string): Promise<number>

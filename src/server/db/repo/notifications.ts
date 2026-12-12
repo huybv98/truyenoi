@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, sql } from 'drizzle-orm'
+import { asc, count, desc, eq, lt, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, notifications, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -22,7 +22,7 @@ export async function notifyReply(tx: Db, parentId: string, replier: { id: strin
     from ${comments} where id = ${parentId} and user_id <> ${replier.id}`)
 }
 
-export const notificationMethods: Pick<Repo, 'listNotificationPage'> = {
+export const notificationMethods: Pick<Repo, 'listNotificationPage' | 'deleteNotifications'> = {
   async listNotificationPage(userId, p) {
     const where = eq(notifications.userId, userId)
     const [rows, [{ total }]] = await Promise.all([
@@ -32,5 +32,8 @@ export const notificationMethods: Pick<Repo, 'listNotificationPage'> = {
       db().select({ total: count() }).from(notifications).where(where),
     ])
     return { rows: rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) })), total }
+  },
+  async deleteNotifications(before) {
+    await db().delete(notifications).where(lt(notifications.createdAt, new Date(before)))
   },
 }

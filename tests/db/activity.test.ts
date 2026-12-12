@@ -5,7 +5,7 @@ import { POST as reportRoute } from '@/app/api/v1/comments/[id]/report/route'
 import { POST as commentRoute } from '@/app/api/v1/stories/[slug]/comments/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
-import { rateLimits } from '@/server/db/schema'
+import { notifications, rateLimits } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 import { getChapter } from '@/server/services/chapters'
 import { addComment } from '@/server/services/comments'
@@ -131,4 +131,15 @@ it('cron dọn dòng giới hạn tốc độ có cửa sổ đã hết quá m�
   expect(r.status).toBe(200)
   const left = await db().select({ key: rateLimits.key }).from(rateLimits).where(inArray(rateLimits.key, keys))
   expect(left.map((x) => x.key)).toEqual(['test:fresh'])
+})
+
+it('cron xóa thông báo cũ hơn 90 ngày, giữ thông báo mới hơn', async () => {
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000)
+  await db().insert(notifications).values([
+    { id: 'test-old', userId: 'u-khac', kind: 'system', text: 'cũ', href: '/', createdAt: at(91) },
+    { id: 'test-new', userId: 'u-khac', kind: 'system', text: 'mới', href: '/', createdAt: at(89) },
+  ])
+  const r = await cleanup(new Request('http://x/api/cron/cleanup', { headers: { authorization: 'Bearer test-cron' } }))
+  expect(r.status).toBe(200)
+  expect((await notices('u-khac')).map((n) => n.id).filter((id) => id.startsWith('test-'))).toEqual(['test-new'])
 })
