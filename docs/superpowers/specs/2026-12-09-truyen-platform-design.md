@@ -98,7 +98,8 @@ Nguồn chính là bản mẫu tương tác `docs/prototype/ban-mau-truyen.html`
 
 ### 6.1. Phong cách và màu
 
-- Hiện đại, tối giản. Nền trung tính ngả xanh xám (slate), không gradient, chỉ một màu nhấn.
+- Phong cách C "Mềm & Tươi": nền sáng ngả xám xanh, khối nổi trắng, bo góc lớn, bóng mềm, không gradient. Bóng, bo góc, thang chữ, chuyển động và thành phần dùng chung theo `2026-12-12-truyen-phong-cach-c-design.md` (mục 6).
+- Một màu nhấn cho hành động và trạng thái chọn; màu thể loại (6 tông) chỉ dùng trên thẻ thể loại.
 - Phông: **Be Vietnam Pro** cho giao diện, **Lora** cho nội dung truyện chữ (kiểu có chân).
 - Icon: Phosphor Icons, kiểu nét. Mục đang chọn và nút Theo dõi khi đã theo dõi dùng kiểu tô đặc.
 - Chế độ: Sáng / Tối / Theo hệ thống. Có nút đổi nhanh sáng/tối trên header; đổi đầy đủ ở màn "Tôi".
@@ -106,12 +107,12 @@ Nguồn chính là bản mẫu tương tác `docs/prototype/ban-mau-truyen.html`
 
 | Token | Sáng | Tối |
 |---|---|---|
-| `--bg` nền | `#ffffff` | `#0b0c14` |
-| `--sf` nền phụ | `#f4f5fa` | `#151726` |
-| `--sf2` nền phụ đậm | `#e6e8f2` | `#22253a` |
+| `--bg` nền trang | `#f5f6fb` | `#0b0c14` |
+| `--sf` khối nổi: header, thẻ, ô nhập, bảng trượt | `#ffffff` | `#161827` |
+| `--sf2` vùng lõm: rãnh segmented, thanh tiến độ, khung xương | `#eef0f7` | `#20233a` |
 | `--fg` chữ | `#0f1222` | `#eef0fb` |
 | `--mu` chữ phụ | `#5d6178` | `#a0a5c0` |
-| `--bd` viền | `#e7e9f1` | `#24273d` |
+| `--bd` viền | `#e6e8f2` | `#262a42` |
 
 - Màu nhấn: người dùng chọn 1 trong 3, mặc định Chàm. `--acb` là nền nút chữ trắng (luôn đạt tương phản 4.5:1); `--ac` là màu chữ, icon nhấn; `--acs` là nền nhạt của tag, mục đang chọn.
 
@@ -135,7 +136,7 @@ Nguồn chính là bản mẫu tương tác `docs/prototype/ban-mau-truyen.html`
 ### 6.3. Trang chủ
 
 Thứ tự các phần:
-1. **Carousel đầu trang:** 5 truyện nhiều lượt đọc nhất, chỉ hiện ảnh banner. Tự chuyển sau 4,5 giây, vuốt được. Web có nút trái/phải.
+1. **Carousel đầu trang:** 5 truyện nhiều lượt đọc nhất: ảnh banner kèm thẻ nhỏ góc dưới trái ghi thể loại · số chương và tên truyện. Tự chuyển sau 4,5 giây, vuốt được. Web có nút trái/phải.
 2. **4 ô lối tắt (chỉ app, vì app không có mục Khám phá):** Xếp hạng, Hoàn thành, Truyện dịch, Thể loại (mở bảng chọn thể loại). Icon trên ô vuông nền nhạt, không có nền cho cả ô, 4 ô một hàng.
 3. **Đang đọc** (chỉ khi đã đăng nhập): bìa, tên, "Đang đọc Ch.N", thanh tiến độ. Bấm vào là đọc tiếp.
 4. **BTV đề cử:** bìa, tên, loại · thể loại.
@@ -228,7 +229,7 @@ Thứ tự các phần:
 
 ### 6.14. Để làm khi dựng giao diện thật
 
-Trạng thái đang tải (khung xương), trống, lỗi, trang 404; màn Thông báo (P1, giao diện dựng trước); màn Đăng ký và Quên mật khẩu.
+Trạng thái đang tải (khung xương), trống, lỗi, trang 404 đã có thiết kế ở `2026-12-12-truyen-phong-cach-c-design.md` mục 6.7, 6.9. Còn lại: màn Thông báo (P1, giao diện dựng trước); màn Đăng ký và Quên mật khẩu.
 
 ## 7. Danh sách chức năng và mức ưu tiên
 

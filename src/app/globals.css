@@ -50,13 +50,38 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Style C (spec C 6.3–6.6): fixed values, so every shadcn class follows the same scale. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --color-g1: var(--g1-bg);
+  --color-g1-fg: var(--g1-fg);
+  --color-g2: var(--g2-bg);
+  --color-g2-fg: var(--g2-fg);
+  --color-g3: var(--g3-bg);
+  --color-g3-fg: var(--g3-fg);
+  --color-g4: var(--g4-bg);
+  --color-g4-fg: var(--g4-fg);
+  --color-g5: var(--g5-bg);
+  --color-g5-fg: var(--g5-fg);
+  --color-g6: var(--g6-bg);
+  --color-g6-fg: var(--g6-fg);
+  --color-line: var(--line);
+  --shadow-1: var(--sh-1);
+  --shadow-2: var(--sh-2);
+  --shadow-3: var(--sh-3);
+  --shadow-btn: var(--sh-btn);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.25rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  --ease-soft: var(--ease);
+  --ease-spring: var(--spring);
 }
 
 /* The one page container: every screen's content edge comes from here, so no block sets its own page gutter.
@@ -78,14 +103,16 @@
   padding-inline: var(--gutter);
 }
 
-/* Spec 6.1. Accent tokens: --acb, --ac, --acs depend on accent and mode. */
+/* Spec 6.1 + spec C 6.3. --bg is the page, --sf a raised block (header, card, input, sheet), --sf2 a sunken well.
+   Accent tokens: --acb, --ac, --acs depend on accent and mode. */
 :root {
-  --bg: #ffffff;
-  --sf: #f4f5fa;
-  --sf2: #e6e8f2;
+  color-scheme: light;
+  --bg: #f5f6fb;
+  --sf: #ffffff;
+  --sf2: #eef0f7;
   --fg: #0f1222;
   --mu: #5d6178;
-  --bd: #e7e9f1;
+  --bd: #e6e8f2;
   --acb: #4f46e5;
   --ac: #4f46e5;
   --acs: #eef0ff;
@@ -94,15 +121,15 @@
 
   --background: var(--bg);
   --foreground: var(--fg);
-  --card: var(--bg);
+  --card: var(--sf);
   --card-foreground: var(--fg);
-  --popover: var(--bg);
+  --popover: var(--sf);
   --popover-foreground: var(--fg);
   --primary: var(--acb);
   --primary-foreground: #ffffff;
-  --secondary: var(--sf);
+  --secondary: var(--sf2);
   --secondary-foreground: var(--fg);
-  --muted: var(--sf);
+  --muted: var(--sf2);
   --muted-foreground: var(--mu);
   --accent: var(--acs);
   --accent-foreground: var(--ac);
@@ -124,20 +151,50 @@
   --sidebar-accent-foreground: var(--ac);
   --sidebar-border: var(--bd);
   --sidebar-ring: var(--ac);
+
+  /* Genre tones (spec C 6.3): only on genre tags; the accent stays for actions and selection. */
+  --g1-bg: #e0f5ee; --g1-fg: #0a7457;
+  --g2-bg: #fde7f1; --g2-fg: #b4236a;
+  --g3-bg: #fdecea; --g3-fg: #b42318;
+  --g4-bg: #fef3e2; --g4-fg: #985606;
+  --g5-bg: #e3f1fd; --g5-fg: #1a62a3;
+  --g6-bg: #f1eafe; --g6-fg: #6d3fc0;
+
+  /* Shadows (spec C 6.3). The primary button's shadow is tinted by the accent, so it follows all three accents. */
+  --sh-1: 0 2px 8px rgb(30 34 90 / .08);
+  --sh-2: 0 8px 18px -8px rgb(30 34 90 / .35);
+  --sh-3: 0 12px 30px -12px rgb(30 34 90 / .22);
+  --sh-btn: 0 6px 14px -6px color-mix(in oklch, var(--acb) 70%, transparent);
+  /* Raised blocks in dark mode get a hairline instead of a shadow; transparent in light. */
+  --line: transparent;
+
+  /* Motion (spec C 6.6), shared with the Lucian elements. */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.45, .64, 1);
 }
 
 [data-theme="dark"] {
   --brand: #a5b4fc;
   --brand-text: #eef0fb;
   --bg: #0b0c14;
-  --sf: #151726;
-  --sf2: #22253a;
+  --sf: #161827;
+  --sf2: #20233a;
   --fg: #eef0fb;
   --mu: #a0a5c0;
-  --bd: #24273d;
+  --bd: #262a42;
   --ac: #a5b4fc;
   --acs: #23214f;
   --destructive: #f87171;
+  --g1-bg: #0e2f26; --g1-fg: #6ee7b7;
+  --g2-bg: #3a1228; --g2-fg: #f9a8d4;
+  --g3-bg: #3b1412; --g3-fg: #fca5a5;
+  --g4-bg: #3a2608; --g4-fg: #fcd34d;
+  --g5-bg: #0e2740; --g5-fg: #93c5fd;
+  --g6-bg: #2a1b4a; --g6-fg: #c4b5fd;
+  --sh-1: none;
+  --sh-2: 0 8px 18px -10px rgb(0 0 0 / .9);
+  --sh-3: none;
+  --line: var(--bd);
   color-scheme: dark;
 }
 
@@ -146,6 +203,50 @@
 [data-theme="dark"][data-accent="indigo"] { --ac: #a5b4fc; --acs: #23214f; }
 [data-theme="dark"][data-accent="emerald"] { --ac: #34d399; --acs: #0b2e24; }
 [data-theme="dark"][data-accent="amber"] { --ac: #fb923c; --acs: #3a1a0b; }
+
+/* Lucian UX/UI Prompt theme tokens · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
+   The --ux-* names the ported elements read, pointed at this project's tokens (spec C 6.9). */
+:root {
+  --ux-page: var(--bg);
+  --ux-surface: var(--sf);
+  --ux-surface-2: var(--sf2);
+  --ux-surface-3: var(--sf2);
+  --ux-ink: var(--fg);
+  --ux-ink-2: var(--mu);
+  --ux-ink-3: var(--mu);
+  --ux-line: var(--bd);
+  --ux-line-2: var(--bd);
+  --ux-accent: var(--acb);
+  --ux-accent-ink: #ffffff;
+  --ux-accent-soft: var(--acs);
+  --ux-danger: var(--destructive);
+  --ux-mint: var(--g1-fg);
+  --ux-ease: var(--ease);
+  --ux-spring: var(--spring);
+  --ux-shadow: rgb(30 34 90 / .14);
+  --ux-shadow-strong: rgb(30 34 90 / .3);
+}
+[data-theme="dark"] {
+  --ux-shadow: rgb(0 0 0 / .45);
+  --ux-shadow-strong: rgb(0 0 0 / .72);
+}
+.ux,.ux *,.ux *::before,.ux *::after{box-sizing:border-box}
+.ux{
+  font-family:inherit;
+  color:var(--ux-ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;
+  -webkit-tap-highlight-color:transparent;
+  word-break:keep-all;overflow-wrap:break-word;
+}
+:where(.ux) :is(button,input,textarea,select){font:inherit;color:inherit}
+:where(.ux) button{cursor:pointer}
+.ux :focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.ux [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  .ux,.ux *,.ux *::before,.ux *::after{
+    animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important;
+  }
+}
 
 @layer base {
   * {
