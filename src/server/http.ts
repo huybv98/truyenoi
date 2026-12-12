@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { ZodError } from 'zod'
 
 import { AppError } from '@/lib/errors'
@@ -22,6 +23,8 @@ export function errorResponse(e: unknown): Response {
   if (e instanceof ZodError) return json(errorBody('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', zodFields(e)), { status: 400 })
   // Log for the server operator only; the response never carries the cause.
   console.error('Unhandled route error', e)
+  // Caught here, so Next's onRequestError never sees it; a no-op when Sentry was not initialised (no SENTRY_DSN).
+  Sentry.captureException(e)
   return json(errorBody('INTERNAL', 'Có lỗi xảy ra, vui lòng thử lại sau'), { status: 500 })
 }
 
