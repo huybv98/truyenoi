@@ -18,8 +18,8 @@ export function AuthorDashboard({ data }: { data: Data }) {
           <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">Khu tác giả</h1>
           <Button asChild><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
         </div>
-        <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{v}</b><span className="text-xs text-mu">{l}</span></div>)}
+        <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:grid-cols-4 md:gap-4">
+          {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-3 shadow-3 md:p-4"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{v}</b><span className="text-xs text-mu">{l}</span></div>)}
           <QuotaBars image={data.image} audio={data.audio} />
         </div>
         <h2 className="pt-5 pb-2 text-base font-bold">Truyện của tôi</h2>
@@ -29,7 +29,7 @@ export function AuthorDashboard({ data }: { data: Data }) {
             <li key={s.id} data-testid="author-story" className="flex gap-3.5 border-t border-bd py-3 first:border-t-0">
               <Link href={`/tac-gia/truyen/${s.id}`} aria-label={s.title} tabIndex={-1} className="flex-none"><Cover src={s.coverUrl} className="h-28 w-[84px]" /></Link>
               <div className="min-w-0 flex-1">
-                <Link href={`/tac-gia/truyen/${s.id}`} className="block truncate text-base font-bold focus-visible:outline-2 focus-visible:outline-ac">{s.title}</Link>
+                <Link href={`/tac-gia/truyen/${s.id}`} className="-my-2.5 block truncate py-2.5 text-base font-bold focus-visible:outline-2 focus-visible:outline-ac">{s.title}</Link>
                 <div className="mt-0.5 text-xs text-mu">{TYPE[s.type]} · {s.chapterCount} chương · {STATUS[s.status]}</div>
                 <div className="mt-0.5 text-xs text-mu">{formatCount(s.views)} lượt đọc · ★ {s.rating.toFixed(1)}{s.draftCount > 0 && <> · <span className="rounded-sm bg-acs px-2 py-px font-semibold text-ac">{s.draftCount} nháp</span></>}</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">

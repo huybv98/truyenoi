@@ -5,6 +5,7 @@ test.beforeEach(({}, info) => { test.skip(info.project.name !== 'app', 'lỗi ch
 // The narrowest common phone; the review saw these at 375px.
 test.use({ viewport: { width: 360, height: 780 } })
 
+const top = (loc: Locator) => loc.evaluate((el) => Math.round(el.getBoundingClientRect().top))
 // Items of different heights centred on one row share a middle, not a top.
 const middle = (loc: Locator) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2) })
 
@@ -51,6 +52,18 @@ test.describe('tác giả', () => {
     const bar = page.locator('div').filter({ has: page.getByRole('link', { name: 'Hủy' }) }).filter({ has: page.getByRole('button', { name: 'Đăng chương' }) }).last()
     const mids = [await middle(bar.getByRole('link', { name: 'Hủy' })), await middle(bar.getByRole('button', { name: 'Đăng chương' }))]
     expect(Math.max(...mids) - Math.min(...mids)).toBeLessThanOrEqual(1)
+  })
+
+  test('khu tác giả: 3 ô thống kê cùng một hàng', async ({ page }) => {
+    await page.goto('/tac-gia')
+    const tops = await Promise.all(['Truyện', 'Chương đã đăng', 'Lượt đọc'].map((l) => top(page.getByText(l, { exact: true }))))
+    expect(new Set(tops).size).toBe(1)
+  })
+
+  test('khu tác giả: tên truyện đủ vùng chạm 44px', async ({ page }) => {
+    await page.goto('/tac-gia')
+    const title = page.getByTestId('author-story').first().getByRole('link').nth(1)
+    expect((await title.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 })
 

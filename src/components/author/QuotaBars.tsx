@@ -24,7 +24,7 @@ function Bar({ label, quota }: { label: string; quota: Quota }) {
 
 export function QuotaBars({ image, audio }: { image: Quota; audio: Quota }) {
   return (
-    <div className="col-span-2 rounded-2xl border border-line bg-sf p-4 shadow-3 md:col-span-1">
+    <div className="col-span-3 rounded-2xl border border-line bg-sf p-4 shadow-3 md:col-span-1">
       <span className="text-xs text-mu">Dung lượng đã dùng</span>
       <Bar label="Ảnh" quota={image} />
       <Bar label="Audio" quota={audio} />
