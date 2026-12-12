@@ -9,6 +9,7 @@ import { storyDetailSchema } from '@/lib/api/schemas'
 import type { Genre, StoryInput } from '@/lib/api/types'
 import { Chip } from '@/components/common/Chip'
 import { Segmented } from '@/components/common/Segmented'
+import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +21,7 @@ const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: 
 
 export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; imageRemaining: number }) {
   const router = useRouter()
+  const toast = useToast()
   const [v, setV] = useState<StoryInput>(initial ?? EMPTY)
   const [preview, setPreview] = useState<string | null>(initial?.coverKey ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -60,10 +62,13 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
     setBusy(true)
     try {
       const d = await apiFetch(storyId ? `/api/v1/author/stories/${storyId}` : '/api/v1/author/stories', storyDetailSchema, { method: storyId ? 'PATCH' : 'POST', body: JSON.stringify(v) })
+      toast('Đã lưu truyện')
       router.push(`/tac-gia/truyen/${d.id}`)
       router.refresh()
     } catch (e) {
-      setErrors(e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) })
+      const fields = e instanceof ApiClientError ? e.fields : undefined
+      setErrors(fields ?? { form: errText(e) })
+      if (!fields) toast(TOAST_FAILED, 'error')
       setBusy(false)
     }
   }

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { followResultSchema } from '@/lib/api/schemas'
 
@@ -10,6 +11,7 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
+  const toast = useToast()
   const [following, setFollowing] = useState(initial)
   const [error, setError] = useState<string | null>(null)
   // want: latest tapped state; sent: last state the server confirmed; inflight: a request loop is running.
@@ -46,12 +48,13 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
         await apiFetch(`/api/v1/me/follows/${slug}`, followResultSchema, { method: target ? 'PUT' : 'DELETE' })
         sent.current = target
       }
+      toast(sent.current ? 'Đã theo dõi truyện' : 'Đã bỏ theo dõi truyện')
     } catch (e) {
       if (!alive.current) return
       want.current = sent.current
       setFollowing(sent.current)
       if (e instanceof ApiClientError && e.status === 401) login()
-      else setError('Không cập nhật được theo dõi, vui lòng thử lại.')
+      else { setError('Không cập nhật được theo dõi, vui lòng thử lại.'); toast(TOAST_FAILED, 'error') }
     } finally {
       inflight.current = false
     }

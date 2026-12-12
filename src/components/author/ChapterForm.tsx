@@ -7,6 +7,7 @@ import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
 import type { ChapterAudio, ChapterInput } from '@/lib/api/types'
 import { Segmented } from '@/components/common/Segmented'
+import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -30,6 +31,7 @@ const AUDIO_NAME = (n: number) => `chuong-${n}.mp3`
 
 export function ChapterForm(p: ChapterFormProps) {
   const router = useRouter()
+  const toast = useToast()
   const [mode, setMode] = useState<'edit' | 'preview'>(p.startPreview ? 'preview' : 'edit')
   const [n, setN] = useState(String(p.initial.n))
   const [title, setTitle] = useState(p.initial.title)
@@ -90,9 +92,11 @@ export function ChapterForm(p: ChapterFormProps) {
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
       }
       if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
+      toast(editing ? 'Đã cập nhật chương' : 'Đã đăng chương')
       router.push(backHref)
       router.refresh()
     } catch (e) {
+      if (!(e instanceof ApiClientError && e.fields)) toast(TOAST_FAILED, 'error')
       // The form shows one body field; the server names it paragraphs or pageKeys.
       const { paragraphs, pageKeys, ...rest } = e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) }
       setErrors({ ...rest, ...((paragraphs ?? pageKeys) && { body: (paragraphs ?? pageKeys)! }) })

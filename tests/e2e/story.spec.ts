@@ -38,6 +38,21 @@ test('người đọc theo dõi rồi bỏ theo dõi', async ({ page, context, b
   await expect(btn).toHaveAttribute('aria-pressed', before ?? 'false')
 })
 
+test('app: theo dõi hiện toast và không tràn ngang', async ({ page, context, baseURL }, info) => {
+  test.skip(info.project.name !== 'app') // same story and mock store as the test above; one project keeps them serial
+  await context.addCookies([{ name: 'mock_role', value: 'reader', url: baseURL! }])
+  await page.goto('/truyen/kiem-tam-van-dao')
+  const btn = page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first()
+  const toggle = () => Promise.all([page.waitForResponse((r) => r.url().includes('/me/follows/')), btn.click()])
+  const wasFollowing = (await btn.getAttribute('aria-pressed')) === 'true'
+  if (wasFollowing) await toggle()
+  await toggle()
+  await expect(page.getByRole('status').filter({ hasText: 'Đã theo dõi truyện' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Leave the shared mock store as this test found it.
+  if (!wasFollowing) await toggle()
+})
+
 test('bình luận: gửi thì hiện ngay, khách bị đưa sang đăng nhập', async ({ page, context, baseURL }, info) => {
   // Unique per project and run: both projects post to the same story, and a reused server keeps earlier comments.
   const body = `Bình luận thử ${info.project.name} ${Date.now()}`

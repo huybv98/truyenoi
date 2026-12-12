@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Segmented } from '@/components/common/Segmented'
+import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { commentSchema, likeResultSchema, paginated } from '@/lib/api/schemas'
 import type { Comment, Paginated } from '@/lib/api/types'
@@ -26,6 +27,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
   slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; loggedIn: boolean; now: string; chapter?: number
 }) {
   const router = useRouter()
+  const toast = useToast()
   const pathname = usePathname()
   const when = new Date(now)
   // Query string that keeps the chapter filter across sort changes and login redirects.
@@ -53,7 +55,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
   const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(withQs(qs(sort === 'top' ? 'sort=top' : '')))}`)
   // 401 means the session is gone; anything else is shown as a short message.
   const fail = (e: unknown, msg: string, show: (m: string) => void) => {
-    if (e instanceof ApiClientError && e.status === 401) login(); else show(msg)
+    if (e instanceof ApiClientError && e.status === 401) login(); else { show(msg); toast(TOAST_FAILED, 'error') }
   }
 
   const like = async (c: Comment) => {
@@ -81,6 +83,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
     try {
       await apiFetch(`/api/v1/comments/${c.id}/report`, z.undefined(), { method: 'POST', body: JSON.stringify({ reason: REPORT_REASON }) })
       setNotice('Đã gửi báo cáo, cảm ơn bạn.')
+      toast('Đã gửi báo cáo')
     } catch (e) { fail(e, 'Không gửi được báo cáo, vui lòng thử lại.', setNotice) } finally { reporting.current.delete(c.id) }
   }
 
@@ -102,6 +105,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
         : [c, ...l])
       setCount((n) => n + 1)
       setReplyTo(null)
+      toast('Đã đăng bình luận')
       return true
     } catch (e) {
       fail(e, 'Không gửi được bình luận, vui lòng thử lại.', setError)
