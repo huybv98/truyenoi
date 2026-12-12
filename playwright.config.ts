@@ -1,11 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
-import { SITE_URL } from './tests/e2e/roles'
+import { authFile, BACKEND, SITE_URL } from './tests/e2e/roles'
+
+// Every page needs a session, so contexts start as the reader; guest specs opt out with an empty storageState.
+const reader = BACKEND ? authFile('reader') : { cookies: [{ name: 'mock_role', value: 'reader', domain: 'localhost', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' as const }], origins: [] }
 
 export default defineConfig({
   testDir: 'tests/e2e',
   reporter: 'list',
   globalSetup: './tests/e2e/global-setup.ts',
-  use: { baseURL: 'http://localhost:3100' },
+  use: { baseURL: 'http://localhost:3100', storageState: reader },
   projects: [
     { name: 'app', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } },
     { name: 'web', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },

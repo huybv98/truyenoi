@@ -39,8 +39,9 @@ test('web: cuối chương có liên kết bình luận chương, trang bình lu
 })
 
 test('app: URL theo chương đang đọc, quay lại về trang truyện', async ({ page }, info) => {
+  // Opens chapter 1, not "Đọc tiếp": every context is signed in now, and the shared reader's progress may sit on the last chapter.
   test.skip(info.project.name !== 'app'); await page.goto('/truyen/kiem-tam-van-dao')
-  await page.getByRole('link', { name: /Đọc tiếp chương|Đọc từ đầu/ }).click()
+  await page.goto('/truyen/kiem-tam-van-dao/chuong/1')
   await expect(page).toHaveURL(/\/chuong\/(\d+)$/)
   const first = Number(page.url().match(/(\d+)$/)![1])
   const body = page.getByTestId('reader-body')

@@ -14,7 +14,7 @@ Chủ dự án muốn có danh sách chức năng đầy đủ ngay từ đầu,
 - Tải nhanh, kể cả khi đọc truyện tranh trên mạng di động.
 - Chi phí 0đ ở giai đoạn P0–P1, chỉ bắt đầu tốn tiền khi đã có nguồn thu (P2).
 - Giao diện hiện đại, tối giản, có chế độ sáng/tối.
-- SEO tốt để có người đọc từ Google.
+- Chỉ người đã đăng nhập mới xem được web (chủ dự án đổi ngày 2026-12-13; trước đó mục tiêu là SEO để có người đọc từ Google, nên các ghi chú SEO bên dưới không còn áp dụng cho web). Khách chỉ mở được đăng nhập, đăng ký, quên và đặt lại mật khẩu; mọi trang khác chuyển sang đăng nhập kèm `?next=`. `robots.txt` chặn hết, không có sitemap. `/api/v1` giữ quyền cũ (đọc công khai) vì app di động bản cũ còn gọi; bắt đăng nhập ở API là thay đổi phá vỡ, phải sang `/api/v2`.
 
 **Không làm (hiện tại)**
 - Không có crawler hay tự động lấy truyện từ web khác.
@@ -205,7 +205,7 @@ Thứ tự các phần:
 ### 6.11. Tôi, Đăng nhập
 
 - **Tôi:** avatar, tên, email, vai trò; khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất.
-- **Đăng nhập:** logo, "Tiếp tục với Google", hoặc email + mật khẩu, link Quên mật khẩu và Đăng ký. Màn Đăng ký và Quên mật khẩu theo cùng kiểu.
+- **Đăng nhập:** logo, "Tiếp tục với Google", hoặc email + mật khẩu, link Quên mật khẩu và Đăng ký. Màn Đăng ký và Quên mật khẩu theo cùng kiểu. Từ 2026-12-13 các màn này không có header, menu dưới hay footer (khách không vào được trang nào khác); thẻ đăng nhập nằm giữa màn, logo trong thẻ ở mọi bề rộng.
 
 ### 6.12. Khu tác giả
 

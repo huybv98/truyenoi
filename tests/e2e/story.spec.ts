@@ -20,9 +20,10 @@ test('tab chương: tìm, phân trang, đổi thứ tự', async ({ page }) => {
   await expect(page.getByTestId('chapter-row').first()).toContainText('Chương 500')
 })
 
-test('khách bấm theo dõi thì sang đăng nhập', async ({ page }) => {
-  await page.context().clearCookies(); await page.goto('/truyen/kiem-tam-van-dao')
-  await page.getByRole('button', { name: /Theo dõi/ }).first().click()
+test('hết phiên rồi bấm theo dõi thì sang đăng nhập', async ({ page }) => {
+  // Guests never reach this page now; the case left is a session that ends while it is open.
+  await page.goto('/truyen/kiem-tam-van-dao'); await page.context().clearCookies()
+  await page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first().click()
   await expect(page).toHaveURL(/dang-nhap/)
 })
 
