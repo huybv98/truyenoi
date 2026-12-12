@@ -64,6 +64,10 @@ export const isLocalDb = isLocalUrl
 const DEV_PASSWORD = 'matkhau-dev'
 const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.users.filter((u) => u.role === 'admin').map((u) => u.email)]
 
+// The dev password is published in the README and one of these is an admin, so a remote seed (--force) gets no password at all;
+// those users sign in through "Quên mật khẩu" like anyone else.
+export const devLoginUserIds = (url: string): string[] => (isLocalDb(url) ? mockDb.users.filter((u) => DEV_LOGINS.includes(u.email)).map((u) => u.id) : [])
+
 // Wipes every app table except genres, then loads exactly the mock dataset with its ids, so both repos answer alike.
 export async function seedDatabase(opts: { assets: boolean; force?: boolean }): Promise<void> {
   const url = process.env.DATABASE_URL
@@ -75,7 +79,8 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
   if (opts.assets && s3 && !isLocalUrl(s3)) throw new Error(`Refusing to upload seed files to the S3 endpoint at ${new URL(s3).hostname}; use --no-assets`)
   // After the guards: files go up only for a database and a bucket this run may seed.
   const fileSizes = opts.assets ? await uploadSeedFiles() : undefined
-  const passwordHash = await hashPassword(DEV_PASSWORD)
+  const devIds = devLoginUserIds(url)
+  const passwordHash = devIds.length ? await hashPassword(DEV_PASSWORD) : ''
   const pool = new Pool({ connectionString: url, max: 1 })
   try {
     await drizzle(pool, { schema, casing: 'snake_case' }).transaction(async (tx) => {
@@ -98,9 +103,9 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       // Seed emails count as verified, so the dev accounts behave like settled ones (e.g. Google linking).
       await tx.insert(schema.user).values(mockDb.users.map((u, i) => ({ ...u, emailVerified: true, createdAt: new Date(base + i * 1000), updatedAt: new Date(base + i * 1000) })))
       // Same shape as a Better Auth email sign-up: provider 'credential', accountId = user id.
-      await tx.insert(schema.account).values(mockDb.users.filter((u) => DEV_LOGINS.includes(u.email)).map((u) => ({
-        id: crypto.randomUUID(), accountId: u.id, providerId: 'credential', userId: u.id, password: passwordHash,
-      })))
+      if (devIds.length) {
+        await tx.insert(schema.account).values(devIds.map((id) => ({ id: crypto.randomUUID(), accountId: id, providerId: 'credential', userId: id, password: passwordHash })))
+      }
 
       await tx.insert(schema.stories).values(mockDb.stories.map((s) => ({
         id: s.id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,

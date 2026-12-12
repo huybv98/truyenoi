@@ -82,7 +82,7 @@ pnpm db:seed                      # nạp dữ liệu giả, tạo bucket và đ
 MOCK=0 pnpm dev
 ```
 
-- Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), và admin của dữ liệu giả `thu-ha@example.com`.
+- Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), và admin của dữ liệu giả `thu-ha@example.com`. Chỉ có khi seed DB cục bộ: seed DB ở xa (`--force`) không đặt mật khẩu cho ai, người dùng seed đăng nhập qua "Quên mật khẩu".
 - `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước.
 - `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `.env`).
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { isLocalDb, seedDatabase } from '../../scripts/seed'
+import { devLoginUserIds, isLocalDb, seedDatabase } from '../../scripts/seed'
 
 it('chỉ localhost, 127.0.0.1 và ::1 là DB cục bộ', () => {
   for (const host of ['localhost', '127.0.0.1', '[::1]']) expect(isLocalDb(`postgres://u:p@${host}:5434/truyen`)).toBe(true)
@@ -21,4 +21,8 @@ it('seed từ chối đưa tệp lên S3 ở xa, kể cả có force, và chỉ 
   } finally {
     vi.unstubAllEnvs()
   }
+})
+it('mật khẩu dev chỉ tạo cho DB cục bộ; DB ở xa không có tài khoản mật khẩu nào', () => {
+  expect(devLoginUserIds('postgres://u:p@localhost:5434/truyen').length).toBe(3)
+  expect(devLoginUserIds('postgres://u:p@db.example.com:5432/truyen')).toEqual([])
 })
