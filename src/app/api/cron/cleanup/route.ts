@@ -31,10 +31,15 @@ export const GET = withRoute(async (req: Request) => {
   for (;;) {
     const listed = await repo.listCleanup(now)
     // Rows first, re-checked inside the delete: a key attached since it was listed keeps its row and its file.
-    // If storage fails afterwards, the cost is a leaked object, never a referenced file lost.
-    const keys = await repo.deleteUploads(listed, now)
-    await deleteObjects(keys)
-    deleted += keys.length
+    const rows = await repo.deleteUploads(listed, now)
+    const failed = new Set(await deleteObjects(rows.map((r) => r.key)))
+    deleted += rows.length - failed.size
+    // Files the store kept go back as orphaned rows, unreferenced by construction, so the next run retries them;
+    // stop now, as they would be listed again at once and a failing store is better left alone until tomorrow.
+    if (failed.size) {
+      await repo.insertOrphans(rows.filter((r) => failed.has(r.key)))
+      break
+    }
     if (listed.length < CLEANUP_BATCH || Date.now() - started >= CLEANUP_BUDGET_MS) break
   }
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.

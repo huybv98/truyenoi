@@ -382,4 +382,5 @@ export const mockRepo: Repo = {
   async markUploads() {},
   async listCleanup() { return [] },
   async deleteUploads() { return [] },
+  async insertOrphans() {},
 }

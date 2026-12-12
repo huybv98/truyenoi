@@ -50,7 +50,7 @@ export async function storyKeys(tx: Db, storyId: string): Promise<string[]> {
   return present(rows.map((r) => r.key))
 }
 
-type UploadMethods = Pick<Repo, 'insertUpload' | 'findUploads' | 'confirmUploadSize' | 'markUploads' | 'listCleanup' | 'deleteUploads'>
+type UploadMethods = Pick<Repo, 'insertUpload' | 'findUploads' | 'confirmUploadSize' | 'markUploads' | 'listCleanup' | 'deleteUploads' | 'insertOrphans'>
 
 export const uploadMethods: UploadMethods = {
   async insertUpload(u) {
@@ -75,6 +75,13 @@ export const uploadMethods: UploadMethods = {
   // commits first (the row no longer qualifies) or finds the row gone and rolls back (attachKeys).
   async deleteUploads(keys, now) {
     if (!keys.length) return []
-    return (await db().delete(uploads).where(and(keyIn(keys), cleanable(now))).returning({ key: uploads.key })).map((r) => r.key)
+    return (await db().delete(uploads).where(and(keyIn(keys), cleanable(now))).returning()).map((u) => ({ ...u, createdAt: iso(u.createdAt) }))
+  },
+  // No owner: orphaned files bill no one, and an owner deleted meanwhile cannot fail the insert. A row that is back already wins.
+  async insertOrphans(rows) {
+    if (!rows.length) return
+    await db().insert(uploads)
+      .values(rows.map((r) => ({ key: r.key, ownerId: null, kind: r.kind, sizeBytes: r.sizeBytes, status: 'orphaned' as const, createdAt: new Date(r.createdAt) })))
+      .onConflictDoNothing()
   },
 }

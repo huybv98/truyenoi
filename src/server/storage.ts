@@ -57,12 +57,23 @@ export async function putObject(key: string, body: Uint8Array, contentType: stri
 }
 
 // DeleteObjects takes at most 1000 keys per call. A key that is already gone counts as deleted.
-export async function deleteObjects(keys: string[]): Promise<void> {
+// Returns the keys that may still be stored (refused by the store, or in a call that failed) so the caller can record them for a retry.
+export async function deleteObjects(keys: string[]): Promise<string[]> {
+  const failed: string[] = []
   for (let i = 0; i < keys.length; i += 1000) {
-    const r = await s3().send(new DeleteObjectsCommand({ Bucket: Bucket(), Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }))
-    // Throw so the caller keeps the rows and the next run retries these files.
-    if (r.Errors?.length) throw new Error(`S3 delete failed for ${r.Errors.length} keys, first: ${r.Errors[0].Key} ${r.Errors[0].Code}`)
+    const part = keys.slice(i, i + 1000)
+    try {
+      const r = await s3().send(new DeleteObjectsCommand({ Bucket: Bucket(), Delete: { Objects: part.map((Key) => ({ Key })), Quiet: true } }))
+      if (r.Errors?.length) {
+        console.error(`[storage] delete failed for ${r.Errors.length} keys, first: ${r.Errors[0].Key} ${r.Errors[0].Code}`)
+        failed.push(...r.Errors.flatMap((e) => (e.Key ? [e.Key] : [])))
+      }
+    } catch (e) {
+      console.error('[storage] delete call failed', e)
+      failed.push(...part)
+    }
   }
+  return failed
 }
 
 const BACKUP_TTL_MS = 3600_000

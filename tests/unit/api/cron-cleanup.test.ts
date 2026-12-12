@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { pgRepo } from '@/server/db/repo'
+import type { UploadRow } from '@/server/repo'
 
-const storage = vi.hoisted(() => ({ deleteObjects: vi.fn<(keys: string[]) => Promise<void>>() }))
+const storage = vi.hoisted(() => ({ deleteObjects: vi.fn<(keys: string[]) => Promise<string[]>>() }))
 vi.mock('@/server/env', () => ({ serverEnv: () => ({ cronSecret: 's' }) }))
 vi.mock('@/server/storage', () => storage)
 vi.mock('@/server/services/alerts', () => ({ checkUsageAlerts: async () => {} }))
 
 const keys = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `page/${tag}-${i}.webp`)
+const row = (key: string): UploadRow => ({ key, ownerId: 'u1', kind: 'page', sizeBytes: 10, status: 'orphaned', createdAt: '2026-01-01T00:00:00.000Z' })
 const run = async () => {
   const { GET } = await import('@/app/api/cron/cleanup/route')
   return GET(new Request('http://x/api/cron/cleanup', { headers: { authorization: 'Bearer s' } }))
@@ -14,8 +16,8 @@ const run = async () => {
 
 beforeEach(() => {
   vi.stubEnv('MOCK', '0')
-  storage.deleteObjects.mockReset()
-  vi.spyOn(pgRepo, 'deleteUploads').mockImplementation(async (ks) => ks)
+  storage.deleteObjects.mockReset().mockResolvedValue([])
+  vi.spyOn(pgRepo, 'deleteUploads').mockImplementation(async (ks) => ks.map(row))
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
 })
@@ -37,8 +39,22 @@ it('hết 20 giây thì dừng, phần còn lại chờ lần chạy sau', async
   vi.useFakeTimers({ toFake: ['Date'] })
   const list = vi.spyOn(pgRepo, 'listCleanup').mockImplementation(async () => keys(1000, String(Date.now())))
   // Every batch takes 8 s, so the third one ends past the budget.
-  storage.deleteObjects.mockImplementation(async () => { vi.advanceTimersByTime(8000) })
+  storage.deleteObjects.mockImplementation(async () => {
+    vi.advanceTimersByTime(8000)
+    return []
+  })
   const r = await run()
   expect(await r.json()).toEqual({ deleted: 3000 })
   expect(list).toHaveBeenCalledTimes(3)
+})
+
+it('kho xóa hỏng một số tệp: ghi lại chúng thành orphaned để lần chạy sau thử lại, rồi dừng vòng lặp', async () => {
+  const list = vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue(keys(1000, 'a'))
+  const orphans = vi.spyOn(pgRepo, 'insertOrphans').mockResolvedValue()
+  storage.deleteObjects.mockResolvedValueOnce(['page/a-1.webp'])
+  const r = await run()
+  expect(await r.json()).toEqual({ deleted: 999 })
+  expect(orphans).toHaveBeenCalledWith([row('page/a-1.webp')])
+  // The re-inserted rows would be listed again at once, so the run stops instead of hammering a failing store.
+  expect(list).toHaveBeenCalledTimes(1)
 })

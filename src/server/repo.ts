@@ -96,7 +96,9 @@ export interface Repo {
   confirmUploadSize(key: string, sizeBytes: number): Promise<void> // the measured size replaces the declared one
   markUploads(keys: string[], status: 'orphaned'): Promise<void>
   listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references; at most 1000
-  deleteUploads(keys: string[], now: string): Promise<string[]> // re-checks listCleanup's rule; returns the keys actually deleted
+  deleteUploads(keys: string[], now: string): Promise<UploadRow[]> // re-checks listCleanup's rule; returns the rows actually deleted
+  // Rows whose object the store failed to delete, back as orphaned (billed to no one) so the next cleanup retries them.
+  insertOrphans(rows: Pick<UploadRow, 'key' | 'kind' | 'sizeBytes' | 'createdAt'>[]): Promise<void>
 }
 
 // MOCK unset or '1' selects mock data (README: default on), '0' the Postgres backend; anything else is a typo, so it throws.

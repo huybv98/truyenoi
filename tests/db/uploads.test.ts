@@ -5,7 +5,7 @@ import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
 import { uploads } from '@/server/db/schema'
-import { getRepo } from '@/server/repo'
+import { getRepo, type UploadRow } from '@/server/repo'
 import { deleteStory, mergeStory } from '@/server/services/admin'
 import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { headObject, putObject } from '@/server/storage'
@@ -243,6 +243,17 @@ it('ghi trỏ tới khóa đã bị dọn (không còn dòng uploads) thì 400 v
   await expect(repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [{ key: uuidKey('page'), width: 1, height: 1 }], now }))
     .rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: NOT_UPLOADED })
   expect(await repo.findChapter('hai-tac-id', 900)).toBeNull()
+})
+
+it('tệp kho chưa xóa được ghi lại thành orphaned, không tính cho ai, lần dọn sau lấy lại', async () => {
+  const repo = getRepo()
+  const key = uuidKey('page')
+  const createdAt = new Date(Date.now() - 2 * HOUR).toISOString()
+  // As deleteUploads returned it: owner and status are dropped on the way back.
+  const deleted: UploadRow = { key, ownerId: 'u1', kind: 'page', sizeBytes: 10, status: 'pending', createdAt }
+  await repo.insertOrphans([deleted])
+  expect(await repo.findUploads([key])).toEqual([{ key, ownerId: null, kind: 'page', sizeBytes: 10, status: 'orphaned', createdAt }])
+  expect(await repo.listCleanup(new Date().toISOString())).toContain(key)
 })
 
 it('pending quá 24 giờ bị dọn, pending mới thì giữ', async () => {
