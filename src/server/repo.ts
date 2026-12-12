@@ -71,6 +71,10 @@ export interface Repo {
 
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first
 
+  // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
+  hitRateLimit(key: string, windowSec: number, now: string): Promise<number>
+  deleteRateLimits(before: string): Promise<void> // windows that started before `before`
+
   findUser(id: string): Promise<AdminUser | null>
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>

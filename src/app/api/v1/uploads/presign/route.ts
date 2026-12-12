@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { validateUpload } from '@/lib/upload'
 import { AppError, json, withRoute } from '@/server/http'
+import { rateLimit } from '@/server/rate-limit'
 import { isMockMode } from '@/server/repo'
 import { readBody, requireAuthorRole } from '@/server/route'
 import { requireStoryAccess } from '@/server/services/shared'
@@ -10,9 +11,13 @@ import { authorQuotas, storageUsage } from '@/server/services/usage'
 const body = z.object({ kind: z.enum(['cover', 'page', 'audio']), contentType: z.string(), sizeBytes: z.number().int().positive(), storyId: z.string().optional() })
 const EXT = { cover: 'webp', page: 'webp', audio: 'mp3' }
 const EXPIRES_SEC = 15 * 60
+// Generous: a comic chapter presigns one URL per page.
+const PRESIGN_LIMIT = 120
+const PRESIGN_WINDOW_SEC = 60
 
 export const POST = withRoute(async (req: Request) => {
   const viewer = await requireAuthorRole()
+  await rateLimit(`presign:${viewer.id}`, PRESIGN_LIMIT, PRESIGN_WINDOW_SEC)
   const input = await readBody(req, body)
   const story = input.storyId ? await requireStoryAccess(input.storyId, viewer) : null
   if ((await storageUsage()).blocked.includes(input.kind)) throw new AppError('UPLOAD_BLOCKED', 503, 'Hệ thống tạm chặn tải lên loại tệp này, vui lòng thử lại sau')

@@ -6,6 +6,7 @@ import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schem
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
+import { notifyNewChapter } from './notifications'
 import { lockStory } from './stories'
 import { attachKeys, releaseKeys } from './uploads'
 
@@ -103,12 +104,15 @@ export const chapterMethods: ChapterMethods = {
   async publishChapter(id, now) {
     await db().transaction(async (tx) => {
       const at = new Date(now)
-      const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId })
+      // Row lock: of two concurrent publishes only the first sees a draft, so followers are notified once.
+      const [prev] = await tx.select({ status: chapters.status }).from(chapters).where(eq(chapters.id, id)).for('update')
+      const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId, n: chapters.n })
       // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
       await refreshStory(tx, c.storyId, {
         updatedAt: at,
         chapterCount: sql`(select coalesce(max(${chapters.n}), 0) from ${chapters} where ${chapters.storyId} = ${c.storyId} and ${chapters.status} = 'published')`,
       })
+      if (prev.status === 'draft') await notifyNewChapter(tx, c.storyId, c.n, at)
     })
     return mustFind(id)
   },

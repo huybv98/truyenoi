@@ -1,8 +1,26 @@
-import { asc, count, desc, eq } from 'drizzle-orm'
-import { db } from '@/server/db/client'
-import { notifications } from '@/server/db/schema'
+import { asc, count, desc, eq, sql } from 'drizzle-orm'
+import { db, type Db } from '@/server/db/client'
+import { comments, follows, notifications, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { iso } from './map'
+
+// Both run inside the caller's write transaction, so a rolled-back write sends nothing.
+// gen_random_uuid() rather than randomUUID(): one INSERT … SELECT gives every recipient a row without a round trip each.
+
+// Every follower except the owner, who published the chapter themselves.
+export async function notifyNewChapter(tx: Db, storyId: string, n: number, at: Date): Promise<void> {
+  const [s] = await tx.select({ title: stories.title, slug: stories.slug, ownerId: stories.ownerId }).from(stories).where(eq(stories.id, storyId))
+  await tx.execute(sql`insert into ${notifications} (id, user_id, kind, text, href, created_at)
+    select gen_random_uuid()::text, user_id, 'new_chapter', ${`${s.title} vừa có chương ${n}.`}, ${`/truyen/${s.slug}/chuong/${n}`}, ${at}::timestamptz
+    from ${follows} where story_id = ${storyId} and user_id is distinct from ${s.ownerId}`)
+}
+
+// The parent comment's author, unless they are replying to themselves.
+export async function notifyReply(tx: Db, parentId: string, replier: { id: string; name: string }, story: { title: string; slug: string }, at: Date): Promise<void> {
+  await tx.execute(sql`insert into ${notifications} (id, user_id, kind, text, href, created_at)
+    select gen_random_uuid()::text, user_id, 'reply', ${`${replier.name} đã trả lời bình luận của bạn ở ${story.title}.`}, ${`/truyen/${story.slug}/binh-luan`}, ${at}::timestamptz
+    from ${comments} where id = ${parentId} and user_id <> ${replier.id}`)
+}
 
 export const notificationMethods: Pick<Repo, 'listNotificationPage'> = {
   async listNotificationPage(userId, p) {

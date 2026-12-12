@@ -4,6 +4,7 @@ import { db } from '@/server/db/client'
 import { commentLikes, commentReports, comments, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { selectComments, toCommentRow } from './map'
+import { notifyReply } from './notifications'
 
 type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRecentComments' | 'findComment' | 'insertComment' | 'setLike' | 'insertReport'>
 
@@ -43,7 +44,9 @@ export const commentMethods: CommentMethods = {
     const id = randomUUID()
     await db().transaction(async (tx) => {
       await tx.insert(comments).values({ id, storyId: c.storyId, parentId: c.parentId, userId: c.user.id, body: c.body, chapterN: c.chapterN, createdAt: new Date(c.createdAt) })
-      await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + 1` }).where(eq(stories.id, c.storyId))
+      const [s] = await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + 1` }).where(eq(stories.id, c.storyId))
+        .returning({ title: stories.title, slug: stories.slug })
+      if (c.parentId) await notifyReply(tx, c.parentId, c.user, s, new Date(c.createdAt))
     })
     return { ...c, id, likes: 0 }
   },
