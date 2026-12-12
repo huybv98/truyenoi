@@ -222,4 +222,22 @@ describe('ExploreView empty search', () => {
     render(<ExploreView {...props({ ...page1('a'), hasMore: false }, twoFilters)} />)
     expect(apiFetch).not.toHaveBeenCalled()
   })
+
+  it('chỉ có từ khóa: báo theo từ khóa và cho xóa từ khóa', () => {
+    vi.useFakeTimers()
+    render(<ExploreView {...props(empty, { q: 'xyz' })} />)
+    expect(screen.getByText('Không tìm thấy truyện nào cho “xyz”.')).toBeInTheDocument()
+    expect(screen.queryByText(/khớp bộ lọc/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa từ khóa' }))
+    expect(screen.getByLabelText('Tìm theo từ khóa')).toHaveValue('')
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(replace.mock.calls[0][0]).not.toContain('q=')
+    expect(apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('không từ khóa, không bộ lọc: báo chưa có truyện', () => {
+    render(<ExploreView {...props(empty)} />)
+    expect(screen.getByText('Chưa có truyện nào.')).toBeInTheDocument()
+  })
 })

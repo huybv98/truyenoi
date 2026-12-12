@@ -262,7 +262,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
       </div>
 
       <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 py-4 text-body text-mu" aria-live="polite">
-        {items.length === 0 ? <EmptySearch query={q} genres={genres} onChange={(next) => change(() => next)} />
+        {items.length === 0 ? <EmptySearch query={q} genres={genres} onChange={(next) => change(() => next)} onClearSearch={() => onSearch('')} />
           : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
           : `Đã hiện hết ${src.total} truyện`}

@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api/client'
 import { paginated, storySummarySchema } from '@/lib/api/schemas'
 import type { Genre, StoryQuery } from '@/lib/api/types'
 import { toSearchParams } from '@/lib/story-query'
+import { Button } from '@/components/ui/button'
 import { activeFilters } from './ActiveChips'
 import './empty-search.css'
 
@@ -13,9 +14,13 @@ const pageSchema = paginated(storySummarySchema)
 interface Option { key: string; label: string; total: number; next: StoryQuery }
 
 // With no results, count what each active filter would give if dropped and offer the best two (as #092 does).
-export function EmptySearch({ query, genres, onChange }: { query: StoryQuery; genres: Genre[]; onChange: (q: StoryQuery) => void }) {
+export function EmptySearch({ query, genres, onChange, onClearSearch }: {
+  query: StoryQuery; genres: Genre[]; onChange: (q: StoryQuery) => void; onClearSearch: () => void
+}) {
   const sig = toSearchParams(query).toString()
   const [found, setFound] = useState<{ sig: string; options: Option[] } | null>(null)
+  const hasFilters = activeFilters(query, genres).length > 0
+  const keyword = query.q?.trim()
 
   useEffect(() => {
     const filters = activeFilters(query, genres)
@@ -43,7 +48,10 @@ export function EmptySearch({ query, genres, onChange }: { query: StoryQuery; ge
         <div className="u092-art" aria-hidden="true">
           <svg viewBox="0 0 150 92"><path className="u092-shelf" d="M8 30h134M8 56h134M8 82h134" /><g className="u092-lens"><circle cx="34" cy="38" r="20" /><path className="gl" d="M24 30a12 12 0 0 1 8-5" /><path d="M48 52l14 14" /></g></svg>
         </div>
-        <p className="u092-nt">Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.</p>
+        <p className="u092-nt">
+          {hasFilters ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.' : keyword ? `Không tìm thấy truyện nào cho “${keyword}”.` : 'Chưa có truyện nào.'}
+        </p>
+        {!hasFilters && keyword && <Button variant="outline" onClick={onClearSearch}>Xóa từ khóa</Button>}
         {options.length > 0 && (
           <div className="u092-sgs">
             {options.map((o, i) => (
