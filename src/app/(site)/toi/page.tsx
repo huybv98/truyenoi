@@ -1,8 +1,8 @@
-import { Bell, BookBookmark, PencilLine, ShieldCheck, SignOut } from '@phosphor-icons/react/dist/ssr'
+import { Bell, BookBookmark, PencilLine, ShieldCheck } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { signOut } from '@/app/(site)/auth-actions'
 import { RoleSwitcher } from '@/components/me/RoleSwitcher'
+import { SignOutButton } from '@/components/me/SignOutButton'
 import { ThemePanel } from '@/components/me/ThemePanel'
 import { isMockMode } from '@/server/repo'
 import { getViewer } from '@/server/session'
@@ -42,9 +42,7 @@ export default async function Page() {
             <Item href="/thong-bao" icon={<Bell size={20} aria-hidden />}>Thông báo <span className="text-xs text-mu">(P1)</span></Item>
             {(viewer.role === 'author' || viewer.role === 'admin') && <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>}
             {viewer.role === 'admin' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Quản trị</Item>}
-            <form action={signOut}>
-              <button type="submit" className={`${ITEM} text-left`}><SignOut size={20} aria-hidden />Đăng xuất</button>
-            </form>
+            <SignOutButton backend={!isMockMode()} />
           </nav>
         )}
       </div>

@@ -20,9 +20,10 @@ export async function getViewer(): Promise<Me | null> {
 
 // Imported on demand so mock mode never loads Better Auth or reads backend env.
 // The role is re-read every request, so an admin's change applies without signing out.
+// disableRefresh: a Server Component cannot set the cookie, so the refresh is left to SessionRefresh in the browser.
 async function backendViewer(): Promise<Me | null> {
   const { getAuth } = await import('@/server/auth')
-  const s = await getAuth().api.getSession({ headers: await headers() })
+  const s = await getAuth().api.getSession({ headers: await headers(), query: { disableRefresh: true } })
   const user = s && (await getRepo().findUser(s.user.id))
   return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: s.user.image ?? null, role: user.role } : null
 }

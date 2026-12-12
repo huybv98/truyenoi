@@ -28,6 +28,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function signOut(): Promise<void> {
+  if (!isMockMode()) throw new Error('signOut chỉ dùng được ở chế độ dữ liệu giả')
   ;(await cookies()).delete(ROLE_COOKIE)
   redirect('/')
 }

@@ -97,15 +97,11 @@ MOCK=0 pnpm dev
 
 Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-design.md`, mục 8):
 
-- Form đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu, đăng xuất gọi Better Auth; nút Google.
-- Ẩn khối đổi vai trò khi `MOCK=0`.
 - Chạy e2e với `MOCK=0` trên DB đã seed.
 - Sentry phía trình duyệt (hiện chỉ có phía server).
 
 Ghi thêm từ review cuối giai đoạn backend:
 
-- Phiên Better Auth: Server Component gọi `getSession` không đặt lại được cookie, nên phiên trong DB được gia hạn mà cookie trên trình duyệt thì không. Làm mới cookie ở phía client (SDK Better Auth) hoặc trong route handler.
-- Server action `signIn`/`signOut` của chế độ giả vẫn chạy khi `MOCK=0`; thay bằng Better Auth khi làm form đăng nhập.
 - Thông báo của truyện đã xóa hoặc đã gộp dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
 
 ## Việc khi bắt đầu app di động (P3)
