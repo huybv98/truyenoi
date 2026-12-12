@@ -216,10 +216,12 @@ it('cron kiểm lại lúc xóa: khóa được gắn sau khi đã liệt kê th
   expect(await headObject(key)).toEqual({ sizeBytes: bytes.length })
 })
 
-it('ghi trỏ tới khóa đã bị dọn (không còn dòng uploads) thì cả lần ghi rollback', async () => {
+it('ghi trỏ tới khóa đã bị dọn (không còn dòng uploads) thì 400 và cả lần ghi rollback', async () => {
   const repo = getRepo()
   const now = new Date().toISOString()
-  await expect(repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [{ key: uuidKey('page'), width: 1, height: 1 }], now })).rejects.toThrow()
+  // Losing the race to cleanup is the same outcome for the author as a key never uploaded, so it gets that 400, not a 500.
+  await expect(repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [{ key: uuidKey('page'), width: 1, height: 1 }], now }))
+    .rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: NOT_UPLOADED })
   expect(await repo.findChapter('hai-tac-id', 900)).toBeNull()
 })
 

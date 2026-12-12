@@ -3,6 +3,9 @@ import type { UploadKind } from '@/lib/api/types'
 export const LIMITS = { cover: 2 * 1024 ** 2, page: 1024 ** 2, audio: 30 * 1024 ** 2 }
 export const CONTENT_TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' }
 
+// A key the server cannot use: unknown, someone else's, already attached, empty, or deleted by cleanup meanwhile.
+export const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'
+
 export type UploadCheck = { ok: true } | { ok: false; code: 'VALIDATION_ERROR' | 'QUOTA_EXCEEDED'; reason: 'type' | 'size' | 'quota'; message: string }
 
 // Shared by the UI (early feedback) and the presign route (authoritative check).

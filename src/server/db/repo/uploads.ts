@@ -1,4 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
+import { AppError } from '@/lib/errors'
+import { NOT_UPLOADED } from '@/lib/upload'
 import { db, type Db } from '@/server/db/client'
 import { uploads } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -25,7 +27,8 @@ export async function attachKeys(tx: Db, keys: (string | null | undefined)[]): P
   if (!ks.length) return
   const done = await tx.update(uploads).set({ status: 'attached' }).where(inArray(uploads.key, ks)).returning({ key: uploads.key })
   // A missing row means cleanup deleted the file meanwhile; failing rolls the whole write back instead of pointing at nothing.
-  if (done.length !== ks.length) throw new Error(`pg repo: upload rows missing for ${ks.filter((k) => !done.some((d) => d.key === k)).join(', ')}`)
+  // For the author that is the same as a key never uploaded. The field is not known here, so the error carries none.
+  if (done.length !== ks.length) throw new AppError('VALIDATION_ERROR', 400, NOT_UPLOADED)
 }
 
 // Called inside the transaction of the write that dropped these keys, after it: a key still used anywhere else stays attached.

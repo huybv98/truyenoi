@@ -1,6 +1,6 @@
 import type { Me, Quota, UploadKind } from '@/lib/api/types'
 import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
-import { CONTENT_TYPES, type UploadCheck, validateUpload } from '@/lib/upload'
+import { CONTENT_TYPES, NOT_UPLOADED, type UploadCheck, validateUpload } from '@/lib/upload'
 import { webpSize } from '@/lib/webp'
 import { AppError } from '@/server/http'
 import { MOCK_FILE_BYTES } from '@/server/mock/usage'
@@ -9,7 +9,6 @@ import { invalid, nowIso } from './shared'
 
 export interface VerifiedFile { sizeBytes: number; width?: number; height?: number }
 
-const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'
 // Enough for every WebP header form (VP8, VP8L, VP8X) that webpSize reads.
 const WEBP_HEADER_BYTES = 30
 
