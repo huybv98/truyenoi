@@ -154,6 +154,14 @@ it('đăng chương có số lớn hơn số chương hiện có: chapterCount l
   await publishChapter(c.id, U1)
   expect((await getStory('kiem-tam-van-dao', null))!.chapterCount).toBe(600)
 })
+it('đổi số một chương đã đăng: chapterCount theo số cao nhất đã đăng', async () => {
+  const c = await createChapter('kiem-tam-id', U1, { n: 600, title: 'Đổi số', paragraphs: ['a'] })
+  await publishChapter(c.id, U1)
+  await updateChapter(c.id, U1, { n: 700 })
+  expect((await getStory('kiem-tam-van-dao', null))!.chapterCount).toBe(700)
+  await updateChapter(c.id, U1, { n: 501 })
+  expect((await getStory('kiem-tam-van-dao', null))!.chapterCount).toBe(501)
+})
 it('truyện chưa có chương đã đăng bị ẩn khỏi danh sách công khai nhưng vẫn có trong khu tác giả', async () => {
   const s = await createStory(U1, storyInput)
   expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(0)

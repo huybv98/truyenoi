@@ -84,6 +84,8 @@ const pageOf = <T>(all: T[], p: PageArgs): Rows<T> => ({ rows: all.slice((p.page
 // Stories with nothing published yet stay visible only in the author area.
 const listed = () => st().stories.filter((s) => s.chapterCount > 0)
 const published = (storyId: string) => chaptersOf(storyId).filter((c) => c.status === 'published')
+// Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
+const maxPublishedN = (storyId: string) => Math.max(0, ...published(storyId).map((x) => x.n))
 const SORTS: Record<SortKey, (a: StoryRow, b: StoryRow) => number> = {
   updated: (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
   newest: (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
@@ -239,6 +241,8 @@ export const mockRepo: Repo = {
     const list = chaptersOf(c.storyId)
     replaceById(list, next)
     sorted(list)
+    // Renumbering a published chapter can move the story's highest published n.
+    if (p.n !== undefined && next.status === 'published') must(storyRow(c.storyId), `story ${c.storyId}`).chapterCount = maxPublishedN(c.storyId)
     return cp(next)
   },
   async publishChapter(id, now) {
@@ -247,8 +251,7 @@ export const mockRepo: Repo = {
     c.publishedAt = now
     c.updatedAt = now
     const s = must(storyRow(c.storyId), `story ${c.storyId}`)
-    // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
-    s.chapterCount = Math.max(0, ...published(s.id).map((x) => x.n))
+    s.chapterCount = maxPublishedN(s.id)
     s.updatedAt = now
     s.hasAudio = hasPublishedAudio(s.id)
     return cp(c)

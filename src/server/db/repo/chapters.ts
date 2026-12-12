@@ -12,6 +12,9 @@ import { attachKeys, releaseKeys } from './uploads'
 
 const published = (storyId: string) => and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'))
 const hasAudio = sql`exists (select 1 from ${chapterAudio} where ${chapterAudio.chapterId} = ${chapters.id})`
+// Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
+const maxPublishedN = (storyId: string) =>
+  sql`(select coalesce(max(${chapters.n}), 0) from ${chapters} where ${chapters.storyId} = ${storyId} and ${chapters.status} = 'published')`
 
 // Called by repo methods directly (not through the repo object), so a spy on findChapterById counts only service calls.
 async function findDetail(where: SQL | undefined): Promise<ChapterRow | null> {
@@ -94,10 +97,13 @@ export const chapterMethods: ChapterMethods = {
   // Audio is keyed by chapter id, so it moves with a renumbered chapter.
   async updateChapter(id, { now, n, title, paragraphs, pages }) {
     await db().transaction(async (tx) => {
-      await tx.update(chapters)
+      const [c] = await tx.update(chapters)
         .set({ n, paragraphs, updatedAt: new Date(now), ...(title !== undefined && { title, titleNorm: norm(title) }) })
         .where(eq(chapters.id, id))
+        .returning({ storyId: chapters.storyId, status: chapters.status })
       if (pages) await setPages(tx, id, pages)
+      // Renumbering a published chapter can move the story's highest published n.
+      if (n !== undefined && c.status === 'published') await refreshStory(tx, c.storyId, { chapterCount: maxPublishedN(c.storyId) })
     })
     return mustFind(id)
   },
@@ -107,11 +113,7 @@ export const chapterMethods: ChapterMethods = {
       // Row lock: of two concurrent publishes only the first sees a draft, so followers are notified once.
       const [prev] = await tx.select({ status: chapters.status }).from(chapters).where(eq(chapters.id, id)).for('update')
       const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId, n: chapters.n })
-      // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
-      await refreshStory(tx, c.storyId, {
-        updatedAt: at,
-        chapterCount: sql`(select coalesce(max(${chapters.n}), 0) from ${chapters} where ${chapters.storyId} = ${c.storyId} and ${chapters.status} = 'published')`,
-      })
+      await refreshStory(tx, c.storyId, { updatedAt: at, chapterCount: maxPublishedN(c.storyId) })
       if (prev.status === 'draft') await notifyNewChapter(tx, c.storyId, c.n, at)
     })
     return mustFind(id)
