@@ -3,7 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
 import { and, eq, exists } from 'drizzle-orm'
 import { canLinkAccount, LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
-import { db } from '@/server/db/client'
+import { baseDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
 import { serverEnv } from '@/server/env'
 import { sendMail } from '@/server/mail'
@@ -12,8 +12,8 @@ import { sendMail } from '@/server/mail'
 // sign-up (Better Auth inserts the user, then its first account), so it counts as a new account: null.
 async function linkTarget(userId: string): Promise<{ emailVerified: boolean } | null> {
   const { user, account } = schema
-  const [u] = await db().select({ emailVerified: user.emailVerified }).from(user)
-    .where(and(eq(user.id, userId), exists(db().select({ id: account.id }).from(account).where(eq(account.userId, userId)))))
+  const [u] = await baseDb().select({ emailVerified: user.emailVerified }).from(user)
+    .where(and(eq(user.id, userId), exists(baseDb().select({ id: account.id }).from(account).where(eq(account.userId, userId)))))
   return u ?? null
 }
 
@@ -23,7 +23,8 @@ function createAuth() {
     baseURL: env.siteUrl,
     secret: env.betterAuthSecret,
     trustedOrigins: [env.siteUrl],
-    database: drizzleAdapter(db(), { provider: 'pg', schema }),
+    // baseDb(): this instance outlives any test transaction that is open when it is first built.
+    database: drizzleAdapter(baseDb(), { provider: 'pg', schema }),
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
@@ -38,7 +39,7 @@ function createAuth() {
       revokeSessionsOnPasswordReset: true,
       // Only the mailbox owner can open the reset link, which is the email proof Google linking waits for.
       onPasswordReset: async ({ user }) => {
-        await db().update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
+        await baseDb().update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
       },
     },
     ...(env.google && { socialProviders: { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret } } }),

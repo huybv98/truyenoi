@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
-import { db } from '@/server/db/client'
+import { baseDb, db } from '@/server/db/client'
 import { genres } from '@/server/db/schema'
 import { mockDb } from '@/server/mock/data'
 
@@ -15,4 +15,8 @@ it('test ghi dữ liệu', async () => {
 })
 it('test sau không thấy dữ liệu của test trước', async () => {
   expect(await db().select().from(genres).where(eq(genres.slug, 'tam'))).toHaveLength(0)
+})
+it('baseDb bỏ qua transaction của test, nên Better Auth tạo trong test không giữ một transaction đã rollback', () => {
+  expect(db()).not.toBe(baseDb())
+  expect(baseDb()).toBe(baseDb())
 })

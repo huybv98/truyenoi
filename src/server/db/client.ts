@@ -11,8 +11,8 @@ let real: NodePgDatabase<typeof schema> | undefined
 let override: Db | null = null
 
 // Lazy so importing this module in mock mode never reads env or opens a connection.
-export function db(): Db {
-  if (override) return override
+// Ignores the test override: long-lived holders (Better Auth) must not keep a transaction that a test rolls back.
+export function baseDb(): NodePgDatabase<typeof schema> {
   if (!real) {
     pool = new Pool({ connectionString: serverEnv().databaseUrl, max: 5 })
     // An idle client can error (e.g. Postgres restarts); without a listener Node treats it as uncaught and exits.
@@ -21,6 +21,8 @@ export function db(): Db {
   }
   return real
 }
+
+export const db = (): Db => override ?? baseDb()
 
 export function setDbOverride(d: Db | null): void {
   override = d
