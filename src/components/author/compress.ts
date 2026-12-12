@@ -30,7 +30,8 @@ export async function compressImage(file: Blob, kind: 'cover' | 'page'): Promise
   for (const q of QUALITIES) {
     out = await encode(canvas, q)
     // Browsers that cannot encode WebP fall back to PNG without an error; uploading that as WebP would store a broken file.
-    if (out?.type !== 'image/webp') throw new Error('Trình duyệt này không nén được ảnh WebP. Hãy dùng Chrome, Edge hoặc Firefox.')
+    // Safari and every iPhone/iPad browser (all WebKit) are among them, hence "trên máy tính".
+    if (out?.type !== 'image/webp') throw new Error('Trình duyệt này không nén được ảnh WebP. Hãy dùng Chrome, Edge hoặc Firefox trên máy tính.')
     if (out.size <= LIMITS[kind]) break
   }
   // Still over the limit after the lowest quality: uploadFile reports the size error.
@@ -74,10 +75,13 @@ export async function encodeMp3(samples: Float32Array, sampleRate: number): Prom
 export async function compressAudio(file: Blob): Promise<Blob> {
   let audio: AudioBuffer
   try { audio = await new OfflineAudioContext(1, 1, SAMPLE_RATE).decodeAudioData(await file.arrayBuffer()) } catch { throw new Error('Không đọc được tệp audio') }
-  const mono = new Float32Array(audio.length)
-  for (let c = 0; c < audio.numberOfChannels; c++) {
+  // Mix into channel 0 in place: at the 65-minute limit a separate mono array would add another ~0.7 GB to the tab.
+  const n = audio.numberOfChannels
+  const mono = audio.getChannelData(0)
+  for (let c = 1; c < n; c++) {
     const data = audio.getChannelData(c)
-    for (let i = 0; i < data.length; i++) mono[i] += data[i] / audio.numberOfChannels
+    for (let i = 0; i < mono.length; i++) mono[i] += data[i]
   }
+  if (n > 1) for (let i = 0; i < mono.length; i++) mono[i] /= n
   return encodeMp3(mono, audio.sampleRate)
 }

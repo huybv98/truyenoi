@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { compressImage, encodeMp3, fitSize, MAX_AUDIO_SEC } from '@/components/author/compress'
+import { compressAudio, compressImage, encodeMp3, fitSize, MAX_AUDIO_SEC } from '@/components/author/compress'
 
 describe('fitSize', () => {
   it('thu về rộng 1000, giữ tỉ lệ', () => expect(fitSize(2000, 3000)).toEqual({ width: 1000, height: 1500 }))
@@ -38,6 +38,11 @@ describe('compressImage', () => {
     blobs.push(new Blob(['x'], { type: 'image/png' }))
     await expect(compressImage(new Blob(['png']), 'cover')).rejects.toThrow('không nén được ảnh WebP')
   })
+  // Safari and every iPhone/iPad browser (all WebKit) lack canvas WebP encoding, so "use Chrome" alone sends iOS users nowhere.
+  it('lời khuyên khi không nén được WebP chỉ tới trình duyệt trên máy tính', async () => {
+    blobs.push(new Blob(['x'], { type: 'image/png' }))
+    await expect(compressImage(new Blob(['png']), 'cover')).rejects.toThrow('Hãy dùng Chrome, Edge hoặc Firefox trên máy tính.')
+  })
 })
 
 describe('encodeMp3', () => {
@@ -52,4 +57,18 @@ describe('encodeMp3', () => {
     expect(head[1] >> 5).toBe(0b111)
   })
   it('độ dài tối đa là số giây 64kbps vừa 30MB', () => expect(MAX_AUDIO_SEC).toBe(3932))
+})
+
+describe('compressAudio', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  // At the 65-minute limit each decoded channel is ~0.7 GB; a separate mono array would add another full copy.
+  it('trộn kênh vào chính kênh 0, không cấp thêm mảng dài bằng cả tệp', async () => {
+    const ch0 = new Float32Array(1152).fill(0.5)
+    const ch1 = new Float32Array(1152).fill(-0.5)
+    const buffer = { length: 1152, numberOfChannels: 2, sampleRate: 44100, getChannelData: (c: number) => (c === 0 ? ch0 : ch1) }
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = async () => buffer })
+    const mp3 = await compressAudio(new Blob(['wav']))
+    expect(mp3.type).toBe('audio/mpeg')
+    expect(Array.from(ch0.slice(0, 3))).toEqual([0, 0, 0])
+  })
 })
