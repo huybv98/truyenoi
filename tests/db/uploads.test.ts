@@ -160,6 +160,15 @@ it('đổi audio hoặc gỡ audio: tệp cũ thành orphaned', async () => {
   expect(await statusOf([k2])).toEqual({ [k2]: 'orphaned' })
 })
 
+it('audio lưu cỡ đo được, không phải cỡ khai', async () => {
+  const { key } = await presignOk(U1, 'audio', 5000, 'kiem-tam-id')
+  // Put directly, as if the store ignored the signed length.
+  await putObject(key, new Uint8Array(3000), 'audio/mpeg')
+  expect((await setChapterAudio('kiem-tam-id:1', U1, { key, durationSec: 30, sizeBytes: 5000 })).sizeBytes).toBe(3000)
+  // Saving again with the same key keeps the measured size.
+  expect((await setChapterAudio('kiem-tam-id:1', U1, { key, durationSec: 31, sizeBytes: 5000 })).sizeBytes).toBe(3000)
+})
+
 it('xóa truyện hoặc gộp truyện: tệp riêng của truyện thành orphaned', async () => {
   const input = { type: 'comic' as const, translated: false, genres: ['tien-hiep'], status: 'ongoing' as const, description: '' }
   const ids: string[] = []
