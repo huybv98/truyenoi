@@ -30,6 +30,8 @@ export function assertUpload(check: UploadCheck): void {
 export async function presignUpload(viewer: Me, story: StoryRow | null, key: string, input: { kind: UploadKind; contentType: string; sizeBytes: number }, expiresInSec: number): Promise<string> {
   const repo = getRepo()
   const payer = payerFor(story, viewer)
+  // shortcut: check-then-insert, so concurrent presigns by one payer can overshoot the quota until cleanup (attach re-checks it);
+  // upgrade to a pg_advisory_xact_lock on the payer if authors become untrusted (public sign-up as author).
   assertUpload(validateUpload(input.kind, input.contentType, input.sizeBytes, await quotaLeft(payer, input.kind)))
   await repo.insertUpload({ key, ownerId: payer, kind: input.kind, sizeBytes: input.sizeBytes, createdAt: nowIso() })
   const { presignPut } = await import('@/server/storage')
