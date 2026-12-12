@@ -91,3 +91,17 @@ it('MEDIA_KEY khớp UPLOAD_KEY trên các khóa mẫu', () => {
   const app = (k: string) => Object.values(UPLOAD_KEY).some((re) => re.test(k))
   for (const k of samples) expect(MEDIA_KEY.test(k), k).toBe(app(k))
 })
+
+describe('R2 ném lỗi', () => {
+  const boom = { get: async (): Promise<never> => { throw new Error('range not satisfiable') } }
+
+  it('có Range thì 416, không cache immutable', async () => {
+    const res = await handleMedia(req('/audio/x.mp3', { headers: { range: 'bytes=5000-' } }), boom)
+    expect(res.status).toBe(416)
+    expect(res.headers.get('cache-control')).toBeNull()
+  })
+
+  it('không có Range thì lỗi lan ra', async () => {
+    await expect(handleMedia(req('/audio/x.mp3'), boom)).rejects.toThrow('range not satisfiable')
+  })
+})

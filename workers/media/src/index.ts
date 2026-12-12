@@ -22,7 +22,14 @@ export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Re
   if (req.method !== 'GET') return text(405, 'Method Not Allowed')
   const key = new URL(req.url).pathname.slice(1)
   if (!MEDIA_KEY.test(key)) return text(404, 'Not Found')
-  const obj = await bucket.get(key, { range: req.headers })
+  let obj: Awaited<ReturnType<MediaBucket['get']>>
+  try {
+    obj = await bucket.get(key, { range: req.headers })
+  } catch (e) {
+    // R2 throws on a Range it cannot satisfy (e.g. offset past EOF); the size is unknown here, so reply with a bare 416. Other failures still surface.
+    if (req.headers.has('range')) return text(416, 'Range Not Satisfiable')
+    throw e
+  }
   if (!obj) return text(404, 'Not Found')
 
   const headers = new Headers({
