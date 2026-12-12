@@ -18,6 +18,16 @@ const ADMIN = viewerOf('u-thu-ha', 'admin')
 
 const storyInput = { title: 'Truyện Mới', type: 'text' as const, translated: false, genres: ['tien-hiep'], status: 'ongoing' as const, description: 'mô tả', coverKey: null }
 
+// Backend mode only accepts a key that is a real pending upload of the payer; mock mode accepts any key, so it keeps the given one.
+async function audioKey(sizeBytes: number, mockKey = 'k'): Promise<string> {
+  if (isMockMode()) return mockKey
+  const { putObject } = await import('@/server/storage')
+  const key = `audio/${crypto.randomUUID()}.mp3`
+  await getRepo().insertUpload({ key, ownerId: 'u1', kind: 'audio', sizeBytes, createdAt: new Date().toISOString() })
+  await putObject(key, new Uint8Array(sizeBytes), 'audio/mpeg')
+  return key
+}
+
 it('sửa truyện người khác bị cấm', async () => { await expect(updateStory('hai-tac-id', KHAC, { title: 'x' })).rejects.toMatchObject({ code: 'FORBIDDEN' }) })
 it('trùng số chương', async () => { await expect(createChapter('kiem-tam-id', U1, { n: 1, title: 'x', paragraphs: ['a'] })).rejects.toMatchObject({ code: 'CONFLICT' }) })
 it('truyện không có', async () => { await expect(updateStory('khong-co', U1, {})).rejects.toMatchObject({ code: 'NOT_FOUND' }) })
@@ -44,7 +54,7 @@ it('sửa chương, đổi số trùng bị cấm', async () => {
 })
 it('audio: đặt, gỡ, truyện tranh bị từ chối', async () => {
   const id = 'kiem-tam-id:1'
-  await setChapterAudio(id, U1, { key: '/mock/audio/sample.wav', durationSec: 30, sizeBytes: 1000 })
+  await setChapterAudio(id, U1, { key: await audioKey(1000, '/mock/audio/sample.wav'), durationSec: 30, sizeBytes: 1000 })
   expect((await getChapterAudio('kiem-tam-van-dao', 1))!.sizeBytes).toBe(1000)
   await removeChapterAudio(id, U1)
   expect(await getChapterAudio('kiem-tam-van-dao', 1)).toBeNull()
@@ -57,8 +67,8 @@ it.runIf(isMockMode())('audio vượt hạn mức theo ước lượng dung lư�
 it('audio vượt hạn mức khi dung lượng đã dùng cộng tệp mới lớn hơn hạn mức', async () => {
   const used = (await getAuthorDashboard(U1)).audio.usedBytes
   await updateUser('u1', { audioQuotaBytes: used + 10 }, ADMIN)
-  await expect(setChapterAudio('kiem-tam-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 11 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED', status: 413 })
-  expect((await setChapterAudio('kiem-tam-id:1', U1, { key: 'k', durationSec: 1, sizeBytes: 10 })).sizeBytes).toBe(10)
+  await expect(setChapterAudio('kiem-tam-id:1', U1, { key: await audioKey(11), durationSec: 1, sizeBytes: 11 })).rejects.toMatchObject({ code: 'QUOTA_EXCEEDED', status: 413 })
+  expect((await setChapterAudio('kiem-tam-id:1', U1, { key: await audioKey(10), durationSec: 1, sizeBytes: 10 })).sizeBytes).toBe(10)
 })
 it('bảng điều khiển tác giả', async () => {
   const d = await getAuthorDashboard(U1)
@@ -81,7 +91,7 @@ it('admin sửa được truyện người khác', async () => {
 it('hasAudio chỉ tính chương đã đăng', async () => {
   const s = await createStory(U1, storyInput)
   const row = await createChapter(`${(await getStory(s.slug, null))!.id}`, U1, { n: 1, title: 'a', paragraphs: ['a'] })
-  await setChapterAudio(row.id, U1, { key: 'k', durationSec: 1, sizeBytes: 1 })
+  await setChapterAudio(row.id, U1, { key: await audioKey(1), durationSec: 1, sizeBytes: 1 })
   expect((await getStory(s.slug, null))!.hasAudio).toBe(false)
   await publishChapter(row.id, U1)
   expect((await getStory(s.slug, null))!.hasAudio).toBe(true)

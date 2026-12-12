@@ -1,0 +1,202 @@
+import sharp from 'sharp'
+import { z } from 'zod'
+import type { Me } from '@/lib/api/types'
+import { GET as cleanup } from '@/app/api/cron/cleanup/route'
+import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
+import { getRepo } from '@/server/repo'
+import { deleteStory, mergeStory } from '@/server/services/admin'
+import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { headObject, putObject } from '@/server/storage'
+
+// Runs in the per-test rollback transaction, so the session is stubbed instead of signing in through Better Auth.
+let viewer: Me | null = null
+vi.mock('@/server/session', () => ({ getViewer: async () => viewer }))
+
+const me = (id: string, role: Me['role']): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
+const U1 = me('u1', 'author')
+const KHAC = me('u-khac', 'author')
+const ADMIN = me('u-thu-ha', 'admin')
+
+const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'
+const TYPE = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' } as const
+type Kind = keyof typeof TYPE
+const HOUR = 3600_000
+
+const webp = async (width = 37, height = 21) => new Uint8Array(await sharp({ create: { width, height, channels: 3, background: '#888' } }).webp().toBuffer())
+const uuidKey = (kind: Kind) => `${kind}/${crypto.randomUUID()}.${kind === 'audio' ? 'mp3' : 'webp'}`
+
+function presign(as: Me, kind: Kind, sizeBytes: number, storyId?: string): Promise<Response> {
+  viewer = as
+  return presignRoute(new Request('http://x/api/v1/uploads/presign', { method: 'POST', body: JSON.stringify({ kind, contentType: TYPE[kind], sizeBytes, storyId }) }))
+}
+async function presignOk(as: Me, kind: Kind, sizeBytes: number, storyId?: string) {
+  const r = await presign(as, kind, sizeBytes, storyId)
+  expect(r.status).toBe(200)
+  return z.object({ key: z.string(), uploadUrl: z.string() }).parse(await r.json())
+}
+// The real flow: presign, then PUT through the presigned URL, so its signed type and length are exercised.
+async function upload(as: Me, kind: Kind, bytes: Uint8Array<ArrayBuffer>, storyId?: string): Promise<string> {
+  const { key, uploadUrl } = await presignOk(as, kind, bytes.length, storyId)
+  expect((await fetch(uploadUrl, { method: 'PUT', body: bytes, headers: { 'content-type': TYPE[kind] } })).status).toBe(200)
+  return key
+}
+const statusOf = async (keys: string[]) => Object.fromEntries((await getRepo().findUploads(keys)).map((u) => [u.key, u.status]))
+const cron = (authorization?: string) => cleanup(new Request('http://x/api/cron/cleanup', { headers: authorization ? { authorization } : {} }))
+const errorCode = async (r: Response) => z.object({ error: z.object({ code: z.string() }) }).parse(await r.json()).error.code
+
+it('presign → tải → tạo chương: trang có kích thước thật, upload thành attached với cỡ thật', async () => {
+  const bytes = await webp(37, 21)
+  const key = await upload(U1, 'page', bytes, 'hai-tac-id')
+  expect((await getRepo().findUploads([key]))[0]).toMatchObject({ ownerId: 'u1', kind: 'page', status: 'pending' })
+  const c = await createChapter('hai-tac-id', U1, { n: 900, title: 'Thật', pageKeys: [key] })
+  expect((await getRepo().findChapterById(c.id))!.pages).toEqual([{ key, width: 37, height: 21 }])
+  expect((await getRepo().findUploads([key]))[0]).toMatchObject({ status: 'attached', sizeBytes: bytes.length })
+})
+
+it('presigned PUT sai cỡ đã ký bị kho từ chối', async () => {
+  const { uploadUrl } = await presignOk(U1, 'page', 100, 'hai-tac-id')
+  expect((await fetch(uploadUrl, { method: 'PUT', body: new Uint8Array(150), headers: { 'content-type': 'image/webp' } })).status).toBe(403)
+})
+
+it('admin tải bìa cho truyện của tác giả: dung lượng tính cho chủ truyện', async () => {
+  const repo = getRepo()
+  const adminBefore = await repo.storageUsed('u-thu-ha')
+  const bytes = await webp(60, 80)
+  // Declared bigger than the file: the stored size must be the measured one.
+  const { key } = await presignOk(ADMIN, 'cover', bytes.length + 500, 'kiem-tam-id')
+  await putObject(key, bytes, 'image/webp')
+  expect((await repo.findUploads([key]))[0].ownerId).toBe('u1')
+  await updateStory('kiem-tam-id', ADMIN, { coverKey: key })
+  expect((await repo.findUploads([key]))[0]).toMatchObject({ ownerId: 'u1', status: 'attached', sizeBytes: bytes.length })
+  expect((await repo.findStoryById('kiem-tam-id'))!.coverKey).toBe(key)
+  expect(await repo.storageUsed('u-thu-ha')).toEqual(adminBefore)
+})
+
+it('khóa của người khác bị 400', async () => {
+  // No storyId: billed to the uploader, u-khac, not to the owner of hai-tac.
+  const key = await upload(KHAC, 'page', await webp())
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [key] }))
+    .rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', fields: { pageKeys: NOT_UPLOADED } })
+  // Presigned but never uploaded, and never presigned at all.
+  const { key: empty } = await presignOk(U1, 'page', 100, 'hai-tac-id')
+  for (const k of [empty, uuidKey('page')]) {
+    await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [k] })).rejects.toMatchObject({ status: 400, fields: { pageKeys: NOT_UPLOADED } })
+  }
+})
+
+it('khóa đã gắn ở chương khác bị 400', async () => {
+  const key = await upload(U1, 'page', await webp(), 'hai-tac-id')
+  await createChapter('hai-tac-id', U1, { n: 900, title: 'a', pageKeys: [key] })
+  await expect(createChapter('hai-tac-id', U1, { n: 901, title: 'b', pageKeys: [key] })).rejects.toMatchObject({ status: 400, fields: { pageKeys: NOT_UPLOADED } })
+})
+
+it('tệp thật lớn hơn giới hạn trang thì 413 và upload thành orphaned', async () => {
+  const { key } = await presignOk(U1, 'page', 500_000, 'hai-tac-id')
+  // A valid WebP header followed by padding: only the size is wrong, as if the store ignored the signed length.
+  const big = new Uint8Array(1.5 * 1024 ** 2)
+  big.set(await webp())
+  await putObject(key, big, 'image/webp')
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [key] })).rejects.toMatchObject({ status: 413, code: 'QUOTA_EXCEEDED' })
+  expect(await statusOf([key])).toEqual({ [key]: 'orphaned' })
+})
+
+it('ảnh PNG đặt tên .webp bị 400 "Ảnh phải là WebP"', async () => {
+  const png = new Uint8Array(await sharp({ create: { width: 2, height: 2, channels: 3, background: '#fff' } }).png().toBuffer())
+  const key = await upload(U1, 'page', png, 'hai-tac-id')
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [key] })).rejects.toMatchObject({ status: 400, fields: { pageKeys: 'Ảnh phải là WebP' } })
+})
+
+it('bỏ một trang khi sửa chương: tệp thành orphaned, cron xóa object và dòng', async () => {
+  const k1 = await upload(U1, 'page', await webp(), 'hai-tac-id')
+  const k2 = await upload(U1, 'page', await webp(), 'hai-tac-id')
+  const c = await createChapter('hai-tac-id', U1, { n: 900, title: 'a', pageKeys: [k1, k2] })
+  await updateChapter(c.id, U1, { pageKeys: [k1] })
+  expect(await statusOf([k1, k2])).toEqual({ [k1]: 'attached', [k2]: 'orphaned' })
+  const r = await cron('Bearer test-cron')
+  expect(r.status).toBe(200)
+  expect(await r.json()).toEqual({ deleted: 1 })
+  expect(await headObject(k2)).toBeNull()
+  expect(await headObject(k1)).not.toBeNull()
+  expect(await statusOf([k1, k2])).toEqual({ [k1]: 'attached' })
+})
+
+it('khóa còn được chương khác dùng thì không bị orphaned khi một chương bỏ nó', async () => {
+  const repo = getRepo()
+  const now = new Date().toISOString()
+  // A fresh key, so the two chapters below are its only references (seed keys are also used by seeded chapters).
+  const shared = uuidKey('page')
+  await repo.insertUpload({ key: shared, ownerId: 'u1', kind: 'page', sizeBytes: 10, createdAt: now })
+  const page = { key: shared, width: 360, height: 480 }
+  const other = { key: 'page/seed-c-sea-1.webp', width: 360, height: 480 }
+  const a = await repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [page, other], now })
+  const b = await repo.insertChapter({ storyId: 'hai-tac-id', n: 901, title: 'b', pages: [page], now })
+  expect(await statusOf([shared])).toEqual({ [shared]: 'attached' })
+  await repo.updateChapter(a.id, { pages: [other], now })
+  expect(await statusOf([shared])).toEqual({ [shared]: 'attached' })
+  // Even if something marks it orphaned by mistake, cleanup re-checks references and never lists it.
+  await repo.markUploads([shared], 'orphaned')
+  expect(await repo.listCleanup(new Date(Date.now() + 48 * HOUR).toISOString())).not.toContain(shared)
+  await repo.updateChapter(b.id, { pages: [other], now })
+  expect(await statusOf([shared])).toEqual({ [shared]: 'orphaned' })
+  expect(await repo.listCleanup(now)).toContain(shared)
+})
+
+it('đổi audio hoặc gỡ audio: tệp cũ thành orphaned', async () => {
+  const k1 = await upload(U1, 'audio', new Uint8Array(3000), 'kiem-tam-id')
+  const k2 = await upload(U1, 'audio', new Uint8Array(2000), 'kiem-tam-id')
+  const a = await setChapterAudio('kiem-tam-id:1', U1, { key: k1, durationSec: 30, sizeBytes: 3000 })
+  expect(a.url).toContain(k1)
+  expect(await statusOf([k1])).toEqual({ [k1]: 'attached' })
+  await setChapterAudio('kiem-tam-id:1', U1, { key: k2, durationSec: 20, sizeBytes: 2000 })
+  expect(await statusOf([k1, k2])).toEqual({ [k1]: 'orphaned', [k2]: 'attached' })
+  await getRepo().setChapterAudio('kiem-tam-id:1', null, new Date().toISOString())
+  expect(await statusOf([k2])).toEqual({ [k2]: 'orphaned' })
+})
+
+it('xóa truyện hoặc gộp truyện: tệp riêng của truyện thành orphaned', async () => {
+  const input = { type: 'comic' as const, translated: false, genres: ['tien-hiep'], status: 'ongoing' as const, description: '' }
+  const ids: string[] = []
+  const keys: string[] = []
+  for (const title of ['Xóa Đi', 'Gộp Đi']) {
+    const cover = await upload(U1, 'cover', await webp())
+    const s = await createStory(U1, { ...input, title, coverKey: cover })
+    const pageKey = await upload(U1, 'page', await webp(), s.id)
+    await createChapter(s.id, U1, { n: 1, title: 'a', pageKeys: [pageKey] })
+    ids.push(s.id)
+    keys.push(cover, pageKey)
+  }
+  expect(Object.values(await statusOf(keys))).toEqual(['attached', 'attached', 'attached', 'attached'])
+  await deleteStory(ids[0], ADMIN)
+  await mergeStory(ids[1], 'hai-tac-id', ADMIN)
+  expect(Object.values(await statusOf(keys))).toEqual(['orphaned', 'orphaned', 'orphaned', 'orphaned'])
+})
+
+it('pending quá 24 giờ bị dọn, pending mới thì giữ', async () => {
+  const repo = getRepo()
+  const now = Date.now()
+  const [old, fresh] = [uuidKey('page'), uuidKey('page')]
+  await repo.insertUpload({ key: old, ownerId: 'u1', kind: 'page', sizeBytes: 10, createdAt: new Date(now - 25 * HOUR).toISOString() })
+  await repo.insertUpload({ key: fresh, ownerId: 'u1', kind: 'page', sizeBytes: 10, createdAt: new Date(now - 23 * HOUR).toISOString() })
+  const listed = await repo.listCleanup(new Date(now).toISOString())
+  expect(listed).toContain(old)
+  expect(listed).not.toContain(fresh)
+  expect((await cron('Bearer test-cron')).status).toBe(200)
+  expect(await statusOf([old, fresh])).toEqual({ [fresh]: 'pending' })
+})
+
+it('presign thứ hai vượt hạn mức vì tính cả pending', async () => {
+  const repo = getRepo()
+  await repo.updateUser('u-khac', { imageQuotaBytes: (await repo.storageUsed('u-khac')).image + 1024 ** 2 })
+  expect((await presign(KHAC, 'page', 600 * 1024)).status).toBe(200)
+  const second = await presign(KHAC, 'page', 600 * 1024)
+  expect(second.status).toBe(413)
+  expect(await errorCode(second)).toBe('QUOTA_EXCEEDED')
+})
+
+it('cron sai hoặc thiếu Bearer thì 401', async () => {
+  for (const auth of [undefined, 'Bearer sai', 'test-cron', 'bearer test-cron']) {
+    const r = await cron(auth)
+    expect(r.status).toBe(401)
+    expect(await errorCode(r)).toBe('UNAUTHENTICATED')
+  }
+})

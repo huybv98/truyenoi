@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
@@ -13,7 +15,7 @@ import { mockRepo, seedChapters } from '@/server/mock/repo'
 import type { StoryRow } from '@/server/repo'
 
 type Kind = 'cover' | 'page' | 'audio'
-// Plausible sizes for the uploads table; the files themselves arrive with storage support.
+// Sizes recorded when files are not uploaded (--no-assets, tests); with files, the real sizes are recorded.
 const SIZES: Record<Kind, number> = { cover: 200_000, page: 120_000, audio: 480_044 }
 
 const keyOf = (kind: Kind, mockUrl: string) => (kind === 'audio' ? 'audio/seed-sample.mp3' : `${kind}/seed-${path.posix.basename(mockUrl, '.svg')}.webp`)
@@ -30,6 +32,31 @@ async function inBatches<T>(rows: T[], write: (part: T[]) => Promise<unknown>) {
   for (let i = 0; i < rows.length; i += BATCH) await write(rows.slice(i, i + BATCH))
 }
 
+const encodeMp3 = async (wav: Buffer): Promise<Uint8Array> => {
+  const { Mp3Encoder } = await import('@breezystack/lamejs')
+  // scripts/gen-mock-audio.mjs writes 8 kHz mono 8-bit unsigned PCM after a 44-byte header.
+  const pcm = Int16Array.from(wav.subarray(44), (b) => (b - 128) << 8)
+  const enc = new Mp3Encoder(1, 8000, 64)
+  // lamejs hands back Int8Array at runtime despite its types; view the same bytes as unsigned.
+  return Buffer.concat([enc.encodeBuffer(pcm), enc.flush()].map((p) => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)))
+}
+
+// Seed files in the formats the keys promise: WebP from the mock SVGs (same size, quality 75), MP3 from the mock sine WAV.
+// Returns the size of each uploaded file.
+async function uploadSeedFiles(): Promise<Map<string, number>> {
+  const [{ default: sharp }, { ensureBucket, putObject }] = await Promise.all([import('sharp'), import('@/server/storage')])
+  const publicFile = (mockUrl: string) => fileURLToPath(new URL(`../public${mockUrl}`, import.meta.url))
+  await ensureBucket()
+  const sizes = new Map<string, number>()
+  for (const [key, mockUrl] of Object.entries(SEED_KEYS)) {
+    const audio = key.startsWith('audio/')
+    const body = audio ? await encodeMp3(await readFile(publicFile(mockUrl))) : new Uint8Array(await sharp(publicFile(mockUrl)).webp({ quality: 75 }).toBuffer())
+    await putObject(key, body, audio ? 'audio/mpeg' : 'image/webp')
+    sizes.set(key, body.length)
+  }
+  return sizes
+}
+
 // WHATWG URL keeps IPv6 brackets in hostname; the bare form is accepted too.
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1']
 export const isLocalDb = (url: string) => LOCAL_HOSTS.includes(new URL(url).hostname)
@@ -40,11 +67,12 @@ const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.use
 
 // Wipes every app table except genres, then loads exactly the mock dataset with its ids, so both repos answer alike.
 export async function seedDatabase(opts: { assets: boolean; force?: boolean }): Promise<void> {
-  if (opts.assets) throw new Error('Uploading seed files is not available yet: run with --no-assets')
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not set')
   // Checked here, not only in the CLI, so test setup cannot wipe a remote database either.
   if (!isLocalDb(url) && !opts.force) throw new Error(`Refusing to wipe the database at ${new URL(url).hostname}; pass --force if that is really intended`)
+  // After the guard: files go up only for a database this run may seed.
+  const fileSizes = opts.assets ? await uploadSeedFiles() : undefined
   const passwordHash = await hashPassword(DEV_PASSWORD)
   const pool = new Pool({ connectionString: url, max: 1 })
   try {
@@ -116,7 +144,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       })))
       // Mock mode shows these to everyone; here they belong to the mock user.
       await tx.insert(schema.notifications).values(mockNotifications.map((n) => ({ ...n, userId: MOCK_USER_ID, createdAt: new Date(n.createdAt) })))
-      await tx.insert(schema.uploads).values([...used].map(([key, { kind, ownerId }]) => ({ key, ownerId, kind, sizeBytes: SIZES[kind], status: 'attached' as const })))
+      await tx.insert(schema.uploads).values([...used].map(([key, { kind, ownerId }]) => ({ key, ownerId, kind, sizeBytes: fileSizes?.get(key) ?? SIZES[kind], status: 'attached' as const })))
     })
   } finally {
     await pool.end()
@@ -126,6 +154,8 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
 const DEV_URL = 'postgres://truyen:truyen@localhost:5434/truyen'
 
 async function main(args: string[]) {
+  // Uploading files needs the S3 settings of a backend env; shell values win over the file.
+  if (existsSync('.env')) process.loadEnvFile('.env')
   process.env.DATABASE_URL ??= DEV_URL
   // The seed wipes every table, so a remote database needs an explicit --force.
   await seedDatabase({ assets: !args.includes('--no-assets'), force: args.includes('--force') })

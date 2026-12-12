@@ -1,13 +1,13 @@
 import type { UploadKind } from '@/lib/api/types'
 
 export const LIMITS = { cover: 2 * 1024 ** 2, page: 1024 ** 2, audio: 30 * 1024 ** 2 }
-const TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' }
+export const CONTENT_TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' }
 
 export type UploadCheck = { ok: true } | { ok: false; code: 'VALIDATION_ERROR' | 'QUOTA_EXCEEDED'; reason: 'type' | 'size' | 'quota'; message: string }
 
 // Shared by the UI (early feedback) and the presign route (authoritative check).
 export function validateUpload(kind: UploadKind, contentType: string, sizeBytes: number, remainingQuotaBytes: number): UploadCheck {
-  if (contentType !== TYPES[kind]) return { ok: false, code: 'VALIDATION_ERROR', reason: 'type', message: kind === 'audio' ? 'Audio phải là MP3' : 'Ảnh phải là WebP' }
+  if (contentType !== CONTENT_TYPES[kind]) return { ok: false, code: 'VALIDATION_ERROR', reason: 'type', message: kind === 'audio' ? 'Audio phải là MP3' : 'Ảnh phải là WebP' }
   if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) return { ok: false, code: 'VALIDATION_ERROR', reason: 'size', message: 'Tệp rỗng hoặc không hợp lệ' }
   if (sizeBytes > LIMITS[kind]) return { ok: false, code: 'VALIDATION_ERROR', reason: 'size', message: `Tệp tối đa ${LIMITS[kind] / 1024 ** 2}MB` }
   if (sizeBytes > remainingQuotaBytes) return { ok: false, code: 'QUOTA_EXCEEDED', reason: 'quota', message: kind === 'audio' ? 'Vượt hạn mức dung lượng audio' : 'Vượt hạn mức dung lượng ảnh' }

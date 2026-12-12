@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Starts Postgres and the S3 server (service s3); vitest.db.config.ts holds the matching S3 env.
       - run: docker compose up -d --wait
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:db

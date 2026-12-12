@@ -6,6 +6,7 @@ import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow } from '@/server/repo'
 import { contains, selectStories, toStoryRow } from './map'
+import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
 // Every order ends on seq so ties keep insertion order, exactly like mock mode's stable sort.
 const SORTS: Record<SortKey, SQL[]> = {
@@ -113,20 +114,30 @@ export const storyMethods: StoryMethods = {
         summary: s.summary, description: s.description, coverKey: s.coverKey, createdAt: new Date(s.now), updatedAt: new Date(s.now),
       })
       await setGenres(tx, id, s.genres)
+      await attachKeys(tx, [s.coverKey])
     })
     return id
   },
   async updateStory(id, { genres: slugs, title, ...patch }) {
     await db().transaction(async (tx) => {
+      const [old] = patch.coverKey === undefined ? [] : await tx.select({ coverKey: stories.coverKey }).from(stories).where(eq(stories.id, id))
       const set = { ...patch, ...(title !== undefined && { title, titleNorm: norm(title) }) }
       // Undefined fields are skipped by drizzle; an all-undefined patch must not issue an empty UPDATE.
       if (Object.values(set).some((v) => v !== undefined)) await tx.update(stories).set(set).where(eq(stories.id, id))
       if (slugs) await setGenres(tx, id, slugs)
+      if (old && old.coverKey !== patch.coverKey) {
+        await attachKeys(tx, [patch.coverKey])
+        await releaseKeys(tx, [old.coverKey])
+      }
     })
   },
-  // Chapters, genres, comments (with likes and reports), follows and progress go with it by FK cascade.
+  // Chapters, genres, comments (with likes and reports), follows and progress go with it by FK cascade; its files are released.
   async deleteStory(id) {
-    await db().delete(stories).where(eq(stories.id, id))
+    await db().transaction(async (tx) => {
+      const keys = await storyKeys(tx, id)
+      await tx.delete(stories).where(eq(stories.id, id))
+      await releaseKeys(tx, keys)
+    })
   },
   async mergeStory(id, intoId) {
     await db().transaction(async (tx) => {
@@ -141,8 +152,10 @@ export const storyMethods: StoryMethods = {
         .where(eq(comments.storyId, id))
         .returning({ id: comments.id })
       await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + ${moved.length}` }).where(eq(stories.id, intoId))
-      // Progress, chapters and the source's follows go with the source row by FK cascade.
+      // Progress, chapters and the source's follows go with the source row by FK cascade; its files are released.
+      const keys = await storyKeys(tx, id)
       await tx.delete(stories).where(eq(stories.id, id))
+      await releaseKeys(tx, keys)
     })
   },
   async incrementViews(storyId) {

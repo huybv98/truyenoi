@@ -15,5 +15,21 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  s3:
+    # Maintained S3 server with a free image (MinIO dropped its free images); pinned so CI and dev agree.
+    image: rustfs/rustfs:1.0.7
+    ports:
+      - '9000:9000'
+    environment:
+      RUSTFS_ACCESS_KEY: truyen
+      RUSTFS_SECRET_KEY: truyen-secret
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://localhost:9000/health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
 volumes:
   pgdata:
+  s3data:

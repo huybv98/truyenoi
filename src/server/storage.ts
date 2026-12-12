@@ -1,0 +1,70 @@
+import {
+  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException,
+} from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { serverEnv } from '@/server/env'
+
+// Plain S3 only (R2 in production, the docker-compose S3 server in dev and tests).
+let client: S3Client | undefined
+// Lazy: importing this module reads no env and opens nothing; mock mode never calls these.
+function s3(): S3Client {
+  const { endpoint, region, accessKeyId, secretAccessKey } = serverEnv().s3
+  return (client ??= new S3Client({ endpoint, region, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } }))
+}
+const Bucket = () => serverEnv().s3.bucket
+
+const isMissing = (e: unknown) => e instanceof S3ServiceException && e.$metadata.httpStatusCode === 404
+
+// Both headers are signed, so a PUT of another type or size fails the signature; the size is still re-checked with headObject.
+export function presignPut(key: string, contentType: string, sizeBytes: number, expiresInSec: number): Promise<string> {
+  return getSignedUrl(s3(), new PutObjectCommand({ Bucket: Bucket(), Key: key, ContentType: contentType, ContentLength: sizeBytes }), {
+    expiresIn: expiresInSec,
+    // The presigner leaves content-type unsigned by default.
+    signableHeaders: new Set(['content-type', 'content-length']),
+  })
+}
+
+export async function headObject(key: string): Promise<{ sizeBytes: number } | null> {
+  try {
+    const r = await s3().send(new HeadObjectCommand({ Bucket: Bucket(), Key: key }))
+    return { sizeBytes: r.ContentLength ?? 0 }
+  } catch (e) {
+    if (isMissing(e)) return null
+    throw e
+  }
+}
+
+// Inclusive byte range, as in the HTTP Range header; a shorter file returns what it has.
+export async function readRange(key: string, start: number, end: number): Promise<Uint8Array | null> {
+  try {
+    const r = await s3().send(new GetObjectCommand({ Bucket: Bucket(), Key: key, Range: `bytes=${start}-${end}` }))
+    return r.Body ? await r.Body.transformToByteArray() : null
+  } catch (e) {
+    if (isMissing(e)) return null
+    throw e
+  }
+}
+
+// Seed and tests only; users upload through presigned URLs.
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  await s3().send(new PutObjectCommand({ Bucket: Bucket(), Key: key, Body: body, ContentType: contentType }))
+}
+
+// DeleteObjects takes at most 1000 keys per call. A key that is already gone counts as deleted.
+export async function deleteObjects(keys: string[]): Promise<void> {
+  for (let i = 0; i < keys.length; i += 1000) {
+    const r = await s3().send(new DeleteObjectsCommand({ Bucket: Bucket(), Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }))
+    // Throw so the caller keeps the rows and the next run retries these files.
+    if (r.Errors?.length) throw new Error(`S3 delete failed for ${r.Errors.length} keys, first: ${r.Errors[0].Key} ${r.Errors[0].Code}`)
+  }
+}
+
+// Seed and tests only; production buckets are created by the operator.
+export async function ensureBucket(): Promise<void> {
+  try {
+    await s3().send(new CreateBucketCommand({ Bucket: Bucket() }))
+  } catch (e) {
+    if (e instanceof S3ServiceException && (e.name === 'BucketAlreadyOwnedByYou' || e.name === 'BucketAlreadyExists')) return
+    throw e
+  }
+}

@@ -1,9 +1,9 @@
-import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, Quota, StoryDetail, StoryInput } from '@/lib/api/types'
-import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
+import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
+import { payerFor, quotas, verifyNewKeys } from './uploads'
 
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
 
@@ -15,12 +15,12 @@ async function requireAuthor(viewer: Me | null) {
   return requireUser(me.id)
 }
 
-// shortcut: real page sizes arrive with upload verification; until then every page is the mock 360x480.
-const toPages = (keys?: string[]): PageRef[] | undefined => keys?.map((key) => ({ key, width: 360, height: 480 }))
-
-async function quotas(userId: string, limits: { imageQuotaBytes: number | null; audioQuotaBytes: number | null }): Promise<{ image: Quota; audio: Quota }> {
-  const { image, audio } = await getRepo().storageUsed(userId)
-  return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
+// Kept pages keep their stored size; new keys are verified and measured first.
+async function toPages(keys: string[] | undefined, current: PageRef[], payerId: string): Promise<PageRef[] | undefined> {
+  if (!keys) return undefined
+  const kept = new Map(current.map((p) => [p.key, p]))
+  const fresh = await verifyNewKeys('page', keys.filter((k) => !kept.has(k)), payerId, 'pageKeys')
+  return keys.map((key) => kept.get(key) ?? { key, width: fresh.get(key)?.width ?? 0, height: fresh.get(key)?.height ?? 0 })
 }
 
 export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashboard> {
@@ -58,6 +58,8 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   const user = await requireAuthor(viewer)
   const genres = await repo.listGenres()
   validateStory(input, genres.map((g) => g.slug), true)
+  // The new story belongs to its creator, so the creator pays for its cover.
+  if (input.coverKey) await verifyNewKeys('cover', [input.coverKey], user.id, 'coverKey')
   const id = await repo.insertStory({
     slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status, translated: input.translated,
     description: input.description, summary: input.description, genres: input.genres, coverKey: input.coverKey,
@@ -77,6 +79,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
   const s = await requireStoryAccess(storyId, viewer)
   const genres = await repo.listGenres()
   validateStory(patch, genres.map((g) => g.slug), false)
+  if (patch.coverKey && patch.coverKey !== s.coverKey) await verifyNewKeys('cover', [patch.coverKey], payerFor(s, requireSession(viewer)), 'coverKey')
   await repo.updateStory(s.id, {
     title: patch.title?.trim(), type: patch.type, status: patch.status, translated: patch.translated,
     description: patch.description, summary: patch.description, genres: patch.genres,
@@ -111,7 +114,7 @@ export async function createChapter(storyId: string, viewer: Me | null, input: C
   if (await repo.findChapter(story.id, input.n)) throw conflict()
   const row = await repo.insertChapter({
     storyId: story.id, n: input.n, title: input.title.trim(), now: nowIso(),
-    ...(story.type === 'text' ? { paragraphs: input.paragraphs } : { pages: toPages(input.pageKeys) }),
+    ...(story.type === 'text' ? { paragraphs: input.paragraphs } : { pages: await toPages(input.pageKeys, [], payerFor(story, requireSession(viewer))) }),
   })
   return toAuthorChapter(row)
 }
@@ -138,7 +141,8 @@ export async function updateChapter(chapterId: string, viewer: Me | null, patch:
   const { story, chapter } = await requireChapter(chapterId, viewer)
   validateChapter(story, patch, false)
   if (patch.n !== undefined && patch.n !== chapter.n && (await repo.findChapter(story.id, patch.n))) throw conflict()
-  const row = await repo.updateChapter(chapter.id, { n: patch.n, title: patch.title?.trim(), paragraphs: patch.paragraphs, pages: toPages(patch.pageKeys), now: nowIso() })
+  const pages = await toPages(patch.pageKeys, chapter.pages ?? [], payerFor(story, requireSession(viewer)))
+  const row = await repo.updateChapter(chapter.id, { n: patch.n, title: patch.title?.trim(), paragraphs: patch.paragraphs, pages, now: nowIso() })
   return toAuthorChapter(row)
 }
 
@@ -152,6 +156,8 @@ export async function setChapterAudio(chapterId: string, viewer: Me | null, inpu
   const repo = getRepo()
   const { story, chapter } = await requireChapter(chapterId, viewer)
   if (story.type !== 'text') throw invalid({ audio: 'Chỉ truyện chữ mới có audio' })
+  // The stored size stays the declared one, like durationSec; the uploads row holds the measured size that quota counts.
+  if (input.key !== chapter.audioKey) await verifyNewKeys('audio', [input.key], payerFor(story, requireSession(viewer)), 'key')
   const owner = story.ownerId ? await repo.findUser(story.ownerId) : null
   if (owner) {
     const { audio } = await quotas(owner.id, owner)

@@ -1,4 +1,4 @@
-import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -23,6 +23,8 @@ export interface NewChapter { storyId: string; n: number; title: string; paragra
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
+// ownerId is who the file is billed to (the story owner, else the uploader).
+export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface Repo {
   queryStories(f: StoryFilter, sort: SortKey, p: PageArgs): Promise<Rows<StoryRow>> // chapterCount > 0 only; ties keep insertion order
@@ -75,8 +77,17 @@ export interface Repo {
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
 
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number }>
-  storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system
+  storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // attached files; undefined = whole system
   dbSizeBytes(): Promise<number>
+
+  // Upload bookkeeping. Repo writes that add or drop a key attach or orphan it themselves, in the same transaction.
+  insertUpload(u: Omit<UploadRow, 'status'>): Promise<void> // status pending
+  findUploads(keys: string[]): Promise<UploadRow[]>
+  pendingBytes(ownerId: string): Promise<{ image: number; audio: number }>
+  confirmUploadSize(key: string, sizeBytes: number): Promise<void> // the measured size replaces the declared one
+  markUploads(keys: string[], status: 'orphaned'): Promise<void>
+  listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references
+  deleteUploads(keys: string[]): Promise<void>
 }
 
 // MOCK unset or '1' selects mock data (README: default on), '0' the Postgres backend; anything else is a typo, so it throws.

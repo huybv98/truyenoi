@@ -6,6 +6,7 @@ import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schem
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
+import { attachKeys, releaseKeys } from './uploads'
 
 const published = (storyId: string) => and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'))
 const hasAudio = sql`exists (select 1 from ${chapterAudio} where ${chapterAudio.chapterId} = ${chapters.id})`
@@ -22,9 +23,12 @@ const mustFind = async (id: string): Promise<ChapterRow> => {
   return row
 }
 
+// Replaces the page list; the new keys are attached, and the dropped ones released when nothing else uses them.
 async function setPages(tx: Db, chapterId: string, pages: PageRef[]) {
-  await tx.delete(chapterPages).where(eq(chapterPages.chapterId, chapterId))
+  const old = await tx.delete(chapterPages).where(eq(chapterPages.chapterId, chapterId)).returning({ key: chapterPages.key })
   if (pages.length) await tx.insert(chapterPages).values(pages.map((p, position) => ({ chapterId, position, ...p })))
+  await attachKeys(tx, pages.map((p) => p.key))
+  await releaseKeys(tx, old.map((p) => p.key))
 }
 
 // Story fields derived from its chapters; called inside the same transaction as the chapter write.
@@ -107,12 +111,15 @@ export const chapterMethods: ChapterMethods = {
   },
   async setChapterAudio(id, audio, now) {
     await db().transaction(async (tx) => {
+      const [old] = await tx.select({ key: chapterAudio.key }).from(chapterAudio).where(eq(chapterAudio.chapterId, id))
       if (audio) {
         await tx.insert(chapterAudio).values({ chapterId: id, ...audio })
           .onConflictDoUpdate({ target: chapterAudio.chapterId, set: { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes, narrator: audio.narrator } })
       } else {
         await tx.delete(chapterAudio).where(eq(chapterAudio.chapterId, id))
       }
+      await attachKeys(tx, [audio?.key])
+      await releaseKeys(tx, [old?.key])
       const [c] = await tx.update(chapters).set({ updatedAt: new Date(now) }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId })
       await refreshStory(tx, c.storyId, {})
     })
