@@ -128,3 +128,12 @@ it('chapterId hỏng mã hóa là 404, đã mã hóa %3A vẫn tìm được ch�
   expect((await patchChapter(req('PATCH', { title: 'x' }), ctx('%E0%A4%A'))).status).toBe(404)
   expect((await patchChapter(req('PATCH', { title: 'x' }), ctx('kiem-tam-id%3A1'))).status).toBe(200)
 })
+
+it('số chương vượt kiểu integer của Postgres bị từ chối 400 thay vì lỗi máy chủ', async () => {
+  cookie = 'author'
+  const body = (n: number) => ({ n, title: 'x', pageKeys: ['page/p-0.webp'] })
+  const r = await createChapterRoute(req('POST', body(2_147_483_648)), idCtx('hai-tac-id'))
+  expect(r.status).toBe(400)
+  expect((await r.json()).error).toMatchObject({ code: 'VALIDATION_ERROR', fields: { n: 'Số chương tối đa 2147483647' } })
+  expect((await createChapterRoute(req('POST', body(2_147_483_647)), idCtx('hai-tac-id'))).status).toBe(201)
+})

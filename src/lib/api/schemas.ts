@@ -71,7 +71,9 @@ export const storyInputSchema = z.object({
 }) satisfies z.ZodType<StoryInput>
 // Each new page costs two storage calls at save time, so one chapter's page list is bounded.
 export const MAX_CHAPTER_PAGES = 300
+// chapters.n is a Postgres integer; a larger n would fail in the DB as a 500 instead of a field error.
+export const MAX_CHAPTER_N = 2_147_483_647
 export const chapterInputSchema = z.object({
-  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(),
+  n: z.number().int().min(1).max(MAX_CHAPTER_N, `Số chương tối đa ${MAX_CHAPTER_N}`), title: z.string(), paragraphs: z.array(z.string()).optional(),
   pageKeys: z.array(uploadKeySchema('page')).max(MAX_CHAPTER_PAGES, `Tối đa ${MAX_CHAPTER_PAGES} trang mỗi chương`).optional(),
 }) satisfies z.ZodType<ChapterInput>
