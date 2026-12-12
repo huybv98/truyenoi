@@ -13,3 +13,12 @@ it('seed từ chối xóa DB ở xa khi không có force', async () => {
     vi.unstubAllEnvs()
   }
 })
+it('seed từ chối đưa tệp lên S3 ở xa, kể cả có force, và chỉ dẫn dùng --no-assets', async () => {
+  vi.stubEnv('DATABASE_URL', 'postgres://u:p@localhost:5434/truyen')
+  vi.stubEnv('S3_ENDPOINT', 'https://acc.r2.cloudflarestorage.com')
+  try {
+    for (const force of [false, true]) await expect(seedDatabase({ assets: true, force })).rejects.toThrow('--no-assets')
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

@@ -8,6 +8,7 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { norm } from '@/lib/text'
 import * as schema from '@/server/db/schema'
+import { isLocalUrl } from '@/server/local-host'
 import { mockDb, MOCK_USER_ID } from '@/server/mock/data'
 import { PAGE_IMAGES, SAMPLE_AUDIO_URL } from '@/server/mock/keys'
 import { mockNotifications } from '@/server/mock/notifications'
@@ -57,9 +58,7 @@ async function uploadSeedFiles(): Promise<Map<string, number>> {
   return sizes
 }
 
-// WHATWG URL keeps IPv6 brackets in hostname; the bare form is accepted too.
-const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1']
-export const isLocalDb = (url: string) => LOCAL_HOSTS.includes(new URL(url).hostname)
+export const isLocalDb = isLocalUrl
 
 // Dev sign-in for the seeded accounts that can do something: both authors and the mock admin.
 const DEV_PASSWORD = 'matkhau-dev'
@@ -71,7 +70,10 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
   if (!url) throw new Error('DATABASE_URL is not set')
   // Checked here, not only in the CLI, so test setup cannot wipe a remote database either.
   if (!isLocalDb(url) && !opts.force) throw new Error(`Refusing to wipe the database at ${new URL(url).hostname}; pass --force if that is really intended`)
-  // After the guard: files go up only for a database this run may seed.
+  // Not even --force sends seed files to a real bucket: they would sit next to production media.
+  const s3 = process.env.S3_ENDPOINT
+  if (opts.assets && s3 && !isLocalUrl(s3)) throw new Error(`Refusing to upload seed files to the S3 endpoint at ${new URL(s3).hostname}; use --no-assets`)
+  // After the guards: files go up only for a database and a bucket this run may seed.
   const fileSizes = opts.assets ? await uploadSeedFiles() : undefined
   const passwordHash = await hashPassword(DEV_PASSWORD)
   const pool = new Pool({ connectionString: url, max: 1 })
