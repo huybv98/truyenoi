@@ -207,9 +207,12 @@ Mỗi mục là một nhiệm vụ, ít nhất một commit. Kế hoạch chi ti
 
 **Việc của builder lúc tích hợp**
 - Form đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu, đăng xuất gọi Better Auth; nút Google.
+- Đăng nhập Google vào email đã có tài khoản mật khẩu chưa xác nhận: Better Auth tự chặn trước hook của mình và chuyển về với `error=account_not_linked`. Trang đăng nhập đổi mã này thành `LINK_BLOCKED_MESSAGE` (`src/server/auth-policy.ts`).
+- Form quên mật khẩu gửi `redirectTo` (trang đặt lại mật khẩu). Thiếu nó thì liên kết trong mail có `callbackURL` rỗng và Better Auth trả `INVALID_TOKEN`.
 - Nén WebP/MP3 trên trình duyệt (đang là `shortcut:`), tải tệp thật bằng presigned URL.
 - Ẩn khối đổi vai trò khi `MOCK=0`.
-- Form truyện và chương xem trước ảnh bằng URL ghép từ khóa (`NEXT_PUBLIC_MEDIA_BASE_URL` + khóa), không dùng khóa làm `src` như bây giờ (mục 6.3).- Chạy e2e với `MOCK=0` trên DB đã seed.
+- Form truyện và chương xem trước ảnh bằng URL ghép từ khóa (`NEXT_PUBLIC_MEDIA_BASE_URL` + khóa), không dùng khóa làm `src` như bây giờ (mục 6.3).
+- Chạy e2e với `MOCK=0` trên DB đã seed.
 
 **Việc của chủ dự án lúc deploy**
 - Tạo Neon (lấy chuỗi kết nối pooled), Cloudflare R2 (bucket, CORS cho PUT từ `SITE_URL`, khóa API S3), deploy Worker, API token đọc analytics, Google OAuth client, Sentry.
