@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
-import { uploads, usageAlerts } from '@/server/db/schema'
+import { notifications, uploads, usageAlerts, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 
 export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeBytes' | 'listAlerts' | 'raiseAlert' | 'clearAlert'> = {
@@ -28,8 +29,15 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
   async listAlerts() {
     return (await db().select({ kind: usageAlerts.kind }).from(usageAlerts)).map((r) => r.kind)
   },
-  async raiseAlert(kind, now) {
-    await db().insert(usageAlerts).values({ kind, raisedAt: new Date(now) }).onConflictDoNothing()
+  // The alert row's primary key gates the notices: an overlapping run waits on it, finds it taken, and sends nothing.
+  async raiseAlert(kind, now, text, href) {
+    return db().transaction(async (tx) => {
+      const raised = await tx.insert(usageAlerts).values({ kind, raisedAt: new Date(now) }).onConflictDoNothing().returning({ kind: usageAlerts.kind })
+      if (!raised.length) return false
+      const admins = await tx.select({ id: user.id }).from(user).where(eq(user.role, 'admin'))
+      if (admins.length) await tx.insert(notifications).values(admins.map((a) => ({ id: randomUUID(), userId: a.id, kind: 'system' as const, text, href, createdAt: new Date(now) })))
+      return true
+    })
   },
   async clearAlert(kind) {
     await db().delete(usageAlerts).where(eq(usageAlerts.kind, kind))
