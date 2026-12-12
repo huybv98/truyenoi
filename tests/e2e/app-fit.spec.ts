@@ -1,9 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 // Layout defects found at 375-390px in the style C review; web lays these out differently.
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'app', 'lỗi chỉ có ở màn hẹp') })
 // The narrowest common phone; the review saw these at 375px.
 test.use({ viewport: { width: 360, height: 780 } })
+
+// Items of different heights centred on one row share a middle, not a top.
+const middle = (loc: Locator) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2) })
 
 test('rail truyện liên quan: các thẻ cùng một độ rộng', async ({ page }) => {
   await page.goto('/truyen/kiem-tam-van-dao')
@@ -37,6 +40,18 @@ test('khám phá: chip thể loại không bị cắt giữa chữ', async ({ pa
     return out
   })
   expect(cut).toEqual([])
+})
+
+test.describe('tác giả', () => {
+  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
+
+  test('form đăng chương: các nút cuối nằm một hàng', async ({ page }) => {
+    await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
+    // The bottom bar: the innermost box holding both the cancel link and the publish button.
+    const bar = page.locator('div').filter({ has: page.getByRole('link', { name: 'Hủy' }) }).filter({ has: page.getByRole('button', { name: 'Đăng chương' }) }).last()
+    const mids = [await middle(bar.getByRole('link', { name: 'Hủy' })), await middle(bar.getByRole('button', { name: 'Đăng chương' }))]
+    expect(Math.max(...mids) - Math.min(...mids)).toBeLessThanOrEqual(1)
+  })
 })
 
 test('quản trị: ô trong bảng người dùng không xuống dòng', async ({ page, context, baseURL }) => {

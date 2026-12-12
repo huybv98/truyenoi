@@ -157,8 +157,9 @@ export function ChapterForm(p: ChapterFormProps) {
         <div className="bleed sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-sf py-3">
           <Button asChild variant="outline"><Link href={backHref}>Hủy</Link></Button>
           <span className="flex-1" />
-          <Button type="button" variant="outline" disabled>Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">P1</span></Button>
-          {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')}>Xem trước</Button>}
+          {/* Phones keep the bar to one row: the draft button is not built yet, and the tabs above already switch to preview. */}
+          <Button type="button" variant="outline" disabled className="max-md:hidden">Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">P1</span></Button>
+          {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')} className="max-md:hidden">Xem trước</Button>}
           <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void submit()} />
         </div>
       </div>
