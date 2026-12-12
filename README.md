@@ -70,6 +70,70 @@ So bằng ảnh chụp Playwright ở 390px và 1280px, sáng và tối, cả 3 
 
 Chưa so được từng điểm ảnh: ảnh chụp bản mẫu bị cắt bởi khung thiết bị và thanh công cụ của nó. Chưa phát hiện lỗi rõ ràng cần sửa.
 
-## Bước tiếp theo (chủ dự án)
+## Backend (MOCK=0)
 
-Tạo repo GitHub và project Vercel (gói Hobby) với biến `MOCK=1`, `SITE_URL=https://<tên>.vercel.app` để xem trên điện thoại thật. Người dựng không tự tạo tài khoản hay project.
+Cần Docker Desktop đang chạy. Postgres ở cổng 5434, kho S3 (RustFS) ở cổng 9000.
+
+```bash
+cp .env.example .env              # điền BETTER_AUTH_SECRET (>= 32 ký tự) và CRON_SECRET; các giá trị dev khác đã đúng sẵn
+docker compose up -d --wait       # Postgres 17 + RustFS
+pnpm db:migrate
+pnpm db:seed                      # nạp dữ liệu giả, tạo bucket và đưa ảnh/audio mẫu lên S3 (thêm --no-assets để bỏ qua tệp)
+MOCK=0 pnpm dev
+```
+
+- Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), và admin của dữ liệu giả `thu-ha@example.com`.
+- `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước.
+- `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `.env`).
+- Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
+- Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng.
+- Docker image: `docker build -t truyen .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
+- Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `DATABASE_URL`.
+
+## Việc của giai đoạn tích hợp
+
+Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-design.md`, mục 8):
+
+- Form đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu, đăng xuất gọi Better Auth; nút Google.
+- Đổi `error=account_not_linked` thành `LINK_BLOCKED_MESSAGE` (`src/server/auth-policy.ts`) ở trang đăng nhập.
+- Form quên mật khẩu gửi `redirectTo` (trang đặt lại mật khẩu), nếu không Better Auth trả `INVALID_TOKEN`.
+- Nén WebP/MP3 trên trình duyệt và tải tệp thật bằng presigned URL.
+- Ẩn khối đổi vai trò khi `MOCK=0`.
+- Form truyện và chương xem trước ảnh bằng URL ghép từ `NEXT_PUBLIC_MEDIA_BASE_URL` + khóa (biến này chưa có trong `.env.example`, thêm khi làm).
+- Chạy e2e với `MOCK=0` trên DB đã seed.
+- Sentry phía trình duyệt (hiện chỉ có phía server).
+
+## Việc của chủ dự án lúc deploy
+
+Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
+
+1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
+2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL`; tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
+3. **Worker media**: điền `bucket_name` trong `workers/media/wrangler.toml` rồi `wrangler deploy` trong `workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
+4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
+5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`.
+7. **Sentry**: tạo project, đặt `SENTRY_DSN`.
+8. **Vercel**: đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
+9. **GitHub Actions secrets** cho sao lưu hằng đêm: `DATABASE_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `DATABASE_URL` thì workflow bỏ qua.
+10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
+
+| Biến | Đặt ở | Ghi chú |
+| --- | --- | --- |
+| `MOCK` | Vercel | `1` dữ liệu giả, `0` backend thật |
+| `SITE_URL` | Vercel | địa chỉ gốc của site, dùng kiểm `Origin` và CORS của R2 |
+| `DATABASE_URL` | Vercel, GitHub secret | chuỗi Neon pooled |
+| `BETTER_AUTH_SECRET` | Vercel | ít nhất 32 ký tự ngẫu nhiên |
+| `S3_ENDPOINT` | Vercel, GitHub secret | endpoint S3 của R2 |
+| `S3_REGION` | Vercel, GitHub secret | `auto` với R2 |
+| `S3_BUCKET` | Vercel, GitHub secret | tên bucket R2 |
+| `S3_ACCESS_KEY_ID` | Vercel, GitHub secret | khóa API S3 của R2 |
+| `S3_SECRET_ACCESS_KEY` | Vercel, GitHub secret | khóa API S3 của R2 |
+| `MEDIA_BASE_URL` | Vercel | URL của Worker media |
+| `CRON_SECRET` | Vercel | bắt buộc khi `MOCK=0` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | tùy chọn, đủ cặp mới bật |
+| `SMTP_URL`, `MAIL_FROM` | Vercel | tùy chọn, thiếu thì in email ra log |
+| `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME` | Vercel | tùy chọn, thiếu thì coi request Worker là 0 |
+| `SENTRY_DSN` | Vercel | tùy chọn, thiếu thì tắt Sentry |
+
+Biến Worker: không có; Worker chỉ cần binding `MEDIA` trỏ tới bucket trong `wrangler.toml`.
