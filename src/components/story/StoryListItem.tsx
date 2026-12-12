@@ -27,7 +27,7 @@ export function StoryListItem({ story, metaKind, now }: { story: StorySummary; m
       <div className="flex h-32 min-w-0 flex-1 flex-col justify-between gap-1 overflow-hidden">
         <div className="truncate text-base leading-snug font-bold">{story.title}</div>
         <div className="truncate text-xs text-mu">{TYPE[story.type]} · {story.chapterCount} chương · {STATUS[story.status]}</div>
-        <GenreTags genres={story.genres} max={3} />
+        <GenreTags genres={story.genres} />
         <p className="line-clamp-2 min-h-0 flex-1 overflow-hidden text-body leading-normal text-mu">{story.summary}</p>
         <div className="truncate text-xs text-mu">{story.author.name} · {metaText(story, metaKind, new Date(now))}</div>
       </div>

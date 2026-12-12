@@ -32,9 +32,10 @@ describe('shell', () => {
     ['/dang-ky', 'Đăng ký'], ['/quen-mat-khau', 'Quên mật khẩu'], ['/tac-gia/truyen', 'Khu tác giả'], ['/quan-tri', 'Quản trị'], ['/thong-bao', 'Thông báo']])(
     'screenTitle(%s) = %s', (p, t) => { expect(screenTitle(p)).toBe(t) })
 
-  it('GenreTags hiện +N', () => {
-    render(<GenreTags genres={[g(1), g(2), g(3), g(4), g(5)]} max={3} />)
-    expect(screen.getByText('+2')).toBeInTheDocument()
+  it('GenreTags hiện +N: app 2 chip, web 3 chip', () => {
+    render(<GenreTags genres={[g(1), g(2), g(3), g(4), g(5)]} />)
+    expect(screen.getByText('+3')).toHaveClass('md:hidden')
+    expect(screen.getByText('+2')).toHaveClass('max-md:hidden')
   })
 
   it('lời chào khách', () => {
