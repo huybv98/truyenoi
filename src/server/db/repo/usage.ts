@@ -12,12 +12,13 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
       (select count(*)::int from chapters) as chapters, (select count(distinct author_id)::int from stories) as authors`)
     return r
   },
-  // Orphaned files are about to be deleted, so they no longer count against anyone.
+  // An author is not billed for orphaned files, which are about to be deleted. The system total keeps them: they stay on R2
+  // until the cron deletes the object, and the row goes with it.
   async storageUsed(ownerId) {
     const rows = await db()
       .select({ kind: uploads.kind, bytes: sql`coalesce(sum(${uploads.sizeBytes}), 0)`.mapWith(Number) })
       .from(uploads)
-      .where(and(ne(uploads.status, 'orphaned'), ownerId === undefined ? undefined : eq(uploads.ownerId, ownerId)))
+      .where(ownerId === undefined ? undefined : and(ne(uploads.status, 'orphaned'), eq(uploads.ownerId, ownerId)))
       .groupBy(uploads.kind)
     const of = (kind: string) => rows.find((r) => r.kind === kind)?.bytes ?? 0
     return { image: of('cover') + of('page'), audio: of('audio') }

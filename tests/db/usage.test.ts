@@ -47,6 +47,17 @@ it('dung lượng tác giả tách ảnh và audio, bỏ tệp orphaned', async 
   })
 })
 
+it('tổng hệ thống tính cả tệp orphaned (vẫn nằm trên R2), hạn mức tác giả thì không', async () => {
+  const repo = getRepo()
+  const system = await repo.storageUsed()
+  const author = await repo.storageUsed('u-khac')
+  const key = `page/${crypto.randomUUID()}`
+  await repo.insertUpload({ key, ownerId: 'u-khac', kind: 'page', sizeBytes: 4000, createdAt: new Date().toISOString() })
+  await repo.markUploads([key], 'orphaned')
+  expect(await repo.storageUsed()).toEqual({ image: system.image + 4000, audio: system.audio })
+  expect(await repo.storageUsed('u-khac')).toEqual(author)
+})
+
 it('DB chạm 90%: tạo chương bị 503 UPLOAD_BLOCKED, sửa tiêu đề vẫn được', async () => {
   const c = await createChapter('kiem-tam-id', U1, { n: 900, title: 'Trước', paragraphs: ['a'] })
   vi.spyOn(getRepo(), 'dbSizeBytes').mockResolvedValue(DB_FULL)
