@@ -24,3 +24,8 @@ test('quên mật khẩu chỉ hiện xác nhận', async ({ page }) => {
   await page.getByRole('button', { name: 'Gửi liên kết' }).click()
   await expect(page.getByRole('status')).toContainText('a@b.c')
 })
+
+test('đăng ký có ô tên hiển thị', async ({ page }) => {
+  await page.goto('/dang-ky')
+  await expect(page.getByLabel('Tên hiển thị')).toBeVisible()
+})

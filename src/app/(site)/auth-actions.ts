@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation'
 import { isMockMode } from '@/server/repo'
 import { COOKIE_ROLES, ROLE_COOKIE, safeNext, type MockRole } from '@/server/session'
 
-export interface AuthState { error: string | null; email: string }
+// name: what the sign-up form keeps after an error (the backend sign-up needs it; mock sign-in ignores it).
+export interface AuthState { error: string | null; email: string; name?: string }
 
 async function setRole(role: MockRole) {
   ;(await cookies()).set(ROLE_COOKIE, role, {

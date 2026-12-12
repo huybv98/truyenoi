@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { ForgotForm } from '@/components/auth/ForgotForm'
 
-const h = vi.hoisted(() => ({ email: vi.fn(), social: vi.fn(), goTo: vi.fn() }))
+const h = vi.hoisted(() => ({ email: vi.fn(), social: vi.fn(), signUp: vi.fn(), goTo: vi.fn() }))
 vi.mock('@/app/(site)/auth-actions', () => ({ signIn: vi.fn() }))
-vi.mock('@/lib/auth-client', () => ({ authClient: { signIn: { email: h.email, social: h.social } }, goTo: h.goTo }))
-beforeEach(() => { h.email.mockReset(); h.social.mockReset(); h.goTo.mockReset() })
+vi.mock('@/lib/auth-client', () => ({ authClient: { signIn: { email: h.email, social: h.social }, signUp: { email: h.signUp } }, goTo: h.goTo }))
+beforeEach(() => { h.email.mockReset(); h.social.mockReset(); h.signUp.mockReset(); h.goTo.mockReset() })
 
 it('ForgotForm: vùng status có sẵn và rỗng, rồi mới được điền', () => {
   render(<ForgotForm />)
@@ -53,5 +53,33 @@ describe('AuthForm đăng nhập bằng Better Auth', () => {
   it('lỗi từ trang (Google) hiện ở vùng alert', () => {
     login({ notice: 'Đăng nhập Google không thành công, vui lòng thử lại.' })
     expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập Google không thành công')
+  })
+})
+
+describe('AuthForm đăng ký bằng Better Auth', () => {
+  const fill = (name: string) => {
+    render(<AuthForm mode="register" next="/tu-truyen" backend google={false} />)
+    fireEvent.change(screen.getByLabelText('Tên hiển thị'), { target: { value: name } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'moi@b.c' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'matkhau-moi' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  }
+  it('gửi tên, email, mật khẩu; xong thì tải lại trang ở next', async () => {
+    h.signUp.mockResolvedValue({ data: {}, error: null })
+    fill('Bạn Đọc')
+    await waitFor(() => expect(h.goTo).toHaveBeenCalledWith('/tu-truyen'))
+    expect(h.signUp).toHaveBeenCalledWith({ name: 'Bạn Đọc', email: 'moi@b.c', password: 'matkhau-moi' })
+  })
+  it('tên rỗng thì báo, không gọi Better Auth', async () => {
+    fill('  ')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng nhập tên hiển thị.'))
+    expect(h.signUp).not.toHaveBeenCalled()
+  })
+  it('email đã có tài khoản thì báo và giữ tên', async () => {
+    h.signUp.mockResolvedValue({ data: null, error: { status: 422, code: 'USER_ALREADY_EXISTS' } })
+    fill('Bạn Đọc')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Email này đã có tài khoản'))
+    expect(screen.getByLabelText('Tên hiển thị')).toHaveValue('Bạn Đọc')
+    expect(h.goTo).not.toHaveBeenCalled()
   })
 })
