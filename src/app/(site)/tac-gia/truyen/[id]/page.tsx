@@ -4,7 +4,7 @@ import { pageParam } from '@/lib/params'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
-import { previewUrl } from '@/server/media-url'
+import { previewUrl } from '@/server/preview-url'
 import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 

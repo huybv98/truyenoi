@@ -3,7 +3,7 @@ import { Crumbs } from '@/components/author/Crumbs'
 import { ChapterForm } from '@/components/author/ChapterForm'
 import { AppError } from '@/lib/errors'
 import { decodeParam } from '@/lib/params'
-import { previewUrl } from '@/server/media-url'
+import { previewUrl } from '@/server/preview-url'
 import { getAuthorChapterContext, getAuthorDashboard } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 

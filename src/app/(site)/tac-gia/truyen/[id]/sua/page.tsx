@@ -1,6 +1,6 @@
 import { Crumbs } from '@/components/author/Crumbs'
 import { StoryForm } from '@/components/author/StoryForm'
-import { previewUrl } from '@/server/media-url'
+import { previewUrl } from '@/server/preview-url'
 import { getAuthorDashboard, getAuthorStory } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 import { listGenres } from '@/server/services/stories'

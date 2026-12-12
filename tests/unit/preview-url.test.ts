@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { previewUrl } from '@/server/media-url'
+import { previewUrl } from '@/server/preview-url'
 
 vi.mock('@/server/env', () => ({ serverEnv: () => ({ mediaBaseUrl: 'https://media.example' }) }))
 afterEach(() => vi.unstubAllEnvs())
