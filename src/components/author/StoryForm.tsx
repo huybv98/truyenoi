@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null }
@@ -44,10 +45,11 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }
     setErrors((e) => ({ ...e, cover: '' }))
     setUploading(true)
     try {
-      const key = await uploadFile('cover', file, imageRemaining, storyId)
+      const blob = await compressImage(file, 'cover')
+      const key = await uploadFile('cover', blob, imageRemaining, storyId)
       set('coverKey', key)
       if (blobRef.current) URL.revokeObjectURL(blobRef.current)
-      blobRef.current = URL.createObjectURL(file)
+      blobRef.current = URL.createObjectURL(blob)
       setPreview(blobRef.current)
     } catch (e) { setErrors((x) => ({ ...x, cover: errText(e) })) }
     setUploading(false)

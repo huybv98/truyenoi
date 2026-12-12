@@ -1,19 +1,17 @@
 import { apiFetch } from '@/lib/api/client'
 import { presignResponseSchema } from '@/lib/api/schemas'
 import type { UploadKind } from '@/lib/api/types'
-import { validateUpload } from '@/lib/upload'
+import { CONTENT_TYPES, validateUpload } from '@/lib/upload'
 
-// shortcut: no WebP/MP3 conversion in the browser; the picked file is treated as already converted (original size).
-// Real compression arrives with the backend phase; until then limits are checked on the original bytes.
-export const ASSUMED_TYPE: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' }
-
-// Validates, presigns, then PUTs to the (mock) upload URL. Returns the storage key; throws Error with a Vietnamese message.
-export async function uploadFile(kind: UploadKind, file: File, remainingBytes: number, storyId?: string): Promise<string> {
-  const check = validateUpload(kind, ASSUMED_TYPE[kind], file.size, remainingBytes)
+// Validates, presigns, then PUTs the already-compressed file to the upload URL. Returns the storage key; throws Error with a Vietnamese message.
+export async function uploadFile(kind: UploadKind, file: Blob, remainingBytes: number, storyId?: string): Promise<string> {
+  const contentType = CONTENT_TYPES[kind]
+  const check = validateUpload(kind, contentType, file.size, remainingBytes)
   if (!check.ok) throw new Error(check.message)
-  const p = await apiFetch('/api/v1/uploads/presign', presignResponseSchema, { method: 'POST', body: JSON.stringify({ kind, contentType: ASSUMED_TYPE[kind], sizeBytes: file.size, storyId }) })
+  const p = await apiFetch('/api/v1/uploads/presign', presignResponseSchema, { method: 'POST', body: JSON.stringify({ kind, contentType, sizeBytes: file.size, storyId }) })
   let res: Response
-  try { res = await fetch(p.uploadUrl, { method: 'PUT', body: file }) } catch { throw new Error('Không kết nối được máy chủ') }
+  // The presigned signature covers Content-Type, so the PUT must send the type it was signed for.
+  try { res = await fetch(p.uploadUrl, { method: 'PUT', body: file, headers: { 'content-type': contentType } }) } catch { throw new Error('Không kết nối được máy chủ') }
   if (!res.ok) throw new Error('Tải tệp lên không thành công')
   return p.key
 }

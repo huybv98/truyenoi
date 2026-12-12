@@ -12,6 +12,21 @@ test.describe('khu tác giả', () => {
     for (let i = 0; i < 5; i++) await chips.nth(i).click()
     await expect(page.locator('[data-testid=genre-chip][aria-pressed=true]')).toHaveCount(4)
   })
+  test('ảnh bìa PNG được nén WebP trước khi tải lên', async ({ page }) => {
+    await page.goto('/tac-gia/truyen/moi')
+    const b64 = await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 1200; c.height = 1600
+      const g = c.getContext('2d')!; g.fillStyle = '#c33'; g.fillRect(0, 0, 600, 800)
+      return c.toDataURL('image/png').split(',')[1]
+    })
+    const put = page.waitForRequest((r) => r.url().includes('/api/v1/mock-upload/') && r.method() === 'PUT')
+    await page.getByLabel('Chọn ảnh bìa').setInputFiles({ name: 'bia.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') })
+    expect((await put).headers()['content-type']).toBe('image/webp')
+    // Playwright exposes no body for Blob uploads; the preview shows the same compressed blob that was uploaded.
+    const src = await page.locator('img[src^="blob:"]').getAttribute('src')
+    const magic = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u!)).arrayBuffer()); return String.fromCharCode(...b.slice(0, 4), ...b.slice(8, 12)) }, src)
+    expect(magic).toBe('RIFFWEBP')
+  })
   test('khung dung lượng có Ảnh và Audio', async ({ page }) => { await page.goto('/tac-gia'); await expect(page.getByText('Ảnh')).toBeVisible(); await expect(page.getByText('Audio')).toBeVisible() })
 })
 

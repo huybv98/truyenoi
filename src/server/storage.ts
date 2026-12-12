@@ -1,5 +1,5 @@
 import {
-  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutBucketPolicyCommand, PutObjectCommand, S3Client,
+  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutBucketCorsCommand, PutBucketPolicyCommand, PutObjectCommand, S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -112,5 +112,10 @@ export async function ensureBucket(): Promise<void> {
   await s3().send(new PutBucketPolicyCommand({
     Bucket: Bucket(),
     Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: ['s3:GetObject'], Resource: ['cover', 'page', 'audio'].map(resource) }] }),
+  }))
+  // The browser PUTs to the presigned URL from the site's origin; content-type is signed, so it must be an allowed header.
+  await s3().send(new PutBucketCorsCommand({
+    Bucket: Bucket(),
+    CORSConfiguration: { CORSRules: [{ AllowedOrigins: [serverEnv().siteUrl], AllowedMethods: ['PUT'], AllowedHeaders: ['content-type'], MaxAgeSeconds: 3600 }] },
   }))
 }

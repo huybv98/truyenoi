@@ -13,3 +13,13 @@ it('bucket dev cho đọc công khai cover/page/audio, còn backups/ vẫn riên
     await deleteObjects(keys)
   }
 })
+
+it('bucket dev cho trình duyệt ở SITE_URL PUT kèm content-type (CORS)', async () => {
+  await ensureBucket()
+  const res = await fetch(publicUrl(`cover/${crypto.randomUUID()}.webp`), {
+    method: 'OPTIONS',
+    headers: { origin: process.env.SITE_URL!, 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type' },
+  })
+  expect(res.headers.get('access-control-allow-origin')).toBe(process.env.SITE_URL)
+  expect(res.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('content-type')
+})

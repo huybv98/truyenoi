@@ -100,7 +100,7 @@ Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-desig
 - Form đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu, đăng xuất gọi Better Auth; nút Google.
 - Đổi `error=account_not_linked` thành `LINK_BLOCKED_MESSAGE` (`src/server/auth-policy.ts`) ở trang đăng nhập.
 - Form quên mật khẩu gửi `redirectTo` (trang đặt lại mật khẩu), nếu không Better Auth trả `INVALID_TOKEN`.
-- Nén WebP/MP3 trên trình duyệt và tải tệp thật bằng presigned URL.
+- Nén MP3 trên trình duyệt (ảnh WebP đã làm).
 - Ẩn khối đổi vai trò khi `MOCK=0`.
 - Chạy e2e với `MOCK=0` trên DB đã seed.
 - Sentry phía trình duyệt (hiện chỉ có phía server).
@@ -109,7 +109,6 @@ Ghi thêm từ review cuối giai đoạn backend:
 
 - Tải nhiều trang truyện tranh: presign giới hạn 120 lần mỗi 60 giây, giao diện phải chờ rồi thử lại khi nhận 429. Mỗi chương tối đa 300 trang.
 - Phiên Better Auth: Server Component gọi `getSession` không đặt lại được cookie, nên phiên trong DB được gia hạn mà cookie trên trình duyệt thì không. Làm mới cookie ở phía client (SDK Better Auth) hoặc trong route handler.
-- CORS của R2 cho `PUT` từ trình duyệt phải cho phép header `content-type`.
 - Server action `signIn`/`signOut` của chế độ giả vẫn chạy khi `MOCK=0`; thay bằng Better Auth khi làm form đăng nhập.
 - Thông báo của truyện đã xóa hoặc đã gộp dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
 
@@ -132,7 +131,7 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
 
 1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
-2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL`; tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
+2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL` với header `content-type` (chữ ký presign gồm Content-Type); tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
 3. **Worker media**: điền `bucket_name` trong `workers/media/wrangler.toml` rồi `wrangler deploy` trong `workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
 4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
 5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.

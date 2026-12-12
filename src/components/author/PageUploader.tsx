@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'
 
 export type PageItem = { key: string; src: string }
@@ -20,9 +21,10 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
     const notes = files.filter((x) => !x.type.startsWith('image/')).map((x) => `${x.name}: chỉ nhận tệp ảnh`)
     for (const f of files.filter((x) => x.type.startsWith('image/'))) {
       try {
-        const key = await uploadFile('page', f, left, storyId)
-        left -= f.size
-        added.push({ key, src: URL.createObjectURL(f) })
+        const blob = await compressImage(f, 'page')
+        const key = await uploadFile('page', blob, left, storyId)
+        left -= blob.size
+        added.push({ key, src: URL.createObjectURL(blob) })
       } catch (e) { notes.push(`${f.name}: ${errText(e)}`); break }
     }
     setError(notes.join(' '))

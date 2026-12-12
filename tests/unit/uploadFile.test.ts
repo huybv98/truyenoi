@@ -10,3 +10,14 @@ it('presign 413: ném thông báo của máy chủ, không PUT', async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1)
   expect(fetchMock.mock.calls.every((c) => (c[1] as RequestInit).method !== 'PUT')).toBe(true)
 })
+
+it.each([['page', 'image/webp'], ['audio', 'audio/mpeg']] as const)('PUT %s gửi content-type %s như chữ ký presign', async (kind, type) => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ uploadUrl: '/up', key: `${kind}/k`, expiresAt: new Date().toISOString() }), { status: 200 }))
+    .mockResolvedValueOnce(new Response(null, { status: 200 }))
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(uploadFile(kind, new Blob(['x']), 1e9)).resolves.toBe(`${kind}/k`)
+  const put = fetchMock.mock.calls[1][1] as RequestInit
+  expect(put.method).toBe('PUT')
+  expect(new Headers(put.headers).get('content-type')).toBe(type)
+})

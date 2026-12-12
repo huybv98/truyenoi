@@ -7,10 +7,11 @@ import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
 
-const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn() }))
+const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
 vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
+vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a) }))
 
 let n = 0
 const revoke = vi.fn()
@@ -19,6 +20,7 @@ beforeEach(() => {
   revoke.mockReset()
   h.apiFetch.mockReset()
   h.uploadFile.mockReset()
+  h.compressImage.mockReset().mockImplementation(async (f: Blob) => f)
   URL.createObjectURL = vi.fn(() => `blob:t${n++}`)
   URL.revokeObjectURL = revoke
 })
@@ -93,6 +95,17 @@ describe('StoryForm ảnh bìa', () => {
     expect(screen.getByRole('button', { name: 'Tạo truyện' })).toBeDisabled()
     await act(async () => { done('cover/a') })
     expect(screen.getByRole('button', { name: 'Tạo truyện' })).toBeEnabled()
+  })
+  it('nén bìa trước, tải lên blob đã nén', async () => {
+    const webp = new Blob(['w'], { type: 'image/webp' })
+    h.compressImage.mockResolvedValue(webp)
+    h.uploadFile.mockResolvedValue('cover/x')
+    render(form())
+    const png = file('a.png', 'image/png')
+    pick(screen.getByLabelText('Chọn ảnh bìa'), png)
+    await waitFor(() => expect(h.uploadFile).toHaveBeenCalled())
+    expect(h.compressImage).toHaveBeenCalledWith(png, 'cover')
+    expect(h.uploadFile.mock.calls[0].slice(0, 2)).toEqual(['cover', webp])
   })
   it('tệp không phải ảnh bị từ chối bằng tiếng Việt', async () => {
     render(form())
