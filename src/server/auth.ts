@@ -33,6 +33,9 @@ function createAuth() {
           text: `Chào ${user.name},\n\nBấm vào liên kết sau để đặt lại mật khẩu (hết hạn sau 1 giờ):\n${url}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
         })
       },
+      // A squatter who signed up first is signed in; the owner's reset must end that session, or the
+      // squatter keeps the account the reset just verified (and that Google can now link into).
+      revokeSessionsOnPasswordReset: true,
       // Only the mailbox owner can open the reset link, which is the email proof Google linking waits for.
       onPasswordReset: async ({ user }) => {
         await db().update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))

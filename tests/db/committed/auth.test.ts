@@ -85,10 +85,13 @@ it('admin đổi vai trò thì request sau thấy ngay', async () => {
   expect((await getViewer())?.role).toBe('author')
 })
 
-it('quên mật khẩu gửi đúng một mail tới email đó, có liên kết chứa token; đặt lại xong đăng nhập bằng mật khẩu mới, mật khẩu cũ bị từ chối, emailVerified = true', async () => {
+it('quên mật khẩu gửi đúng một mail tới email đó, có liên kết chứa token; đặt lại xong đăng nhập bằng mật khẩu mới, mật khẩu cũ bị từ chối, emailVerified = true, phiên cũ bị thu hồi', async () => {
   const email = newEmail()
-  await signUp(email)
+  // The sign-up session stands in for a squatter who registered the email first.
+  cookieHeader = cookiesOf(await signUp(email))
+  expect(await getViewer()).not.toBeNull()
   await resetPassword(email, 'matkhau-moi-1')
+  expect(await getViewer()).toBeNull()
   expect((await call('/sign-in/email', { email, password: 'matkhau-moi-1' })).status).toBe(200)
   expect((await call('/sign-in/email', { email, password: 'matkhau-cu-1' })).status).toBe(401)
   expect((await db().select({ v: user.emailVerified }).from(user).where(eq(user.email, email)))[0].v).toBe(true)
