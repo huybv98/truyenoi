@@ -56,7 +56,7 @@ Chủ dự án muốn có danh sách chức năng đầy đủ ngay từ đầu,
 | Icon | Phosphor Icons (`@phosphor-icons/react`; app Expo dùng bản React Native) | Chủ dự án chốt. Toàn app dùng kiểu nét (regular), riêng lối tắt trang chủ app và mục đang chọn dùng kiểu tô đặc (fill) |
 | Database | PostgreSQL (Neon Free 0.5GB) + Drizzle ORM | Chữ của chương lưu trong DB |
 | Tìm kiếm | Postgres `unaccent` + `pg_trgm` | Chỉ thêm Meilisearch khi tìm kiếm chậm |
-| Đăng nhập | Auth.js: email + mật khẩu, Google (Facebook để P2) | |
+| Đăng nhập | Better Auth: email + mật khẩu, Google (Facebook để P2). Đổi từ Auth.js, xem `2026-12-11-truyen-backend-design.md` mục 6.4 | |
 | Ảnh | Chuyển sang WebP ngay trên trình duyệt, **chỉ 1 cỡ** (rộng tối đa khoảng 1000px, chất lượng khoảng 75), không giữ ảnh gốc. Upload thẳng lên R2 bằng presigned URL | Lựa chọn của builder: để tiết kiệm 10GB miễn phí và tránh giới hạn 4.5MB/request của Vercel. Không dùng tính năng tối ưu ảnh của Vercel |
 | Lưu trữ | Cloudflare R2 (10GB miễn phí, không tính phí băng thông) | P0–P1: phục vụ ảnh qua một Cloudflare Worker trên `*.workers.dev` có gắn binding R2, **không dùng `r2.dev`** vì bị giới hạn tốc độ. P2: chuyển sang tên miền riêng có Cloudflare cache |
 | CDN | Cloudflare Free | |
