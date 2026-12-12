@@ -9,7 +9,11 @@ let client: S3Client | undefined
 // Lazy: importing this module reads no env and opens nothing; mock mode never calls these.
 function s3(): S3Client {
   const { endpoint, region, accessKeyId, secretAccessKey } = serverEnv().s3
-  return (client ??= new S3Client({ endpoint, region, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } }))
+  return (client ??= new S3Client({
+    endpoint, region, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey },
+    // The default (WHEN_SUPPORTED) signs a CRC32 of the empty body into presigned PUT URLs, which S3 and R2 then enforce on the real upload.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+  }))
 }
 const Bucket = () => serverEnv().s3.bucket
 

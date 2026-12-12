@@ -58,6 +58,13 @@ it('presigned PUT sai cỡ đã ký bị kho từ chối', async () => {
   expect((await fetch(uploadUrl, { method: 'PUT', body: new Uint8Array(150), headers: { 'content-type': 'image/webp' } })).status).toBe(403)
 })
 
+it('URL presign ký đúng loại và cỡ, không kèm checksum của thân rỗng', async () => {
+  // RustFS ignores a checksum parameter, but S3 and R2 would reject every non-empty upload against the empty-body CRC32.
+  const q = new URL((await presignOk(U1, 'page', 100, 'hai-tac-id')).uploadUrl).searchParams
+  expect(q.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host')
+  expect([...q.keys()].filter((k) => /checksum/i.test(k))).toEqual([])
+})
+
 it('admin tải bìa cho truyện của tác giả: dung lượng tính cho chủ truyện', async () => {
   const repo = getRepo()
   const adminBefore = await repo.storageUsed('u-thu-ha')
