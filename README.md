@@ -88,7 +88,7 @@ MOCK=0 pnpm dev
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
 - Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng.
 - Docker image: `docker build -t truyen .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
-- Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `DATABASE_URL`.
+- Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `BACKUP_DATABASE_URL`.
 
 ## Việc của giai đoạn tích hợp
 
@@ -107,7 +107,7 @@ Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-desig
 
 Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
 
-1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
+1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
 2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL`; tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
 3. **Worker media**: điền `bucket_name` trong `workers/media/wrangler.toml` rồi `wrangler deploy` trong `workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
 4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
@@ -115,14 +115,15 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`.
 7. **Sentry**: tạo project, đặt `SENTRY_DSN`.
 8. **Vercel**: đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
-9. **GitHub Actions secrets** cho sao lưu hằng đêm: `DATABASE_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `DATABASE_URL` thì workflow bỏ qua.
+9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
 | `MOCK` | Vercel | `1` dữ liệu giả, `0` backend thật |
 | `SITE_URL` | Vercel | địa chỉ gốc của site, dùng kiểm `Origin` và CORS của R2 |
-| `DATABASE_URL` | Vercel, GitHub secret | chuỗi Neon pooled |
+| `DATABASE_URL` | Vercel | chuỗi Neon pooled |
+| `BACKUP_DATABASE_URL` | GitHub secret | chuỗi Neon trực tiếp (unpooled), chỉ cho `pg_dump` của job sao lưu |
 | `BETTER_AUTH_SECRET` | Vercel | ít nhất 32 ký tự ngẫu nhiên |
 | `S3_ENDPOINT` | Vercel, GitHub secret | endpoint S3 của R2 |
 | `S3_REGION` | Vercel, GitHub secret | `auto` với R2 |

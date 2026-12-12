@@ -7,7 +7,8 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Neon's direct (unpooled) string, not the app's pooled DATABASE_URL: pg_dump needs a session-level connection.
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
       S3_BUCKET: ${{ secrets.S3_BUCKET }}
       S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
       AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
@@ -17,8 +18,8 @@ jobs:
       - name: Check secrets
         id: gate
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::notice::Secret DATABASE_URL chưa đặt, bỏ qua sao lưu."
+          if [ -z "$BACKUP_DATABASE_URL" ]; then
+            echo "::notice::Secret BACKUP_DATABASE_URL chưa đặt, bỏ qua sao lưu."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -28,7 +29,8 @@ jobs:
         run: |
           set -euo pipefail
           # pipefail makes a failed pg_dump fail the job instead of uploading an empty gzip.
-          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump --no-owner "$DATABASE_URL"' | gzip > backup.sql.gz
+          # pg_dump refuses a server newer than itself but dumps older ones, so the client stays on the newest major.
+          docker run --rm -e BACKUP_DATABASE_URL postgres:18 sh -c 'pg_dump --no-owner "$BACKUP_DATABASE_URL"' | gzip > backup.sql.gz
       - name: Upload
         if: steps.gate.outputs.run == 'true'
         run: |
