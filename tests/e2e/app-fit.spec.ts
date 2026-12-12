@@ -38,3 +38,20 @@ test('khám phá: chip thể loại không bị cắt giữa chữ', async ({ pa
   })
   expect(cut).toEqual([])
 })
+
+test('quản trị: ô trong bảng người dùng không xuống dòng', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'mock_role', value: 'admin', url: baseURL! }])
+  await page.goto('/quan-tri')
+  const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Email' }) })
+  const wrapped = await table.evaluate((t) => {
+    const out: string[] = []
+    const walk = document.createTreeWalker(t, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.textContent?.trim()) continue
+      const r = document.createRange(); r.selectNodeContents(n)
+      if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(n.textContent)
+    }
+    return out
+  })
+  expect(wrapped).toEqual([])
+})
