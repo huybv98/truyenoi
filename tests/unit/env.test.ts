@@ -21,6 +21,10 @@ it('nhận postgresql:// và https://', () => {
   expect(env.databaseUrl).toBe('postgresql://u:p@db.example:5432/x')
   expect(env.siteUrl).toBe('https://truyen.example')
 })
+it('MEDIA_BASE_URL bỏ dấu / ở cuối, để URL tệp không thành //cover/...', () => {
+  expect(parseServerEnv({ ...valid, MEDIA_BASE_URL: 'https://truyen-media.x.workers.dev//' }).mediaBaseUrl).toBe('https://truyen-media.x.workers.dev')
+  expect(parseServerEnv(valid).mediaBaseUrl).toBe('http://localhost:9000/truyen')
+})
 it('nhóm tùy chọn thiếu một biến thì tắt cả nhóm', () => {
   expect(parseServerEnv({ ...valid, GOOGLE_CLIENT_ID: 'id' }).google).toBeUndefined()
 })

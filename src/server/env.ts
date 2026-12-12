@@ -42,7 +42,8 @@ export function parseServerEnv(src: Record<string, string | undefined>): ServerE
     betterAuthSecret: v('BETTER_AUTH_SECRET'),
     siteUrl: v('SITE_URL'),
     s3: { endpoint: v('S3_ENDPOINT'), region: v('S3_REGION'), bucket: v('S3_BUCKET'), accessKeyId: v('S3_ACCESS_KEY_ID'), secretAccessKey: v('S3_SECRET_ACCESS_KEY') },
-    mediaBaseUrl: v('MEDIA_BASE_URL'),
+    // media-url.ts appends '/<key>'; a trailing slash would give '//cover/...', which the Worker serves as 404.
+    mediaBaseUrl: v('MEDIA_BASE_URL').replace(/\/+$/, ''),
     cronSecret: v('CRON_SECRET'),
     google: group(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], () => ({ clientId: v('GOOGLE_CLIENT_ID'), clientSecret: v('GOOGLE_CLIENT_SECRET') })),
     smtp: group(['SMTP_URL', 'MAIL_FROM'], () => ({ url: v('SMTP_URL'), from: v('MAIL_FROM') })),
