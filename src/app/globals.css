@@ -221,6 +221,7 @@
   --ux-accent-soft: var(--acs);
   --ux-danger: var(--destructive);
   --ux-mint: var(--g1-fg);
+  --ux-warn: var(--g4-fg);
   --ux-ease: var(--ease);
   --ux-spring: var(--spring);
   --ux-shadow: rgb(30 34 90 / .14);
