@@ -20,7 +20,8 @@ function Item({ href, icon, children }: { href: string; icon: ReactNode; childre
 export default async function Page() {
   const viewer = await getViewer()
   return (
-    <main className="container-page pb-8">
+    <div className="container-page pb-8">
+      <h1 className="sr-only">Tài khoản</h1>
       {/* Full window width on web (SiteChrome): profile and account links on the left, appearance on the right. The app keeps one column in the same order. */}
       <div className="grid gap-x-6 md:grid-cols-2 md:items-start">
         <div className="flex items-center gap-3.5 py-5">
@@ -49,6 +50,6 @@ export default async function Page() {
           </nav>
         )}
       </div>
-    </main>
+    </div>
   )
 }

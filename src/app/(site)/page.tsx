@@ -54,6 +54,8 @@ export default async function HomePage() {
 
   return (
     <div className="container-page pb-8">
+      {/* The brand sits in the header, so the page's own name is for screen readers only. */}
+      <h1 className="sr-only">Trang chủ</h1>
       <HeroCarousel stories={feed.hero} />
       <QuickLinks genres={genres} />
       {viewer && feed.continueReading.length > 0 && (

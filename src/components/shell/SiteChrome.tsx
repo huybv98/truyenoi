@@ -34,7 +34,8 @@ export function SiteChrome({ viewer, genres, children }: { viewer: Me | null; ge
     // display: contents keeps header, page and footer as flex children of body; the variable reaches every container-page inside.
     <div className={cn('contents', isWideScreen(pathname) && '[--page-max:none]')}>
       <Header variant={title ? 'sub' : 'main'} title={title ?? undefined} viewer={viewer} genres={genres} path={qs ? `${pathname}?${qs}` : pathname} />
-      <div className="flex-1">{children}</div>
+      {/* The layout owns the one main landmark, so pages, 404 and error screens never nest a second one. */}
+      <main className="flex-1">{children}</main>
       {/* The author and admin workspaces are tools, not a reading page: no marketing footer (its copy also collides with the quota labels). */}
       {!pathname.startsWith('/tac-gia') && !pathname.startsWith('/quan-tri') && <Footer />}
       {MAIN_SCREENS.includes(pathname) && <BottomNav active={activeNavKey(pathname, sp)} />}

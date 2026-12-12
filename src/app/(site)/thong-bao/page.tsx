@@ -15,7 +15,7 @@ export default async function Page() {
   const items = await listNotifications(viewer.id)
   const now = new Date()
   return (
-    <main className="container-page pb-8">
+    <div className="container-page pb-8">
       {/* The app header already shows the screen title. */}
       <h1 className="pt-3.5 pb-3 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Thông báo</h1>
       {items.length === 0 ? <EmptyState icon={Bell} title="Chưa có thông báo nào." /> : (
@@ -37,6 +37,6 @@ export default async function Page() {
           })}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

@@ -10,12 +10,12 @@ export default async function Page() {
   const [reading, following] = await Promise.all([getLibrary(viewer.id, 'reading'), getLibrary(viewer.id, 'following')])
   // App keeps the two tabs; web gets filters and a list. Split by CSS, not a media-query hook, so the web never flashes the app layout on load.
   return (
-    <main className="container-page">
+    <div className="container-page">
       <div className="md:hidden">
         <h1 className="sr-only">Tủ truyện</h1>
         <LibraryTabs reading={reading} following={following} />
       </div>
       <div className="hidden md:block"><LibraryBrowser reading={reading} following={following} /></div>
-    </main>
+    </div>
   )
 }

@@ -27,6 +27,13 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
   if (!chapter) notFound() // unknown slug, or n beyond the published chapters
   const viewer = await getViewer()
   const total = chapter.story.chapterCount
-  if (chapter.kind === 'comic') return <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
-  return <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
+  // The bar shows the chapter in view and each chapter has its own h2, so the screen's h1 names the story, for screen readers only.
+  return (
+    <>
+      <h1 className="sr-only">{chapter.story.title}</h1>
+      {chapter.kind === 'comic'
+        ? <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
+        : <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />}
+    </>
+  )
 }
