@@ -103,6 +103,9 @@ function validateChapter(story: StoryRow, input: Partial<ChapterInput>, full: bo
   if ((full || input.title !== undefined) && !input.title?.trim()) f.title = 'Nhập tên chương'
   const body = story.type === 'text' ? input.paragraphs : input.pageKeys
   if ((full || body !== undefined) && !body?.length) f[story.type === 'text' ? 'paragraphs' : 'pageKeys'] = story.type === 'text' ? 'Nhập nội dung chương' : 'Thêm ít nhất một trang'
+  // The other type's body would be stored (its keys attached and billed) but never shown.
+  if (story.type === 'text' && input.pageKeys !== undefined) f.pageKeys = 'Truyện chữ không có trang ảnh'
+  if (story.type === 'comic' && input.paragraphs !== undefined) f.paragraphs = 'Truyện tranh không có nội dung chữ'
   if (Object.keys(f).length) throw invalid(f)
 }
 

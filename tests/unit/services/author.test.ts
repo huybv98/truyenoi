@@ -52,6 +52,14 @@ it('sửa chương, đổi số trùng bị cấm', async () => {
   expect((await updateChapter(c.id, U1, { title: 'Đổi' })).title).toBe('Đổi')
   await expect(updateChapter(c.id, U1, { n: 2 })).rejects.toMatchObject({ code: 'CONFLICT' })
 })
+it('chương không nhận thân của loại truyện khác: pageKeys ở truyện chữ, paragraphs ở truyện tranh', async () => {
+  const noPages = { status: 400, code: 'VALIDATION_ERROR', fields: { pageKeys: 'Truyện chữ không có trang ảnh' } }
+  const noText = { status: 400, code: 'VALIDATION_ERROR', fields: { paragraphs: 'Truyện tranh không có nội dung chữ' } }
+  await expect(createChapter('kiem-tam-id', U1, { n: 501, title: 'x', paragraphs: ['a'], pageKeys: ['page/a.webp'] })).rejects.toMatchObject(noPages)
+  await expect(updateChapter('kiem-tam-id:1', U1, { pageKeys: ['page/a.webp'] })).rejects.toMatchObject(noPages)
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: ['page/a.webp'], paragraphs: ['a'] })).rejects.toMatchObject(noText)
+  await expect(updateChapter('hai-tac-id:1', U1, { paragraphs: ['a'] })).rejects.toMatchObject(noText)
+})
 it('audio: đặt, gỡ, truyện tranh bị từ chối', async () => {
   const id = 'kiem-tam-id:1'
   await setChapterAudio(id, U1, { key: await audioKey(1000, '/mock/audio/sample.wav'), durationSec: 30, sizeBytes: 1000 })
