@@ -85,7 +85,7 @@ export interface Repo {
   findUploads(keys: string[]): Promise<UploadRow[]>
   confirmUploadSize(key: string, sizeBytes: number): Promise<void> // the measured size replaces the declared one
   markUploads(keys: string[], status: 'orphaned'): Promise<void>
-  listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references
+  listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references; at most 1000
   deleteUploads(keys: string[], now: string): Promise<string[]> // re-checks listCleanup's rule; returns the keys actually deleted
 }
 

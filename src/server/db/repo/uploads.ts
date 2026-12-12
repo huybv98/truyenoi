@@ -15,6 +15,8 @@ const cleanable = (now: string) => and(
   unreferenced,
 )
 
+const CLEANUP_BATCH = 1000
+
 const present = (keys: (string | null | undefined)[]) => [...new Set(keys.filter((k): k is string => !!k))]
 
 // Called inside the transaction of the write that now references these keys.
@@ -59,8 +61,9 @@ export const uploadMethods: UploadMethods = {
     if (keys.length) await db().update(uploads).set({ status }).where(inArray(uploads.key, keys))
   },
   // References are re-checked here, so a key re-attached after being marked is never listed.
+  // One batch per run keeps deleteUploads' IN list far below Postgres' 65535 bind parameters; the rest waits for the next run.
   async listCleanup(now) {
-    return (await db().select({ key: uploads.key }).from(uploads).where(cleanable(now))).map((r) => r.key)
+    return (await db().select({ key: uploads.key }).from(uploads).where(cleanable(now)).limit(CLEANUP_BATCH)).map((r) => r.key)
   },
   // The same check again inside the delete, so a key attached since it was listed keeps its row; a concurrent attach either
   // commits first (the row no longer qualifies) or finds the row gone and rolls back (attachKeys).

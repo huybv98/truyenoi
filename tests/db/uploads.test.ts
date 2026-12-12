@@ -3,6 +3,8 @@ import { z } from 'zod'
 import type { Me } from '@/lib/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
+import { db } from '@/server/db/client'
+import { uploads } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 import { deleteStory, mergeStory } from '@/server/services/admin'
 import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
@@ -232,6 +234,12 @@ it('pending quá 24 giờ bị dọn, pending mới thì giữ', async () => {
   expect(listed).not.toContain(fresh)
   expect((await cron('Bearer test-cron')).status).toBe(200)
   expect(await statusOf([old, fresh])).toEqual({ [fresh]: 'pending' })
+})
+
+it('mỗi lần dọn lấy tối đa 1000 khóa, để câu xóa không vượt giới hạn tham số của Postgres', async () => {
+  const createdAt = new Date()
+  await db().insert(uploads).values(Array.from({ length: 1001 }, () => ({ key: uuidKey('page'), ownerId: 'u1', kind: 'page' as const, sizeBytes: 1, status: 'orphaned' as const, createdAt })))
+  expect(await getRepo().listCleanup(createdAt.toISOString())).toHaveLength(1000)
 })
 
 it('presign thứ hai vượt hạn mức vì tính cả pending', async () => {
