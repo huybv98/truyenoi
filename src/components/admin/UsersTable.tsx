@@ -33,8 +33,8 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
       <DialogContent showCloseButton={false}>
         <DialogHeader><DialogTitle>Hạn mức của {user.name}</DialogTitle><DialogDescription>Để trống để dùng mặc định (ảnh {formatGb(DEFAULT_IMAGE_LIMIT)}, audio {formatGb(DEFAULT_AUDIO_LIMIT)}).</DialogDescription></DialogHeader>
         <div className="grid gap-3">
-          <div className="grid gap-1.5"><Label htmlFor="q-image">Ảnh (GB)</Label><Input id="q-image" inputMode="decimal" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" value={image} onChange={(e) => setImage(e.target.value)} placeholder="mặc định" /></div>
-          <div className="grid gap-1.5"><Label htmlFor="q-audio">Audio (GB)</Label><Input id="q-audio" inputMode="decimal" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" value={audio} onChange={(e) => setAudio(e.target.value)} placeholder="mặc định" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="q-image">Ảnh (GB)</Label><Input id="q-image" inputMode="decimal" value={image} onChange={(e) => setImage(e.target.value)} placeholder="mặc định" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="q-audio">Audio (GB)</Label><Input id="q-audio" inputMode="decimal" value={audio} onChange={(e) => setAudio(e.target.value)} placeholder="mặc định" /></div>
           {err && <p role="alert" className="text-body text-destructive">{err}</p>}
         </div>
         <DialogFooter>
@@ -64,17 +64,17 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
     <section className="mt-5" aria-labelledby="users-h">
       <h2 id="users-h" className="pb-2 text-base font-bold">Người dùng</h2>
       {err && <p role="alert" className="pb-2 text-body text-destructive">{err}</p>}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-sf p-2 shadow-3">
         <table className="w-full min-w-[640px] border-collapse text-left text-body">
-          <thead><tr className="border-b border-bd text-mu"><th className="py-2 pr-3 font-medium">Tên</th><th className="py-2 pr-3 font-medium">Email</th><th className="py-2 pr-3 font-medium">Vai trò</th><th className="py-2 pr-3 font-medium">Hạn mức (Ảnh · Audio)</th><th className="py-2" /></tr></thead>
+          <thead><tr className="text-mu"><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Tên</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Email</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Vai trò</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Hạn mức (Ảnh · Audio)</th><th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
           <tbody>
             {items.map((u) => (
-              <tr key={u.id} data-testid="admin-user" className="border-b border-bd">
-                <td className="py-2 pr-3">{u.name}</td><td className="py-2 pr-3 text-mu">{u.email}</td><td className="py-2 pr-3">{ROLE[u.role]}</td>
-                <td className="py-2 pr-3 whitespace-nowrap">
+              <tr key={u.id} data-testid="admin-user" className="border-t border-bd">
+                <td className="px-3 py-2">{u.name}</td><td className="px-3 py-2 text-mu">{u.email}</td><td className="px-3 py-2">{ROLE[u.role]}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
                   <Button variant="ghost" size="sm" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
                 </td>
-                <td className="py-2 whitespace-nowrap">
+                <td className="px-3 py-2 whitespace-nowrap">
                   {/* The server refuses a role change on your own account, so the toggle is not offered. */}
                   {u.id !== viewerId && (u.role === 'reader' || u.role === 'author') && (
                     <Button variant="outline" size="sm" disabled={busyId === u.id} onClick={() => toggle(u)}>{u.role === 'author' ? 'Thu quyền tác giả' : 'Cấp quyền tác giả'}</Button>

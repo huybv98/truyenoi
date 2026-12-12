@@ -21,9 +21,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <div className="container-page pb-6">
       <div className="max-w-4xl">
-        <h1 className="pt-3.5 text-xl font-bold">Quản trị</h1>
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
-          {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-xl bg-sf px-3.5 py-3"><b className="block text-lg tabular-nums">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
+        <h1 className="pt-3.5 text-xl font-extrabold tracking-tight md:text-2xl">Quản trị</h1>
+        <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+          {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
         </div>
         <StorageUsage usage={overview.storage} />
         <UsersTable key={page} viewerId={viewer.id} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />

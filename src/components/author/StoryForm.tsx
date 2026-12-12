@@ -17,7 +17,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null }
-const FIELD = 'h-11 md:h-8 md:pointer-coarse:h-11'
 
 export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; imageRemaining: number }) {
   const router = useRouter()
@@ -73,7 +72,7 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
     <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-2 pt-2 pb-6">
       <div className="flex items-end gap-3">
         <div className="relative w-[120px]">
-          {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-bd p-2 text-center text-body text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-2xs">Tỉ lệ 3:4, tối đa 2MB</small></div>}
+          {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-bd bg-sf p-2 text-center text-body text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-2xs">Tỉ lệ 3:4, tối đa 2MB</small></div>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Chọn ảnh bìa" onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = '' }} />
         <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
@@ -81,7 +80,7 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
       {errors.cover && <p role="alert" className="text-body text-destructive">{errors.cover}</p>}
 
       <Label htmlFor="sf-t" className="mt-2">Tên truyện</Label>
-      <Input id="sf-t" className={FIELD} value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
+      <Input id="sf-t" value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
       {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
 
       <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">

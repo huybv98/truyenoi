@@ -36,15 +36,15 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
       <h2 id="dup-h" className="pb-2 text-base font-bold">Truyện có thể bị trùng</h2>
       {items.length === 0 && <p className="text-sm text-mu">Không có truyện nào bị trùng.</p>}
       {items.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-sf p-2 shadow-3">
           <table className="w-full min-w-[560px] border-collapse text-left text-body">
-            <thead><tr className="border-b border-bd text-mu"><th className="py-2 pr-3 font-medium">Truyện</th><th className="py-2 pr-3 font-medium">Người đăng</th><th className="py-2 pr-3 font-medium">Trùng với</th><th className="py-2" /></tr></thead>
+            <thead><tr className="text-mu"><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Truyện</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Người đăng</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Trùng với</th><th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
             <tbody>
               {items.map((d) => (
-                <tr key={d.story.id} data-testid="admin-duplicate" className="border-b border-bd">
-                  <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{d.story.title}</Link></td>
-                  <td className="py-2 pr-3 text-mu">{d.uploader}</td><td className="py-2 pr-3">{d.duplicateOf.title}</td>
-                  <td className="py-2 whitespace-nowrap">
+                <tr key={d.story.id} data-testid="admin-duplicate" className="border-t border-bd">
+                  <td className="px-3 py-2"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{d.story.title}</Link></td>
+                  <td className="px-3 py-2 text-mu">{d.uploader}</td><td className="px-3 py-2">{d.duplicateOf.title}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">
                     <Button variant="outline" size="sm" onClick={() => ask({ kind: 'merge', item: d })}>Gộp</Button>{' '}
                     <Button variant="outline" size="sm" onClick={() => ask({ kind: 'delete', item: d })}>Xóa</Button>
                   </td>

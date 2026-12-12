@@ -13,7 +13,7 @@ export default async function Page() {
     <div className="container-page">
       <div className="max-w-3xl">
         <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: 'Tạo truyện mới' }]} />
-        <h1 className="pt-2 text-xl font-bold">Tạo truyện mới</h1>
+        <h1 className="pt-2 text-xl font-extrabold tracking-tight md:text-2xl">Tạo truyện mới</h1>
         <StoryForm genres={genres} imageRemaining={image.limitBytes - image.usedBytes} />
       </div>
     </div>
