@@ -64,7 +64,7 @@ export const uploadMethods: UploadMethods = {
     if (keys.length) await db().update(uploads).set({ status }).where(inArray(uploads.key, keys))
   },
   // References are re-checked here, so a key re-attached after being marked is never listed.
-  // One batch per run keeps deleteUploads' IN list far below Postgres' 65535 bind parameters; the rest waits for the next run.
+  // Batches keep deleteUploads' IN list far below Postgres' 65535 bind parameters; the cron repeats until a batch comes back short.
   async listCleanup(now) {
     return (await db().select({ key: uploads.key }).from(uploads).where(cleanable(now)).limit(CLEANUP_BATCH)).map((r) => r.key)
   },

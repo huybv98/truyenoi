@@ -8,6 +8,10 @@ import { checkUsageAlerts } from '@/server/services/alerts'
 const digest = (s: string) => createHash('sha256').update(s).digest()
 // Windows last at most an hour (reports), so one that started 25 hours ago ended over a day ago.
 const RATE_LIMIT_RETENTION_MS = 25 * 3600_000
+// listCleanup returns at most this many keys (Repo); a full batch means more may be waiting.
+const CLEANUP_BATCH = 1000
+// Leaves room in the function's time limit for the steps after the file cleanup.
+const CLEANUP_BUDGET_MS = 20_000
 
 // Vercel Cron calls this daily with "Authorization: Bearer <CRON_SECRET>" (vercel.json).
 export const GET = withRoute(async (req: Request) => {
@@ -18,14 +22,22 @@ export const GET = withRoute(async (req: Request) => {
   }
   const repo = getRepo()
   const now = new Date().toISOString()
-  // Rows first, re-checked inside the delete: a key attached since it was listed keeps its row and its file.
-  // If storage fails afterwards, the cost is a leaked object, never a referenced file lost.
-  const keys = await repo.deleteUploads(await repo.listCleanup(now), now)
   const { deleteObjects } = await import('@/server/storage')
-  await deleteObjects(keys)
+  const started = Date.now()
+  let deleted = 0
+  // Batches until the backlog is gone (a deleted comic can leave thousands of files) or the time budget runs out.
+  for (;;) {
+    const listed = await repo.listCleanup(now)
+    // Rows first, re-checked inside the delete: a key attached since it was listed keeps its row and its file.
+    // If storage fails afterwards, the cost is a leaked object, never a referenced file lost.
+    const keys = await repo.deleteUploads(listed, now)
+    await deleteObjects(keys)
+    deleted += keys.length
+    if (listed.length < CLEANUP_BATCH || Date.now() - started >= CLEANUP_BUDGET_MS) break
+  }
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
   // Last, so a failure here never strands rows already deleted above with their objects still stored.
   await checkUsageAlerts(now)
-  return json({ deleted: keys.length })
+  return json({ deleted })
 })
