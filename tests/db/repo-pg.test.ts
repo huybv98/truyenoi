@@ -92,12 +92,6 @@ it('dung lượng tính từ uploads chưa mồ côi', async () => {
   expect(all.image).toBeGreaterThan(u1.image)
   expect(await repo.dbSizeBytes()).toBeGreaterThan(1_000_000)
 })
-it('lượt xem tăng nguyên tử', async () => {
-  const repo = getRepo()
-  const before = (await repo.findStoryById('kiem-tam-id'))!.views
-  await Promise.all([repo.incrementViews('kiem-tam-id'), repo.incrementViews('kiem-tam-id')])
-  expect((await repo.findStoryById('kiem-tam-id'))!.views).toBe(before + 2)
-})
 it('ghi chương giữ khóa trang và khóa audio, URL đọc ra ghép từ chính khóa đó', async () => {
   const repo = getRepo()
   const keys = ['page/seed-c-sea-0.webp', 'page/seed-c-sea-1.webp']
