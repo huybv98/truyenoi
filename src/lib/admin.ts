@@ -1,4 +1,4 @@
-import type { UploadKind } from '@/lib/api/types'
+import type { StorageUsage, UploadKind } from '@/lib/api/types'
 
 const GB = 1024 ** 3
 
@@ -38,6 +38,9 @@ export function quotaChange(initialText: string, text: string): number | null | 
 
 // Free-plan limits are hard caps, so writes stop at 90% while there is still room left.
 export const atBlockLevel = (used: number, limit: number): boolean => used >= 0.9 * limit
+
+// Everything on R2: user files and the DB backups (spec 6.10: backups count toward the R2 total, not an author's quota).
+export const r2UsedBytes = (r2: Omit<StorageUsage['r2'], 'limitBytes'>): number => r2.imageBytes + r2.audioBytes + r2.backupBytes
 
 // At 90% of the plan limit on R2 or Worker requests: block every upload kind.
 export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: number, workerLimit: number): UploadKind[] {

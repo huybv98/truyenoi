@@ -111,7 +111,7 @@ export type UploadKind = 'cover' | 'page' | 'audio';
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
 export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
 
-export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] }
+export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] } // backupBytes: bản sao lưu DB dưới backups/, tính vào tổng R2 và ngưỡng chặn, không tính hạn mức tác giả
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
 export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }

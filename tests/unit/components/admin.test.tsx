@@ -14,11 +14,18 @@ beforeEach(() => { refresh.mockClear(); apiFetch.mockReset(); apiFetch.mockResol
 
 const sum = (id: string, title: string) => ({ id, slug: id, title }) as unknown as StorySummary
 const dup: DuplicateCandidate = { story: sum('s2', 'Bản hai'), uploader: 'reup', duplicateOf: sum('s1', 'Bản một') }
-const usage = (blocked: Usage['blocked']): Usage => ({ r2: { imageBytes: 1, audioBytes: 1, limitBytes: 10 }, db: { usedBytes: 1, limitBytes: 10 }, workerRequestsToday: { used: 1, limit: 10 }, blocked })
+const usage = (blocked: Usage['blocked']): Usage => ({ r2: { imageBytes: 1, audioBytes: 1, backupBytes: 0, limitBytes: 10 }, db: { usedBytes: 1, limitBytes: 10 }, workerRequestsToday: { used: 1, limit: 10 }, blocked })
 
 it('báo đang chặn loại upload', () => {
   render(<StorageUsage usage={usage(['audio'])} />)
   expect(screen.getByRole('status')).toHaveTextContent('Đang chặn upload: audio')
+})
+it('R2 hiện phần sao lưu và cộng nó vào tổng đã dùng', () => {
+  const GiB = 1024 ** 3
+  render(<StorageUsage usage={{ ...usage([]), r2: { imageBytes: 2 * GiB, audioBytes: GiB, backupBytes: 6 * GiB, limitBytes: 10 * GiB } }} />)
+  expect(screen.getByText('Cloudflare R2 (ảnh 2 GB + audio 1 GB + sao lưu 6 GB)')).toBeInTheDocument()
+  expect(screen.getByText('9 GB / 10 GB')).toBeInTheDocument()
+  expect(screen.getByRole('progressbar', { name: /Cloudflare R2/ })).toHaveAttribute('aria-valuenow', '90')
 })
 it('không có dòng chặn khi không chặn gì', () => {
   render(<StorageUsage usage={usage([])} />)

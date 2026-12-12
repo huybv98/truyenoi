@@ -1,4 +1,4 @@
-import { atBlockLevel } from '@/lib/admin'
+import { atBlockLevel, r2UsedBytes } from '@/lib/admin'
 import { getRepo } from '@/server/repo'
 import { storageUsage } from './usage'
 
@@ -14,7 +14,7 @@ export async function checkUsageAlerts(now: string): Promise<void> {
   const repo = getRepo()
   const u = await storageUsage()
   const over = {
-    r2: atBlockLevel(u.r2.imageBytes + u.r2.audioBytes, u.r2.limitBytes),
+    r2: atBlockLevel(r2UsedBytes(u.r2), u.r2.limitBytes),
     db: atBlockLevel(u.db.usedBytes, u.db.limitBytes),
     worker: atBlockLevel(u.workerRequestsToday.used, u.workerRequestsToday.limit),
   }

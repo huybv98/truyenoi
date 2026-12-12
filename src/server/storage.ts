@@ -1,5 +1,6 @@
 import {
-  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutBucketPolicyCommand, PutObjectCommand, S3Client, S3ServiceException,
+  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutBucketPolicyCommand, PutObjectCommand, S3Client,
+  S3ServiceException,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { serverEnv } from '@/server/env'
@@ -62,6 +63,29 @@ export async function deleteObjects(keys: string[]): Promise<void> {
     // Throw so the caller keeps the rows and the next run retries these files.
     if (r.Errors?.length) throw new Error(`S3 delete failed for ${r.Errors.length} keys, first: ${r.Errors[0].Key} ${r.Errors[0].Code}`)
   }
+}
+
+const BACKUP_TTL_MS = 3600_000
+let backupCache: { at: number; value: number } | undefined
+
+// Bytes of the nightly DB dumps under backups/: they count toward the R2 total (spec 6.10), not toward any author's quota.
+// Cached 1 hour; a failure keeps the last good value (0 only if there never was one) and retries after the TTL.
+export async function backupBytes(): Promise<number> {
+  if (backupCache && Date.now() - backupCache.at < BACKUP_TTL_MS) return backupCache.value
+  try {
+    let total = 0
+    let token: string | undefined
+    do {
+      const r = await s3().send(new ListObjectsV2Command({ Bucket: Bucket(), Prefix: 'backups/', ...(token && { ContinuationToken: token }) }))
+      total += (r.Contents ?? []).reduce((n, o) => n + (o.Size ?? 0), 0)
+      token = r.IsTruncated ? r.NextContinuationToken : undefined
+    } while (token)
+    backupCache = { at: Date.now(), value: total }
+  } catch (e) {
+    console.error('[storage] backup size failed', e)
+    backupCache = { at: Date.now(), value: backupCache?.value ?? 0 }
+  }
+  return backupCache.value
 }
 
 // Seed and tests only; production buckets are created by the operator.

@@ -4,13 +4,16 @@ import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { getRepo } from '@/server/repo'
 import { checkUsageAlerts } from '@/server/services/alerts'
 import { createChapter, updateChapter } from '@/server/services/author'
-import { authorQuotas } from '@/server/services/usage'
+import { authorQuotas, storageUsage } from '@/server/services/usage'
 
 let viewer: Me | null = null
 vi.mock('@/server/session', () => ({ getViewer: async () => viewer }))
 // No CF_* env in tests, so the real module would always say 0; the worker alert needs a number.
 const worker = vi.hoisted(() => ({ requests: 0 }))
 vi.mock('@/server/cloudflare', () => ({ workerRequestsToday: async () => worker.requests }))
+// The test bucket holds no backups; the size is set per test instead.
+const backups = vi.hoisted(() => ({ bytes: 0 }))
+vi.mock('@/server/storage', async (orig) => ({ ...(await orig<typeof import('@/server/storage')>()), backupBytes: async () => backups.bytes }))
 
 const U1: Me = { id: 'u1', name: 'x', email: 'x@x', avatarUrl: null, role: 'author' }
 const GiB = 1024 ** 3
@@ -25,6 +28,7 @@ const TEXT = {
 afterEach(() => {
   vi.restoreAllMocks()
   worker.requests = 0
+  backups.bytes = 0
 })
 
 it('dung lượng tác giả tách ảnh và audio, bỏ tệp orphaned', async () => {
@@ -56,6 +60,18 @@ it('tổng hệ thống tính cả tệp orphaned (vẫn nằm trên R2), hạn 
   await repo.markUploads([key], 'orphaned')
   expect(await repo.storageUsed()).toEqual({ image: system.image + 4000, audio: system.audio })
   expect(await repo.storageUsed('u-khac')).toEqual(author)
+})
+
+it('tệp sao lưu tính vào tổng R2: cùng ảnh và audio đủ 90% thì chặn tải lên và báo admin', async () => {
+  const repo = getRepo()
+  vi.spyOn(repo, 'storageUsed').mockResolvedValue({ image: 5 * GiB, audio: 3 * GiB })
+  expect((await storageUsage()).blocked).toEqual([])
+  backups.bytes = GiB
+  const u = await storageUsage()
+  expect(u.r2).toEqual({ imageBytes: 5 * GiB, audioBytes: 3 * GiB, backupBytes: GiB, limitBytes: 10 * GiB })
+  expect(u.blocked).toEqual(['cover', 'page', 'audio'])
+  await checkUsageAlerts(new Date().toISOString())
+  expect(await repo.listAlerts()).toContain('r2')
 })
 
 it('DB chạm 90%: tạo chương bị 503 UPLOAD_BLOCKED, sửa tiêu đề vẫn được', async () => {

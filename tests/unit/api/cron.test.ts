@@ -17,3 +17,14 @@ it('nạp storage.ts không đọc env; chỉ lúc gọi mới tạo client S3',
   const storage = await import('@/server/storage')
   await expect(storage.headObject('page/x.webp')).rejects.toThrow('backend env read')
 })
+
+it('chế độ giả: tổng R2 có sao lưu 0, không đọc env và không nạp S3 SDK', async () => {
+  let loaded = false
+  vi.doMock('@/server/storage', async (importOriginal) => {
+    loaded = true
+    return importOriginal()
+  })
+  const { storageUsage } = await import('@/server/services/usage')
+  expect((await storageUsage()).r2.backupBytes).toBe(0)
+  expect(loaded).toBe(false)
+})

@@ -1,5 +1,5 @@
 import type { Quota, StorageUsage } from '@/lib/api/types'
-import { atBlockLevel, blockedKinds, DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
+import { atBlockLevel, blockedKinds, DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT, r2UsedBytes } from '@/lib/admin'
 import { workerRequestsToday } from '@/server/cloudflare'
 import { getRepo, isMockMode } from '@/server/repo'
 
@@ -21,17 +21,21 @@ export async function authorQuotas(userId: string): Promise<{ image: Quota; audi
   }
 }
 
+// Mock mode has no bucket; storage is imported on demand so it never loads the S3 SDK.
+const backupBytes = async () => (isMockMode() ? 0 : (await import('@/server/storage')).backupBytes())
+
 export async function storageUsage(): Promise<StorageUsage> {
   const repo = getRepo()
   // Sequential: inside a transaction (the DB tests) one client must not run two queries at once.
   const { image, audio } = await repo.storageUsed()
   const dbBytes = await repo.dbSizeBytes()
   const workerUsed = isMockMode() ? MOCK_WORKER_REQUESTS : await workerRequestsToday()
+  const r2 = { imageBytes: image, audioBytes: audio, backupBytes: await backupBytes(), limitBytes: R2_LIMIT }
   return {
-    r2: { imageBytes: image, audioBytes: audio, limitBytes: R2_LIMIT },
+    r2,
     db: { usedBytes: dbBytes, limitBytes: DB_LIMIT },
     workerRequestsToday: { used: workerUsed, limit: WORKER_LIMIT },
-    blocked: blockedKinds(image + audio, R2_LIMIT, workerUsed, WORKER_LIMIT),
+    blocked: blockedKinds(r2UsedBytes(r2), R2_LIMIT, workerUsed, WORKER_LIMIT),
   }
 }
 
