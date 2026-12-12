@@ -8,7 +8,7 @@ import { listHref } from '@/lib/story-query'
 import { GenreSheet } from './GenreSheet'
 
 const cell = 'group flex min-h-11 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ac'
-const icon = 'inline-flex size-10 items-center justify-center rounded-xl bg-acs text-ac transition group-hover:bg-acb group-hover:text-white'
+const icon = 'inline-flex size-11 items-center justify-center rounded-xl bg-acs text-ac transition-colors duration-150 group-hover:bg-acb group-hover:text-white'
 
 // App only: the app has no Explore tab, so these are its way into lists.
 export function QuickLinks({ genres }: { genres: Genre[] }) {

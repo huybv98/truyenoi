@@ -27,14 +27,14 @@ export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean 
         aria-expanded={open}
         aria-controls={panelId}
         aria-current={active ? 'page' : undefined}
-        className={cn('inline-flex items-center gap-1 rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac', active ? 'bg-acs font-semibold text-ac' : 'text-mu hover:text-fg')}
+        className={cn('inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac', active ? 'bg-acs text-ac' : 'text-mu hover:text-fg')}
       >
         Khám phá <CaretDown size={14} aria-hidden />
       </Link>
       {open && (
         // pt-2 bridges the hover gap between the link and the panel
         <div id={panelId} className="absolute top-full -left-3 z-40 pt-2">
-          <div onClick={() => setOpen(false)} className="grid w-[600px] grid-cols-[190px_1fr] gap-4 rounded-2xl border border-bd bg-bg p-3.5 shadow-xl">
+          <div onClick={() => setOpen(false)} className="grid w-[600px] grid-cols-[190px_1fr] gap-4 rounded-2xl border border-line bg-sf p-3.5 shadow-3">
             <ul>
               {LISTS.map((k, i) =>
                 k === '-' ? <li key={i} role="separator" className="my-1 border-t border-bd" /> : (

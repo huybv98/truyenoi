@@ -18,7 +18,8 @@ import { ActiveChips, activeFilterCount } from './ActiveChips'
 import { FilterPanel, SORTS } from './FilterPanel'
 import { ListMenuSheet } from './ListMenuSheet'
 
-const PREFETCH_MARGIN = '6000px'
+// About two app pages of story cards (20 rows of ~166px each) ahead of the viewport.
+const PREFETCH_MARGIN = '7000px'
 const NEAR_MARGIN = '400px'
 const pageSchema = paginated(storySummarySchema)
 
@@ -198,7 +199,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
           )}
         </h1>
         <div className="flex items-center gap-1.5">
-          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sf px-3 focus-within:outline-2 focus-within:outline-ac md:h-9 md:pointer-coarse:h-11 md:w-80 md:flex-none">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-sf px-3.5 shadow-1 focus-within:outline-2 focus-within:outline-ac md:h-9 md:pointer-coarse:h-11 md:w-80 md:flex-none">
             <MagnifyingGlass size={16} aria-hidden className="flex-none text-mu" />
             <input value={text} onChange={(e) => onSearch(e.target.value)} placeholder="Tìm theo từ khóa…" aria-label="Tìm theo từ khóa" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mu" />
           </label>
@@ -212,7 +213,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
             <FunnelSimple size={17} aria-hidden />
             {count > 0 && <b aria-hidden className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-acb px-1 text-2xs leading-4 text-white">{count}</b>}
           </button>
-          <div role="group" aria-label="Kiểu hiển thị" className="flex rounded-lg bg-sf">
+          <div role="group" aria-label="Kiểu hiển thị" className="flex rounded-lg border border-line bg-sf shadow-1">
             {([['list', 'Danh sách dọc', Rows], ['grid', 'Dạng lưới', SquaresFour]] as const).map(([v, label, Icon]) => (
               <button
                 key={v}
@@ -295,8 +296,8 @@ function FilterSheetBody({ initial, genres, onApply }: { initial: StoryQuery; ge
         <button type="button" onClick={() => { setDraft({ q: draft.q }); setKey((k) => k + 1) }} className="min-h-11 px-2 text-sm font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">Đặt lại</button>
       </div>
       <FilterPanel key={key} value={draft} onChange={setDraft} genres={genres} />
-      <div className="sticky bottom-0 -mx-4 bg-bg px-4 pt-2 pb-2">
-        <Button className="h-11 w-full" onClick={() => onApply(draft)}>{total === undefined ? 'Đang đếm…' : total === null ? 'Xem kết quả' : `Xem ${total} truyện`}</Button>
+      <div className="sticky bottom-0 -mx-4 bg-popover px-4 pt-2 pb-2">
+        <Button size="lg" className="w-full" onClick={() => onApply(draft)}>{total === undefined ? 'Đang đếm…' : total === null ? 'Xem kết quả' : `Xem ${total} truyện`}</Button>
       </div>
     </>
   )

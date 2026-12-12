@@ -27,7 +27,7 @@ export function activeNavKey(pathname: string, sp: URLSearchParams): NavKey | nu
 
 export function BottomNav({ active }: { active: NavKey | null }) {
   return (
-    <nav aria-label="Menu dưới" className="sticky bottom-0 z-30 flex border-t border-bd bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Menu dưới" className="sticky bottom-0 z-30 flex border-t border-bd bg-sf pb-[env(safe-area-inset-bottom)] md:hidden">
       {ITEMS.map(({ key, label, href, Icon }) => {
         const on = key === active
         return (
@@ -35,7 +35,7 @@ export function BottomNav({ active }: { active: NavKey | null }) {
             key={key}
             href={href}
             aria-current={on ? 'page' : undefined}
-            className={cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-2xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac', on ? 'font-semibold text-ac' : 'text-mu')}
+            className={cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-2xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac', on ? 'font-bold text-ac' : 'text-mu')}
           >
             <Icon size={22} weight={on ? 'fill' : 'regular'} aria-hidden />
             <span>{label}</span>

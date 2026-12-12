@@ -11,7 +11,7 @@ export function RecentComments({ comments, now }: { comments: RecentComment[]; n
         <Link
           key={c.id}
           href={`/truyen/${c.story.slug}/binh-luan`}
-          className="flex h-full min-w-0 flex-col gap-2 rounded-xl border border-bd p-3 text-left focus-visible:outline-2 focus-visible:outline-ac"
+          className="flex h-full min-w-0 flex-col gap-2 rounded-2xl border border-line bg-sf p-3 text-left shadow-3 focus-visible:outline-2 focus-visible:outline-ac"
         >
           <div className="flex items-center gap-2 text-body">
             <span aria-hidden className="flex size-[26px] flex-none items-center justify-center rounded-full bg-sf2 text-2xs font-bold text-mu">

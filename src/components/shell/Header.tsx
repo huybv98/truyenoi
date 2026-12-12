@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
 import { MegaMenu } from './MegaMenu'
 
-const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
-const navLink = 'rounded-lg px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ac'
+const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf2 focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
+const navLink = 'rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
 
 export function Header({ variant, title, viewer, genres, path }: {
   variant: 'main' | 'sub'; title?: string; viewer: Me | null; genres: Genre[]; path: string
@@ -42,10 +42,10 @@ export function Header({ variant, title, viewer, genres, path }: {
   }
   // Never send the user back to an auth screen after logging in.
   const next = /^\/(dang-nhap|dang-ky|quen-mat-khau)/.test(path) ? '/' : path
-  const cur = (on: boolean) => ({ 'aria-current': on ? ('page' as const) : undefined, className: cn(navLink, on ? 'bg-acs font-semibold text-ac' : 'text-mu hover:text-fg') })
+  const cur = (on: boolean) => ({ 'aria-current': on ? ('page' as const) : undefined, className: cn(navLink, on ? 'bg-acs text-ac' : 'text-mu hover:text-fg') })
 
   return (
-    <header className="sticky top-0 z-30 border-b border-bd bg-bg py-1.5">
+    <header className="sticky top-0 z-30 border-b border-bd bg-sf py-1.5">
       <div className="container-page flex items-center gap-3.5">
         {variant === 'sub' && (
           // A link (href="/") so it still works without history or JS
@@ -70,7 +70,7 @@ export function Header({ variant, title, viewer, genres, path }: {
           {viewer ? (
             <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-body font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
           ) : (
-            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-lg bg-acb px-3 py-1.5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
+            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-lg bg-acb px-3.5 py-1.5 font-bold text-white shadow-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
           )}
         </div>
       </div>

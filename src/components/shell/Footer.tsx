@@ -11,7 +11,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 
 export function Footer() {
   return (
-    <footer className="mt-6 hidden border-t border-bd bg-sf md:block">
+    <footer className="mt-8 hidden border-t border-bd bg-sf2 md:block">
       <div className="container-page grid grid-cols-[2fr_1fr_1fr_1fr] gap-x-4 gap-y-6 py-6">
         <div>
           <Link href="/" className="inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-ac"><Logo layout="inline" size="sm" /></Link>

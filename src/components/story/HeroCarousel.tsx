@@ -27,7 +27,7 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Truyện nổi bật"
-      className="relative mt-4 overflow-hidden rounded-2xl bg-sf2 md:mt-6"
+      className="relative mt-4 overflow-hidden rounded-3xl bg-sf2 shadow-3 md:mt-6"
       // Touch taps emit emulated mouse events without a leave, so only real mice hold the pause.
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause(Infinity) }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') resume() }}
@@ -42,6 +42,11 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
           <Link key={s.id} href={`/truyen/${s.slug}`} aria-label={s.title} inert={k !== i} className="relative block aspect-video flex-[0_0_100%] overflow-hidden md:aspect-[3/1]">
             {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
             <img src={s.bannerUrl ?? s.coverUrl} alt="" loading={k === 0 ? 'eager' : 'lazy'} width={1200} height={400} className="block size-full object-cover" />
+            {/* Spec C 6.8: a small card names the story on the banner; the link's aria-label already carries the title. */}
+            <span aria-hidden className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] rounded-2xl bg-sf px-3 py-2 text-fg shadow-1 md:bottom-5 md:left-5 md:px-4 md:py-3">
+              <span className="block truncate text-2xs text-mu md:text-xs">{[s.genres[0]?.name, `${s.chapterCount} chương`].filter(Boolean).join(' · ')}</span>
+              <span className="block truncate text-base font-extrabold tracking-tight md:text-xl">{s.title}</span>
+            </span>
           </Link>
         ))}
       </div>
