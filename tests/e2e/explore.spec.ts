@@ -59,3 +59,19 @@ test('thanh dưới sáng mục Truyện tranh', async ({ page }, info) => {
   await page.goto('/kham-pha?list=comic&type=comic')
   await expect(page.getByRole('link', { name: 'Truyện tranh' }).and(page.locator('[aria-current=page]'))).toBeVisible()
 })
+
+// jsdom cannot evaluate CSS media queries, so the reduced-motion rule of the skeleton is checked in a browser.
+test('khung xương ngừng chạy khi giảm chuyển động', async ({ page }) => {
+  await page.goto('/kham-pha')
+  const anim = () => page.evaluate(() => {
+    const el = document.createElement('div')
+    el.className = 'u439-bone'
+    document.body.append(el)
+    const name = getComputedStyle(el).animationName
+    el.remove()
+    return name
+  })
+  expect(await anim()).toBe('u439-sh')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await anim()).toBe('none')
+})
