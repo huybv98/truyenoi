@@ -197,3 +197,29 @@ describe('ExploreView bộ lọc và tìm kiếm', () => {
     expect(apiFetch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ExploreView empty search', () => {
+  const empty: Paginated<StorySummary> = { items: [], page: 1, pageSize: 20, total: 0, hasMore: false }
+  const twoFilters = { type: 'comic' as const, status: 'completed' as const }
+  // Dropping the type leaves the status filter (4 stories); dropping the status leaves the type filter (9 stories).
+  const counts = (url: string) => Promise.resolve({ items: [], page: 1, pageSize: 1, total: url.includes('type=comic') ? 9 : 4, hasMore: false })
+
+  it('đếm số truyện khi bỏ từng bộ lọc và bấm gợi ý thì bỏ bộ lọc đó', async () => {
+    apiFetch.mockImplementation(counts)
+    render(<ExploreView {...props(empty, twoFilters)} />)
+    expect(screen.getByText('Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.')).toBeInTheDocument()
+    const btn = await screen.findByRole('button', { name: 'Bỏ Hoàn thành · 9 truyện' })
+    expect(screen.getByRole('button', { name: 'Bỏ Truyện tranh · 4 truyện' })).toBeInTheDocument()
+    expect(apiFetch).toHaveBeenCalledTimes(2)
+    for (const [url] of apiFetch.mock.calls) expect(url).toMatch(/^\/api\/v1\/stories\?.*pageSize=1/)
+    fireEvent.click(btn)
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(replace.mock.calls[0][0]).toContain('type=comic')
+    expect(replace.mock.calls[0][0]).not.toContain('completed')
+  })
+
+  it('có kết quả thì không đếm', () => {
+    render(<ExploreView {...props({ ...page1('a'), hasMore: false }, twoFilters)} />)
+    expect(apiFetch).not.toHaveBeenCalled()
+  })
+})

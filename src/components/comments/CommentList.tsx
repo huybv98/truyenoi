@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Segmented } from '@/components/common/Segmented'
+import { CommentSkeleton } from '@/components/common/Skeleton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { commentSchema, likeResultSchema, paginated } from '@/lib/api/schemas'
@@ -170,6 +171,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
         {items.map((c) => (
           <div key={c.id}>{one(c, false)}{c.replies.map((r) => one(r, true))}</div>
         ))}
+        {loadingMore && <><CommentSkeleton /><CommentSkeleton /></>}
         {more.hasMore && (
           <div className="flex justify-center py-4">
             <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-lg border border-bd bg-sf px-5 font-bold shadow-1 focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">

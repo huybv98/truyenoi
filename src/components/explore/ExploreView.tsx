@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { CaretDown, FunnelSimple, MagnifyingGlass, Rows, SquaresFour } from '@phosphor-icons/react/dist/ssr'
 import { BottomSheet } from '@/components/common/BottomSheet'
+import { StoryCardSkeleton, StoryRowSkeleton } from '@/components/common/Skeleton'
 import { StoryGridItem } from '@/components/story/StoryGridItem'
 import { StoryListItem } from '@/components/story/StoryListItem'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { PAGE_SIZE, type View } from './config'
 import { ActiveChips, activeFilterCount } from './ActiveChips'
+import { EmptySearch } from './EmptySearch'
 import { FilterPanel, SORTS } from './FilterPanel'
 import { ListMenuSheet } from './ListMenuSheet'
 
@@ -249,16 +251,18 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
         {view === 'grid' ? (
           <div className="grid grid-cols-3 gap-x-3 gap-y-4 pt-2 md:grid-cols-6 md:gap-x-4 md:gap-y-6">
             {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} /></div>)}
+            {loading && Array.from({ length: isWeb ? 6 : 3 }, (_, i) => <StoryCardSkeleton key={`sk${i}`} />)}
           </div>
         ) : (
           <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
             {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
+            {loading && Array.from({ length: 2 }, (_, i) => <StoryRowSkeleton key={`sk${i}`} />)}
           </div>
         )}
       </div>
 
       <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 py-4 text-body text-mu" aria-live="polite">
-        {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
+        {items.length === 0 ? <EmptySearch query={q} genres={genres} onChange={(next) => change(() => next)} />
           : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
           : `Đã hiện hết ${src.total} truyện`}
