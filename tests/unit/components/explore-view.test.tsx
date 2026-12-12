@@ -223,6 +223,16 @@ describe('ExploreView empty search', () => {
     expect(apiFetch).not.toHaveBeenCalled()
   })
 
+  it('đang chờ trang mới sau khi bấm gợi ý thì không đếm lại', async () => {
+    apiFetch.mockImplementation(counts)
+    // The navigation is still in flight, so the transition stays pending.
+    replace.mockReturnValue(new Promise(() => {}))
+    render(<ExploreView {...props(empty, twoFilters)} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Bỏ Hoàn thành · 9 truyện' }))
+    await act(async () => {})
+    expect(apiFetch).toHaveBeenCalledTimes(2)
+  })
+
   it('chỉ có từ khóa: báo theo từ khóa và cho xóa từ khóa', () => {
     vi.useFakeTimers()
     render(<ExploreView {...props(empty, { q: 'xyz' })} />)

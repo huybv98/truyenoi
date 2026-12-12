@@ -14,8 +14,9 @@ const pageSchema = paginated(storySummarySchema)
 interface Option { key: string; label: string; total: number; next: StoryQuery }
 
 // With no results, count what each active filter would give if dropped and offer the best two (as #092 does).
-export function EmptySearch({ query, genres, onChange, onClearSearch }: {
-  query: StoryQuery; genres: Genre[]; onChange: (q: StoryQuery) => void; onClearSearch: () => void
+// pending: a new page is on its way, so counts for the query in between would be thrown away.
+export function EmptySearch({ query, genres, pending, onChange, onClearSearch }: {
+  query: StoryQuery; genres: Genre[]; pending: boolean; onChange: (q: StoryQuery) => void; onClearSearch: () => void
 }) {
   const sig = toSearchParams(query).toString()
   const [found, setFound] = useState<{ sig: string; options: Option[] } | null>(null)
@@ -24,7 +25,7 @@ export function EmptySearch({ query, genres, onChange, onClearSearch }: {
 
   useEffect(() => {
     const filters = activeFilters(query, genres)
-    if (!filters.length) return
+    if (!filters.length || pending) return
     let stale = false
     const key = toSearchParams(query).toString()
     Promise.all(filters.map((f) => {
@@ -38,7 +39,7 @@ export function EmptySearch({ query, genres, onChange, onClearSearch }: {
       setFound({ sig: key, options })
     })
     return () => { stale = true }
-  }, [query, genres])
+  }, [query, genres, pending])
 
   const options = found?.sig === sig ? found.options : []
 
