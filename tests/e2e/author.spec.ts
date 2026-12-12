@@ -27,6 +27,31 @@ test.describe('khu tác giả', () => {
     const magic = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u!)).arrayBuffer()); return String.fromCharCode(...b.slice(0, 4), ...b.slice(8, 12)) }, src)
     expect(magic).toBe('RIFFWEBP')
   })
+  test('tệp WAV được nén MP3 trước khi tải lên', async ({ page }) => {
+    // Playwright exposes no body for Blob uploads, so the page records the first bytes it PUTs.
+    await page.addInitScript(() => {
+      const orig = window.fetch
+      window.fetch = async (input, init) => {
+        if (init?.method === 'PUT' && init.body instanceof Blob) document.body.dataset.putHead = String(Array.from(new Uint8Array(await init.body.slice(0, 3).arrayBuffer())))
+        return orig(input, init)
+      }
+    })
+    await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
+    const rate = 44100
+    const pcm = Buffer.alloc(rate * 2)
+    for (let i = 0; i < rate; i++) pcm.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 12000), i * 2)
+    const head = Buffer.alloc(44)
+    head.write('RIFF', 0); head.writeUInt32LE(36 + pcm.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16)
+    head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28)
+    head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(pcm.length, 40)
+    const put = page.waitForRequest((r) => r.url().includes('/api/v1/mock-upload/') && r.method() === 'PUT')
+    await page.getByLabel('Chọn tệp audio').setInputFiles({ name: 'giong-doc.wav', mimeType: 'audio/wav', buffer: Buffer.concat([head, pcm]) })
+    expect((await put).headers()['content-type']).toBe('audio/mpeg')
+    const bytes = (await page.locator('body').getAttribute('data-put-head'))!.split(',').map(Number)
+    // An MP3 starts with a frame sync (0xFF) or an ID3 tag; the original WAV starts with "RIFF".
+    expect(bytes[0] === 0xff || String.fromCharCode(...bytes) === 'ID3').toBe(true)
+    await expect(page.getByText('giong-doc.mp3')).toBeVisible()
+  })
   test('khung dung lượng có Ảnh và Audio', async ({ page }) => { await page.goto('/tac-gia'); await expect(page.getByText('Ảnh')).toBeVisible(); await expect(page.getByText('Audio')).toBeVisible() })
 })
 

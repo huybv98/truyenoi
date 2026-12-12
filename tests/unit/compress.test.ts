@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { compressImage, fitSize } from '@/components/author/compress'
+import { compressImage, encodeMp3, fitSize, MAX_AUDIO_SEC } from '@/components/author/compress'
 
 describe('fitSize', () => {
   it('thu về rộng 1000, giữ tỉ lệ', () => expect(fitSize(2000, 3000)).toEqual({ width: 1000, height: 1500 }))
@@ -38,4 +38,18 @@ describe('compressImage', () => {
     blobs.push(new Blob(['x'], { type: 'image/png' }))
     await expect(compressImage(new Blob(['png']), 'cover')).rejects.toThrow('không nén được ảnh WebP')
   })
+})
+
+describe('encodeMp3', () => {
+  it('1 giây sóng sin ra MP3 64kbps khoảng 8KB', async () => {
+    const samples = Float32Array.from({ length: 44100 }, (_, i) => Math.sin((2 * Math.PI * 440 * i) / 44100) * 0.5)
+    const mp3 = await encodeMp3(samples, 44100)
+    expect(mp3.type).toBe('audio/mpeg')
+    expect(mp3.size).toBeGreaterThan(7000)
+    expect(mp3.size).toBeLessThan(10000)
+    const head = new Uint8Array(await mp3.slice(0, 2).arrayBuffer())
+    expect(head[0]).toBe(0xff)
+    expect(head[1] >> 5).toBe(0b111)
+  })
+  it('độ dài tối đa là số giây 64kbps vừa 30MB', () => expect(MAX_AUDIO_SEC).toBe(3932))
 })

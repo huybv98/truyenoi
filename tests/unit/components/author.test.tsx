@@ -7,11 +7,11 @@ import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
 
-const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn() }))
+const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
 vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
-vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a) }))
+vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a), compressAudio: (...a: unknown[]) => h.compressAudio(...a), readDuration: (...a: unknown[]) => h.readDuration(...a) }))
 
 let n = 0
 const revoke = vi.fn()
@@ -21,6 +21,8 @@ beforeEach(() => {
   h.apiFetch.mockReset()
   h.uploadFile.mockReset()
   h.compressImage.mockReset().mockImplementation(async (f: Blob) => f)
+  h.compressAudio.mockReset()
+  h.readDuration.mockReset()
   URL.createObjectURL = vi.fn(() => `blob:t${n++}`)
   URL.revokeObjectURL = revoke
 })
@@ -157,6 +159,26 @@ describe('AudioField', () => {
   it('hạn mức còn lại vẫn hiện sau khi đã chọn tệp', () => {
     render(<AudioField value={{ key: 'k', name: 'a.mp3', durationSec: 60, sizeBytes: 1024 ** 2, existing: false }} onChange={() => {}} remainingBytes={5 * 1024 ** 2} />)
     expect(screen.getByText(/Hạn mức audio còn 5 MB/)).toBeInTheDocument()
+  })
+  it('audio dài quá giới hạn bị từ chối trước khi nén', async () => {
+    h.readDuration.mockResolvedValue(4000)
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} />)
+    pick(screen.getByLabelText('Chọn tệp audio'), file('dai.wav', 'audio/wav'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Audio dài quá 65 phút, vượt 30MB sau khi nén')
+    expect(h.compressAudio).not.toHaveBeenCalled()
+    expect(h.uploadFile).not.toHaveBeenCalled()
+  })
+  it('nén MP3 rồi tải lên, bản nháp theo tệp đã nén', async () => {
+    const mp3 = new Blob([new Uint8Array(500)], { type: 'audio/mpeg' })
+    h.readDuration.mockResolvedValue(60)
+    h.compressAudio.mockResolvedValue(mp3)
+    h.uploadFile.mockResolvedValue('audio/k.mp3')
+    const onChange = vi.fn()
+    render(<AudioField value={null} onChange={onChange} remainingBytes={1e9} />)
+    pick(screen.getByLabelText('Chọn tệp audio'), file('giong-doc.wav', 'audio/wav'))
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+    expect(h.uploadFile.mock.calls[0].slice(0, 2)).toEqual(['audio', mp3])
+    expect(onChange).toHaveBeenCalledWith({ key: 'audio/k.mp3', name: 'giong-doc.mp3', durationSec: 60, sizeBytes: 500, existing: false })
   })
   it('tệp sai đuôi bị từ chối', async () => {
     render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} />)

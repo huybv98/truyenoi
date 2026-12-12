@@ -36,3 +36,48 @@ export async function compressImage(file: Blob, kind: 'cover' | 'page'): Promise
   // Still over the limit after the lowest quality: uploadFile reports the size error.
   return out!
 }
+
+const MP3_KBPS = 64
+const SAMPLE_RATE = 44100
+// lamejs encodes 1152-sample frames; a few hundred frames per block keeps each pause short.
+const BLOCK = 1152 * 256
+// The longest audio that still fits the file limit at 64 kbps, checked before decoding so a long file never fills the tab's memory.
+export const MAX_AUDIO_SEC = Math.floor((LIMITS.audio * 8) / (MP3_KBPS * 1000))
+
+export function readDuration(file: Blob): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const a = new Audio()
+    const done = () => { URL.revokeObjectURL(url); a.removeAttribute('src') }
+    a.onloadedmetadata = () => { done(); resolve(Number.isFinite(a.duration) ? Math.round(a.duration) : 0) }
+    a.onerror = () => { done(); reject(new Error('Không đọc được tệp audio')) }
+    a.src = url
+  })
+}
+
+// Mono 64 kbps MP3 (spec). Encodes block by block and yields in between, so a long chapter does not freeze the page.
+export async function encodeMp3(samples: Float32Array, sampleRate: number): Promise<Blob> {
+  const { Mp3Encoder } = await import('@breezystack/lamejs')
+  const enc = new Mp3Encoder(1, sampleRate, MP3_KBPS)
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  // lamejs hands back Int8Array at runtime despite its types; copy the same bytes as unsigned.
+  const keep = (p: Uint8Array) => { if (p.length) parts.push(new Uint8Array(new Uint8Array(p.buffer, p.byteOffset, p.byteLength))) }
+  for (let i = 0; i < samples.length; i += BLOCK) {
+    keep(enc.encodeBuffer(Int16Array.from(samples.subarray(i, i + BLOCK), (x) => Math.max(-1, Math.min(1, x)) * 0x7fff)))
+    await new Promise((r) => setTimeout(r, 0))
+  }
+  keep(enc.flush())
+  return new Blob(parts, { type: 'audio/mpeg' })
+}
+
+// Decodes MP3, M4A or WAV at 44.1 kHz (the browser resamples), averages the channels to mono, then encodes.
+export async function compressAudio(file: Blob): Promise<Blob> {
+  let audio: AudioBuffer
+  try { audio = await new OfflineAudioContext(1, 1, SAMPLE_RATE).decodeAudioData(await file.arrayBuffer()) } catch { throw new Error('Không đọc được tệp audio') }
+  const mono = new Float32Array(audio.length)
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    const data = audio.getChannelData(c)
+    for (let i = 0; i < data.length; i++) mono[i] += data[i] / audio.numberOfChannels
+  }
+  return encodeMp3(mono, audio.sampleRate)
+}
