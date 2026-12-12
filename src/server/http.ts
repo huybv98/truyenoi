@@ -1,6 +1,8 @@
 import { ZodError } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { serverEnv } from '@/server/env'
+import { isMockMode } from '@/server/repo'
 
 export { AppError }
 
@@ -23,7 +25,20 @@ export function errorResponse(e: unknown): Response {
   return json(errorBody('INTERNAL', 'Có lỗi xảy ra, vui lòng thử lại sau'), { status: 500 })
 }
 
+// Backend only: a write from another site's page carries its Origin. No Origin (native app, curl) passes and relies on the session check.
+// Mock mode skips it because e2e serves on :3100 while SITE_URL says :3000.
+function assertSameOrigin(req: Request): void {
+  if (isMockMode() || req.method === 'GET' || req.method === 'HEAD') return
+  const origin = req.headers.get('origin')
+  if (origin !== null && origin !== new URL(serverEnv().siteUrl).origin) throw new AppError('FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này')
+}
+
 export const withRoute = <A extends unknown[]>(handler: (...args: A) => Promise<Response>) =>
   async (...args: A): Promise<Response> => {
-    try { return await handler(...args) } catch (e) { return errorResponse(e) }
+    try {
+      if (args[0] instanceof Request) assertSameOrigin(args[0])
+      return await handler(...args)
+    } catch (e) {
+      return errorResponse(e)
+    }
   }

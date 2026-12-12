@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Me, Role } from '@/lib/api/types'
 import { getRepo, isMockMode } from '@/server/repo'
@@ -10,12 +10,21 @@ export type MockRole = (typeof COOKIE_ROLES)[number]
 
 // The role cookie is a mock-only login; outside mock mode it must never grant a role.
 export async function getViewer(): Promise<Me | null> {
-  if (!isMockMode()) return null
+  if (!isMockMode()) return backendViewer()
   const raw = (await cookies()).get(ROLE_COOKIE)?.value
   const role = COOKIE_ROLES.find((r) => r === raw)
   if (!role) return null
   const user = await getRepo().findUser(MOCK_USER_ID)
   return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: null, role } : null
+}
+
+// Imported on demand so mock mode never loads Better Auth or reads backend env.
+// The role is re-read every request, so an admin's change applies without signing out.
+async function backendViewer(): Promise<Me | null> {
+  const { getAuth } = await import('@/server/auth')
+  const s = await getAuth().api.getSession({ headers: await headers() })
+  const user = s && (await getRepo().findUser(s.user.id))
+  return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: s.user.image ?? null, role: user.role } : null
 }
 
 // Internal paths only. Backslash and control chars are rejected because browsers treat `/\` like `//`.

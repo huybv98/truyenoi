@@ -19,10 +19,19 @@ const REQUIRED = [
 ] as const
 
 const nonEmpty = z.string().min(1)
+const httpUrl = z.url({ protocol: /^https?$/ })
+// Shape checks beyond "set", so a typo fails at startup instead of on the first request that uses it.
+const RULES: Partial<Record<(typeof REQUIRED)[number], z.ZodType>> = {
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  SITE_URL: httpUrl,
+  S3_ENDPOINT: httpUrl,
+  MEDIA_BASE_URL: httpUrl,
+}
 
 // Pure on purpose: callers pass a source, so tests never touch process.env.
 export function parseServerEnv(src: Record<string, string | undefined>): ServerEnv {
-  const bad = REQUIRED.filter((k) => !nonEmpty.safeParse(src[k]).success)
+  const bad = REQUIRED.filter((k) => !(RULES[k] ?? nonEmpty).safeParse(src[k]).success)
   if (bad.length) throw new Error(`Missing or invalid env: ${bad.join(', ')}`)
   const v = (k: string) => src[k] as string
   // An optional group is on only when every variable in it is set.

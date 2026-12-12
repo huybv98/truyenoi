@@ -9,6 +9,18 @@ const valid = {
 it('thiếu biến bắt buộc thì báo đúng tên', () => {
   expect(() => parseServerEnv({ ...valid, DATABASE_URL: undefined, S3_BUCKET: '' })).toThrow(/DATABASE_URL.*S3_BUCKET|S3_BUCKET.*DATABASE_URL/)
 })
+it('bí mật ngắn hơn 32 ký tự và URL sai dạng bị báo cùng một lỗi', () => {
+  const bad = {
+    ...valid, BETTER_AUTH_SECRET: 'x'.repeat(31), SITE_URL: 'localhost:3000', MEDIA_BASE_URL: 'ftp://cdn.example',
+    S3_ENDPOINT: 'không phải url', DATABASE_URL: 'mysql://a',
+  }
+  expect(() => parseServerEnv(bad)).toThrow('Missing or invalid env: DATABASE_URL, BETTER_AUTH_SECRET, SITE_URL, S3_ENDPOINT, MEDIA_BASE_URL')
+})
+it('nhận postgresql:// và https://', () => {
+  const env = parseServerEnv({ ...valid, DATABASE_URL: 'postgresql://u:p@db.example:5432/x', SITE_URL: 'https://truyen.example' })
+  expect(env.databaseUrl).toBe('postgresql://u:p@db.example:5432/x')
+  expect(env.siteUrl).toBe('https://truyen.example')
+})
 it('nhóm tùy chọn thiếu một biến thì tắt cả nhóm', () => {
   expect(parseServerEnv({ ...valid, GOOGLE_CLIENT_ID: 'id' }).google).toBeUndefined()
 })

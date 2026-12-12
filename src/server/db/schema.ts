@@ -5,7 +5,7 @@ import {
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
 
-// Better Auth core table plus our role and quota columns. Its other tables arrive with the auth task.
+// Better Auth tables (shape from its Drizzle schema generator, 1.7) plus our role and quota columns on user.
 export const user = pgTable('user', {
   id: text().primaryKey(),
   name: text().notNull(),
@@ -18,6 +18,50 @@ export const user = pgTable('user', {
   imageQuotaBytes: bigint({ mode: 'number' }),
   audioQuotaBytes: bigint({ mode: 'number' }),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
+
+export const session = pgTable('session', {
+  id: text().primaryKey(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  token: text().notNull().unique(),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+  ipAddress: text(),
+  userAgent: text(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, (t) => [index().on(t.userId)])
+
+export const account = pgTable('account', {
+  id: text().primaryKey(),
+  accountId: text().notNull(),
+  providerId: text().notNull(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  accessToken: text(),
+  refreshToken: text(),
+  idToken: text(),
+  accessTokenExpiresAt: timestamp({ withTimezone: true }),
+  refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+  scope: text(),
+  password: text(),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+}, (t) => [index().on(t.userId)])
+
+export const verification = pgTable('verification', {
+  id: text().primaryKey(),
+  identifier: text().notNull(),
+  value: text().notNull(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+}, (t) => [index().on(t.identifier)])
+
+// Better Auth's own limiter for /api/auth; rateLimits below is ours for /api/v1.
+export const rateLimit = pgTable('rate_limit', {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint({ mode: 'number' }).notNull(),
+})
 
 export const genres = pgTable('genres', {
   slug: text().primaryKey(),

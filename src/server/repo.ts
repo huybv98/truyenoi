@@ -70,6 +70,7 @@ export interface Repo {
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first
 
   findUser(id: string): Promise<AdminUser | null>
+  findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
 

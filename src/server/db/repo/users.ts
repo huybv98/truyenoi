@@ -12,9 +12,13 @@ const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${
 
 const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes }
 
-export const userMethods: Pick<Repo, 'findUser' | 'queryUsers' | 'updateUser'> = {
+export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser'> = {
   async findUser(id) {
     const [r] = await db().select(userCols).from(user).where(eq(user.id, id))
+    return r ?? null
+  },
+  async findUserByEmail(email) {
+    const [r] = await db().select(userCols).from(user).where(eq(user.email, email))
     return r ?? null
   },
   // Sign-up order, like mock mode's list order.

@@ -50,10 +50,9 @@ it('hạ vai trò trong bảng quản trị không chặn phiên tác giả khá
   cookie = 'author'
   expect((await createStoryRoute(req('POST', storyBody))).status).toBe(201)
 })
-it('getViewer bỏ qua cookie khi không phải chế độ mock', async () => {
+// The MOCK=0 half lives in tests/db/committed/auth.test.ts: it needs Better Auth and Postgres.
+it('getViewer đọc cookie ở chế độ mock', async () => {
   cookie = 'admin'
-  process.env.MOCK = '0'
-  expect(await getViewer()).toBeNull()
   process.env.MOCK = '1'
   expect((await getViewer())?.role).toBe('admin')
 })

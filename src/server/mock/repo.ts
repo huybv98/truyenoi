@@ -323,6 +323,7 @@ export const mockRepo: Repo = {
   async listNotificationPage(userId, p) { return pageOf([...mockNotifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
 
   async findUser(id) { return cp(st().users.find((u) => u.id === id) ?? null) },
+  async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },
   async queryUsers(o) {
     const nq = o.nq
     return pageOf(st().users.filter((u) => (!nq || norm(u.name).includes(nq) || norm(u.email).includes(nq)) && (!o.role || u.role === o.role)), o)

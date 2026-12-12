@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
+import { hashPassword } from 'better-auth/crypto'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { norm } from '@/lib/text'
@@ -29,16 +30,29 @@ async function inBatches<T>(rows: T[], write: (part: T[]) => Promise<unknown>) {
   for (let i = 0; i < rows.length; i += BATCH) await write(rows.slice(i, i + BATCH))
 }
 
+// WHATWG URL keeps IPv6 brackets in hostname; the bare form is accepted too.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1']
+export const isLocalDb = (url: string) => LOCAL_HOSTS.includes(new URL(url).hostname)
+
+// Dev sign-in for the seeded accounts that can do something: both authors and the mock admin.
+const DEV_PASSWORD = 'matkhau-dev'
+const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.users.filter((u) => u.role === 'admin').map((u) => u.email)]
+
 // Wipes every app table except genres, then loads exactly the mock dataset with its ids, so both repos answer alike.
-export async function seedDatabase(opts: { assets: boolean }): Promise<void> {
+export async function seedDatabase(opts: { assets: boolean; force?: boolean }): Promise<void> {
   if (opts.assets) throw new Error('Uploading seed files is not available yet: run with --no-assets')
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set')
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 })
+  const url = process.env.DATABASE_URL
+  if (!url) throw new Error('DATABASE_URL is not set')
+  // Checked here, not only in the CLI, so test setup cannot wipe a remote database either.
+  if (!isLocalDb(url) && !opts.force) throw new Error(`Refusing to wipe the database at ${new URL(url).hostname}; pass --force if that is really intended`)
+  const passwordHash = await hashPassword(DEV_PASSWORD)
+  const pool = new Pool({ connectionString: url, max: 1 })
   try {
     await drizzle(pool, { schema, casing: 'snake_case' }).transaction(async (tx) => {
       // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
       await tx.execute(sql`truncate table "user", stories, story_genres, chapters, chapter_pages, chapter_audio, uploads, comments,
-        comment_likes, comment_reports, follows, reading_progress, notifications, rate_limits, usage_alerts restart identity cascade`)
+        comment_likes, comment_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit
+        restart identity cascade`)
 
       // Shared seed files belong to the owner of the first story that uses them.
       const used = new Map<string, { kind: Kind; ownerId: string | null }>()
@@ -51,7 +65,12 @@ export async function seedDatabase(opts: { assets: boolean }): Promise<void> {
 
       // Created one second apart in list order, so the admin list sorts like mock mode.
       const base = Date.parse('2026-01-01T00:00:00Z')
-      await tx.insert(schema.user).values(mockDb.users.map((u, i) => ({ ...u, createdAt: new Date(base + i * 1000), updatedAt: new Date(base + i * 1000) })))
+      // Seed emails count as verified, so the dev accounts behave like settled ones (e.g. Google linking).
+      await tx.insert(schema.user).values(mockDb.users.map((u, i) => ({ ...u, emailVerified: true, createdAt: new Date(base + i * 1000), updatedAt: new Date(base + i * 1000) })))
+      // Same shape as a Better Auth email sign-up: provider 'credential', accountId = user id.
+      await tx.insert(schema.account).values(mockDb.users.filter((u) => DEV_LOGINS.includes(u.email)).map((u) => ({
+        id: crypto.randomUUID(), accountId: u.id, providerId: 'credential', userId: u.id, password: passwordHash,
+      })))
 
       await tx.insert(schema.stories).values(mockDb.stories.map((s) => ({
         id: s.id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,
@@ -108,13 +127,9 @@ const DEV_URL = 'postgres://truyen:truyen@localhost:5434/truyen'
 
 async function main(args: string[]) {
   process.env.DATABASE_URL ??= DEV_URL
-  const host = new URL(process.env.DATABASE_URL).hostname
   // The seed wipes every table, so a remote database needs an explicit --force.
-  if (!['localhost', '127.0.0.1'].includes(host) && !args.includes('--force')) {
-    throw new Error(`Refusing to wipe the database at ${host}; pass --force if that is really intended`)
-  }
-  await seedDatabase({ assets: !args.includes('--no-assets') })
-  console.info(`Seeded ${host}`)
+  await seedDatabase({ assets: !args.includes('--no-assets'), force: args.includes('--force') })
+  console.info(`Seeded ${new URL(process.env.DATABASE_URL).hostname}`)
 }
 
 // Only as a script (pnpm db:seed); test setup imports seedDatabase without running this. relative() compares paths case-insensitively on Windows.

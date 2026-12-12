@@ -1,0 +1,124 @@
+import { eq, inArray } from 'drizzle-orm'
+import { POST } from '@/app/api/auth/[...all]/route'
+import { getAuth } from '@/server/auth'
+import { LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
+import { db } from '@/server/db/client'
+import { session, user, verification } from '@/server/db/schema'
+import * as mail from '@/server/mail'
+import { getRepo } from '@/server/repo'
+import { getViewer } from '@/server/session'
+import { grantAdmin } from '@/server/services/users'
+
+// Better Auth writes on its own connections, so these tests commit and undo their rows in afterEach.
+let cookieHeader = ''
+const jar = () => new Map(cookieHeader.split('; ').filter(Boolean).map((c) => [c.slice(0, c.indexOf('=')), c.slice(c.indexOf('=') + 1)]))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(cookieHeader ? { cookie: cookieHeader } : {}),
+  cookies: async () => ({ get: (name: string) => (jar().has(name) ? { value: jar().get(name) } : undefined) }),
+}))
+
+const SITE = 'http://localhost:3000'
+const created: string[] = []
+const newEmail = () => {
+  const email = `t-${crypto.randomUUID()}@example.com`
+  created.push(email)
+  return email
+}
+
+const call = (path: string, body: unknown) =>
+  POST(new Request(`${SITE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify(body) }))
+const cookiesOf = (r: Response) => r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+async function signUp(email: string, extra: Record<string, unknown> = {}) {
+  const r = await call('/sign-up/email', { name: 'Người Thử', email, password: 'matkhau-cu-1', ...extra })
+  expect(r.status).toBe(200)
+  return r
+}
+const userId = async (email: string) => (await db().select({ id: user.id }).from(user).where(eq(user.email, email)))[0].id
+
+// Requests a reset link through the mail hook and uses its token to set a new password.
+async function resetPassword(email: string, newPassword: string) {
+  const sent = vi.spyOn(mail, 'sendMail').mockResolvedValue()
+  try {
+    expect((await call('/request-password-reset', { email })).status).toBe(200)
+    expect(sent).toHaveBeenCalledOnce()
+    const m = sent.mock.calls[0][0]
+    expect(m.to).toBe(email)
+    const token = /\/api\/auth\/reset-password\/([\w-]+)/.exec(m.text)?.[1]
+    expect(token).toBeTruthy()
+    expect((await call('/reset-password', { newPassword, token })).status).toBe(200)
+  } finally {
+    sent.mockRestore()
+  }
+}
+
+afterEach(async () => {
+  cookieHeader = ''
+  const ids = created.length ? (await db().select({ id: user.id }).from(user).where(inArray(user.email, created))).map((u) => u.id) : []
+  if (ids.length) {
+    await db().delete(verification).where(inArray(verification.value, ids))
+    await db().delete(user).where(inArray(user.id, ids)) // cascades to session and account
+  }
+  created.length = 0
+  await db().delete(session).where(eq(session.userId, 'u1'))
+})
+
+it('đăng ký: vai trò mặc định reader, gửi role: "admin" trong body bị bỏ qua', async () => {
+  const email = newEmail()
+  await signUp(email, { role: 'admin' })
+  expect((await db().select({ role: user.role }).from(user).where(eq(user.email, email)))[0].role).toBe('reader')
+})
+
+it('đăng nhập rồi getViewer trả Me { id, name, email, role: "reader" }', async () => {
+  const email = newEmail()
+  await signUp(email)
+  const r = await call('/sign-in/email', { email, password: 'matkhau-cu-1' })
+  expect(r.status).toBe(200)
+  cookieHeader = cookiesOf(r)
+  expect(await getViewer()).toEqual({ id: await userId(email), name: 'Người Thử', email, avatarUrl: null, role: 'reader' })
+})
+
+it('admin đổi vai trò thì request sau thấy ngay', async () => {
+  const email = newEmail()
+  cookieHeader = cookiesOf(await signUp(email))
+  expect((await getViewer())?.role).toBe('reader')
+  await getRepo().updateUser(await userId(email), { role: 'author' })
+  expect((await getViewer())?.role).toBe('author')
+})
+
+it('quên mật khẩu gửi đúng một mail tới email đó, có liên kết chứa token; đặt lại xong đăng nhập bằng mật khẩu mới, mật khẩu cũ bị từ chối, emailVerified = true', async () => {
+  const email = newEmail()
+  await signUp(email)
+  await resetPassword(email, 'matkhau-moi-1')
+  expect((await call('/sign-in/email', { email, password: 'matkhau-moi-1' })).status).toBe(200)
+  expect((await call('/sign-in/email', { email, password: 'matkhau-cu-1' })).status).toBe(401)
+  expect((await db().select({ v: user.emailVerified }).from(user).where(eq(user.email, email)))[0].v).toBe(true)
+})
+
+it('nối Google: email chưa xác nhận thì bị chặn kèm lời nhắn, đặt lại mật khẩu xong thì nối được', async () => {
+  const email = newEmail()
+  await signUp(email)
+  const id = await userId(email)
+  const { internalAdapter } = await getAuth().$context
+  await expect(internalAdapter.linkAccount({ userId: id, providerId: 'google', accountId: `g-${id}` })).rejects.toMatchObject({ message: LINK_BLOCKED_MESSAGE })
+  await resetPassword(email, 'matkhau-moi-1')
+  expect(await internalAdapter.linkAccount({ userId: id, providerId: 'google', accountId: `g-${id}` })).toMatchObject({ providerId: 'google', userId: id })
+})
+
+it('getViewer bỏ qua cookie mock_role khi MOCK=0', async () => {
+  cookieHeader = 'mock_role=admin'
+  expect(await getViewer()).toBeNull()
+})
+
+it('tài khoản seed minhan@example.com đăng nhập được bằng matkhau-dev', async () => {
+  const r = await call('/sign-in/email', { email: 'minhan@example.com', password: 'matkhau-dev' })
+  expect(r.status).toBe(200)
+  cookieHeader = cookiesOf(r)
+  expect(await getViewer()).toMatchObject({ id: 'u1', email: 'minhan@example.com', role: 'author' })
+})
+
+it('grantAdmin đổi vai trò thành admin, email lạ thì NOT_FOUND', async () => {
+  const email = newEmail()
+  await signUp(email)
+  expect(await grantAdmin(email)).toEqual({ id: await userId(email), name: 'Người Thử', email, role: 'admin', imageQuotaBytes: null, audioQuotaBytes: null })
+  await expect(grantAdmin(newEmail())).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 })
+})
