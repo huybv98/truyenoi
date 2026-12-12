@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
 import { apiFetch } from '@/lib/api/client'
 import { paginated, storySummarySchema } from '@/lib/api/schemas'
+import { useHydrated } from '@/lib/use-hydrated'
 import './not-found.css'
 
 const pageSchema = paginated(storySummarySchema)
@@ -23,7 +24,9 @@ const DIGIT = (
 )
 
 export function NotFoundSuggest() {
-  const pathname = usePathname() ?? ''
+  // An unmatched URL gets the prerendered /_not-found HTML, so the server cannot know the address: read it only after hydration.
+  const live = usePathname() ?? ''
+  const pathname = useHydrated() ? live : ''
   const q = keyword(pathname)
   const [hits, setHits] = useState<{ q: string; items: Hit[] } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
