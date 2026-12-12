@@ -15,8 +15,9 @@ export function AuthorDashboard({ data }: { data: Data }) {
   return (
     <div className="container-page pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5">
-        <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">Khu tác giả</h1>
-        <Button asChild><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
+        {/* The app header already says "Khu tác giả"; the button then takes the row. */}
+        <h1 className="text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Khu tác giả</h1>
+        <Button asChild className="max-md:w-full"><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
       </div>
       <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:grid-cols-4 md:gap-4">
         {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-3 shadow-3 md:p-4"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{v}</b><span className="text-xs text-mu">{l}</span></div>)}
@@ -26,17 +27,18 @@ export function AuthorDashboard({ data }: { data: Data }) {
       {data.stories.length === 0 ? <p className="text-sm text-mu">Bạn chưa có truyện nào.</p> : (
         <ul className="grid gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
           {data.stories.map((s) => (
-            <li key={s.id} data-testid="author-story" className="flex min-w-0 gap-3.5 rounded-2xl border border-line bg-sf p-3.5 shadow-3">
-              <Link href={`/tac-gia/truyen/${s.id}`} aria-label={s.title} tabIndex={-1} className="flex-none"><Cover src={s.coverUrl} className="h-28 w-[84px]" /></Link>
-              <div className="min-w-0 flex-1">
+            // App: the buttons take the card's full width under the cover, so they do not stack one per row beside it.
+            <li key={s.id} data-testid="author-story" className="grid min-w-0 grid-cols-[84px_minmax(0,1fr)] content-start gap-x-3.5 gap-y-2.5 rounded-2xl border border-line bg-sf p-3.5 shadow-3">
+              <Link href={`/tac-gia/truyen/${s.id}`} aria-label={s.title} tabIndex={-1} className="md:row-span-2"><Cover src={s.coverUrl} className="h-28 w-[84px]" /></Link>
+              <div className="min-w-0">
                 <Link href={`/tac-gia/truyen/${s.id}`} className="-my-2.5 block truncate py-2.5 text-base font-bold focus-visible:outline-2 focus-visible:outline-ac">{s.title}</Link>
                 <div className="mt-0.5 text-xs text-mu">{TYPE[s.type]} · {s.chapterCount} chương · {STATUS[s.status]}</div>
                 <div className="mt-0.5 text-xs text-mu">{formatCount(s.views)} lượt đọc · ★ {s.rating.toFixed(1)}{s.draftCount > 0 && <> · <span className="rounded-sm bg-acs px-2 py-px font-semibold text-ac">{s.draftCount} nháp</span></>}</div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Button asChild size="sm"><Link href={`/tac-gia/truyen/${s.id}/chuong/moi`}><Plus size={14} aria-hidden />Chương mới</Link></Button>
-                  <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/truyen/${s.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa truyện</Link></Button>
-                  <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/truyen/${s.id}`}><ListBullets size={14} aria-hidden />Các chương</Link></Button>
-                </div>
+              </div>
+              <div className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1">
+                <Button asChild size="sm"><Link href={`/tac-gia/truyen/${s.id}/chuong/moi`}><Plus size={14} aria-hidden />Chương mới</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/truyen/${s.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa truyện</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/truyen/${s.id}`}><ListBullets size={14} aria-hidden />Các chương</Link></Button>
               </div>
             </li>
           ))}

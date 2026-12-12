@@ -9,7 +9,7 @@ function Meter({ label, text, used, limit }: { label: string; text: string; used
   const warn = usageLevel(used, limit) === 'warn'
   return (
     <div className="mt-3">
-      <div className="flex justify-between gap-3 text-body tabular-nums"><span>{label}</span><b className={warn ? 'text-destructive' : undefined}>{text}</b></div>
+      <div className="flex justify-between gap-3 text-body tabular-nums"><span>{label}</span><b className={warn ? 'whitespace-nowrap text-destructive' : 'whitespace-nowrap'}>{text}</b></div>
       {/* Warn colour reuses the destructive token: the theme has no separate warning token. */}
       <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-1.5 overflow-hidden rounded-full bg-sf2">
         <div className={`h-full ${warn ? 'bg-destructive' : 'bg-acb'}`} style={{ width: `${pct}%` }} />

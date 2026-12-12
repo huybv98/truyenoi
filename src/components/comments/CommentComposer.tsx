@@ -26,7 +26,8 @@ export function CommentComposer({ replyTo, onCancelReply, onSubmit, error }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); void send() }}
-      className="bleed sticky bottom-0 border-t border-bd bg-sf py-2.5"
+      // The bar sits inside the 1120px container; the two shadows paint its background and top hairline out to the window edges, clipped to its own height.
+      className="bleed sticky bottom-0 bg-sf py-2.5 shadow-[0_0_0_100vmax_var(--sf),0_-1px_0_100vmax_var(--bd)] [clip-path:inset(-1px_-100vmax_0)]"
     >
       {replyTo && (
         <div className="mb-1.5 flex items-center justify-between text-body text-mu">

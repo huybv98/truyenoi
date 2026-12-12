@@ -20,7 +20,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const stats = [[overview.users, 'Người dùng'], [overview.stories, 'Truyện'], [overview.chapters, 'Chương'], [overview.authors, 'Tác giả']] as const
   return (
     <div className="container-page pb-6">
-      <h1 className="pt-3.5 text-xl font-extrabold tracking-tight md:text-2xl">Quản trị</h1>
+      {/* The app header already says "Quản trị". */}
+      <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Quản trị</h1>
       <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
       </div>

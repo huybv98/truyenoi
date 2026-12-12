@@ -14,7 +14,7 @@ function Bar({ label, quota }: { label: string; quota: Quota }) {
   const pct = Math.min(100, Math.round((quota.usedBytes / Math.max(1, quota.limitBytes)) * 100))
   return (
     <div className="mt-2">
-      <div className="flex justify-between text-body tabular-nums"><span>{label}</span><b>{formatQuota(quota)}</b></div>
+      <div className="flex justify-between text-body tabular-nums"><span>{label}</span><b className="whitespace-nowrap">{formatQuota(quota)}</b></div>
       <div role="progressbar" aria-label={`Dung lượng ${label}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-1.5 overflow-hidden rounded-full bg-sf2">
         <div className="h-full bg-acb" style={{ width: `${pct}%` }} />
       </div>

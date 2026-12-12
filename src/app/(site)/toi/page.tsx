@@ -42,7 +42,7 @@ export default async function Page() {
         {viewer && (
           <nav aria-label="Tài khoản" className="mt-4 divide-y divide-bd overflow-hidden rounded-2xl border border-line bg-sf shadow-3">
             <Item href="/tu-truyen" icon={<BookBookmark size={20} aria-hidden />}>Tủ truyện</Item>
-            <Item href="/thong-bao" icon={<Bell size={20} aria-hidden />}>Thông báo <span className="text-xs text-mu">(P1)</span></Item>
+            <Item href="/thong-bao" icon={<Bell size={20} aria-hidden />}>Thông báo</Item>
             {(viewer.role === 'author' || viewer.role === 'admin') && <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>}
             {viewer.role === 'admin' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Quản trị</Item>}
             <SignOutButton backend={!isMockMode()} />

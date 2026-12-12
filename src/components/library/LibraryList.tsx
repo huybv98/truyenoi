@@ -2,6 +2,7 @@ import { BookOpen } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Cover } from '@/components/story/Cover'
+import { Button } from '@/components/ui/button'
 import type { LibraryItem } from '@/lib/api/types'
 
 const TYPE = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
@@ -38,7 +39,11 @@ export function LibraryRow({ item: { story, readChapter, newChapters }, kind }: 
 }
 
 export function LibraryList({ items, tab }: { items: LibraryItem[]; tab: Shelf }) {
-  if (items.length === 0) return <EmptyState icon={BookOpen} title={tab === 'reading' ? 'Chưa đọc truyện nào.' : 'Chưa theo dõi truyện nào.'} />
+  if (items.length === 0) return (
+    <EmptyState icon={BookOpen} title={tab === 'reading' ? 'Chưa đọc truyện nào.' : 'Chưa theo dõi truyện nào.'}>
+      <Button asChild variant="outline"><Link href="/kham-pha">Khám phá truyện</Link></Button>
+    </EmptyState>
+  )
   return (
     <ul className="flex flex-col gap-3 pt-4">
       {items.map((it) => <li key={it.story.id}><LibraryRow item={it} kind={tab} /></li>)}

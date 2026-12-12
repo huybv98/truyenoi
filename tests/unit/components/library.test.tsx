@@ -3,9 +3,10 @@ import type { LibraryItem } from '@/lib/api/types'
 import { LibraryList } from '@/components/library/LibraryList'
 import { LibraryBrowser } from '@/components/library/LibraryBrowser'
 
-it('tủ truyện trống', () => {
+it('tủ truyện trống có lối sang Khám phá', () => {
   render(<LibraryList items={[]} tab="following" />)
   expect(screen.getByText('Chưa theo dõi truyện nào.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Khám phá truyện' })).toHaveAttribute('href', '/kham-pha')
 })
 it('tủ truyện đang đọc trống', () => {
   render(<LibraryList items={[]} tab="reading" />)
