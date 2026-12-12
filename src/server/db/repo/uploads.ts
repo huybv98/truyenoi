@@ -9,12 +9,21 @@ const unreferenced = sql`not exists (select 1 from stories s where s.cover_key =
   and not exists (select 1 from chapter_pages p where p.key = uploads.key)
   and not exists (select 1 from chapter_audio a where a.key = uploads.key)`
 
+// Orphaned, or pending for over 24 hours, and referenced by nothing.
+const cleanable = (now: string) => and(
+  sql`(${uploads.status} = 'orphaned' or (${uploads.status} = 'pending' and ${uploads.createdAt} < ${now}::timestamptz - interval '24 hours'))`,
+  unreferenced,
+)
+
 const present = (keys: (string | null | undefined)[]) => [...new Set(keys.filter((k): k is string => !!k))]
 
 // Called inside the transaction of the write that now references these keys.
 export async function attachKeys(tx: Db, keys: (string | null | undefined)[]): Promise<void> {
   const ks = present(keys)
-  if (ks.length) await tx.update(uploads).set({ status: 'attached' }).where(inArray(uploads.key, ks))
+  if (!ks.length) return
+  const done = await tx.update(uploads).set({ status: 'attached' }).where(inArray(uploads.key, ks)).returning({ key: uploads.key })
+  // A missing row means cleanup deleted the file meanwhile; failing rolls the whole write back instead of pointing at nothing.
+  if (done.length !== ks.length) throw new Error(`pg repo: upload rows missing for ${ks.filter((k) => !done.some((d) => d.key === k)).join(', ')}`)
 }
 
 // Called inside the transaction of the write that dropped these keys, after it: a key still used anywhere else stays attached.
@@ -62,16 +71,14 @@ export const uploadMethods: UploadMethods = {
   async markUploads(keys, status) {
     if (keys.length) await db().update(uploads).set({ status }).where(inArray(uploads.key, keys))
   },
-  // References are re-checked here, so a key re-attached after being marked is never deleted.
-  // shortcut: a stale pending key attached between this query and the cron's delete loses its file (a save over 24h after presign, during the run); lock rows if that shows up.
+  // References are re-checked here, so a key re-attached after being marked is never listed.
   async listCleanup(now) {
-    const rows = await db().select({ key: uploads.key }).from(uploads).where(and(
-      sql`(${uploads.status} = 'orphaned' or (${uploads.status} = 'pending' and ${uploads.createdAt} < ${now}::timestamptz - interval '24 hours'))`,
-      unreferenced,
-    ))
-    return rows.map((r) => r.key)
+    return (await db().select({ key: uploads.key }).from(uploads).where(cleanable(now))).map((r) => r.key)
   },
-  async deleteUploads(keys) {
-    if (keys.length) await db().delete(uploads).where(inArray(uploads.key, keys))
+  // The same check again inside the delete, so a key attached since it was listed keeps its row; a concurrent attach either
+  // commits first (the row no longer qualifies) or finds the row gone and rolls back (attachKeys).
+  async deleteUploads(keys, now) {
+    if (!keys.length) return []
+    return (await db().delete(uploads).where(and(inArray(uploads.key, keys), cleanable(now))).returning({ key: uploads.key })).map((r) => r.key)
   },
 }

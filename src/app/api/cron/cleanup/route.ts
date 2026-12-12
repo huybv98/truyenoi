@@ -14,10 +14,11 @@ export const GET = withRoute(async (req: Request) => {
     throw new AppError('UNAUTHENTICATED', 401, 'Cần đăng nhập')
   }
   const repo = getRepo()
-  const keys = await repo.listCleanup(new Date().toISOString())
+  const now = new Date().toISOString()
+  // Rows first, re-checked inside the delete: a key attached since it was listed keeps its row and its file.
+  // If storage fails afterwards, the cost is a leaked object, never a referenced file lost.
+  const keys = await repo.deleteUploads(await repo.listCleanup(now), now)
   const { deleteObjects } = await import('@/server/storage')
-  // Files first: if storage fails the rows stay, and the next run retries them.
   await deleteObjects(keys)
-  await repo.deleteUploads(keys)
   return json({ deleted: keys.length })
 })

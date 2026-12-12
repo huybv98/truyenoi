@@ -87,7 +87,7 @@ export interface Repo {
   confirmUploadSize(key: string, sizeBytes: number): Promise<void> // the measured size replaces the declared one
   markUploads(keys: string[], status: 'orphaned'): Promise<void>
   listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references
-  deleteUploads(keys: string[]): Promise<void>
+  deleteUploads(keys: string[], now: string): Promise<string[]> // re-checks listCleanup's rule; returns the keys actually deleted
 }
 
 // MOCK unset or '1' selects mock data (README: default on), '0' the Postgres backend; anything else is a typo, so it throws.

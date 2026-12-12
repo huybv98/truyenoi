@@ -178,6 +178,34 @@ it('xóa truyện hoặc gộp truyện: tệp riêng của truyện thành orph
   expect(Object.values(await statusOf(keys))).toEqual(['orphaned', 'orphaned', 'orphaned', 'orphaned'])
 })
 
+it('cron kiểm lại lúc xóa: khóa được gắn sau khi đã liệt kê thì giữ cả dòng lẫn object', async () => {
+  const repo = getRepo()
+  const key = uuidKey('page')
+  const bytes = await webp()
+  await repo.insertUpload({ key, ownerId: 'u1', kind: 'page', sizeBytes: bytes.length, createdAt: new Date(Date.now() - 25 * HOUR).toISOString() })
+  await putObject(key, bytes, 'image/webp')
+  const stale = await repo.listCleanup(new Date().toISOString())
+  expect(stale).toEqual([key])
+  // A save attaches the key between the cron's listing and its delete.
+  await repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [{ key, width: 37, height: 21 }], now: new Date().toISOString() })
+  const listed = vi.spyOn(repo, 'listCleanup').mockResolvedValueOnce(stale)
+  try {
+    const r = await cron('Bearer test-cron')
+    expect(await r.json()).toEqual({ deleted: 0 })
+  } finally {
+    listed.mockRestore()
+  }
+  expect(await statusOf([key])).toEqual({ [key]: 'attached' })
+  expect(await headObject(key)).toEqual({ sizeBytes: bytes.length })
+})
+
+it('ghi trỏ tới khóa đã bị dọn (không còn dòng uploads) thì cả lần ghi rollback', async () => {
+  const repo = getRepo()
+  const now = new Date().toISOString()
+  await expect(repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'a', pages: [{ key: uuidKey('page'), width: 1, height: 1 }], now })).rejects.toThrow()
+  expect(await repo.findChapter('hai-tac-id', 900)).toBeNull()
+})
+
 it('pending quá 24 giờ bị dọn, pending mới thì giữ', async () => {
   const repo = getRepo()
   const now = Date.now()
