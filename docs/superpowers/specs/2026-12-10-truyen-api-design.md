@@ -105,7 +105,7 @@ export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
-export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
+export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
 export type UploadKind = 'cover' | 'page' | 'audio';
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }

@@ -79,6 +79,15 @@ describe('khóa tải lên sai dạng bị từ chối 400', () => {
   })
 })
 
+it('một chương tối đa 300 trang', async () => {
+  cookie = 'author'
+  const body = (n: number) => ({ n: 900, title: 'x', pageKeys: Array.from({ length: n }, (_, i) => `page/p-${i}.webp`) })
+  const r = await createChapterRoute(req('POST', body(301)), idCtx('hai-tac-id'))
+  expect(r.status).toBe(400)
+  expect((await r.json()).error).toMatchObject({ code: 'VALIDATION_ERROR', fields: { pageKeys: 'Tối đa 300 trang mỗi chương' } })
+  expect((await createChapterRoute(req('POST', body(300)), idCtx('hai-tac-id'))).status).toBe(201)
+})
+
 describe('vai trò được kiểm trước body', () => {
   const chCtx = { params: Promise.resolve({ chapterId: 'kiem-tam-id:1' }) }
   it('reader gửi body hỏng nhận 403 chứ không phải 400', async () => {

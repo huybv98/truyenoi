@@ -69,6 +69,9 @@ export const storyInputSchema = z.object({
   title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
   description: z.string(), coverKey: uploadKeySchema('cover').nullable(),
 }) satisfies z.ZodType<StoryInput>
+// Each new page costs two storage calls at save time, so one chapter's page list is bounded.
+export const MAX_CHAPTER_PAGES = 300
 export const chapterInputSchema = z.object({
-  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(), pageKeys: z.array(uploadKeySchema('page')).optional(),
+  n: z.number().int().min(1), title: z.string(), paragraphs: z.array(z.string()).optional(),
+  pageKeys: z.array(uploadKeySchema('page')).max(MAX_CHAPTER_PAGES, `Tối đa ${MAX_CHAPTER_PAGES} trang mỗi chương`).optional(),
 }) satisfies z.ZodType<ChapterInput>

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '@/lib/errors'
 import { NOT_UPLOADED } from '@/lib/upload'
 import { db, type Db } from '@/server/db/client'
@@ -19,13 +19,16 @@ const cleanable = (now: string) => and(
 
 const CLEANUP_BATCH = 1000
 
+// One array parameter instead of one bind parameter per key: a story's key list can pass Postgres' 65535-parameter limit.
+const keyIn = (keys: string[]) => sql`${uploads.key} = any(${sql.param(keys)}::text[])`
+
 const present = (keys: (string | null | undefined)[]) => [...new Set(keys.filter((k): k is string => !!k))]
 
 // Called inside the transaction of the write that now references these keys.
 export async function attachKeys(tx: Db, keys: (string | null | undefined)[]): Promise<void> {
   const ks = present(keys)
   if (!ks.length) return
-  const done = await tx.update(uploads).set({ status: 'attached' }).where(inArray(uploads.key, ks)).returning({ key: uploads.key })
+  const done = await tx.update(uploads).set({ status: 'attached' }).where(keyIn(ks)).returning({ key: uploads.key })
   // A missing row means cleanup deleted the file meanwhile; failing rolls the whole write back instead of pointing at nothing.
   // For the author that is the same as a key never uploaded. The field is not known here, so the error carries none.
   if (done.length !== ks.length) throw new AppError('VALIDATION_ERROR', 400, NOT_UPLOADED)
@@ -34,7 +37,7 @@ export async function attachKeys(tx: Db, keys: (string | null | undefined)[]): P
 // Called inside the transaction of the write that dropped these keys, after it: a key still used anywhere else stays attached.
 export async function releaseKeys(tx: Db, keys: (string | null | undefined)[]): Promise<void> {
   const ks = present(keys)
-  if (ks.length) await tx.update(uploads).set({ status: 'orphaned' }).where(and(inArray(uploads.key, ks), unreferenced))
+  if (ks.length) await tx.update(uploads).set({ status: 'orphaned' }).where(and(keyIn(ks), unreferenced))
 }
 
 // Every file a story points at: cover, banner, its chapters' pages and audio.
@@ -55,16 +58,16 @@ export const uploadMethods: UploadMethods = {
   },
   async findUploads(keys) {
     if (!keys.length) return []
-    return (await db().select().from(uploads).where(inArray(uploads.key, keys))).map((u) => ({ ...u, createdAt: iso(u.createdAt) }))
+    return (await db().select().from(uploads).where(keyIn(keys))).map((u) => ({ ...u, createdAt: iso(u.createdAt) }))
   },
   async confirmUploadSize(key, sizeBytes) {
     await db().update(uploads).set({ sizeBytes }).where(eq(uploads.key, key))
   },
   async markUploads(keys, status) {
-    if (keys.length) await db().update(uploads).set({ status }).where(inArray(uploads.key, keys))
+    if (keys.length) await db().update(uploads).set({ status }).where(keyIn(keys))
   },
   // References are re-checked here, so a key re-attached after being marked is never listed.
-  // Batches keep deleteUploads' IN list far below Postgres' 65535 bind parameters; the cron repeats until a batch comes back short.
+  // Bounded batches keep each storage DeleteObjects call and transaction small; the cron repeats until a batch comes back short.
   async listCleanup(now) {
     return (await db().select({ key: uploads.key }).from(uploads).where(cleanable(now)).limit(CLEANUP_BATCH)).map((r) => r.key)
   },
@@ -72,6 +75,6 @@ export const uploadMethods: UploadMethods = {
   // commits first (the row no longer qualifies) or finds the row gone and rolls back (attachKeys).
   async deleteUploads(keys, now) {
     if (!keys.length) return []
-    return (await db().delete(uploads).where(and(inArray(uploads.key, keys), cleanable(now))).returning({ key: uploads.key })).map((r) => r.key)
+    return (await db().delete(uploads).where(and(keyIn(keys), cleanable(now))).returning({ key: uploads.key })).map((r) => r.key)
   },
 }

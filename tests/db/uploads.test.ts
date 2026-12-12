@@ -55,6 +55,15 @@ it('presign → tải → tạo chương: trang có kích thước thật, uploa
   expect((await getRepo().findUploads([key]))[0]).toMatchObject({ status: 'attached', sizeBytes: bytes.length })
 })
 
+it('danh sách khóa vượt 65535 tham số bind vẫn chạy: khóa đi thành một tham số mảng', async () => {
+  // Deleting a story passes every key it owns; a comic with thousands of chapters goes past Postgres' bind-parameter limit.
+  const keys = Array.from({ length: 70_000 }, (_, i) => `page/many-${i}.webp`)
+  const [real] = keys
+  await getRepo().insertUpload({ key: real, ownerId: 'u1', kind: 'page', sizeBytes: 1, createdAt: new Date().toISOString() })
+  await getRepo().markUploads(keys, 'orphaned')
+  expect((await getRepo().findUploads(keys)).map((u) => [u.key, u.status])).toEqual([[real, 'orphaned']])
+})
+
 it('presigned PUT sai cỡ đã ký bị kho từ chối', async () => {
   const { uploadUrl } = await presignOk(U1, 'page', 100, 'hai-tac-id')
   expect((await fetch(uploadUrl, { method: 'PUT', body: new Uint8Array(150), headers: { 'content-type': 'image/webp' } })).status).toBe(403)
