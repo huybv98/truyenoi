@@ -58,7 +58,9 @@ export async function verifyNewKeys(kind: UploadKind, keys: string[], payerId: s
   const files = await Promise.all(unique.map(async (key) => {
     const row = rows.get(key)
     if (row?.kind !== kind || row.status !== 'pending' || row.ownerId !== payerId) return { key, declared: 0, head: null, header: null }
-    const [head, header] = await Promise.all([headObject(key), kind === 'audio' ? null : readRange(key, 0, WEBP_HEADER_BYTES - 1)])
+    const head = await headObject(key)
+    // A range read of an empty object is a 416 error; the empty file is rejected below as not uploaded.
+    const header = kind !== 'audio' && head?.sizeBytes ? await readRange(key, 0, WEBP_HEADER_BYTES - 1) : null
     return { key, declared: row.sizeBytes, head, header }
   }))
   // These pending rows are already in storageUsed at their declared size; the measured size replaces it, it does not add to it.

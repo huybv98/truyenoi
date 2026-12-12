@@ -91,6 +91,12 @@ it('khóa của người khác bị 400', async () => {
   }
 })
 
+it('tệp rỗng (0 byte) bị 400 như chưa tải lên, không phải 500', async () => {
+  const { key } = await presignOk(U1, 'page', 100, 'hai-tac-id')
+  await putObject(key, new Uint8Array(0), 'image/webp')
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [key] })).rejects.toMatchObject({ status: 400, fields: { pageKeys: NOT_UPLOADED } })
+})
+
 it('khóa đã gắn ở chương khác bị 400', async () => {
   const key = await upload(U1, 'page', await webp(), 'hai-tac-id')
   await createChapter('hai-tac-id', U1, { n: 900, title: 'a', pageKeys: [key] })
