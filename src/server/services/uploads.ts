@@ -1,26 +1,20 @@
-import type { Me, Quota, UploadKind } from '@/lib/api/types'
-import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT } from '@/lib/admin'
+import type { Me, UploadKind } from '@/lib/api/types'
 import { CONTENT_TYPES, NOT_UPLOADED, type UploadCheck, validateUpload } from '@/lib/upload'
 import { webpSize } from '@/lib/webp'
 import { AppError } from '@/server/http'
 import { MOCK_FILE_BYTES } from '@/server/mock/usage'
 import { getRepo, isMockMode, type StoryRow } from '@/server/repo'
 import { invalid, nowIso } from './shared'
+import { authorQuotas } from './usage'
 
 export interface VerifiedFile { sizeBytes: number; width?: number; height?: number }
 
 // Enough for every WebP header form (VP8, VP8L, VP8X) that webpSize reads.
 const WEBP_HEADER_BYTES = 30
 
-export async function quotas(userId: string, limits: { imageQuotaBytes: number | null; audioQuotaBytes: number | null }): Promise<{ image: Quota; audio: Quota }> {
-  const { image, audio } = await getRepo().storageUsed(userId)
-  return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
-}
-
 // Bytes the payer may still use of this kind; storageUsed already counts pending uploads at their declared size.
 async function quotaLeft(payerId: string, kind: UploadKind): Promise<number> {
-  const user = await getRepo().findUser(payerId)
-  const q = (await quotas(payerId, user ?? { imageQuotaBytes: null, audioQuotaBytes: null }))[kind === 'audio' ? 'audio' : 'image']
+  const q = (await authorQuotas(payerId))[kind === 'audio' ? 'audio' : 'image']
   return q.limitBytes - q.usedBytes
 }
 

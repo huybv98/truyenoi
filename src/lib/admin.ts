@@ -36,7 +36,10 @@ export function quotaChange(initialText: string, text: string): number | null | 
   return text === initialText ? undefined : gbInputToBytes(text)
 }
 
-// Over the plan limit on R2 or Worker requests: block every upload kind.
+// Free-plan limits are hard caps, so writes stop at 90% while there is still room left.
+export const atBlockLevel = (used: number, limit: number): boolean => used >= 0.9 * limit
+
+// At 90% of the plan limit on R2 or Worker requests: block every upload kind.
 export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: number, workerLimit: number): UploadKind[] {
-  return r2UsedBytes >= r2Limit || workerUsed >= workerLimit ? ['cover', 'page', 'audio'] : []
+  return atBlockLevel(r2UsedBytes, r2Limit) || atBlockLevel(workerUsed, workerLimit) ? ['cover', 'page', 'audio'] : []
 }

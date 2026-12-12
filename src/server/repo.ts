@@ -70,6 +70,7 @@ export interface Repo {
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>
 
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first
+  notifyAdmins(text: string, href: string, now: string): Promise<void> // one system notification per admin
 
   findUser(id: string): Promise<AdminUser | null>
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
@@ -79,6 +80,10 @@ export interface Repo {
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number }>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system
   dbSizeBytes(): Promise<number>
+  // Usage alerts currently raised ('r2' | 'db' | 'worker'), so a crossing is reported once.
+  listAlerts(): Promise<string[]>
+  raiseAlert(kind: string, now: string): Promise<void>
+  clearAlert(kind: string): Promise<void>
 
   // Upload bookkeeping. Repo writes that add or drop a key attach or orphan it themselves, in the same transaction.
   insertUpload(u: Omit<UploadRow, 'status'>): Promise<void> // status pending

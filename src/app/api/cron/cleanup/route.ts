@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { serverEnv } from '@/server/env'
 import { AppError, json, noContent, withRoute } from '@/server/http'
 import { getRepo, isMockMode } from '@/server/repo'
+import { checkUsageAlerts } from '@/server/services/alerts'
 
 // Hashing first gives equal lengths, so the comparison leaks neither the secret nor its length through timing.
 const digest = (s: string) => createHash('sha256').update(s).digest()
@@ -20,5 +21,7 @@ export const GET = withRoute(async (req: Request) => {
   const keys = await repo.deleteUploads(await repo.listCleanup(now), now)
   const { deleteObjects } = await import('@/server/storage')
   await deleteObjects(keys)
+  // Last, so a failure here never strands rows already deleted above with their objects still stored.
+  await checkUsageAlerts(now)
   return json({ deleted: keys.length })
 })

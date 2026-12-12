@@ -1,9 +1,9 @@
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
-import { uploads } from '@/server/db/schema'
+import { uploads, usageAlerts } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 
-export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeBytes'> = {
+export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeBytes' | 'listAlerts' | 'raiseAlert' | 'clearAlert'> = {
   // Every chapter row counts, drafts included, as in mock mode.
   async adminCounts() {
     const { rows: [r] } = await db().execute<{ users: number; stories: number; chapters: number; authors: number }>(sql`select
@@ -24,5 +24,14 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
   async dbSizeBytes() {
     const { rows: [r] } = await db().execute<{ size: string }>(sql`select pg_database_size(current_database()) as size`)
     return Number(r.size)
+  },
+  async listAlerts() {
+    return (await db().select({ kind: usageAlerts.kind }).from(usageAlerts)).map((r) => r.kind)
+  },
+  async raiseAlert(kind, now) {
+    await db().insert(usageAlerts).values({ kind, raisedAt: new Date(now) }).onConflictDoNothing()
+  },
+  async clearAlert(kind) {
+    await db().delete(usageAlerts).where(eq(usageAlerts.kind, kind))
   },
 }

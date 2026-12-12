@@ -24,9 +24,11 @@ describe('admin helpers', () => {
     expect(quotaChange('2', '')).toBeNull(); expect(quotaChange('', '0')).toBe(0); expect(quotaChange('', 'abc')).toBe('invalid')
   })
   it('một đơn vị GB nhị phân', () => { expect(formatGb(10 * 1024 ** 3)).toBe('10 GB'); expect(formatGb(0.5 * 1024 ** 3)).toBe('0,5 GB') })
-  it('chặn upload khi R2 hoặc Worker đạt hạn mức', () => {
-    expect(blockedKinds(10, 10, 0, 5)).toEqual(['cover', 'page', 'audio'])
-    expect(blockedKinds(1, 10, 5, 5)).toEqual(['cover', 'page', 'audio'])
-    expect(blockedKinds(9, 10, 4, 5)).toEqual([])
+  // Spec 6.6: block from 90% of the plan limit on R2 or Worker requests.
+  it('chặn từ 90%', () => {
+    const GiB = 1024 ** 3
+    expect(blockedKinds(9 * GiB, 10 * GiB, 0, 100_000)).toEqual(['cover', 'page', 'audio'])
+    expect(blockedKinds(8.9 * GiB, 10 * GiB, 0, 100_000)).toEqual([])
+    expect(blockedKinds(0, 10 * GiB, 90_000, 100_000)).toEqual(['cover', 'page', 'audio'])
   })
 })

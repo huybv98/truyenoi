@@ -321,6 +321,8 @@ export const mockRepo: Repo = {
 
   // P1 notifications are a static list shared by every user.
   async listNotificationPage(userId, p) { return pageOf([...mockNotifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
+  // Mock figures stay below every alert threshold, so there is nothing to report.
+  async notifyAdmins() {},
 
   async findUser(id) { return cp(st().users.find((u) => u.id === id) ?? null) },
   async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },
@@ -361,6 +363,9 @@ export const mockRepo: Repo = {
     return { image, audio }
   },
   async dbSizeBytes() { return 120_000_000 },
+  async listAlerts() { return [] },
+  async raiseAlert() {},
+  async clearAlert() {},
 
   // Mock mode has no file store, so there is nothing to track or clean.
   async insertUpload() {},

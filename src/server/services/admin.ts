@@ -1,27 +1,12 @@
 import type { AdminOverview, AdminUser, DuplicateCandidate, Me, Paginated, Role } from '@/lib/api/types'
-import { blockedKinds } from '@/lib/admin'
 import { norm } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
 import { forbidden, invalid, notFound, pageArgs, requireSession, toPaginated, toSummary } from './shared'
-
-const R2_LIMIT = 10 * 1024 ** 3
-const DB_LIMIT = 0.5 * 1024 ** 3
-const WORKER_USED = 12_345
-const WORKER_LIMIT = 100_000
+import { storageUsage } from './usage'
 
 export async function getAdminOverview(): Promise<AdminOverview> {
-  const repo = getRepo()
-  const { image: imageBytes, audio: audioBytes } = await repo.storageUsed()
-  return {
-    ...(await repo.adminCounts()),
-    storage: {
-      r2: { imageBytes, audioBytes, limitBytes: R2_LIMIT },
-      db: { usedBytes: await repo.dbSizeBytes(), limitBytes: DB_LIMIT },
-      workerRequestsToday: { used: WORKER_USED, limit: WORKER_LIMIT },
-      blocked: blockedKinds(imageBytes + audioBytes, R2_LIMIT, WORKER_USED, WORKER_LIMIT),
-    },
-  }
+  return { ...(await getRepo().adminCounts()), storage: await storageUsage() }
 }
 
 export async function listUsers(opts: { q?: string; role?: Role; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminUser>> {

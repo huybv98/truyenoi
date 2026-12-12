@@ -3,7 +3,8 @@ import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
-import { payerFor, quotas, verifyNewKeys } from './uploads'
+import { payerFor, verifyNewKeys } from './uploads'
+import { authorQuotas, isDbBlocked } from './usage'
 
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
 
@@ -35,7 +36,7 @@ export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashb
     published += await count(s.id, 'published')
     stories.push({ ...toSummary(s), draftCount: await count(s.id, 'draft') })
   }
-  const q = await quotas(user.id, user)
+  const q = await authorQuotas(user.id)
   return { storyCount: owned.length, publishedChapters: published, totalViews: owned.reduce((n, s) => n + s.views, 0), ...q, stories }
 }
 
@@ -107,10 +108,16 @@ function validateChapter(story: StoryRow, input: Partial<ChapterInput>, full: bo
 
 const conflict = () => new AppError('CONFLICT', 409, 'Số chương đã tồn tại')
 
+// Chapter text is stored in the database; title and number edits are tiny, so they stay allowed.
+async function assertDbWritable(): Promise<void> {
+  if (await isDbBlocked()) throw new AppError('UPLOAD_BLOCKED', 503, 'Bộ nhớ hệ thống sắp đầy, tạm thời chưa thể lưu nội dung chương')
+}
+
 export async function createChapter(storyId: string, viewer: Me | null, input: ChapterInput): Promise<AuthorChapter> {
   const repo = getRepo()
   const story = await requireStoryAccess(storyId, viewer)
   validateChapter(story, input, true)
+  await assertDbWritable()
   if (await repo.findChapter(story.id, input.n)) throw conflict()
   const row = await repo.insertChapter({
     storyId: story.id, n: input.n, title: input.title.trim(), now: nowIso(),
@@ -140,6 +147,7 @@ export async function updateChapter(chapterId: string, viewer: Me | null, patch:
   const repo = getRepo()
   const { story, chapter } = await requireChapter(chapterId, viewer)
   validateChapter(story, patch, false)
+  if (patch.paragraphs !== undefined || patch.pageKeys !== undefined) await assertDbWritable()
   if (patch.n !== undefined && patch.n !== chapter.n && (await repo.findChapter(story.id, patch.n))) throw conflict()
   const pages = await toPages(patch.pageKeys, chapter.pages ?? [], payerFor(story, requireSession(viewer)))
   const row = await repo.updateChapter(chapter.id, { n: patch.n, title: patch.title?.trim(), paragraphs: patch.paragraphs, pages, now: nowIso() })
@@ -161,9 +169,8 @@ export async function setChapterAudio(chapterId: string, viewer: Me | null, inpu
   const sizeBytes = isMockMode() ? input.sizeBytes : fresh?.get(input.key)?.sizeBytes ?? chapter.audio?.sizeBytes ?? input.sizeBytes
   // Backend: verifyNewKeys already checked the measured size, and its pending row is in storageUsed, so adding the declared
   // size again would count the file twice. Mock mode has no file or pending row, so the declared size stands in here.
-  const owner = isMockMode() && story.ownerId ? await repo.findUser(story.ownerId) : null
-  if (owner) {
-    const { audio } = await quotas(owner.id, owner)
+  if (isMockMode() && story.ownerId) {
+    const { audio } = await authorQuotas(story.ownerId)
     if (audio.usedBytes - (chapter.audio?.sizeBytes ?? 0) + input.sizeBytes > audio.limitBytes) throw new AppError('QUOTA_EXCEEDED', 413, 'Vượt hạn mức dung lượng audio')
   }
   const row = await repo.setChapterAudio(chapter.id, { key: input.key, durationSec: input.durationSec, sizeBytes, narrator: story.author.name }, nowIso())
