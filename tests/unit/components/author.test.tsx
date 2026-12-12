@@ -129,8 +129,8 @@ describe('StoryForm ảnh bìa', () => {
 })
 
 describe('PageUploader', () => {
-  function Host() {
-    const [pages, setPages] = useState<PageItem[]>([])
+  function Host({ start = [] }: { start?: PageItem[] }) {
+    const [pages, setPages] = useState<PageItem[]>(start)
     return <PageUploader pages={pages} onChange={setPages} remainingBytes={1e9} storyId="s" />
   }
   it('tệp không phải ảnh được báo, ảnh hợp lệ vẫn thêm', async () => {
@@ -139,6 +139,20 @@ describe('PageUploader', () => {
     fireEvent.change(screen.getByLabelText('Chọn ảnh trang'), { target: { files: [file('a.webp', 'image/webp'), file('ghi-chu.pdf', 'application/pdf')] } })
     expect(await screen.findByRole('alert')).toHaveTextContent('ghi-chu.pdf: chỉ nhận tệp ảnh')
     expect(screen.getAllByTestId('page-item')).toHaveLength(1)
+  })
+  it('chương tối đa 300 trang, ảnh thừa bị bỏ qua', async () => {
+    h.uploadFile.mockResolvedValue('page/n')
+    const start = Array.from({ length: 299 }, (_, i) => ({ key: `page/${i}`, src: `/p/${i}` }))
+    render(<Host start={start} />)
+    fireEvent.change(screen.getByLabelText('Chọn ảnh trang'), { target: { files: [file('a.webp', 'image/webp'), file('b.webp', 'image/webp'), file('c.webp', 'image/webp')] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chương tối đa 300 trang, đã bỏ qua 2 ảnh')
+    expect(h.uploadFile).toHaveBeenCalledTimes(1)
+  })
+  it('presign bị giới hạn thì nút báo đang chờ máy chủ', async () => {
+    h.uploadFile.mockImplementation((...a: unknown[]) => { (a[4] as () => void)(); return new Promise(() => {}) })
+    render(<Host />)
+    pick(screen.getByLabelText('Chọn ảnh trang'), file('a.webp', 'image/webp'))
+    expect(await screen.findByRole('button', { name: 'Đang chờ máy chủ…' })).toBeDisabled()
   })
   it('xóa trang thu hồi URL của trang đó', async () => {
     h.uploadFile.mockResolvedValue('page/a')

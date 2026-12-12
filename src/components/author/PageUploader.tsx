@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
+import { MAX_CHAPTER_PAGES } from '@/lib/api/schemas'
 import { Button } from '@/components/ui/button'
 import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'
@@ -12,6 +13,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [waiting, setWaiting] = useState(false)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
 
   async function add(files: File[]) {
@@ -19,10 +21,14 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
     let left = remainingBytes
     const added: PageItem[] = []
     const notes = files.filter((x) => !x.type.startsWith('image/')).map((x) => `${x.name}: chỉ nhận tệp ảnh`)
-    for (const f of files.filter((x) => x.type.startsWith('image/'))) {
+    const images = files.filter((x) => x.type.startsWith('image/'))
+    const room = Math.max(0, MAX_CHAPTER_PAGES - pages.length)
+    if (images.length > room) notes.push(`Chương tối đa ${MAX_CHAPTER_PAGES} trang, đã bỏ qua ${images.length - room} ảnh.`)
+    for (const f of images.slice(0, room)) {
       try {
         const blob = await compressImage(f, 'page')
-        const key = await uploadFile('page', blob, left, storyId)
+        const key = await uploadFile('page', blob, left, storyId, () => setWaiting(true))
+        setWaiting(false)
         left -= blob.size
         added.push({ key, src: URL.createObjectURL(blob) })
       } catch (e) { notes.push(`${f.name}: ${errText(e)}`); break }
@@ -30,6 +36,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
     setError(notes.join(' '))
     onChange([...pages, ...added])
     setBusy(false)
+    setWaiting(false)
   }
 
   const move = (from: number, to: number) => {
@@ -50,7 +57,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
       >
         <UploadSimple size={22} aria-hidden className="mx-auto" />
         <div className="mt-1.5">Kéo thả ảnh vào đây hoặc{' '}
-          <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{busy ? 'Đang tải lên…' : 'chọn tệp'}</button>
+          <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{busy ? (waiting ? 'Đang chờ máy chủ…' : 'Đang tải lên…') : 'chọn tệp'}</button>
         </div>
         <div className="text-xs">Mỗi ảnh tối đa 1MB sau khi chuyển WebP.</div>
       </div>
