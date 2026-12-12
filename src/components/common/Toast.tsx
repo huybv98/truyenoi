@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const rgRef = useRef<HTMLElement>(null)
   // Screen readers often skip a live region inserted together with its text, so these two stay in the page
-  // and only their text changes; the visible toasts carry no live role of their own.
+  // and only their text changes. They carry no role: pages already have their own status and alert elements.
   const statusRef = useRef<HTMLParagraphElement>(null)
   const alertRef = useRef<HTMLParagraphElement>(null)
   const api = useRef<Show | null>(null)
@@ -76,6 +76,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       announce(message, tone)
       const el = document.createElement('div')
       el.className = tone === 'error' ? 'u435-t is-err' : 'u435-t'
+      // A status by role, but not a live region: the regions above already announce it.
+      el.setAttribute('role', 'status')
+      el.setAttribute('aria-live', 'off')
       el.innerHTML = '<span class="u435-ic" aria-hidden="true"><span class="ok"><svg viewBox="0 0 24 24">' + (tone === 'error' ? BANG : CHECK) + '</svg></span></span>' +
         '<span class="u435-tx"><b></b></span><button type="button" class="u435-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="u435-pb" aria-hidden="true"></span>'
       el.querySelector('.u435-tx b')!.textContent = message
@@ -193,8 +196,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div ref={rootRef} className="ux u435">
         <section ref={rgRef} className="u435-rg" aria-label="Thông báo" />
-        <p ref={statusRef} role="status" className="sr-only" />
-        <p ref={alertRef} role="alert" className="sr-only" />
+        <p ref={statusRef} aria-live="polite" aria-atomic="true" className="sr-only" />
+        <p ref={alertRef} aria-live="assertive" aria-atomic="true" className="sr-only" />
       </div>
     </ToastContext.Provider>
   )

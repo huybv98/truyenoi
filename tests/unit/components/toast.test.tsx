@@ -16,6 +16,8 @@ const press = () => fireEvent.click(screen.getByRole('button', { name: 'Bấm' }
 const region = () => screen.getByRole('region', { name: 'Thông báo' })
 // Every visible toast has its own close button.
 const shown = () => screen.queryAllByRole('button', { name: 'Đóng' })
+// The announcing regions carry no role: pages already have their own status and alert elements.
+const live = (mode: 'polite' | 'assertive') => document.querySelector<HTMLElement>(`p[aria-live="${mode}"]`)!
 
 describe('Toast', () => {
   beforeEach(() => { vi.useFakeTimers() })
@@ -28,31 +30,38 @@ describe('Toast', () => {
   })
 
   // A live region inserted together with its text is often not read out; it must already be in the page.
-  it('announces through a status region that exists before any toast', () => {
+  it('announces through a polite live region that exists before any toast', () => {
     setup()
-    const live = screen.getByRole('status')
-    expect(live).toBeEmptyDOMElement()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(live('polite')).toBeEmptyDOMElement()
     press()
-    expect(live).toHaveTextContent('Đã theo dõi truyện')
+    expect(live('polite')).toHaveTextContent('Đã theo dõi truyện')
     expect(shown()).toHaveLength(1)
+  })
+
+  // The visible toast keeps role=status but must not be a second live region, or it is read twice.
+  it('the visible toast is not announced on its own', () => {
+    setup()
+    press()
+    expect(within(region()).getByRole('status')).toHaveAttribute('aria-live', 'off')
   })
 
   it('announces the same message again when it repeats', () => {
     setup()
-    const live = screen.getByRole('status')
     press()
-    const first = live.textContent
+    const first = live('polite').textContent
     press()
-    expect(live.textContent).not.toBe(first)
-    expect(live).toHaveTextContent('Đã theo dõi truyện')
+    expect(live('polite').textContent).not.toBe(first)
+    expect(live('polite')).toHaveTextContent('Đã theo dõi truyện')
   })
 
-  it('announces an error as an alert', () => {
+  it('announces an error assertively', () => {
     render(<ToastProvider><ErrorTrigger /></ToastProvider>)
-    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+    expect(live('assertive')).toBeEmptyDOMElement()
     fireEvent.click(screen.getByRole('button', { name: 'Lỗi' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Không thực hiện được')
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(live('assertive')).toHaveTextContent('Không thực hiện được')
+    expect(live('polite')).toBeEmptyDOMElement()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   // A taller region would block clicks on the page just above the toast.
