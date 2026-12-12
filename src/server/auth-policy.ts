@@ -5,3 +5,8 @@ export const LINK_BLOCKED_MESSAGE = 'Email này đã đăng ký bằng mật kh�
 export function canLinkAccount(user: { emailVerified: boolean } | null, providerId: string): boolean {
   return user === null || providerId === 'credential' || user.emailVerified
 }
+
+// Codes Better Auth appends as ?error= when Google sign-in fails: its own implicit-link refusal, and our account hook's code.
+export function oauthErrorText(code: string): string {
+  return code === 'account_not_linked' || code === 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL' ? LINK_BLOCKED_MESSAGE : 'Đăng nhập Google không thành công, vui lòng thử lại.'
+}

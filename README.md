@@ -98,7 +98,6 @@ MOCK=0 pnpm dev
 Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-design.md`, mục 8):
 
 - Form đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu, đăng xuất gọi Better Auth; nút Google.
-- Đổi `error=account_not_linked` thành `LINK_BLOCKED_MESSAGE` (`src/server/auth-policy.ts`) ở trang đăng nhập.
 - Form quên mật khẩu gửi `redirectTo` (trang đặt lại mật khẩu), nếu không Better Auth trả `INVALID_TOKEN`.
 - Ẩn khối đổi vai trò khi `MOCK=0`.
 - Chạy e2e với `MOCK=0` trên DB đã seed.

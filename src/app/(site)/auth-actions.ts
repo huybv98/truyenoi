@@ -16,8 +16,9 @@ async function setRole(role: MockRole) {
   })
 }
 
-// Mock auth: any non-empty email and password signs in as the reader.
+// Mock auth: any non-empty email and password signs in as the reader. The backend signs in through Better Auth instead.
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!isMockMode()) throw new Error('signIn chỉ dùng được ở chế độ dữ liệu giả')
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
   if (!email || !password) return { error: 'Vui lòng nhập email và mật khẩu.', email }

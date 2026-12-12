@@ -2,8 +2,11 @@
 
 import Link from 'next/link'
 import { GoogleLogo } from '@phosphor-icons/react'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { signIn, type AuthState } from '@/app/(site)/auth-actions'
+import { authClient, goTo } from '@/lib/auth-client'
+import { authErrorText } from '@/lib/auth-errors'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,15 +14,35 @@ import { Label } from '@/components/ui/label'
 const initial: AuthState = { error: null, email: '' }
 const linkCls = 'inline-flex min-h-11 items-center text-sm text-ac focus-visible:outline-2 focus-visible:outline-ring'
 
-// One form for Đăng nhập and Đăng ký: the mock session is created either way.
-export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: string }) {
-  const [state, action, pending] = useActionState(signIn, initial)
-  const qs = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+async function emailSignIn(next: string, fd: FormData): Promise<AuthState> {
+  const email = String(fd.get('email') ?? '').trim()
+  const password = String(fd.get('password') ?? '')
+  if (!email || !password) return { error: 'Vui lòng nhập email và mật khẩu.', email }
+  const { error } = await authClient.signIn.email({ email, password })
+  if (error) return { error: authErrorText(error), email }
+  goTo(next)
+  return { error: null, email }
+}
+
+// One form for Đăng nhập and Đăng ký. backend: Better Auth from the browser; otherwise the mock session server action.
+// notice is an error the page read from the URL (a failed Google sign-in).
+export function AuthForm({ mode, next, backend, google, notice = null }: { mode: 'login' | 'register'; next: string; backend: boolean; google: boolean; notice?: string | null }) {
   const login = mode === 'login'
+  const [state, action, pending] = useActionState(backend && login ? (_: AuthState, fd: FormData) => emailSignIn(next, fd) : signIn, initial)
+  const [googleError, setGoogleError] = useState<string | null>(null)
+  const qs = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+
+  async function withGoogle() {
+    setGoogleError(null)
+    // Better Auth sends the browser to Google; on failure Google comes back here with ?error= for the page to explain.
+    const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: next, errorCallbackURL: `/dang-nhap${qs}` })
+    if (error) setGoogleError(authErrorText(error))
+  }
+
   return (
     <form action={action} className="mt-5">
       <input type="hidden" name="next" value={next} />
-      <Button type="button" variant="outline" size="lg" className="w-full text-mu" disabled aria-disabled>
+      <Button type="button" variant="outline" size="lg" className={cn('w-full', !google && 'text-mu')} disabled={!google} aria-disabled={!google} onClick={() => void withGoogle()}>
         <GoogleLogo weight="bold" aria-hidden /> Tiếp tục với Google
       </Button>
       <div className="my-4 flex items-center gap-2.5 text-sm text-mu">
@@ -41,7 +64,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
         </div>
       )}
       {/* Always mounted (empty first) so screen readers announce the text when it is filled in. */}
-      <p role="alert" className="text-sm text-destructive [&:not(:empty)]:mt-2">{state.error}</p>
+      <p role="alert" className="text-sm text-destructive [&:not(:empty)]:mt-2">{state.error ?? googleError ?? notice}</p>
       <Button type="submit" size="lg" className="mt-3 w-full" disabled={pending}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
       <p className="mt-4 text-center text-sm text-mu">
         {login ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}{' '}
