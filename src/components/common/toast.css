@@ -4,7 +4,7 @@
 /* Project placement (replaces the demo's 340x300 box): app floats above the bottom bars, web sits bottom-right. */
 .u435{position:fixed;z-index:60;left:0;right:0;bottom:calc(80px + env(safe-area-inset-bottom));margin-inline:auto;width:min(340px,calc(100vw - 32px));height:0;pointer-events:none}
 @media (min-width:768px){.u435{left:auto;right:24px;bottom:24px;margin:0}}
-.u435-rg{position:absolute;left:0;right:0;bottom:0;height:76px}
+.u435-rg{position:absolute;left:0;right:0;bottom:0;height:56px}
 .u435-rg:not(:empty){pointer-events:auto}
 
 .u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:11px;padding:0 8px 0 14px;border-radius:16px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 14px 30px -14px var(--ux-shadow-strong),0 2px 6px -2px var(--ux-shadow);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}

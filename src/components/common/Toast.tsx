@@ -25,6 +25,10 @@ export function useToast(): Show {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const rgRef = useRef<HTMLElement>(null)
+  // Screen readers often skip a live region inserted together with its text, so these two stay in the page
+  // and only their text changes; the visible toasts carry no live role of their own.
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  const alertRef = useRef<HTMLParagraphElement>(null)
   const api = useRef<Show | null>(null)
 
   // The element's script, run imperatively against the region: React never renders the toasts themselves.
@@ -50,7 +54,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         t.el.style.zIndex = String(20 - i)
         t.el.classList.toggle('is-back', !open && i > 0)
       })
-      rg.style.height = (open && n > 1 ? n * H + (n - 1) * GAP : H + 20) + 'px'
+      // Only as tall as what is drawn (one toast plus the peeking ones behind it), so the page above stays clickable.
+      rg.style.height = (open && n > 1 ? n * H + (n - 1) * GAP : H + Math.max(0, Math.min(n, MAX) - 1) * 11) + 'px'
     }
     function timer(t: Item) {
       clearTimeout(t.tm)
@@ -62,10 +67,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       t.left = ms
       timer(t)
     }
+    function announce(message: string, tone?: ToastTone) {
+      const live = (tone === 'error' ? alertRef : statusRef).current!
+      // An unchanged text is not read again; a trailing no-break space makes a repeat a change.
+      live.textContent = live.textContent === message ? message + '\u00a0' : message
+    }
     function make(message: string, tone?: ToastTone) {
+      announce(message, tone)
       const el = document.createElement('div')
       el.className = tone === 'error' ? 'u435-t is-err' : 'u435-t'
-      el.setAttribute('role', 'status')
       el.innerHTML = '<span class="u435-ic" aria-hidden="true"><span class="ok"><svg viewBox="0 0 24 24">' + (tone === 'error' ? BANG : CHECK) + '</svg></span></span>' +
         '<span class="u435-tx"><b></b></span><button type="button" class="u435-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="u435-pb" aria-hidden="true"></span>'
       el.querySelector('.u435-tx b')!.textContent = message
@@ -183,6 +193,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div ref={rootRef} className="ux u435">
         <section ref={rgRef} className="u435-rg" aria-label="Thông báo" />
+        <p ref={statusRef} role="status" className="sr-only" />
+        <p ref={alertRef} role="alert" className="sr-only" />
       </div>
     </ToastContext.Provider>
   )

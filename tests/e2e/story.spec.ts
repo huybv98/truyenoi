@@ -48,6 +48,7 @@ test('app: theo dõi hiện toast và không tràn ngang', async ({ page, contex
   if (wasFollowing) await toggle()
   await toggle()
   await expect(page.getByRole('status').filter({ hasText: 'Đã theo dõi truyện' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Thông báo' }).getByText('Đã theo dõi truyện')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   // Leave the shared mock store as this test found it.
   if (!wasFollowing) await toggle()
