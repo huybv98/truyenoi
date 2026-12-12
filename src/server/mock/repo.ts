@@ -365,7 +365,6 @@ export const mockRepo: Repo = {
   // Mock mode has no file store, so there is nothing to track or clean.
   async insertUpload() {},
   async findUploads() { return [] },
-  async pendingBytes() { return { image: 0, audio: 0 } },
   async confirmUploadSize() {},
   async markUploads() {},
   async listCleanup() { return [] },

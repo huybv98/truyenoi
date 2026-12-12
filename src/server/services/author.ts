@@ -1,7 +1,7 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
-import { getRepo, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
+import { getRepo, isMockMode, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 import { payerFor, quotas, verifyNewKeys } from './uploads'
 
@@ -158,7 +158,9 @@ export async function setChapterAudio(chapterId: string, viewer: Me | null, inpu
   if (story.type !== 'text') throw invalid({ audio: 'Chỉ truyện chữ mới có audio' })
   // The stored size stays the declared one, like durationSec; the uploads row holds the measured size that quota counts.
   if (input.key !== chapter.audioKey) await verifyNewKeys('audio', [input.key], payerFor(story, requireSession(viewer)), 'key')
-  const owner = story.ownerId ? await repo.findUser(story.ownerId) : null
+  // Backend: verifyNewKeys already checked the measured size, and its pending row is in storageUsed, so adding the declared
+  // size again would count the file twice. Mock mode has no file or pending row, so the declared size stands in here.
+  const owner = isMockMode() && story.ownerId ? await repo.findUser(story.ownerId) : null
   if (owner) {
     const { audio } = await quotas(owner.id, owner)
     if (audio.usedBytes - (chapter.audio?.sizeBytes ?? 0) + input.sizeBytes > audio.limitBytes) throw new AppError('QUOTA_EXCEEDED', 413, 'Vượt hạn mức dung lượng audio')

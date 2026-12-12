@@ -228,6 +228,25 @@ it('presign thứ hai vượt hạn mức vì tính cả pending', async () => {
   expect(await errorCode(second)).toBe('QUOTA_EXCEEDED')
 })
 
+it('khai cỡ nhỏ hơn tệp thật: dung lượng tính cỡ khai lúc chờ, lúc gắn tính cỡ thật', async () => {
+  const repo = getRepo()
+  const used = (await repo.storageUsed('u1')).image
+  await repo.updateUser('u1', { imageQuotaBytes: used + 500_000 })
+  // A valid WebP header padded to the wanted size, put directly as if the store ignored the signed length.
+  const padded = async (size: number) => { const b = new Uint8Array(size); b.set(await webp()); return b }
+  const { key: big } = await presignOk(U1, 'page', 100_000, 'hai-tac-id')
+  // Spec 6.6: used space is every upload not orphaned, so the pending file counts at its declared size.
+  expect((await repo.storageUsed('u1')).image).toBe(used + 100_000)
+  await putObject(big, await padded(600_000), 'image/webp')
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'a', pageKeys: [big] })).rejects.toMatchObject({ status: 413, code: 'QUOTA_EXCEEDED' })
+  expect(await statusOf([big])).toEqual({ [big]: 'orphaned' })
+  // 450 KB fits in 500 KB only if the declared 100 KB already in storageUsed is swapped for the measured size, not added to it.
+  const { key: fits } = await presignOk(U1, 'page', 100_000, 'hai-tac-id')
+  await putObject(fits, await padded(450_000), 'image/webp')
+  await createChapter('hai-tac-id', U1, { n: 900, title: 'a', pageKeys: [fits] })
+  expect((await repo.storageUsed('u1')).image).toBe(used + 450_000)
+})
+
 it('cron sai hoặc thiếu Bearer thì 401', async () => {
   for (const auth of [undefined, 'Bearer sai', 'test-cron', 'bearer test-cron']) {
     const r = await cron(auth)

@@ -18,7 +18,7 @@ export async function quotas(userId: string, limits: { imageQuotaBytes: number |
   return { image: { usedBytes: image, limitBytes: limits.imageQuotaBytes ?? DEFAULT_IMAGE_LIMIT }, audio: { usedBytes: audio, limitBytes: limits.audioQuotaBytes ?? DEFAULT_AUDIO_LIMIT } }
 }
 
-// Bytes the payer may still attach of this kind (attached files only).
+// Bytes the payer may still use of this kind; storageUsed already counts pending uploads at their declared size.
 async function quotaLeft(payerId: string, kind: UploadKind): Promise<number> {
   const user = await getRepo().findUser(payerId)
   const q = (await quotas(payerId, user ?? { imageQuotaBytes: null, audioQuotaBytes: null }))[kind === 'audio' ? 'audio' : 'image']
@@ -33,12 +33,11 @@ export function assertUpload(check: UploadCheck): void {
   if (!check.ok) throw check.reason === 'type' ? new AppError('VALIDATION_ERROR', 400, check.message) : new AppError('QUOTA_EXCEEDED', 413, check.message)
 }
 
-// Backend presign: a pending row billed to the payer, whose quota also counts uploads not saved yet.
+// Backend presign: a pending row billed to the payer. Its declared size counts against the payer's quota until it is attached or cleaned.
 export async function presignUpload(viewer: Me, story: StoryRow | null, key: string, input: { kind: UploadKind; contentType: string; sizeBytes: number }, expiresInSec: number): Promise<string> {
   const repo = getRepo()
   const payer = payerFor(story, viewer)
-  const pending = (await repo.pendingBytes(payer))[input.kind === 'audio' ? 'audio' : 'image']
-  assertUpload(validateUpload(input.kind, input.contentType, input.sizeBytes, (await quotaLeft(payer, input.kind)) - pending))
+  assertUpload(validateUpload(input.kind, input.contentType, input.sizeBytes, await quotaLeft(payer, input.kind)))
   await repo.insertUpload({ key, ownerId: payer, kind: input.kind, sizeBytes: input.sizeBytes, createdAt: nowIso() })
   const { presignPut } = await import('@/server/storage')
   return presignPut(key, input.contentType, input.sizeBytes, expiresInSec)
@@ -58,11 +57,12 @@ export async function verifyNewKeys(kind: UploadKind, keys: string[], payerId: s
   // Unknown, another kind, already attached or orphaned, billed to someone else: none of these reach storage.
   const files = await Promise.all(unique.map(async (key) => {
     const row = rows.get(key)
-    if (row?.kind !== kind || row.status !== 'pending' || row.ownerId !== payerId) return { key, head: null, header: null }
+    if (row?.kind !== kind || row.status !== 'pending' || row.ownerId !== payerId) return { key, declared: 0, head: null, header: null }
     const [head, header] = await Promise.all([headObject(key), kind === 'audio' ? null : readRange(key, 0, WEBP_HEADER_BYTES - 1)])
-    return { key, head, header }
+    return { key, declared: row.sizeBytes, head, header }
   }))
-  let left = await quotaLeft(payerId, kind)
+  // These pending rows are already in storageUsed at their declared size; the measured size replaces it, it does not add to it.
+  let left = (await quotaLeft(payerId, kind)) + files.reduce((n, f) => n + f.declared, 0)
   for (const { key, head, header } of files) {
     // An empty object counts as not uploaded: presign never allows size 0.
     if (!head?.sizeBytes) throw invalid({ [field]: NOT_UPLOADED })

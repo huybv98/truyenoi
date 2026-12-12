@@ -77,13 +77,12 @@ export interface Repo {
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
 
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number }>
-  storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // attached files; undefined = whole system
+  storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system
   dbSizeBytes(): Promise<number>
 
   // Upload bookkeeping. Repo writes that add or drop a key attach or orphan it themselves, in the same transaction.
   insertUpload(u: Omit<UploadRow, 'status'>): Promise<void> // status pending
   findUploads(keys: string[]): Promise<UploadRow[]>
-  pendingBytes(ownerId: string): Promise<{ image: number; audio: number }>
   confirmUploadSize(key: string, sizeBytes: number): Promise<void> // the measured size replaces the declared one
   markUploads(keys: string[], status: 'orphaned'): Promise<void>
   listCleanup(now: string): Promise<string[]> // orphaned, or pending for over 24 hours; never a key something still references

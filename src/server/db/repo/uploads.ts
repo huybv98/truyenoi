@@ -42,22 +42,9 @@ export async function storyKeys(tx: Db, storyId: string): Promise<string[]> {
   return present(rows.map((r) => r.key))
 }
 
-const bytesByKind = async (status: 'attached' | 'pending', ownerId: string | undefined) => {
-  const rows = await db()
-    .select({ kind: uploads.kind, bytes: sql`coalesce(sum(${uploads.sizeBytes}), 0)`.mapWith(Number) })
-    .from(uploads)
-    .where(and(eq(uploads.status, status), ownerId === undefined ? undefined : eq(uploads.ownerId, ownerId)))
-    .groupBy(uploads.kind)
-  const of = (kind: string) => rows.find((r) => r.kind === kind)?.bytes ?? 0
-  return { image: of('cover') + of('page'), audio: of('audio') }
-}
-
-type UploadMethods = Pick<Repo, 'storageUsed' | 'insertUpload' | 'findUploads' | 'pendingBytes' | 'confirmUploadSize' | 'markUploads' | 'listCleanup' | 'deleteUploads'>
+type UploadMethods = Pick<Repo, 'insertUpload' | 'findUploads' | 'confirmUploadSize' | 'markUploads' | 'listCleanup' | 'deleteUploads'>
 
 export const uploadMethods: UploadMethods = {
-  // Only attached files are used space: pending ones are counted separately at presign, orphaned ones are about to be deleted.
-  storageUsed: (ownerId) => bytesByKind('attached', ownerId),
-  pendingBytes: (ownerId) => bytesByKind('pending', ownerId),
   async insertUpload(u) {
     await db().insert(uploads).values({ ...u, status: 'pending', createdAt: new Date(u.createdAt) })
   },
