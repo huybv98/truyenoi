@@ -113,7 +113,6 @@ Ghi thêm từ review cuối giai đoạn backend:
 - CORS của R2 cho `PUT` từ trình duyệt phải cho phép header `content-type`.
 - Server action `signIn`/`signOut` của chế độ giả vẫn chạy khi `MOCK=0`; thay bằng Better Auth khi làm form đăng nhập.
 - Thông báo của truyện đã xóa hoặc đã gộp dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
-- Đăng nhập cho app di động bằng token: app native không giữ cookie như trình duyệt, nên sau khi đăng nhập app nhận một token và gửi `Authorization: Bearer <token>` ở mọi request. Hiện `getViewer` (`src/server/session.ts`) chỉ đọc cookie. Bật plugin `bearer` (hoặc `@better-auth/expo`) của Better Auth và cho `getViewer` đọc header này; request có token không cần kiểm `Origin`. Thiết kế cùng lúc với form đăng nhập web để phần đăng nhập chỉ sửa một lần.
 
 ## Việc khi bắt đầu app di động (P3)
 
@@ -122,6 +121,12 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 - Chuyển repo thành monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (app hiện tại, gồm cả API), `apps/mobile` (Expo), `packages/api` (chuyển `src/lib/api` sang: kiểu, schema zod, client). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
 - JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
+- Đăng nhập trên app bằng token, web giữ cookie, cả hai gọi chung `/api/v1` (như Thi360; UniWork và Reap app cũng gửi Bearer). App native không có trình duyệt nên không có cookie `HttpOnly`, `SameSite`; cách chuẩn là token cất trong kho bảo mật của hệ điều hành.
+  - Server: thêm `plugins: [bearer()]` của Better Auth vào `createAuth` (`src/server/auth.ts`). `getViewer` đã chuyển nguyên header cho `getSession`, và `assertSameOrigin` (`src/server/http.ts`) đã cho qua request không có `Origin`, nên các route hiện có nhận `Authorization: Bearer <token>` mà không phải sửa.
+  - App: gọi `/api/auth/sign-in/email` (đã thử: không gửi `Origin` vẫn đăng nhập được), lấy token ở header phản hồi `set-auth-token`, cất bằng `expo-secure-store`, gửi `Authorization: Bearer <token>` ở mọi request. Đăng xuất gọi `/api/auth/sign-out` rồi xóa token trên máy.
+  - Token là phiên Better Auth lưu trong DB, tự gia hạn khi còn dùng: không có cặp access/refresh, gặp 401 thì về màn đăng nhập.
+  - App chỉ cất token, không cất mật khẩu (Reap app cất cả tên đăng nhập và mật khẩu trong SecureStore; không làm theo). Điền lại mật khẩu để trình quản lý mật khẩu của hệ điều hành lo.
+  - Đăng nhập Google trên app cần deep link quay về app: dùng `@better-auth/expo` và thêm scheme của app vào `trustedOrigins`. Quyết định khi làm: có bật `requireSignature` của plugin `bearer` không.
 
 ## Việc của chủ dự án lúc deploy
 
