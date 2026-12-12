@@ -60,6 +60,17 @@ it('presigned PUT sai cỡ đã ký bị kho từ chối', async () => {
   expect((await fetch(uploadUrl, { method: 'PUT', body: new Uint8Array(150), headers: { 'content-type': 'image/webp' } })).status).toBe(403)
 })
 
+it('presigned PUT sai Content-Type đã ký bị kho từ chối', async () => {
+  const bytes = await webp()
+  const { uploadUrl } = await presignOk(U1, 'page', bytes.length, 'hai-tac-id')
+  expect((await fetch(uploadUrl, { method: 'PUT', body: bytes, headers: { 'content-type': 'image/png' } })).status).toBe(403)
+})
+
+it('khóa sai loại (khóa bìa dùng làm trang) bị 400', async () => {
+  const key = await upload(U1, 'cover', await webp(), 'hai-tac-id')
+  await expect(createChapter('hai-tac-id', U1, { n: 900, title: 'x', pageKeys: [key] })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', fields: { pageKeys: NOT_UPLOADED } })
+})
+
 it('URL presign ký đúng loại và cỡ, không kèm checksum của thân rỗng', async () => {
   // RustFS ignores a checksum parameter, but S3 and R2 would reject every non-empty upload against the empty-body CRC32.
   const q = new URL((await presignOk(U1, 'page', 100, 'hai-tac-id')).uploadUrl).searchParams
