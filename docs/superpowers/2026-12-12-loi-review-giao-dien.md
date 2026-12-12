@@ -1,6 +1,33 @@
 # Lỗi giao diện tồn đọng sau review phong cách C
 
-Ngày review: 2026-12-12, trên nhánh `develop` tới commit `03d7783`. Review bằng trình duyệt ở 375px (không thanh cuộn) và 1280px, sáng/tối, ba màu nhấn, cộng đọc code. Chưa sửa mục nào.
+Ngày review: 2026-12-12, trên nhánh `develop` tới commit `03d7783`. Review bằng trình duyệt ở 375px (không thanh cuộn) và 1280px, sáng/tối, ba màu nhấn, cộng đọc code.
+
+## Tình trạng sửa (2026-12-12)
+
+Đã sửa hết trong ngày, mỗi mục một commit có test đỏ trước. Kiểm cuối: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e` đều qua (452 unit; e2e 135 qua, 31 bỏ qua). Các lỗi bố cục mục 2, 4, 5, 6, 9 có test trong `tests/e2e/app-fit.spec.ts`, đo ở 360px.
+
+| Mục | Commit | Cách sửa |
+| --- | --- | --- |
+| 1 | `64f2b34` | `cn` dùng `extendTailwindMerge`, coi `text-body`, `text-2xs` là cỡ chữ. |
+| 2 | `6ae0b8d` | `min-w-0` cho ô bọc thẻ trong `Rail`. |
+| 3 | `e49d359` | `StoryDetail.firstAudioN`; link "Nghe từ đầu" mở chương có audio đầu tiên. Trang nghe chương không có audio không đặt tiêu đề tab. |
+| 4 | `24f42bd` | Trên điện thoại ẩn "Lưu nháp" và "Xem trước" ở thanh dưới; tab Soạn/Xem trước ở đầu form vẫn có. Web giữ đủ. |
+| 5 | `281aab1` | App hiện 2 chip, web 3, "+N" theo từng cỡ màn. Chip không vừa thì rơi xuống dòng ẩn, không bị cắt. |
+| 6 | `0b31fd9` | Bảng `whitespace-nowrap`, cuộn ngang trong khung. |
+| 7 | `c8ebdf6`, `eaed686` | Hai vùng `aria-live` (polite, assertive cho lỗi) có sẵn trong trang, chỉ đổi chữ. Toast hiển thị giữ `role="status"` với `aria-live="off"`. Vùng toast cao bằng số toast đang chồng. |
+| 8 | `a1660ef` | Chỉ có từ khóa: "Không tìm thấy truyện nào cho “…”." và nút "Xóa từ khóa". Không từ khóa, không bộ lọc: "Chưa có truyện nào." |
+| 9 | `43af821`, `1dec7f2` | 3 ô thống kê một hàng; link tên truyện vùng chạm 44px; "P1", "P2" đổi thành "Sắp có". |
+| 10 | `fcb0e72`, `1308bff`, `631aa24` | Xem bên dưới. |
+
+Mục 10:
+
+- Toast `z-index: 60` trên hộp thoại: giữ nguyên, không phải lỗi. Phản hồi cần thấy được trên nền mờ; hiện không luồng nào gọi toast từ trong hộp thoại. Nếu có toast còn trên màn khi mở hộp thoại, bấm vào toast sẽ đóng hộp thoại.
+- Theo dõi rồi bỏ ngay: không còn toast khi trạng thái cuối như lúc bắt đầu.
+- `EmptySearch` không đếm khi transition còn pending.
+- Trang lỗi: đã xem bằng mắt ở 360px sáng và 1280px tối qua một trang ném lỗi tạm (đã xóa, không commit). Hiển thị đúng.
+- Khung xương: e2e kiểm có animation khi bình thường, không có khi giảm chuyển động.
+
+Chưa làm: dòng "Tính năng P1: …" ở `/thong-bao` vẫn còn (không nằm trong danh sách này; `tests/e2e/layout.spec.ts` dùng nó làm mốc).
 
 Thứ tự theo mức ưu tiên. Mỗi mục ghi: chỗ lỗi, cách thấy, nguyên nhân, hướng sửa, nguồn gốc.
 
