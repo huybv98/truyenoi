@@ -1,0 +1,8 @@
+name = "truyen-media"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "MEDIA"
+# Project owner: fill in the R2 bucket name before deploying.
+bucket_name = ""

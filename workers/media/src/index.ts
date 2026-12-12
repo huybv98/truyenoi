@@ -1,0 +1,53 @@
+// Copied from UPLOAD_KEY in src/lib/api/schemas.ts so the bundle stays free of zod; a unit test keeps the two in sync.
+export const MEDIA_KEY = /^(cover|page)\/[\w-]+\.webp$|^audio\/[\w-]+\.mp3$/
+
+// Structural subset of R2Bucket/R2ObjectBody: the Workers types are globals that must not leak into the Next typecheck.
+// src/check-r2.ts proves the real R2Bucket satisfies it.
+export interface MediaBucket {
+  get(
+    key: string,
+    options: { range: Headers },
+  ): Promise<{
+    body: ReadableStream
+    size: number
+    httpEtag: string
+    range?: { offset?: number; length?: number; suffix?: number }
+    writeHttpMetadata(headers: Headers): void
+  } | null>
+}
+
+const text = (status: number, body: string) => new Response(body, { status })
+
+export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Response> {
+  if (req.method !== 'GET') return text(405, 'Method Not Allowed')
+  const key = new URL(req.url).pathname.slice(1)
+  if (!MEDIA_KEY.test(key)) return text(404, 'Not Found')
+  const obj = await bucket.get(key, { range: req.headers })
+  if (!obj) return text(404, 'Not Found')
+
+  const headers = new Headers({
+    'content-type': key.endsWith('.mp3') ? 'audio/mpeg' : 'image/webp',
+    etag: obj.httpEtag,
+    'accept-ranges': 'bytes',
+    'cache-control': 'public, max-age=31536000, immutable',
+  })
+  const r = obj.range
+  // No range from R2 means it served the whole object, so answer 200 even if the client asked for a slice.
+  if (!r) return new Response(obj.body, { status: 200, headers })
+
+  const last = obj.size - 1
+  let start: number
+  let end: number
+  if (r.suffix !== undefined) {
+    start = Math.max(obj.size - r.suffix, 0)
+    end = last
+  } else {
+    start = r.offset ?? 0
+    end = r.length === undefined ? last : Math.min(start + r.length - 1, last)
+  }
+  headers.set('content-range', `bytes ${start}-${end}/${obj.size}`)
+  return new Response(obj.body, { status: 206, headers })
+}
+
+const worker = { fetch: (req: Request, env: { MEDIA: MediaBucket }) => handleMedia(req, env.MEDIA) }
+export default worker
