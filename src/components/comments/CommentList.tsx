@@ -168,7 +168,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
         ))}
         {more.hasMore && (
           <div className="flex justify-center py-4">
-            <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-lg border border-bd px-5 font-semibold focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">
+            <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-lg border border-bd bg-sf px-5 font-bold shadow-1 focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">
               {loadingMore ? 'Đang tải…' : 'Xem thêm bình luận'}
             </button>
           </div>

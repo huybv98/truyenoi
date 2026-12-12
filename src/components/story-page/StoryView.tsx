@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 import type { ChapterListItem, Paginated, ReadMode, StoryDetail } from '@/lib/api/types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { cn } from '@/lib/utils'
 import { ChapterTab } from './ChapterTab'
 import { InfoTab } from './InfoTab'
 import { StoryActionBar } from './StoryActionBar'
@@ -36,15 +35,9 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
       <StoryHeader loginNext={loginNext} story={story} mode={mode} guestRead={guestRead} following={following} onToggleFollow={toggle} onToggleListen={() => setParam('mode', mode === 'listen' ? null : 'listen')} />
       {error && <p role="status" className="pb-2 text-body text-ac">{error}</p>}
       <Tabs value={tab} onValueChange={(k) => setParam('tab', k === 'info' ? null : k)} className="gap-0">
-        <TabsList variant="line" aria-label="Nội dung truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0">
+        <TabsList variant="segmented" aria-label="Nội dung truyện" className="md:max-w-sm">
           {([['info', 'Thông tin'], ['chapters', 'Chương']] as const).map(([k, label]) => (
-            <TabsTrigger
-              key={k} value={k}
-              // The shadcn trigger sets dark:/focus-visible: colours that twMerge keeps next to ours (a different variant), so repeat each for dark and focus.
-              className={cn('-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 bg-transparent px-0 py-0 text-base shadow-none after:hidden focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ac', tab === k ? 'border-ac font-semibold text-ac focus-visible:border-ac dark:text-ac' : 'border-transparent text-mu focus-visible:border-transparent dark:text-mu dark:hover:text-fg')}
-            >
-              {label}
-            </TabsTrigger>
+            <TabsTrigger key={k} value={k}>{label}</TabsTrigger>
           ))}
         </TabsList>
         <TabsContent value="info" className="text-base"><InfoTab story={story} /></TabsContent>
@@ -52,7 +45,7 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
           <ChapterTab slug={story.slug} initial={chapters} latest={story.latestChapters} mode={mode} current={current} now={now} />
         </TabsContent>
       </Tabs>
-      <Link href={`/truyen/${story.slug}/binh-luan`} className="mt-4 mb-2 inline-flex min-h-11 items-center gap-2 rounded font-semibold hover:text-ac focus-visible:outline-2 focus-visible:outline-ac">
+      <Link href={`/truyen/${story.slug}/binh-luan`} className="mt-4 mb-2 inline-flex min-h-11 items-center gap-2 rounded-sm font-bold hover:text-ac focus-visible:outline-2 focus-visible:outline-ac">
         <ChatCircle size={18} aria-hidden /> Bình luận <span className="font-normal text-mu">({story.commentCount})</span>
       </Link>
       {children}

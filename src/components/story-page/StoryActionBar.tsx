@@ -26,7 +26,7 @@ export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadM
   return (
     <Link
       href={href}
-      className={cn('inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-acb px-5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac', className)}
+      className={cn('inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-acb px-6 font-bold text-white shadow-btn transition-transform duration-150 ease-spring active:scale-97 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac', className)}
     >
       {listen && <Headphones size={17} aria-hidden />}
       {label}
@@ -37,11 +37,11 @@ export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadM
 // App only: fixed bottom bar with the icon-only follow button and the main action.
 export function StoryActionBar({ story, mode, guestRead, following, onToggle, loggedIn, loginNext }: { story: StoryDetail; mode: ReadMode; guestRead: number | null; following: boolean; onToggle: () => void; loggedIn: boolean; loginNext: string }) {
   return (
-    <div className="container-page fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-bg pt-2.5 pb-3 md:hidden">
+    <div className="container-page fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-sf pt-2.5 pb-3 md:hidden">
       <FollowButton
         loggedIn={loggedIn} loginNext={loginNext} onToggle={onToggle} following={following}
         label={following ? 'Bỏ theo dõi' : 'Theo dõi'}
-        className={cn('inline-flex size-12 flex-none items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-ac', following ? 'border-ac bg-acs text-ac' : 'border-bd text-fg')}
+        className={cn('inline-flex size-12 flex-none items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-ac', following ? 'border-transparent bg-acs text-ac' : 'border-line bg-sf text-fg shadow-1')}
       >
         <Heart size={22} weight={following ? 'fill' : 'regular'} aria-hidden />
       </FollowButton>

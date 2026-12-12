@@ -20,11 +20,11 @@ export function ForgotForm() {
     >
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" required autoComplete="email" placeholder="ban@email.com" className="h-11" />
+        <Input id="email" name="email" type="email" required autoComplete="email" placeholder="ban@email.com" />
       </div>
       {/* Always mounted (empty first) so screen readers announce the text when it is filled in. */}
       <p role="status" className="text-sm">{sent && `Nếu ${sent} đã đăng ký, chúng tôi đã gửi liên kết đặt lại mật khẩu.`}</p>
-      <Button type="submit" className="h-11 w-full">Gửi liên kết</Button>
+      <Button type="submit" size="lg" className="w-full">Gửi liên kết</Button>
       <p className="text-center">
         <Link href="/dang-nhap" className="inline-flex min-h-11 items-center text-sm text-ac focus-visible:outline-2 focus-visible:outline-ring">Quay lại đăng nhập</Link>
       </p>

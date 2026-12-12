@@ -19,7 +19,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
   return (
     <form action={action} className="mt-5">
       <input type="hidden" name="next" value={next} />
-      <Button type="button" variant="outline" className="h-11 w-full text-mu" disabled aria-disabled>
+      <Button type="button" variant="outline" size="lg" className="w-full text-mu" disabled aria-disabled>
         <GoogleLogo weight="bold" aria-hidden /> Tiếp tục với Google
       </Button>
       <div className="my-4 flex items-center gap-2.5 text-sm text-mu">
@@ -28,11 +28,11 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" defaultValue={state.email} autoComplete="email" placeholder="ban@email.com" className="h-11" />
+          <Input id="email" name="email" type="email" defaultValue={state.email} autoComplete="email" placeholder="ban@email.com" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Mật khẩu</Label>
-          <Input id="password" name="password" type="password" autoComplete={login ? 'current-password' : 'new-password'} placeholder="••••••••" className="h-11" />
+          <Input id="password" name="password" type="password" autoComplete={login ? 'current-password' : 'new-password'} placeholder="••••••••" />
         </div>
       </div>
       {login && (
@@ -42,7 +42,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: str
       )}
       {/* Always mounted (empty first) so screen readers announce the text when it is filled in. */}
       <p role="alert" className="text-sm text-destructive [&:not(:empty)]:mt-2">{state.error}</p>
-      <Button type="submit" className="mt-3 h-11 w-full" disabled={pending}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
+      <Button type="submit" size="lg" className="mt-3 w-full" disabled={pending}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
       <p className="mt-4 text-center text-sm text-mu">
         {login ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}{' '}
         <Link href={`${login ? '/dang-ky' : '/dang-nhap'}${qs}`} className={`${linkCls} font-semibold`}>{login ? 'Đăng ký' : 'Đăng nhập'}</Link>

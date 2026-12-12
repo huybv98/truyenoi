@@ -26,7 +26,7 @@ export function CommentComposer({ replyTo, onCancelReply, onSubmit, error }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); void send() }}
-      className="bleed sticky bottom-0 border-t border-bd bg-bg py-2.5"
+      className="bleed sticky bottom-0 border-t border-bd bg-sf py-2.5"
     >
       {replyTo && (
         <div className="mb-1.5 flex items-center justify-between text-body text-mu">
@@ -39,9 +39,9 @@ export function CommentComposer({ replyTo, onCancelReply, onSubmit, error }: {
         <input
           value={text} maxLength={MAX} placeholder="Viết bình luận…" aria-label="Viết bình luận"
           onChange={(e) => setText(e.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-transparent px-3 text-base focus-visible:outline-2 focus-visible:outline-ac md:text-sm"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-sf px-3.5 text-base focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ac md:text-sm"
         />
-        <Button type="submit" disabled={empty || sending} className="min-h-11 rounded-lg bg-acb px-5 text-white hover:bg-acb md:min-h-9 md:pointer-coarse:min-h-11">Gửi</Button>
+        <Button type="submit" disabled={empty || sending} className="px-5">Gửi</Button>
       </div>
       {text.length > MAX - 200 && <div className="mt-1 text-right text-xs text-mu tabular-nums">{text.length}/{MAX}</div>}
     </form>

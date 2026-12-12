@@ -11,7 +11,7 @@ const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
 export function LibraryList({ items, tab }: { items: LibraryItem[]; tab: 'reading' | 'following' }) {
   if (items.length === 0) return <EmptyState icon={BookOpen} title={tab === 'reading' ? 'Chưa đọc truyện nào.' : 'Chưa theo dõi truyện nào.'} />
   return (
-    <ul>
+    <ul className="flex flex-col gap-3 pt-4">
       {items.map(({ story, readChapter, newChapters }) => {
         const pct = readChapter !== null && story.chapterCount > 0 ? Math.min(100, Math.round((readChapter / story.chapterCount) * 100)) : 0
         return (
@@ -19,9 +19,9 @@ export function LibraryList({ items, tab }: { items: LibraryItem[]; tab: 'readin
             <Link
               data-testid="library-row"
               href={`/truyen/${story.slug}`}
-              className="group flex min-h-11 gap-3.5 border-b border-bd py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
+              className="group flex min-h-11 gap-3 rounded-2xl border border-line bg-sf p-3 shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
             >
-              <Cover src={story.coverUrl} className="h-24 w-[72px] flex-none rounded-lg" />
+              <Cover src={story.coverUrl} className="h-24 w-[72px] flex-none rounded-md" />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
                 <div className="truncate text-base leading-snug font-bold">{story.title}</div>
                 <div className="truncate text-xs text-mu">{TYPE[story.type]} · {STATUS[story.status]}</div>

@@ -6,9 +6,9 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
   return (
     // A focused form screen: the column is centred inside the shared container rather than on its left edge.
     <main className="container-page py-9">
-      <div className="mx-auto max-w-[420px]">
+      <div className="mx-auto max-w-[420px] rounded-3xl border border-line bg-sf p-6 shadow-3">
         <div className="flex justify-center md:hidden"><Logo layout="stacked" size="lg" /></div>
-        <h1 className="mt-4 text-xl font-bold">{title}</h1>
+        <h1 className="mt-4 text-xl font-extrabold tracking-tight md:mt-0 md:text-2xl">{title}</h1>
         <p className="mt-1 text-mu">{subtitle}</p>
         {children}
       </div>
