@@ -127,13 +127,14 @@ export const chapters = pgTable('chapters', {
   index().using('gin', t.titleNorm.op('gin_trgm_ops')),
 ])
 
+// Page and audio keys are indexed for the NOT EXISTS reference checks of upload release and cleanup.
 export const chapterPages = pgTable('chapter_pages', {
   chapterId: text().notNull().references(() => chapters.id, { onDelete: 'cascade' }),
   position: integer().notNull(),
   key: text().notNull(),
   width: integer().notNull(),
   height: integer().notNull(),
-}, (t) => [primaryKey({ columns: [t.chapterId, t.position] })])
+}, (t) => [primaryKey({ columns: [t.chapterId, t.position] }), index().on(t.key)])
 
 export const chapterAudio = pgTable('chapter_audio', {
   chapterId: text().primaryKey().references(() => chapters.id, { onDelete: 'cascade' }),
@@ -141,7 +142,7 @@ export const chapterAudio = pgTable('chapter_audio', {
   durationSec: integer().notNull(),
   sizeBytes: bigint({ mode: 'number' }).notNull(),
   narrator: text().notNull(),
-})
+}, (t) => [index().on(t.key)])
 
 export const uploads = pgTable('uploads', {
   key: text().primaryKey(),

@@ -10,6 +10,11 @@ it('thể loại có sẵn sau migration, đúng thứ tự', async () => {
 it('có pg_trgm', async () => {
   expect((await db().execute(sql`select 1 from pg_extension where extname = 'pg_trgm'`)).rows).toHaveLength(1)
 })
+it('khóa trang và khóa audio có index cho kiểm tham chiếu của dọn tệp', async () => {
+  const { rows } = await db().execute<{ tablename: string }>(sql`select tablename from pg_indexes
+    where tablename in ('chapter_pages', 'chapter_audio') and indexdef like '%USING btree (key)'`)
+  expect(rows.map((r) => r.tablename).sort()).toEqual(['chapter_audio', 'chapter_pages'])
+})
 it('test ghi dữ liệu', async () => {
   await db().insert(genres).values({ slug: 'tam', name: 'Tạm', position: 99 })
 })
