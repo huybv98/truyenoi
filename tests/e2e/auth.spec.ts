@@ -29,3 +29,8 @@ test('đăng ký có ô tên hiển thị', async ({ page }) => {
   await page.goto('/dang-ky')
   await expect(page.getByLabel('Tên hiển thị')).toBeVisible()
 })
+
+test('liên kết đặt lại mật khẩu thiếu token gợi ý gửi lại', async ({ page }) => {
+  await page.goto('/dat-lai-mat-khau')
+  await expect(page.getByRole('link', { name: 'Gửi lại liên kết' })).toBeVisible()
+})

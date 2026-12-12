@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { ForgotForm } from '@/components/auth/ForgotForm'
+import { ResetForm } from '@/components/auth/ResetForm'
 
-const h = vi.hoisted(() => ({ email: vi.fn(), social: vi.fn(), signUp: vi.fn(), goTo: vi.fn() }))
+const h = vi.hoisted(() => ({ email: vi.fn(), social: vi.fn(), signUp: vi.fn(), requestReset: vi.fn(), reset: vi.fn(), goTo: vi.fn() }))
 vi.mock('@/app/(site)/auth-actions', () => ({ signIn: vi.fn() }))
-vi.mock('@/lib/auth-client', () => ({ authClient: { signIn: { email: h.email, social: h.social }, signUp: { email: h.signUp } }, goTo: h.goTo }))
-beforeEach(() => { h.email.mockReset(); h.social.mockReset(); h.signUp.mockReset(); h.goTo.mockReset() })
+vi.mock('@/lib/auth-client', () => ({ authClient: { signIn: { email: h.email, social: h.social }, signUp: { email: h.signUp }, requestPasswordReset: h.requestReset, resetPassword: h.reset }, goTo: h.goTo }))
+beforeEach(() => { h.email.mockReset(); h.social.mockReset(); h.signUp.mockReset(); h.requestReset.mockReset(); h.reset.mockReset(); h.goTo.mockReset() })
 
 it('ForgotForm: vùng status có sẵn và rỗng, rồi mới được điền', () => {
-  render(<ForgotForm />)
+  render(<ForgotForm backend={false} />)
   const status = screen.getByRole('status')
   expect(status).toBeEmptyDOMElement()
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.c' } })
@@ -81,5 +82,47 @@ describe('AuthForm đăng ký bằng Better Auth', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Email này đã có tài khoản'))
     expect(screen.getByLabelText('Tên hiển thị')).toHaveValue('Bạn Đọc')
     expect(h.goTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('quên và đặt lại mật khẩu bằng Better Auth', () => {
+  it('ForgotForm gửi redirectTo trang đặt lại mật khẩu rồi hiện xác nhận', async () => {
+    h.requestReset.mockResolvedValue({ data: { status: true }, error: null })
+    render(<ForgotForm backend />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.c' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi liên kết' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('a@b.c'))
+    expect(h.requestReset).toHaveBeenCalledWith({ email: 'a@b.c', redirectTo: '/dat-lai-mat-khau' })
+  })
+  it('ForgotForm bị giới hạn tốc độ thì báo lỗi', async () => {
+    h.requestReset.mockResolvedValue({ data: null, error: { status: 429 } })
+    render(<ForgotForm backend />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.c' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi liên kết' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Bạn thao tác quá nhanh'))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+  it.each([[null, 'INVALID_TOKEN'], [null, null]])('liên kết hỏng (token %s, error %s): báo lỗi, gợi ý gửi lại, không có form', (token, error) => {
+    render(<ResetForm token={token} error={error} />)
+    expect(screen.getByText('Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Gửi lại liên kết' })).toHaveAttribute('href', '/quen-mat-khau')
+    expect(screen.queryByLabelText('Mật khẩu mới')).toBeNull()
+  })
+  const setNew = () => {
+    render(<ResetForm token="t" error={null} />)
+    fireEvent.change(screen.getByLabelText('Mật khẩu mới'), { target: { value: 'matkhau-moi' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại mật khẩu' }))
+  }
+  it('mật khẩu ngắn thì báo bằng tiếng Việt', async () => {
+    h.reset.mockResolvedValue({ data: null, error: { status: 400, code: 'PASSWORD_TOO_SHORT' } })
+    setNew()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Mật khẩu cần ít nhất 8 ký tự.'))
+    expect(h.reset).toHaveBeenCalledWith({ newPassword: 'matkhau-moi', token: 't' })
+  })
+  it('đặt lại xong thì báo và dẫn tới đăng nhập', async () => {
+    h.reset.mockResolvedValue({ data: { status: true }, error: null })
+    setNew()
+    expect(await screen.findByText('Đã đặt lại mật khẩu.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/dang-nhap')
   })
 })
