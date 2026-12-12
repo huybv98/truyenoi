@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 50
 const pageSchema = paginated(chapterListItemSchema)
-const nav = 'min-h-11 rounded-lg border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8 md:pointer-coarse:min-h-11'
+const nav = 'min-h-11 rounded-lg border border-bd bg-sf px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-8 md:pointer-coarse:min-h-11'
 
 export function TocPanel({ slug, current, total, onClose, onJump }: { slug: string; current: number; total: number; onClose: () => void; onJump?: (n: number) => void }) {
   const router = useRouter()
@@ -42,7 +42,7 @@ export function TocPanel({ slug, current, total, onClose, onJump }: { slug: stri
         <input
           type="number" min={1} max={total} value={jump} onChange={(e) => setJump(e.target.value)} aria-label="Số chương"
           placeholder={`Đi tới chương (1–${total})`}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-bg px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-bd bg-sf px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11"
         />
         <button type="submit" className={nav}>Đi</button>
       </form>

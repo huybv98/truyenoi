@@ -13,7 +13,7 @@ export function ToolRail({ tools, bg, fg }: { tools: ToolItem[]; bg: string; fg:
       aria-label="Công cụ đọc"
       onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
       style={{ background: bg, color: fg }}
-      className="fixed top-1/2 right-4 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-full border border-current/20 p-1 shadow-md"
+      className="fixed top-1/2 right-4 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-full border border-current/20 p-1 shadow-3"
     >
       {open ? (
         <>

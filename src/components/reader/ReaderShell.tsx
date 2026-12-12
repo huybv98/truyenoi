@@ -30,9 +30,9 @@ export function ReaderPanel({ title, onClose, children }: { title: string; onClo
           // Default autofocus would pick the first input (TOC jump), popping the virtual keyboard over the sheet.
           onOpenAutoFocus={(e) => { e.preventDefault(); contentRef.current?.focus() }}
           onCloseAutoFocus={(e) => { e.preventDefault(); opener?.focus() }}
-          className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-bd bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-fg shadow-xl outline-none md:inset-x-auto md:top-1/2 md:right-20 md:bottom-auto md:w-80 md:-translate-y-1/2 md:rounded-2xl md:pb-4"
+          className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-3xl border border-line bg-sf p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-fg shadow-3 outline-none md:inset-x-auto md:top-1/2 md:right-20 md:bottom-auto md:w-80 md:-translate-y-1/2 md:rounded-2xl md:pb-4"
         >
-          <Dialog.Title className="mb-2 font-semibold">{title}</Dialog.Title>
+          <Dialog.Title className="mb-2 font-bold">{title}</Dialog.Title>
           {children}
         </Dialog.Content>
       </Dialog.Portal>
@@ -73,7 +73,8 @@ export function ReaderShell({ title, progressText, backHref, tools, panels, bg, 
         {children}
       </div>
       {isWeb ? <ToolRail tools={tools} bg={bg} fg={fg} /> : (
-        <footer className={cn('absolute inset-x-0 bottom-0 z-10', hide('translate-y-full'))} style={{ background: bg }}>
+        // Spec C 6.8: a floating bar 16px off the edges; it keeps the reading background so it never glares over a dark page.
+        <footer className={cn('absolute inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-current/15 shadow-3', hide('translate-y-[calc(100%+2rem+env(safe-area-inset-bottom))]'))} style={{ background: bg }}>
           <BottomTools tools={tools} progressText={progressText} />
         </footer>
       )}

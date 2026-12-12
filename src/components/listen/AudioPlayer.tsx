@@ -22,7 +22,7 @@ interface Props {
 const ctl = 'flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40'
 // Drops a stale autoplay intent after this long, whether or not the audio ever started.
 const AUTOPLAY_GIVE_UP_MS = 15_000
-const pill = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-bd px-3 text-sm focus-visible:outline-2 focus-visible:outline-ac'
+const pill = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-sf px-3.5 text-body font-semibold text-mu shadow-1 focus-visible:outline-2 focus-visible:outline-ac'
 
 export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle, audio, prevN, nextN, isLoggedIn, startSec }: Props) {
   const router = useRouter()
@@ -103,8 +103,8 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         </button>
       </header>
       <div className="flex flex-1 flex-col items-center gap-2 overflow-y-auto px-6 pb-6 text-center">
-        <Cover src={coverUrl} className="mt-4 w-48 md:w-56" />
-        <h1 className="mt-3 text-lg font-bold">{storyTitle}</h1>
+        <Cover src={coverUrl} className="mt-4 w-48 rounded-2xl md:w-56" />
+        <h1 className="mt-3 text-lg font-extrabold tracking-tight">{storyTitle}</h1>
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
         {/* Always mounted so the polite announcement fires when the text appears. */}
@@ -120,7 +120,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
           <button
             type="button" aria-label={playing ? 'Tạm dừng' : 'Phát'}
             onClick={() => { const a = audioRef.current; if (a) { if (a.paused) a.play().catch(() => {}); else a.pause() } }}
-            className="flex size-16 items-center justify-center rounded-full bg-ac text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
+            className="flex size-16 items-center justify-center rounded-full bg-acb text-white shadow-btn transition-transform duration-150 ease-spring active:scale-97 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
           >
             {playing ? <Pause size={28} weight="fill" aria-hidden /> : <Play size={28} weight="fill" aria-hidden />}
           </button>
