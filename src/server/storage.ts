@@ -1,8 +1,9 @@
 import {
-  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException,
+  CreateBucketCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutBucketPolicyCommand, PutObjectCommand, S3Client, S3ServiceException,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { serverEnv } from '@/server/env'
+import { isLocalUrl } from '@/server/local-host'
 
 // Plain S3 only (R2 in production, the docker-compose S3 server in dev and tests).
 let client: S3Client | undefined
@@ -68,7 +69,13 @@ export async function ensureBucket(): Promise<void> {
   try {
     await s3().send(new CreateBucketCommand({ Bucket: Bucket() }))
   } catch (e) {
-    if (e instanceof S3ServiceException && (e.name === 'BucketAlreadyOwnedByYou' || e.name === 'BucketAlreadyExists')) return
-    throw e
+    if (!(e instanceof S3ServiceException && (e.name === 'BucketAlreadyOwnedByYou' || e.name === 'BucketAlreadyExists'))) throw e
   }
+  // Dev only: MEDIA_BASE_URL points straight at the bucket, so media must be anonymously readable. Everything else (backups/) stays private; R2 is served by the Worker instead.
+  if (!isLocalUrl(serverEnv().s3.endpoint)) return
+  const resource = (prefix: string) => `arn:aws:s3:::${Bucket()}/${prefix}/*`
+  await s3().send(new PutBucketPolicyCommand({
+    Bucket: Bucket(),
+    Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: ['s3:GetObject'], Resource: ['cover', 'page', 'audio'].map(resource) }] }),
+  }))
 }
