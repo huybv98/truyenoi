@@ -88,6 +88,8 @@ MOCK=0 pnpm dev
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
 - Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng.
 - Docker image: `docker build -t truyen .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
+  - Bật: `docker compose -f docker-compose.prod.yml up -d --wait`. Tắt: `docker compose -f docker-compose.prod.yml down` (không thêm `-v`: `-v` xóa volume chứa dữ liệu Postgres).
+  - Compose tự đọc `.env` ở thư mục hiện tại để điền biến; `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
 - Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `BACKUP_DATABASE_URL`.
 
 ## Việc của giai đoạn tích hợp
