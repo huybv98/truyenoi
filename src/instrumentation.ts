@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs'
 
-// Server only; the browser side waits for the integration phase. No DSN, no Sentry.
+// Server side; the browser initialises in instrumentation-client.ts. No DSN, no Sentry.
 // Env is read here, not at import, so the mock deploy (no backend env) never touches it.
 export function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs' || !process.env.SENTRY_DSN) return
