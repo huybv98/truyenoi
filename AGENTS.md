@@ -23,6 +23,7 @@ Chỉ ghi luật khó suy ra từ code. Kế hoạch và spec ở `docs/superpow
 ### Kiến trúc
 
 - Trang (Server Component) gọi hàm trong `src/server/services/*`; thành phần tương tác gọi `/api/v1/*`. Cả hai đi qua `Repo` (`src/server/repo.ts`). Không import ngược chiều, không đọc dữ liệu giả ngoài `src/server/mock/`.
+- `/api/v1` chỉ đổi theo kiểu thêm (trường, endpoint, tham số không bắt buộc) vì app di động bản cũ còn gọi nó; thay đổi phá vỡ đi vào `/api/v2` (spec API mục 2).
 - JSON nhận từ mạng là `unknown`. Chỉ `apiFetch` và route handler định hình nó bằng schema zod; không ép kiểu `as T`.
 - Theo mẫu có sẵn trong repo trước khi thêm lớp trừu tượng mới. Không refactor rộng, không lớp tương thích hay shim nếu task không yêu cầu.
 

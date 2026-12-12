@@ -8,7 +8,8 @@ Hợp đồng giữa giao diện và backend. Giai đoạn giao diện web dùng
 
 ## 2. Quy ước chung
 
-- Gốc: `/api/v1`. Đăng nhập/đăng xuất do Auth.js lo ở `/api/auth/*`, không nằm trong tài liệu này.
+- Gốc: `/api/v1`. Đăng nhập/đăng xuất do Better Auth lo ở `/api/auth/*`, không nằm trong tài liệu này.
+- Tương thích ngược: app di động bản cũ còn gọi `/api/v1` nhiều tháng sau khi server đổi, vì người dùng không cập nhật ngay. Vì vậy `/api/v1` chỉ đổi theo kiểu thêm: thêm trường vào phản hồi, thêm endpoint, thêm tham số không bắt buộc. Đổi tên, xóa hay đổi kiểu một trường thì làm ở `/api/v2` chạy song song với `/api/v1`.
 - JSON, tên trường kiểu `camelCase`. Thời gian là chuỗi ISO 8601 UTC (`2026-12-10T07:30:00Z`).
 - `id` là chuỗi (backend tự chọn uuid/cuid). Truyện có `slug` không dấu, duy nhất, dùng trên URL công khai (`/truyen/kiem-tam-van-dao`). Chương xác định bằng `slug` truyện + số chương `n`.
 - Phân trang: query `page` (từ 1) và `pageSize`; kết quả dạng `Paginated<T>`.

@@ -113,6 +113,15 @@ Ghi thêm từ review cuối giai đoạn backend:
 - CORS của R2 cho `PUT` từ trình duyệt phải cho phép header `content-type`.
 - Server action `signIn`/`signOut` của chế độ giả vẫn chạy khi `MOCK=0`; thay bằng Better Auth khi làm form đăng nhập.
 - Thông báo của truyện đã xóa hoặc đã gộp dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
+- Đăng nhập cho app di động bằng token: app native không giữ cookie như trình duyệt, nên sau khi đăng nhập app nhận một token và gửi `Authorization: Bearer <token>` ở mọi request. Hiện `getViewer` (`src/server/session.ts`) chỉ đọc cookie. Bật plugin `bearer` (hoặc `@better-auth/expo`) của Better Auth và cho `getViewer` đọc header này; request có token không cần kiểm `Origin`. Thiết kế cùng lúc với form đăng nhập web để phần đăng nhập chỉ sửa một lần.
+
+## Việc khi bắt đầu app di động (P3)
+
+Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backend):
+
+- Chuyển repo thành monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (app hiện tại, gồm cả API), `apps/mobile` (Expo), `packages/api` (chuyển `src/lib/api` sang: kiểu, schema zod, client). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
+- JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
+- Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 
 ## Việc của chủ dự án lúc deploy
 
