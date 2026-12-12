@@ -148,7 +148,7 @@ export function ChapterForm(p: ChapterFormProps) {
               <Label className="mt-2">Giá chương</Label>
               <div className="flex max-w-xs gap-1 rounded-lg bg-sf2 p-1">
                 <button type="button" aria-pressed className="min-h-11 flex-1 rounded-md border border-line bg-sf text-body font-bold text-fg shadow-1 md:min-h-9 md:pointer-coarse:min-h-11">Miễn phí</button>
-                <button type="button" disabled className="min-h-11 flex-1 rounded-md text-body font-semibold text-mu opacity-60 md:min-h-9 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded-sm bg-sf px-1 text-2xs">P2</span></button>
+                <button type="button" disabled className="min-h-11 flex-1 rounded-md text-body font-semibold text-mu opacity-60 md:min-h-9 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded-sm bg-sf px-1 text-2xs">Sắp có</span></button>
               </div>
               {err('form')}
             </div>
@@ -158,7 +158,7 @@ export function ChapterForm(p: ChapterFormProps) {
           <Button asChild variant="outline"><Link href={backHref}>Hủy</Link></Button>
           <span className="flex-1" />
           {/* Phones keep the bar to one row: the draft button is not built yet, and the tabs above already switch to preview. */}
-          <Button type="button" variant="outline" disabled className="max-md:hidden">Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">P1</span></Button>
+          <Button type="button" variant="outline" disabled className="max-md:hidden">Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">Sắp có</span></Button>
           {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')} className="max-md:hidden">Xem trước</Button>}
           <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void submit()} />
         </div>

@@ -13,7 +13,7 @@ export function ComicSettingsPanel({ settings, onChange }: { settings: ComicSett
     <div>
       <Row label="Kiểu đọc">
         <Segmented label="Kiểu đọc" value="scroll" onChange={() => {}}
-          options={[{ value: 'scroll', label: 'Cuộn dọc' }, { value: 'page', label: <>Lật trang <span className="text-2xs">P1</span></>, disabled: true }]} />
+          options={[{ value: 'scroll', label: 'Cuộn dọc' }, { value: 'page', label: <>Lật trang <span className="text-2xs">Sắp có</span></>, disabled: true }]} />
       </Row>
       <Row label="Khoảng cách">
         <Segmented label="Khoảng cách" value={settings.gap ? 'gap' : 'tight'} onChange={(v) => onChange({ gap: v === 'gap' })}
