@@ -97,3 +97,17 @@ it('lỗi sau một lần đo tốt thì giữ số đo gần nhất, không v�
   expect(log).toHaveBeenCalledTimes(1)
   log.mockRestore()
 })
+
+it('số đo của ngày UTC trước không dùng lại: qua nửa đêm thì đo lại, lỗi thì 0', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.useFakeTimers({ now: new Date('2026-12-12T23:58:00.000Z'), toFake: ['Date'] })
+  fetchMock.mockResolvedValueOnce(reply(95_000))
+  const workerRequestsToday = await load()
+  expect(await workerRequestsToday()).toBe(95_000)
+  // Inside the 5-minute cache, but the Worker's daily limit has reset.
+  vi.setSystemTime(new Date('2026-12-13T00:01:00.000Z'))
+  fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))
+  expect(await workerRequestsToday()).toBe(0)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  log.mockRestore()
+})

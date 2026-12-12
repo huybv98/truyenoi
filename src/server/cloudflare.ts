@@ -14,7 +14,9 @@ const Reply = z.object({
   data: z.object({ viewer: z.object({ accounts: z.array(z.object({ workersInvocationsAdaptive: z.array(z.object({ sum: z.object({ requests: z.number() }) })) })) }) }),
 })
 
-let cached: { at: number; value: number } | undefined
+// day: the UTC date the value counts, since the Worker's daily limit resets at 00:00 UTC.
+let cached: { at: number; day: string; value: number } | undefined
+const utcDay = () => new Date().toISOString().slice(0, 10)
 
 async function fetchToday(cf: { accountId: string; apiToken: string; workerName: string }): Promise<number> {
   const now = new Date()
@@ -31,17 +33,20 @@ async function fetchToday(cf: { accountId: string; apiToken: string; workerName:
   return data.viewer.accounts.flatMap((a) => a.workersInvocationsAdaptive).reduce((n, r) => n + r.sum.requests, 0)
 }
 
-// Requests to the media Worker so far today (UTC); 0 when Cloudflare is not configured. Cached 5 minutes; a failure keeps the last good value.
+// Requests to the media Worker so far today (UTC); 0 when Cloudflare is not configured.
+// Cached 5 minutes within the same UTC day; a failure keeps the last good value of the same day.
 export async function workerRequestsToday(): Promise<number> {
   const cf = serverEnv().cloudflare
   if (!cf) return 0
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.value
+  const day = utcDay()
+  if (cached && cached.day === day && Date.now() - cached.at < TTL_MS) return cached.value
   try {
-    cached = { at: Date.now(), value: await fetchToday(cf) }
+    cached = { at: Date.now(), day, value: await fetchToday(cf) }
   } catch (e) {
-    // Keep the last good count (0 only if there never was one): 0 would hide a raised alert and never blocks uploads; retry after the TTL.
+    // Keep today's last good count (0 if there is none): 0 would hide a raised alert and never blocks uploads; retry after the TTL.
+    // Yesterday's count is not reused: the limit has reset, and a stale high count would block uploads all day.
     console.error('[cloudflare] worker request count failed', e)
-    cached = { at: Date.now(), value: cached?.value ?? 0 }
+    cached = { at: Date.now(), day, value: cached?.day === day ? cached.value : 0 }
   }
   return cached.value
 }
