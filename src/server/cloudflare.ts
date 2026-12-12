@@ -20,28 +20,28 @@ async function fetchToday(cf: { accountId: string; apiToken: string; workerName:
   const now = new Date()
   // The Workers free plan resets its daily request limit at 00:00 UTC.
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${cf.apiToken}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ query: QUERY, variables: { accountTag: cf.accountId, scriptName: cf.workerName, start: start.toISOString(), end: now.toISOString() } }),
-      // Presign waits on this; a slow analytics API must not hang uploads.
-      signal: AbortSignal.timeout(5000),
-    })
-    const { data } = Reply.parse(await res.json())
-    return data.viewer.accounts.flatMap((a) => a.workersInvocationsAdaptive).reduce((n, r) => n + r.sum.requests, 0)
-  } catch (e) {
-    // Counting as 0 never blocks uploads on an analytics outage; the operator sees the cause in the log.
-    console.error('[cloudflare] worker request count failed', e)
-    return 0
-  }
+  const res = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${cf.apiToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ query: QUERY, variables: { accountTag: cf.accountId, scriptName: cf.workerName, start: start.toISOString(), end: now.toISOString() } }),
+    // Presign waits on this; a slow analytics API must not hang uploads.
+    signal: AbortSignal.timeout(5000),
+  })
+  const { data } = Reply.parse(await res.json())
+  return data.viewer.accounts.flatMap((a) => a.workersInvocationsAdaptive).reduce((n, r) => n + r.sum.requests, 0)
 }
 
-// Requests to the media Worker so far today (UTC); 0 when Cloudflare is not configured. Cached 5 minutes, failures included.
+// Requests to the media Worker so far today (UTC); 0 when Cloudflare is not configured. Cached 5 minutes; a failure keeps the last good value.
 export async function workerRequestsToday(): Promise<number> {
   const cf = serverEnv().cloudflare
   if (!cf) return 0
   if (cached && Date.now() - cached.at < TTL_MS) return cached.value
-  cached = { at: Date.now(), value: await fetchToday(cf) }
+  try {
+    cached = { at: Date.now(), value: await fetchToday(cf) }
+  } catch (e) {
+    // Keep the last good count (0 only if there never was one): 0 would hide a raised alert and never blocks uploads; retry after the TTL.
+    console.error('[cloudflare] worker request count failed', e)
+    cached = { at: Date.now(), value: cached?.value ?? 0 }
+  }
   return cached.value
 }

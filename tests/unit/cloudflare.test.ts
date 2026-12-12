@@ -81,3 +81,19 @@ it('lỗi mạng hoặc sai dạng thì 0 và ghi log', async () => {
   expect(log).toHaveBeenCalledTimes(3)
   log.mockRestore()
 })
+
+it('lỗi sau một lần đo tốt thì giữ số đo gần nhất, không về 0', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.useFakeTimers({ toFake: ['Date'] })
+  fetchMock.mockResolvedValueOnce(reply(9))
+  const workerRequestsToday = await load()
+  expect(await workerRequestsToday()).toBe(9)
+  vi.advanceTimersByTime(5 * 60_000)
+  fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))
+  expect(await workerRequestsToday()).toBe(9)
+  // The failure starts a new 5-minute wait before the next try.
+  expect(await workerRequestsToday()).toBe(9)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(log).toHaveBeenCalledTimes(1)
+  log.mockRestore()
+})
