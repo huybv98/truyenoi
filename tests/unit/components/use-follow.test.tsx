@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useFollow } from '@/components/story-page/use-follow'
 
 const push = vi.hoisted(() => vi.fn())
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('@/components/common/Toast', async (orig) => ({ ...(await orig<object>()), useToast: () => toast }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/truyen/kt',
@@ -23,9 +25,32 @@ function deferredFetch() {
   return { fn, calls }
 }
 
-afterEach(() => { vi.unstubAllGlobals(); push.mockClear() })
+afterEach(() => { vi.unstubAllGlobals(); push.mockClear(); toast.mockClear() })
 
 describe('useFollow', () => {
+  it('bấm một lần: báo đã theo dõi', async () => {
+    const { fn, calls } = deferredFetch()
+    vi.stubGlobal('fetch', fn)
+    const { result } = renderHook(() => useFollow('kt', false, true))
+    act(() => { void result.current.toggle() })
+    await act(async () => { calls[0]!.resolve({ following: true }) })
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã theo dõi truyện'))
+  })
+
+  // Follow then unfollow before the first reply: nothing changed overall, so there is nothing to report.
+  it('bấm theo dõi rồi bỏ ngay: trạng thái cuối như lúc đầu thì không báo', async () => {
+    const { fn, calls } = deferredFetch()
+    vi.stubGlobal('fetch', fn)
+    const { result } = renderHook(() => useFollow('kt', false, true))
+    act(() => { void result.current.toggle() })
+    act(() => { void result.current.toggle() })
+    await act(async () => { calls[0]!.resolve({ following: true }) })
+    await waitFor(() => expect(calls).toHaveLength(2))
+    await act(async () => { calls[1]!.resolve({ following: false }) })
+    await waitFor(() => expect(result.current.following).toBe(false))
+    expect(toast).not.toHaveBeenCalled()
+  })
+
   it('tap cuối cùng thắng: bấm hai lần khi đang chờ thì gửi PUT rồi DELETE, kết quả theo lần bấm cuối', async () => {
     const { fn, calls } = deferredFetch()
     vi.stubGlobal('fetch', fn)

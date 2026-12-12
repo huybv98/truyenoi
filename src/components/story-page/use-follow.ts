@@ -42,13 +42,15 @@ export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {
     // A running loop picks up the new want value after its current request.
     if (inflight.current) return
     inflight.current = true
+    const before = sent.current
     try {
       while (sent.current !== want.current) {
         const target = want.current
         await apiFetch(`/api/v1/me/follows/${slug}`, followResultSchema, { method: target ? 'PUT' : 'DELETE' })
         sent.current = target
       }
-      toast(sent.current ? 'Đã theo dõi truyện' : 'Đã bỏ theo dõi truyện')
+      // Taps that cancel each other out leave nothing to report.
+      if (sent.current !== before) toast(sent.current ? 'Đã theo dõi truyện' : 'Đã bỏ theo dõi truyện')
     } catch (e) {
       if (!alive.current) return
       want.current = sent.current
