@@ -16,6 +16,11 @@ const SORTS: Record<SortKey, SQL[]> = {
   rating: [desc(stories.rating), desc(stories.views), asc(stories.seq)],
 }
 
+// Serializes writers that recompute a story's derived fields; held until the caller's transaction ends.
+export async function lockStory(tx: Db, storyId: string): Promise<void> {
+  await tx.select({ id: stories.id }).from(stories).where(eq(stories.id, storyId)).for('update')
+}
+
 // Stories with nothing published yet stay visible only in the author area.
 const listed = gt(stories.chapterCount, 0)
 
@@ -141,6 +146,8 @@ export const storyMethods: StoryMethods = {
   },
   async mergeStory(id, intoId) {
     await db().transaction(async (tx) => {
+      // The follower recount below must see follows committed by concurrent writers, so wait for them first.
+      await lockStory(tx, intoId)
       await tx.execute(sql`insert into ${follows} (user_id, story_id, created_at)
         select user_id, ${intoId}, created_at from ${follows} where story_id = ${id} on conflict do nothing`)
       await tx.update(stories)

@@ -6,6 +6,7 @@ import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schem
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
+import { lockStory } from './stories'
 import { attachKeys, releaseKeys } from './uploads'
 
 const published = (storyId: string) => and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'))
@@ -33,6 +34,8 @@ async function setPages(tx: Db, chapterId: string, pages: PageRef[]) {
 
 // Story fields derived from its chapters; called inside the same transaction as the chapter write.
 async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; updatedAt?: Date }) {
+  // Lock first: under READ COMMITTED a concurrent writer's UPDATE would otherwise recount from a snapshot that misses this one's chapter.
+  await lockStory(tx, storyId)
   await tx.update(stories).set({
     ...set,
     hasAudio: sql`exists (select 1 from ${chapters} join ${chapterAudio} on ${chapterAudio.chapterId} = ${chapters.id}
