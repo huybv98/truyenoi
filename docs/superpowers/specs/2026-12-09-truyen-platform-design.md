@@ -126,6 +126,7 @@ Nguồn chính là bản mẫu tương tác `docs/prototype/ban-mau-truyen.html`
 
 ### 6.2. Khung chung
 
+- **Container chung:** mọi màn đặt nội dung trong lớp `container-page`: nội dung rộng tối đa 1120px, lề 16px (app) / 24px (web). Không khối nào tự đặt lề ngang. Chi tiết và ngoại lệ (rail cuộn ngang, thanh dính đáy) ở `2026-12-12-truyen-phong-cach-c-design.md` mục 6.1.
 - **Header app:** lời chào "Xin chào, {tên}" (khách: "Xin chào!") thay cho logo; bên phải là icon Tìm kiếm, Sáng/tối, Thông báo. Không có avatar (đã có mục "Tôi" ở menu dưới). Màn phụ (trang truyện, bình luận, đăng nhập, khu tác giả, quản trị) thay lời chào bằng nút "‹ {tên màn}" để quay lại.
 - **Header web:** logo `truyen.`, Trang chủ, Khám phá ▾ (menu lớn: bên trái là các danh sách, bên phải là thể loại), Tủ truyện; bên phải là Tìm kiếm, Sáng/tối, Thông báo, avatar (khách: nút Đăng nhập).
 - **Menu dưới đáy (chỉ app), 5 mục:** Trang chủ · Truyện tranh · Truyện audio · Tủ truyện · Tôi. Chỉ hiện ở các màn chính: Trang chủ, danh sách (Khám phá), Tủ truyện, Tôi. Mục Truyện tranh/Truyện audio sáng lên khi đang ở danh sách lọc theo loại đó.
