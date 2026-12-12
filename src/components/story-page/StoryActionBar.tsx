@@ -26,7 +26,7 @@ export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadM
   return (
     <Link
       href={href}
-      className={cn('inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-acb px-5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac', className)}
+      className={cn('inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-acb px-5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac', className)}
     >
       {listen && <Headphones size={17} aria-hidden />}
       {label}
@@ -41,7 +41,7 @@ export function StoryActionBar({ story, mode, guestRead, following, onToggle, lo
       <FollowButton
         loggedIn={loggedIn} loginNext={loginNext} onToggle={onToggle} following={following}
         label={following ? 'Bỏ theo dõi' : 'Theo dõi'}
-        className={cn('inline-flex size-12 flex-none items-center justify-center rounded-[10px] border focus-visible:outline-2 focus-visible:outline-ac', following ? 'border-ac bg-acs text-ac' : 'border-bd text-fg')}
+        className={cn('inline-flex size-12 flex-none items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-ac', following ? 'border-ac bg-acs text-ac' : 'border-bd text-fg')}
       >
         <Heart size={22} weight={following ? 'fill' : 'regular'} aria-hidden />
       </FollowButton>

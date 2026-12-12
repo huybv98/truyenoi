@@ -27,7 +27,7 @@ export default async function Page() {
                   <Link href={n.href} className="flex min-h-11 gap-3 border-b border-bd py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac">
                     <Icon size={22} className="mt-0.5 flex-none text-ac" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <div className={`text-[14px] leading-snug ${n.read ? 'text-mu' : 'font-semibold'}`}>{n.text}</div>
+                      <div className={`text-sm leading-snug ${n.read ? 'text-mu' : 'font-semibold'}`}>{n.text}</div>
                       <div className="mt-0.5 text-xs text-mu">{timeAgo(n.createdAt, now)} trước</div>
                     </div>
                     {!n.read && <><span aria-hidden className="mt-1.5 size-2 flex-none rounded-full bg-ac" /><span className="sr-only">Chưa đọc</span></>}

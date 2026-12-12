@@ -26,7 +26,7 @@ const chapterMode = (q: StoryQuery): ChapterMode => {
 function Block({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={wide ? 'mb-4 md:col-span-3' : 'mb-4'}>
-      <h4 className="mb-2 text-[13px] font-semibold">{title}</h4>
+      <h4 className="mb-2 text-body font-semibold">{title}</h4>
       {children}
     </div>
   )

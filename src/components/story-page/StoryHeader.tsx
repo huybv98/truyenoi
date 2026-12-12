@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { FollowButton } from './FollowButton'
 import { PrimaryLink } from './StoryActionBar'
 
-const btn2 = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-bd px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
+const btn2 = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-bd px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
 
 export function StoryHeader({ story, mode, guestRead, following, onToggleFollow, onToggleListen, loginNext }: {
   story: StoryDetail; mode: ReadMode; guestRead: number | null; following: boolean; onToggleFollow: () => void; onToggleListen: () => void; loginNext: string

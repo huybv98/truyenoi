@@ -40,7 +40,7 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
   const open = (p: Panel) => () => setPanel((x) => (x === p ? null : p))
   const tools: ToolItem[] = [
     { key: 'toc', label: 'Mục lục', icon: <List size={20} aria-hidden />, onSelect: open('toc') },
-    { key: 'text', label: 'Chữ và màu', icon: <span aria-hidden className="text-[17px] leading-5 font-semibold">Aa</span>, onSelect: open('text') },
+    { key: 'text', label: 'Chữ và màu', icon: <span aria-hidden className="text-lg leading-5 font-semibold">Aa</span>, onSelect: open('text') },
     {
       key: 'bg', label: dark ? 'Nền sáng' : 'Nền tối', icon: dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />,
       onSelect: () => { if (dark) update({ bg: lastLight }); else { setLastLight(settings.bg); update({ bg: 'black' }) } },
@@ -65,13 +65,13 @@ export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; f
           <section key={c.n} data-n={c.n} className="mb-6">
             <h2 className="mb-4 text-[1.2em] font-bold">Chương {c.n}: {c.title}</h2>
             {c.paragraphs.map((p, i) => <Paragraph key={i} text={p} className="mb-[0.8em] md:text-justify" />)}
-            {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-[13px] opacity-70">Hết chương {c.n}</div>}
+            {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-body opacity-70">Hết chương {c.n}</div>}
           </section>
         ))}
         {isWeb ? (
           <ChapterEndNav slug={slug} chapter={first} />
         ) : (
-          <div ref={sentinelRef} className="pb-24 text-center text-[13px]">
+          <div ref={sentinelRef} className="pb-24 text-center text-body">
             {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}
             {loading && <p role="status" className="opacity-70">Đang tải chương tiếp theo…</p>}
             {error && (

@@ -43,7 +43,7 @@ export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean 
               )}
             </ul>
             <div>
-              <h4 className="mb-1 px-2.5 text-[11px] font-semibold tracking-wider text-mu uppercase">Thể loại</h4>
+              <h4 className="mb-1 px-2.5 text-2xs font-semibold tracking-wider text-mu uppercase">Thể loại</h4>
               <ul className="grid grid-cols-3">
                 {genres.map((g) => <li key={g.slug}><Link href={`/kham-pha?genres=${g.slug}`} className={item}>{g.name}</Link></li>)}
               </ul>

@@ -35,7 +35,7 @@ export function BottomNav({ active }: { active: NavKey | null }) {
             key={key}
             href={href}
             aria-current={on ? 'page' : undefined}
-            className={cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac', on ? 'font-semibold text-ac' : 'text-mu')}
+            className={cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-2xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac', on ? 'font-semibold text-ac' : 'text-mu')}
           >
             <Icon size={22} weight={on ? 'fill' : 'regular'} aria-hidden />
             <span>{label}</span>

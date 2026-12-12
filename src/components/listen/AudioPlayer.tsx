@@ -108,8 +108,8 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <div className="text-sm">Chương {n}: {chapterTitle}</div>
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
         {/* Always mounted so the polite announcement fires when the text appears. */}
-        <p role="status" className="text-[13px] text-mu">{buffering && failedUrl !== audio.url ? 'Đang tải…' : ''}</p>
-        {failedUrl === audio.url && <p role="alert" className="text-[13px] text-destructive">Không phát được audio</p>}
+        <p role="status" className="text-body text-mu">{buffering && failedUrl !== audio.url ? 'Đang tải…' : ''}</p>
+        {failedUrl === audio.url && <p role="alert" className="text-body text-destructive">Không phát được audio</p>}
         <div className="mt-4 w-full">
           <Slider aria-label="Tua audio" className="min-h-11" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
           <div className="mt-2 flex justify-between text-xs text-mu"><span>{formatDuration(time)}</span><span>{formatDuration(audio.durationSec)}</span></div>

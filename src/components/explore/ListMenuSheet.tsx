@@ -7,7 +7,7 @@ import { listHref, PRESETS, type ListKey } from '@/lib/story-query'
 
 // Same order and grouping as the prototype's MENU_L.
 const MENU: (ListKey | '-')[] = ['hot', 'done', 'updated', 'dich', '-', 'comic', 'audio']
-const linkCls = 'flex min-h-11 items-center rounded-lg px-2 text-[15px] hover:bg-sf2 focus-visible:outline-2 focus-visible:outline-ac'
+const linkCls = 'flex min-h-11 items-center rounded-lg px-2 text-base hover:bg-sf2 focus-visible:outline-2 focus-visible:outline-ac'
 
 export function ListMenuSheet({ open, onOpenChange, genres }: { open: boolean; onOpenChange: (open: boolean) => void; genres: Genre[] }) {
   const close = () => onOpenChange(false)

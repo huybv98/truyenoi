@@ -15,7 +15,7 @@ export function ThemePanel() {
   const { pref, setPref, accent, setAccent } = useTheme()
   return (
     <section aria-labelledby="giao-dien" className="mt-4 rounded-xl border border-bd p-4">
-      <h2 id="giao-dien" className="mb-3 text-[15px] font-bold">Giao diện</h2>
+      <h2 id="giao-dien" className="mb-3 text-base font-bold">Giao diện</h2>
       <div className="mb-1.5 text-xs text-mu">Chế độ</div>
       <Segmented label="Chế độ" options={PREFS} value={pref} onChange={setPref} />
       <div className="mt-4 mb-1.5 text-xs text-mu">Màu nhấn</div>
@@ -23,7 +23,7 @@ export function ThemePanel() {
         {(Object.keys(ACCENTS) as Accent[]).map((k) => (
           <button
             key={k} type="button" aria-pressed={accent === k} onClick={() => setAccent(k)}
-            className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11', accent === k ? 'border-ac font-semibold text-ac' : 'border-bd text-mu')}
+            className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11', accent === k ? 'border-ac font-semibold text-ac' : 'border-bd text-mu')}
           >
             {/* Raw hex on purpose: the swatch previews this accent, which is not the active theme's --ac. */}
             <span aria-hidden className="size-4 rounded-full" style={{ background: ACCENTS[k].acb }} />

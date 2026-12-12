@@ -144,7 +144,8 @@ describe('ExploreView bộ lọc và tìm kiếm', () => {
     render(<ExploreView {...props(page1('a'))} />)
     sentinelHit()
     const retry = await screen.findByRole('button', { name: 'Thử lại' })
-    expect(retry.className).toContain('min-h-11')
+    // Button's default size is 44px tall below md and on coarse pointers.
+    expect(retry.className).toMatch(/(^| )h-11( |$)/)
   })
 
   it('số truyện trên nút áp dụng báo đang đếm khi bộ lọc nháp đổi, không giữ số cũ', async () => {

@@ -65,13 +65,13 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
                 <img src={p.url} width={p.width} height={p.height} loading="lazy" decoding="async" alt={`Chương ${c.n}, trang ${i + 1}`} className="block h-auto w-full" />
               </div>
             ))}
-            {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-[13px] opacity-70">Hết chương {c.n}</div>}
+            {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-body opacity-70">Hết chương {c.n}</div>}
           </section>
         ))}
         {isWeb ? (
           <div className="px-4 pb-8"><ChapterEndNav slug={slug} chapter={first} /></div>
         ) : (
-          <div ref={sentinelRef} className="pb-24 text-center text-[13px]">
+          <div ref={sentinelRef} className="pb-24 text-center text-body">
             {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}
             {loading && <p role="status" className="opacity-70">Đang tải chương tiếp theo…</p>}
             {error && (

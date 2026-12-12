@@ -25,7 +25,6 @@ export type ChapterFormProps = {
   imageRemaining: number; audioRemaining: number; startPreview?: boolean
 }
 
-const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 const splitParagraphs = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean)
 const AUDIO_NAME = (n: number) => `chuong-${n}.mp3`
 
@@ -101,7 +100,7 @@ export function ChapterForm(p: ChapterFormProps) {
     }
   }
 
-  const err = (k: string) => errors[k] && <p role="alert" className="text-[13px] text-destructive">{errors[k]}</p>
+  const err = (k: string) => errors[k] && <p role="alert" className="text-body text-destructive">{errors[k]}</p>
   return (
     <div className="container-page">
       <div className="max-w-3xl">
@@ -140,20 +139,20 @@ export function ChapterForm(p: ChapterFormProps) {
                 </>
               )}
               <Label className="mt-2">Giá chương</Label>
-              <div className="flex max-w-xs gap-1 rounded-[10px] bg-sf p-[3px]">
-                <button type="button" aria-pressed className="min-h-11 flex-1 rounded-lg bg-bg text-[13px] font-semibold text-ac shadow-sm md:min-h-8 md:pointer-coarse:min-h-11">Miễn phí</button>
-                <button type="button" disabled className="min-h-11 flex-1 rounded-lg text-[13px] text-mu opacity-60 md:min-h-8 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded bg-sf2 px-1 text-[11px]">P2</span></button>
+              <div className="flex max-w-xs gap-1 rounded-lg bg-sf p-[3px]">
+                <button type="button" aria-pressed className="min-h-11 flex-1 rounded-lg bg-bg text-body font-semibold text-ac shadow-sm md:min-h-8 md:pointer-coarse:min-h-11">Miễn phí</button>
+                <button type="button" disabled className="min-h-11 flex-1 rounded-lg text-body text-mu opacity-60 md:min-h-8 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded bg-sf2 px-1 text-2xs">P2</span></button>
               </div>
               {err('form')}
             </div>
           )}
         </div>
         <div className="bleed sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-bg py-3">
-          <Button asChild variant="outline" className={BTN}><Link href={backHref}>Hủy</Link></Button>
+          <Button asChild variant="outline"><Link href={backHref}>Hủy</Link></Button>
           <span className="flex-1" />
-          <Button type="button" variant="outline" disabled className={BTN}>Lưu nháp <span className="rounded bg-sf2 px-1 text-[11px]">P1</span></Button>
-          {mode === 'edit' && <Button type="button" variant="outline" className={BTN} onClick={() => setMode('preview')}>Xem trước</Button>}
-          <Button type="button" disabled={busy} className={BTN} onClick={() => void submit()}>{published ? 'Cập nhật chương' : 'Đăng chương'}</Button>
+          <Button type="button" variant="outline" disabled>Lưu nháp <span className="rounded bg-sf2 px-1 text-2xs">P1</span></Button>
+          {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')}>Xem trước</Button>}
+          <Button type="button" disabled={busy} onClick={() => void submit()}>{published ? 'Cập nhật chương' : 'Đăng chương'}</Button>
         </div>
       </div>
     </div>

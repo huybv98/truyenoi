@@ -11,7 +11,7 @@ export function LibraryTabs({ reading, following }: { reading: LibraryItem[]; fo
         {([['reading', `Đang đọc (${reading.length})`], ['following', `Theo dõi (${following.length})`]] as const).map(([k, label]) => (
           <TabsTrigger
             key={k} value={k}
-            className="-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 text-[15px] text-mu shadow-none after:hidden focus-visible:outline-2 focus-visible:outline-ac data-active:border-ac data-active:font-semibold data-active:text-ac"
+            className="-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 text-base text-mu shadow-none after:hidden focus-visible:outline-2 focus-visible:outline-ac data-active:border-ac data-active:font-semibold data-active:text-ac"
           >
             {label}
           </TabsTrigger>

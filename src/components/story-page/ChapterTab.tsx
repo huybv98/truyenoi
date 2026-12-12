@@ -28,7 +28,7 @@ function Row({ c, slug, mode, current, now }: { c: ChapterListItem; slug: string
       className={cn('flex min-h-11 items-center justify-between gap-3 border-b border-bd py-2 focus-visible:outline-2 focus-visible:outline-ac', cur && 'font-semibold text-ac', read && 'opacity-60')}
     >
       <span className="min-w-0 truncate">Chương {c.n}: {c.title}{cur && ` · đang ${verb}`}</span>
-      <span className="inline-flex flex-none items-center gap-1 text-[13px] whitespace-nowrap text-mu">
+      <span className="inline-flex flex-none items-center gap-1 text-body whitespace-nowrap text-mu">
         {c.locked ? <><Lock size={13} aria-hidden />{c.priceCoins} xu</> : read ? `Đã ${verb}` : timeAgo(c.publishedAt, now)}
       </span>
     </Link>
@@ -84,7 +84,7 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
   return (
     <div>
       <div className="pt-3.5">
-        <label className="flex min-h-11 items-center gap-2 rounded-[10px] bg-sf px-3 text-mu focus-within:outline-2 focus-within:outline-ac">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg bg-sf px-3 text-mu focus-within:outline-2 focus-within:outline-ac">
           <MagnifyingGlass size={16} aria-hidden />
           <input
             type="search" aria-label="Tìm chương" value={params.q} placeholder="Tìm theo số chương hoặc tên chương"
@@ -104,13 +104,13 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
           <h2 className="text-base font-bold">{searching ? `Kết quả tìm kiếm (${data.total})` : 'Danh sách chương'}</h2>
           <button
             type="button" onClick={() => change({ sort: params.sort === 'asc' ? 'desc' : 'asc', page: 1 })}
-            className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11"
+            className="inline-flex min-h-11 items-center gap-1 text-body font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11"
           >
             <ArrowsDownUp size={15} aria-hidden />{params.sort === 'asc' ? 'Mới nhất' : 'Cũ nhất'}
           </button>
         </div>
         {/* The only live region: announces loading, errors and result changes without re-reading the whole list. */}
-        <p role="status" className={cn('text-[13px] text-mu', !loading && !failed && 'sr-only')}>
+        <p role="status" className={cn('text-body text-mu', !loading && !failed && 'sr-only')}>
           {loading ? 'Đang tải…' : failed ? 'Không tải được danh sách chương, vui lòng thử lại.' : searching ? `Tìm thấy ${data.total} chương` : ''}
         </p>
         {data.items.length ? <div className="grid md:grid-cols-2 md:gap-x-6">{data.items.map(row)}</div>

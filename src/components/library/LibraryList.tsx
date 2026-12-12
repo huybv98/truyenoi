@@ -23,7 +23,7 @@ export function LibraryList({ items, tab }: { items: LibraryItem[]; tab: 'readin
             >
               <Cover src={story.coverUrl} className="h-24 w-[72px] flex-none rounded-lg" />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-                <div className="truncate text-[15px] leading-snug font-bold">{story.title}</div>
+                <div className="truncate text-base leading-snug font-bold">{story.title}</div>
                 <div className="truncate text-xs text-mu">{TYPE[story.type]} · {STATUS[story.status]}</div>
                 {tab === 'reading' ? (
                   <>

@@ -8,11 +8,11 @@ import { Cover } from './Cover'
 export function StoryCard({ story, href, meta, extra, audioIcon = true }: { story: StorySummary; href: string; meta?: ReactNode; extra?: ReactNode; audioIcon?: boolean }) {
   return (
     <div className="group min-w-0">
-      <Link href={href} className="block rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac">
+      <Link href={href} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac">
         <Cover src={story.coverUrl} />
-        <div className="mt-1.5 line-clamp-2 min-h-[2.6em] text-[13px] leading-snug font-semibold">{story.title}</div>
+        <div className="mt-2 line-clamp-2 min-h-[2.6em] text-body leading-snug font-bold">{story.title}</div>
         {meta && (
-          <div className="mt-0.5 truncate text-[11.5px] text-mu">
+          <div className="mt-0.5 truncate text-xs text-mu">
             {audioIcon && story.hasAudio && <Headphones size={12} role="img" aria-label="Có audio" className="mr-1 inline align-[-2px] text-ac" />}
             {meta}
           </div>

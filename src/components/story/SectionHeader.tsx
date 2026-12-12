@@ -5,7 +5,7 @@ export function SectionHeader({ title, href }: { title: string; href?: string })
     <div className="flex items-baseline justify-between pt-6 pb-3 md:pt-8">
       <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
       {href && (
-        <Link href={href} className="-my-3 py-3 text-[13px] font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">
+        <Link href={href} className="-my-3 py-3 text-body font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">
           Xem tất cả
         </Link>
       )}

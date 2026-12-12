@@ -73,16 +73,16 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
     <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-2 pt-2 pb-6">
       <div className="flex items-end gap-3">
         <div className="relative w-[120px]">
-          {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed border-bd p-2 text-center text-[13px] text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-[11px]">Tỉ lệ 3:4, tối đa 2MB</small></div>}
+          {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-bd p-2 text-center text-body text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-2xs">Tỉ lệ 3:4, tối đa 2MB</small></div>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Chọn ảnh bìa" onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = '' }} />
-        <Button type="button" variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
+        <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
       </div>
-      {errors.cover && <p role="alert" className="text-[13px] text-destructive">{errors.cover}</p>}
+      {errors.cover && <p role="alert" className="text-body text-destructive">{errors.cover}</p>}
 
       <Label htmlFor="sf-t" className="mt-2">Tên truyện</Label>
       <Input id="sf-t" className={FIELD} value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
-      {errors.title && <p role="alert" className="text-[13px] text-destructive">{errors.title}</p>}
+      {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
 
       <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
         <div className="grid gap-2"><Label>Loại truyện</Label><Segmented label="Loại truyện" value={v.type} onChange={(x) => set('type', x)} options={[{ value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }]} /></div>
@@ -93,18 +93,18 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
       <div className="flex flex-wrap gap-2">
         {genres.map((g) => <Chip key={g.slug} data-testid="genre-chip" selected={v.genres.includes(g.slug)} onClick={() => toggle(g.slug)}>{g.name}</Chip>)}
       </div>
-      {errors.genres && <p role="alert" className="text-[13px] text-destructive">{errors.genres}</p>}
+      {errors.genres && <p role="alert" className="text-body text-destructive">{errors.genres}</p>}
 
       <Label className="mt-2">Trạng thái</Label>
       <div className="max-w-xs"><Segmented label="Trạng thái" value={v.status} onChange={(x) => set('status', x)} options={[{ value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }]} /></div>
 
       <Label htmlFor="sf-d" className="mt-2">Giới thiệu</Label>
       <Textarea id="sf-d" rows={5} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Vài dòng giới thiệu nội dung truyện" />
-      {errors.form && <p role="alert" className="text-[13px] text-destructive">{errors.form}</p>}
+      {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
 
       <div className="mt-3 flex justify-end gap-2">
-        <Button asChild variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
-        <Button type="submit" disabled={busy || uploading} className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11">{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+        <Button asChild variant="outline"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
+        <Button type="submit" disabled={busy || uploading}>{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
       </div>
     </form>
   )

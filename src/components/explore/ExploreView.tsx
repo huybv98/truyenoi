@@ -190,7 +190,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   return (
     <div className="container-page pb-8">
       <div className="flex flex-col gap-2.5 pt-3.5 md:flex-row md:items-center md:justify-between md:pt-6">
-        <h1 className="text-[22px] font-extrabold tracking-tight">
+        <h1 className="text-xl font-extrabold tracking-tight">
           {isWeb ? title : (
             <button type="button" aria-haspopup="dialog" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')} className="inline-flex min-h-11 items-center gap-1 text-left font-extrabold focus-visible:outline-2 focus-visible:outline-ac">
               {title} <CaretDown size={18} aria-hidden />
@@ -210,7 +210,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
             className={cn(iconBtn, 'relative', panelOpen && isWeb && 'bg-acs text-ac')}
           >
             <FunnelSimple size={17} aria-hidden />
-            {count > 0 && <b aria-hidden className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-acb px-1 text-[10px] leading-4 text-white">{count}</b>}
+            {count > 0 && <b aria-hidden className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-acb px-1 text-2xs leading-4 text-white">{count}</b>}
           </button>
           <div role="group" aria-label="Kiểu hiển thị" className="flex rounded-lg bg-sf">
             {([['list', 'Danh sách dọc', Rows], ['grid', 'Dạng lưới', SquaresFour]] as const).map(([v, label, Icon]) => (
@@ -250,15 +250,15 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
             {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} /></div>)}
           </div>
         ) : (
-          <div className="md:grid md:grid-cols-2 md:gap-x-6">
+          <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
             {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
           </div>
         )}
       </div>
 
-      <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 py-4 text-[13px] text-mu" aria-live="polite">
+      <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 py-4 text-body text-mu" aria-live="polite">
         {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
-          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => void loadMore()}>Thử lại</Button></>)
+          : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')
           : `Đã hiện hết ${src.total} truyện`}
       </div>

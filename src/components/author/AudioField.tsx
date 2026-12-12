@@ -49,8 +49,8 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-bd p-3">
           <Headphones size={18} aria-hidden />
           <div className="min-w-0 flex-1"><b className="block truncate text-sm">{value.name}</b><div className="text-xs text-mu">{formatDuration(value.durationSec)} · {(value.sizeBytes / MB).toFixed(1)} MB</div></div>
-          <Button type="button" variant="outline" disabled={busy} className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => ref.current?.click()}>Đổi tệp</Button>
-          <Button type="button" variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => onChange(null)}>Xóa</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => ref.current?.click()}>Đổi tệp</Button>
+          <Button type="button" variant="outline" onClick={() => onChange(null)}>Xóa</Button>
         </div>
       ) : (
         <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-bd p-4 text-center text-sm text-mu focus-visible:outline-2 focus-visible:outline-ac">
@@ -60,7 +60,7 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
         </button>
       )}
       <p className="text-xs text-mu">Hạn mức audio còn {(remainingBytes / MB).toLocaleString('vi-VN', { maximumFractionDigits: 0 })} MB.</p>
-      {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-body text-destructive">{error}</p>}
     </div>
   )
 }

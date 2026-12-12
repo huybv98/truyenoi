@@ -10,7 +10,7 @@ import { getViewer } from '@/server/session'
 export const metadata = { title: 'Tôi · Truyện Ơi', robots: { index: false, follow: false } }
 
 const ROLE_LABEL = { reader: 'Độc giả', author: 'Tác giả', mod: 'Điều hành viên', admin: 'Quản trị viên' } as const
-const ITEM = 'flex min-h-11 w-full items-center gap-3 border-b border-bd text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac'
+const ITEM = 'flex min-h-11 w-full items-center gap-3 border-b border-bd text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac'
 
 function Item({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   return <Link href={href} className={ITEM}>{icon}{children}</Link>

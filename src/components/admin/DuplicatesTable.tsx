@@ -9,7 +9,6 @@ import { apiFetch } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 type Pending = { kind: 'merge' | 'delete'; item: DuplicateCandidate }
 
 export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
@@ -38,7 +37,7 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
       {items.length === 0 && <p className="text-sm text-mu">Không có truyện nào bị trùng.</p>}
       {items.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[560px] border-collapse text-left text-body">
             <thead><tr className="border-b border-bd text-mu"><th className="py-2 pr-3 font-medium">Truyện</th><th className="py-2 pr-3 font-medium">Người đăng</th><th className="py-2 pr-3 font-medium">Trùng với</th><th className="py-2" /></tr></thead>
             <tbody>
               {items.map((d) => (
@@ -46,8 +45,8 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
                   <td className="py-2 pr-3"><Link href={`/truyen/${d.story.slug}`} className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{d.story.title}</Link></td>
                   <td className="py-2 pr-3 text-mu">{d.uploader}</td><td className="py-2 pr-3">{d.duplicateOf.title}</td>
                   <td className="py-2 whitespace-nowrap">
-                    <Button variant="outline" size="sm" className={BTN} onClick={() => ask({ kind: 'merge', item: d })}>Gộp</Button>{' '}
-                    <Button variant="outline" size="sm" className={BTN} onClick={() => ask({ kind: 'delete', item: d })}>Xóa</Button>
+                    <Button variant="outline" size="sm" onClick={() => ask({ kind: 'merge', item: d })}>Gộp</Button>{' '}
+                    <Button variant="outline" size="sm" onClick={() => ask({ kind: 'delete', item: d })}>Xóa</Button>
                   </td>
                 </tr>
               ))}
@@ -63,10 +62,10 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
               {shown?.kind === 'merge' ? `“${shown.item.story.title}” sẽ bị xóa và gộp vào “${shown.item.duplicateOf.title}”.` : `“${shown?.item.story.title}” sẽ bị xóa vĩnh viễn.`} Không hoàn tác được.
             </DialogDescription>
           </DialogHeader>
-          {err && <p role="alert" className="text-[13px] text-destructive">{err}</p>}
+          {err && <p role="alert" className="text-body text-destructive">{err}</p>}
           <DialogFooter>
-            <Button variant="outline" className={BTN} onClick={close}>Hủy</Button>
-            <Button variant="destructive" className={BTN} onClick={confirm} disabled={busy}>{shown?.kind === 'merge' ? 'Gộp' : 'Xóa'}</Button>
+            <Button variant="outline" onClick={close}>Hủy</Button>
+            <Button variant="destructive" onClick={confirm} disabled={busy}>{shown?.kind === 'merge' ? 'Gộp' : 'Xóa'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -68,9 +68,9 @@ export function Header({ variant, title, viewer, genres, path }: {
           </button>
           <Link href="/thong-bao" aria-label="Thông báo" className={ibtn}><Bell size={22} /></Link>
           {viewer ? (
-            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-[13px] font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
+            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-body font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
           ) : (
-            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-[10px] bg-acb px-3 py-1.5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
+            <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-lg bg-acb px-3 py-1.5 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
           )}
         </div>
       </div>

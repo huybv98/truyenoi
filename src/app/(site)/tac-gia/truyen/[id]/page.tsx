@@ -8,7 +8,6 @@ import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Quản lý truyện · Truyện Ơi', robots: { index: false, follow: false } }
-const BTN = 'min-h-11 md:min-h-8 md:pointer-coarse:min-h-11'
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
   const [{ id }, { trang }] = await Promise.all([params, searchParams])
@@ -29,9 +28,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-bold">{story.title}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Button asChild className={BTN}><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
-              <Button asChild variant="outline" className={BTN}><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
-              {summary && <Button asChild variant="outline" className={BTN}><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
+              <Button asChild><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
+              <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
+              {summary && <Button asChild variant="outline"><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
             </div>
           </div>
         </div>
@@ -45,8 +44,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <div className="mt-0.5 text-xs text-mu"><span className={`rounded px-1.5 py-px font-semibold ${c.status === 'draft' ? 'bg-sf2 text-fg' : 'bg-acs text-ac'}`}>{c.status === 'draft' ? 'Nháp' : 'Đã đăng'}</span> · {new Date(c.updatedAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>
               </div>
               <div className="flex gap-1.5">
-                <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
-                <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
               </div>
             </li>
           ))}

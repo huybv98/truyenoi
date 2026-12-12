@@ -34,14 +34,14 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
   return (
     <div className="container-page pb-24 md:pb-8">
       <StoryHeader loginNext={loginNext} story={story} mode={mode} guestRead={guestRead} following={following} onToggleFollow={toggle} onToggleListen={() => setParam('mode', mode === 'listen' ? null : 'listen')} />
-      {error && <p role="status" className="pb-2 text-[13px] text-ac">{error}</p>}
+      {error && <p role="status" className="pb-2 text-body text-ac">{error}</p>}
       <Tabs value={tab} onValueChange={(k) => setParam('tab', k === 'info' ? null : k)} className="gap-0">
         <TabsList variant="line" aria-label="Nội dung truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0">
           {([['info', 'Thông tin'], ['chapters', 'Chương']] as const).map(([k, label]) => (
             <TabsTrigger
               key={k} value={k}
               // The shadcn trigger sets dark:/focus-visible: colours that twMerge keeps next to ours (a different variant), so repeat each for dark and focus.
-              className={cn('-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 bg-transparent px-0 py-0 text-[15px] shadow-none after:hidden focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ac', tab === k ? 'border-ac font-semibold text-ac focus-visible:border-ac dark:text-ac' : 'border-transparent text-mu focus-visible:border-transparent dark:text-mu dark:hover:text-fg')}
+              className={cn('-mb-px h-auto min-h-11 flex-none rounded-none border-0 border-b-2 bg-transparent px-0 py-0 text-base shadow-none after:hidden focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ac', tab === k ? 'border-ac font-semibold text-ac focus-visible:border-ac dark:text-ac' : 'border-transparent text-mu focus-visible:border-transparent dark:text-mu dark:hover:text-fg')}
             >
               {label}
             </TabsTrigger>

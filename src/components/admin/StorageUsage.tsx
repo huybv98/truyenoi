@@ -9,7 +9,7 @@ function Meter({ label, text, used, limit }: { label: string; text: string; used
   const warn = usageLevel(used, limit) === 'warn'
   return (
     <div className="mt-3">
-      <div className="flex justify-between gap-3 text-[13px] tabular-nums"><span>{label}</span><b className={warn ? 'text-destructive' : undefined}>{text}</b></div>
+      <div className="flex justify-between gap-3 text-body tabular-nums"><span>{label}</span><b className={warn ? 'text-destructive' : undefined}>{text}</b></div>
       {/* Warn colour reuses the destructive token: the theme has no separate warning token. */}
       <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-1.5 overflow-hidden rounded-full bg-sf2">
         <div className={`h-full ${warn ? 'bg-destructive' : 'bg-acb'}`} style={{ width: `${pct}%` }} />
@@ -27,7 +27,7 @@ export function StorageUsage({ usage }: { usage: Usage }) {
       <Meter label={`Cloudflare R2 (ảnh ${gb(r2.imageBytes)} + audio ${gb(r2.audioBytes)})`} text={`${gb(r2Used)} / ${gb(r2.limitBytes)}`} used={r2Used} limit={r2.limitBytes} />
       <Meter label="Database (Neon)" text={`${gb(db.usedBytes)} / ${gb(db.limitBytes)}`} used={db.usedBytes} limit={db.limitBytes} />
       <Meter label="Lượt tải ảnh và audio hôm nay (Worker)" text={`${nf(w.used)} / ${nf(w.limit)}`} used={w.used} limit={w.limit} />
-      {blocked.length > 0 && <p role="status" className="mt-2 text-[13px] text-destructive">Đang chặn upload: {blocked.map((k) => BLOCKED[k]).join(', ')}.</p>}
+      {blocked.length > 0 && <p role="status" className="mt-2 text-body text-destructive">Đang chặn upload: {blocked.map((k) => BLOCKED[k]).join(', ')}.</p>}
     </section>
   )
 }

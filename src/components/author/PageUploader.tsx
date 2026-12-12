@@ -52,7 +52,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
         </div>
         <div className="text-xs">Mỗi ảnh tối đa 1MB sau khi chuyển WebP.</div>
       </div>
-      {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-body text-destructive">{error}</p>}
       {pages.length > 0 && (
         <>
           <ul className="grid grid-cols-3 gap-2 md:grid-cols-5">

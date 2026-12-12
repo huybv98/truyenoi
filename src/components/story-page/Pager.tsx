@@ -15,7 +15,7 @@ export function pageList(current: number, total: number): (number | 'gap')[] {
   return out
 }
 
-const pg = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-bd px-2 text-[13px] tabular-nums focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-9 md:pointer-coarse:min-h-11 md:min-w-9 md:pointer-coarse:min-w-11'
+const pg = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-bd px-2 text-body tabular-nums focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-9 md:pointer-coarse:min-h-11 md:min-w-9 md:pointer-coarse:min-w-11'
 
 export function Pager({ page, pages, onGo }: { page: number; pages: number; onGo: (p: number) => void }) {
   const [text, setText] = useState('')
@@ -32,7 +32,7 @@ export function Pager({ page, pages, onGo }: { page: number; pages: number; onGo
           <button key={x} type="button" aria-current={x === page ? 'page' : undefined} onClick={() => onGo(x)} className={cn(pg, x === page && 'border-acb bg-acb font-semibold text-white')}>{x}</button>
         ))}
       <button type="button" className={pg} aria-label="Trang sau" disabled={page >= pages} onClick={() => onGo(page + 1)}><CaretRight size={14} aria-hidden /></button>
-      <span className="ml-2 inline-flex items-center gap-1.5 text-[13px] text-mu">
+      <span className="ml-2 inline-flex items-center gap-1.5 text-body text-mu">
         <label htmlFor="pager-jump">Đến trang</label>
         <input
           id="pager-jump" inputMode="numeric" value={text} placeholder={String(page)}

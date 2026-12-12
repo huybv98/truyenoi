@@ -21,7 +21,7 @@ export function BottomSheet({ open, onOpenChange, title, children }: {
     </Dialog>
   ) : (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+      <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
         <SheetHeader><SheetTitle className={titleClass}>{heading}</SheetTitle></SheetHeader>
         <div className="px-4 pb-4">{children}</div>
       </SheetContent>

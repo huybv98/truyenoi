@@ -8,7 +8,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
     <main className="container-page py-9">
       <div className="mx-auto max-w-[420px]">
         <div className="flex justify-center md:hidden"><Logo layout="stacked" size="lg" /></div>
-        <h1 className="mt-4 text-[22px] font-bold">{title}</h1>
+        <h1 className="mt-4 text-xl font-bold">{title}</h1>
         <p className="mt-1 text-mu">{subtitle}</p>
         {children}
       </div>

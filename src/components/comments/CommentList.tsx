@@ -132,8 +132,8 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
       <div aria-hidden className="flex size-[34px] flex-none items-center justify-center rounded-full bg-sf2 text-xs font-bold text-mu">{initials(c.user.name)}</div>
       <div className="min-w-0 flex-1">
         <div>
-          <b>{c.user.name}</b> <span className="text-[13px] text-mu">· {timeAgo(c.createdAt, when)}</span>
-          {c.chapterN !== null && <span className="ml-1.5 inline-block rounded-[5px] bg-acs px-1.5 py-px align-middle text-[11px] font-semibold whitespace-nowrap text-ac">Chương {c.chapterN}</span>}
+          <b>{c.user.name}</b> <span className="text-body text-mu">· {timeAgo(c.createdAt, when)}</span>
+          {c.chapterN !== null && <span className="ml-1.5 inline-block rounded-sm bg-acs px-1.5 py-px align-middle text-2xs font-semibold whitespace-nowrap text-ac">Chương {c.chapterN}</span>}
         </div>
         <div className="mt-0.5 leading-normal break-words whitespace-pre-wrap">{c.body}</div>
         <div className="mt-1 flex gap-3 text-xs text-mu">
@@ -151,7 +151,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
     <div className="container-page flex min-h-[calc(100dvh-3.5rem)] flex-col">
       <div className="pt-4">
         <h1 className="text-xl font-extrabold tracking-tight">Bình luận ({count})</h1>
-        <div className="text-[13px] text-mu">{title}{chapter ? ` · Chương ${chapter}` : ''}</div>
+        <div className="text-body text-mu">{title}{chapter ? ` · Chương ${chapter}` : ''}</div>
         <div className="mt-3 max-w-80">
           <Segmented<Sort>
             label="Sắp xếp bình luận" value={sort}
@@ -160,7 +160,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
           />
         </div>
       </div>
-      {notice && <p role="status" className="pt-3 text-[13px] text-ac">{notice}</p>}
+      {notice && <p role="status" className="pt-3 text-body text-ac">{notice}</p>}
       <div className="flex-1">
         {items.length === 0 && <p className="py-6 text-mu">Chưa có bình luận nào. Hãy là người đầu tiên.</p>}
         {items.map((c) => (
@@ -168,7 +168,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
         ))}
         {more.hasMore && (
           <div className="flex justify-center py-4">
-            <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-[10px] border border-bd px-5 font-semibold focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">
+            <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-lg border border-bd px-5 font-semibold focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">
               {loadingMore ? 'Đang tải…' : 'Xem thêm bình luận'}
             </button>
           </div>
