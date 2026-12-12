@@ -5,7 +5,7 @@ import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow } from '@/server/repo'
-import { contains, selectStories, toStoryRow } from './map'
+import { conflictOn, contains, selectStories, toStoryRow } from './map'
 import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
 // Every order ends on seq so ties keep insertion order, exactly like mock mode's stable sort.
@@ -120,7 +120,7 @@ export const storyMethods: StoryMethods = {
       })
       await setGenres(tx, id, s.genres)
       await attachKeys(tx, [s.coverKey])
-    })
+    }).catch(conflictOn('stories_slug_unique', 'Tên truyện vừa trùng với một truyện khác, vui lòng thử lại'))
     return id
   },
   async updateStory(id, { genres: slugs, title, ...patch }) {

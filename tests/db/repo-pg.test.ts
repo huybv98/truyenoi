@@ -105,3 +105,15 @@ it('ghi chương giữ khóa trang và khóa audio, URL đọc ra ghép từ ch�
   const a = await repo.setChapterAudio('kiem-tam-id:1', { key: 'audio/seed-sample.mp3', durationSec: 60, sizeBytes: 1234, narrator: 'Minh An' }, '2026-12-10T07:02:00.000Z')
   expect([a.audioKey, a.audio!.url]).toEqual(['audio/seed-sample.mp3', mediaUrl('audio/seed-sample.mp3')])
 })
+
+it('trùng khóa duy nhất do ghi đồng thời (đã qua kiểm trước của service) thành 409 CONFLICT, không phải 500', async () => {
+  const repo = getRepo()
+  const now = new Date().toISOString()
+  const conflict = { status: 409, code: 'CONFLICT' }
+  // The service pre-check is skipped here, as when two requests pass it at the same time.
+  await expect(repo.insertChapter({ storyId: 'kiem-tam-id', n: 1, title: 'x', paragraphs: ['a'], now })).rejects.toMatchObject({ ...conflict, message: 'Số chương đã tồn tại' })
+  const c = await repo.insertChapter({ storyId: 'kiem-tam-id', n: 900, title: 'x', paragraphs: ['a'], now })
+  await expect(repo.updateChapter(c.id, { n: 1, now })).rejects.toMatchObject({ ...conflict, message: 'Số chương đã tồn tại' })
+  const story = { slug: 'kiem-tam-van-dao', title: 'x', type: 'text' as const, status: 'ongoing' as const, translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a', name: 'A' }, now }
+  await expect(repo.insertStory(story)).rejects.toMatchObject(conflict)
+})

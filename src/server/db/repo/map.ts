@@ -1,5 +1,7 @@
-import { eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { DrizzleQueryError, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { DatabaseError } from 'pg'
 import type { Genre } from '@/lib/api/types'
+import { AppError } from '@/lib/errors'
 import { db } from '@/server/db/client'
 import { chapterAudio, chapters, comments, stories, user } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'
@@ -10,6 +12,15 @@ export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 export const contains = (col: SQLWrapper, nq: string): SQL => sql`${col} like ${`%${escapeLike(nq)}%`} escape '\\'`
 
 export const iso = (d: Date) => d.toISOString()
+
+// For .catch() on a write: a concurrent request passed the same service pre-check and won the unique constraint,
+// so this one gets the 409 the pre-check would have given instead of a 500.
+export const conflictOn = (constraint: string, message: string) => (e: unknown): never => {
+  if (e instanceof DrizzleQueryError && e.cause instanceof DatabaseError && e.cause.code === '23505' && e.cause.constraint === constraint) {
+    throw new AppError('CONFLICT', 409, message)
+  }
+  throw e
+}
 
 // Ordered like the genre list, which is also how mock mode stores the genres it writes.
 // Select-list subqueries name the outer table in plain SQL: drizzle drops the table prefix from columns in a single-table select list.

@@ -5,11 +5,12 @@ import { db, type Db } from '@/server/db/client'
 import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
-import { contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
+import { conflictOn, contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
 import { notifyNewChapter } from './notifications'
 import { lockStory } from './stories'
 import { attachKeys, releaseKeys } from './uploads'
 
+const nTaken = conflictOn('chapters_storyId_n_unique', 'Số chương đã tồn tại')
 const published = (storyId: string) => and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'))
 const hasAudio = sql`exists (select 1 from ${chapterAudio} where ${chapterAudio.chapterId} = ${chapters.id})`
 // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
@@ -91,7 +92,7 @@ export const chapterMethods: ChapterMethods = {
         id, storyId: c.storyId, n: c.n, title: c.title, titleNorm: norm(c.title), status: 'draft', paragraphs: c.paragraphs ?? null, updatedAt: new Date(c.now),
       })
       if (c.pages) await setPages(tx, id, c.pages)
-    })
+    }).catch(nTaken)
     return mustFind(id)
   },
   // Audio is keyed by chapter id, so it moves with a renumbered chapter.
@@ -104,7 +105,7 @@ export const chapterMethods: ChapterMethods = {
       if (pages) await setPages(tx, id, pages)
       // Renumbering a published chapter can move the story's highest published n.
       if (n !== undefined && c.status === 'published') await refreshStory(tx, c.storyId, { chapterCount: maxPublishedN(c.storyId) })
-    })
+    }).catch(nTaken)
     return mustFind(id)
   },
   async publishChapter(id, now) {
