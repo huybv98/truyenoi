@@ -12,7 +12,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const next = Math.max(0, ...list.items.map((c) => c.n)) + 1
   return (
     <>
-      <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title, href: `/tac-gia/truyen/${id}` }, { label: 'Chương mới' }]} />
+      <div className="container-page"><Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title, href: `/tac-gia/truyen/${id}` }, { label: 'Chương mới' }]} /></div>
       <ChapterForm
         storyId={id} storyTitle={story.title} type={story.type} initial={{ n: next, title: '' }}
         imageRemaining={image.limitBytes - image.usedBytes} audioRemaining={audio.limitBytes - audio.usedBytes}

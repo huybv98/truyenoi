@@ -14,6 +14,7 @@ const PAGES: [string, string, (p: Page) => Locator][] = [
   ['/thong-bao', 'reader', (p) => p.getByText('Tính năng P1')],
   ['/tac-gia', 'author', (p) => p.getByRole('heading', { level: 1 })],
   ['/quan-tri', 'admin', (p) => p.getByRole('heading', { level: 1 })],
+  ['/tac-gia/truyen/kiem-tam-id/chuong/moi', 'author', (p) => p.getByRole('navigation', { name: 'Đường dẫn' })],
 ]
 
 for (const [path, role, content] of PAGES) {

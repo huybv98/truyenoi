@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [ctx, { image, audio }] = loaded
   return (
     <>
-      <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: ctx.storyTitle, href: `/tac-gia/truyen/${ctx.storyId}` }, { label: `Sửa chương ${ctx.input.n}` }]} />
+      <div className="container-page"><Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: ctx.storyTitle, href: `/tac-gia/truyen/${ctx.storyId}` }, { label: `Sửa chương ${ctx.input.n}` }]} /></div>
       <ChapterForm
         key={chapterId} storyId={ctx.storyId} storyTitle={ctx.storyTitle} type={ctx.type} chapter={ctx.chapter} initial={ctx.input} startPreview={xem === '1'}
         imageRemaining={image.limitBytes - image.usedBytes} audioRemaining={audio.limitBytes - audio.usedBytes}
