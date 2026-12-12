@@ -85,11 +85,12 @@
 }
 
 /* The one page container: every screen's content edge comes from here, so no block sets its own page gutter.
-   Content is at most 1120px; the gutter is 16px on app and 24px on web. */
+   Content is at most 1120px; the gutter is 16px on app and 24px on web. Workspace screens set --page-max: none
+   on an ancestor (SiteChrome) so header, page and footer all run gutter to gutter together. */
 @utility container-page {
   --gutter: 1rem;
   width: 100%;
-  max-width: calc(1120px + 2 * var(--gutter));
+  max-width: var(--page-max, calc(1120px + 2 * var(--gutter)));
   margin-inline: auto;
   padding-inline: var(--gutter);
   @media (width >= 48rem) {

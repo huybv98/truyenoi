@@ -77,41 +77,46 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-2 pt-2 pb-6">
-      <div className="flex items-end gap-3">
-        <div className="relative w-[120px]">
-          {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-bd bg-sf p-2 text-center text-body text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-2xs">Tỉ lệ 3:4, tối đa 2MB</small></div>}
+    // Web: cover column on the left, fields fill the rest of the (full-width) workspace. App: one column, cover first.
+    <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-x-8 gap-y-2 pt-2 pb-6 md:grid-cols-[200px_minmax(0,1fr)] md:items-start">
+      <div className="grid gap-2">
+        <div className="flex items-end gap-3 md:flex-col md:items-stretch">
+          <div className="relative w-[120px] md:w-full">
+            {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-bd bg-sf p-2 text-center text-body text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-2xs">Tỉ lệ 3:4, tối đa 2MB</small></div>}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Chọn ảnh bìa" onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = '' }} />
+          <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
         </div>
-        <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Chọn ảnh bìa" onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = '' }} />
-        <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}><UploadSimple size={14} aria-hidden />{preview ? 'Đổi ảnh bìa' : 'Tải ảnh bìa'}</Button>
-      </div>
-      {errors.cover && <p role="alert" className="text-body text-destructive">{errors.cover}</p>}
-
-      <Label htmlFor="sf-t" className="mt-2">Tên truyện</Label>
-      <Input id="sf-t" value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
-      {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
-
-      <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
-        <div className="grid gap-2"><Label>Loại truyện</Label><Segmented label="Loại truyện" value={v.type} onChange={(x) => set('type', x)} options={[{ value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }]} /></div>
-        <div className="grid gap-2"><Label>Nguồn</Label><Segmented label="Nguồn" value={v.translated ? 'dich' : 'sang'} onChange={(x) => set('translated', x === 'dich')} options={[{ value: 'sang', label: 'Sáng tác' }, { value: 'dich', label: 'Truyện dịch' }]} /></div>
+        {errors.cover && <p role="alert" className="text-body text-destructive">{errors.cover}</p>}
       </div>
 
-      <Label className="mt-2">Thể loại <span className="font-normal text-mu">(tối đa 4)</span></Label>
-      <div className="flex flex-wrap gap-2">
-        {genres.map((g) => <Chip key={g.slug} data-testid="genre-chip" selected={v.genres.includes(g.slug)} onClick={() => toggle(g.slug)}>{g.name}</Chip>)}
-      </div>
-      {errors.genres && <p role="alert" className="text-body text-destructive">{errors.genres}</p>}
+      <div className="grid gap-2">
+        <Label htmlFor="sf-t" className="mt-2 md:mt-0">Tên truyện</Label>
+        <Input id="sf-t" value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
+        {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
 
-      <Label className="mt-2">Trạng thái</Label>
-      <div className="max-w-xs"><Segmented label="Trạng thái" value={v.status} onChange={(x) => set('status', x)} options={[{ value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }]} /></div>
+        <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
+          <div className="grid gap-2"><Label>Loại truyện</Label><Segmented label="Loại truyện" value={v.type} onChange={(x) => set('type', x)} options={[{ value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }]} /></div>
+          <div className="grid gap-2"><Label>Nguồn</Label><Segmented label="Nguồn" value={v.translated ? 'dich' : 'sang'} onChange={(x) => set('translated', x === 'dich')} options={[{ value: 'sang', label: 'Sáng tác' }, { value: 'dich', label: 'Truyện dịch' }]} /></div>
+        </div>
 
-      <Label htmlFor="sf-d" className="mt-2">Giới thiệu</Label>
-      <Textarea id="sf-d" rows={5} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Vài dòng giới thiệu nội dung truyện" />
-      {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
+        <Label className="mt-2">Thể loại <span className="font-normal text-mu">(tối đa 4)</span></Label>
+        <div className="flex flex-wrap gap-2">
+          {genres.map((g) => <Chip key={g.slug} data-testid="genre-chip" selected={v.genres.includes(g.slug)} onClick={() => toggle(g.slug)}>{g.name}</Chip>)}
+        </div>
+        {errors.genres && <p role="alert" className="text-body text-destructive">{errors.genres}</p>}
 
-      <div className="mt-3 flex justify-end gap-2">
-        <Button asChild variant="outline"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
-        <Button type="submit" disabled={busy || uploading}>{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+        <Label className="mt-2">Trạng thái</Label>
+        <div className="max-w-xs"><Segmented label="Trạng thái" value={v.status} onChange={(x) => set('status', x)} options={[{ value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }]} /></div>
+
+        <Label htmlFor="sf-d" className="mt-2">Giới thiệu</Label>
+        <Textarea id="sf-d" rows={5} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Vài dòng giới thiệu nội dung truyện" />
+        {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
+
+        <div className="mt-3 flex justify-end gap-2">
+          <Button asChild variant="outline"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
+          <Button type="submit" disabled={busy || uploading}>{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+        </div>
       </div>
     </form>
   )

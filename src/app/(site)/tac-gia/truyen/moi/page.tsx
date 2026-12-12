@@ -11,11 +11,9 @@ export default async function Page() {
   const [genres, { image }] = await Promise.all([listGenres(), getAuthorDashboard(viewer)])
   return (
     <div className="container-page">
-      <div className="max-w-3xl">
-        <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: 'Tạo truyện mới' }]} />
-        <h1 className="pt-2 text-xl font-extrabold tracking-tight md:text-2xl">Tạo truyện mới</h1>
-        <StoryForm genres={genres} imageRemaining={image.limitBytes - image.usedBytes} />
-      </div>
+      <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: 'Tạo truyện mới' }]} />
+      <h1 className="pt-2 text-xl font-extrabold tracking-tight md:text-2xl">Tạo truyện mới</h1>
+      <StoryForm genres={genres} imageRemaining={image.limitBytes - image.usedBytes} />
     </div>
   )
 }

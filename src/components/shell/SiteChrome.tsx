@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 import type { Genre, Me } from '@/lib/api/types'
+import { cn } from '@/lib/utils'
 import { BottomNav, activeNavKey } from './BottomNav'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -21,18 +22,22 @@ export function screenTitle(pathname: string): string | null {
 
 const MAIN_SCREENS = ['/', '/kham-pha', '/tu-truyen', '/toi']
 
+// Owner's call (2026-12-13): these screens use the whole window width, not the 1120px reading column.
+const isWideScreen =(pathname: string) => /^\/(tac-gia|quan-tri)(\/|$)/.test(pathname) || pathname === '/thong-bao' || pathname === '/toi'
+
 export function SiteChrome({ viewer, genres, children }: { viewer: Me | null; genres: Genre[]; children: ReactNode }) {
   const pathname = usePathname()
   const sp = useSearchParams()
   const title = screenTitle(pathname)
   const qs = sp.toString()
   return (
-    <>
+    // display: contents keeps header, page and footer as flex children of body; the variable reaches every container-page inside.
+    <div className={cn('contents', isWideScreen(pathname) && '[--page-max:none]')}>
       <Header variant={title ? 'sub' : 'main'} title={title ?? undefined} viewer={viewer} genres={genres} path={qs ? `${pathname}?${qs}` : pathname} />
       <div className="flex-1">{children}</div>
       {/* The author and admin workspaces are tools, not a reading page: no marketing footer (its copy also collides with the quota labels). */}
       {!pathname.startsWith('/tac-gia') && !pathname.startsWith('/quan-tri') && <Footer />}
       {MAIN_SCREENS.includes(pathname) && <BottomNav active={activeNavKey(pathname, sp)} />}
-    </>
+    </div>
   )
 }

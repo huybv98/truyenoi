@@ -77,6 +77,7 @@ Một lớp tiện ích duy nhất trong `src/app/globals.css`:
 - **Ngoại lệ duy nhất:** rail cuộn ngang trên app tràn ra mép màn hình đúng bằng lề container (`-mx-4 px-4 scroll-px-4`) để cuộn được tới mép, nhưng thẻ đầu và điểm dừng khi cuộn luôn ở mép nội dung. Trên web rail là lưới, không tràn.
 - Trình đọc chữ và truyện tranh: cột nội dung có bề rộng riêng theo cài đặt "Khung đọc" (spec 6.7, 6.9), căn giữa; thanh trên của trình đọc dùng `container-page`.
 - Khu tác giả và quản trị dùng cùng container (hiện không có footer, giữ nguyên).
+- **Đổi ngày 2026-12-13 (chủ dự án):** khu tác giả (`/tac-gia/*`), quản trị, thông báo và Tôi bỏ giới hạn 1120px: `SiteChrome` đặt `--page-max: none` nên header, nội dung và footer của các màn này cùng trải từ lề tới lề (lề 16/24px giữ nguyên). Nội dung bên trong không còn khung hẹp: truyện của tác giả là lưới thẻ, danh sách chương 2 cột từ `xl`, form truyện 2 cột (bìa trái, trường phải), Tôi 2 cột (hồ sơ và mục tài khoản trái, giao diện phải). App không đổi.
 - Mã hiện có cần bỏ: `md:mx-auto md:max-w-[1120px]` ở từng màn và các `md:px-7`, `md:p-7`, `md:mx-7`, `md:gap-7` dùng làm lề trang (trang chủ, header, footer, trang truyện, khám phá, bình luận, tủ truyện…).
 
 ### 6.2. Khoảng cách
@@ -280,7 +281,7 @@ Sửa trong `2026-12-09-truyen-platform-design.md`:
 0. **Đã làm trước (2026-12-12), theo yêu cầu người dùng:** container chung và khoảng cách (mục 6.1, 6.2), chưa đổi màu, bóng, bo góc hay chữ.
    - `container-page` và `bleed` nằm trong `globals.css`.
    - Mọi màn trong `(site)` đã dùng container.
-   - Các màn trước đây có khung hẹp (tủ truyện, tôi, thông báo, quản trị, khu tác giả) giữ bề rộng tối đa cũ nhưng canh trái theo mép container.
+   - Các màn trước đây có khung hẹp (tủ truyện, tôi, thông báo, quản trị, khu tác giả) giữ bề rộng tối đa cũ nhưng canh trái theo mép container. Đã bỏ ngày 2026-12-13: xem mục 6.1 và spec nền 6.10.
    - Màn đăng nhập giữ cột giữa.
    - Trình đọc chưa đổi.
 1. **Demo** phong cách C để người dùng xem trước (mục 10). Duyệt xong mới đụng code app.

@@ -22,22 +22,22 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const pager = 'inline-flex min-h-11 items-center rounded-lg border border-line bg-sf px-4 text-sm font-semibold shadow-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11'
   return (
     <div className="container-page pb-6">
-      <div className="max-w-3xl">
-        <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
-        <div className="flex gap-3.5 pt-3">
-          <Cover src={summary?.coverUrl ?? (story.coverKey ? previewUrl(story.coverKey) : '/cover-placeholder.svg')} className="h-32 w-24 flex-none" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">{story.title}</h1>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Button asChild><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
-              <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
-              {summary && <Button asChild variant="outline"><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
-            </div>
+      <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
+      <div className="flex gap-3.5 pt-3">
+        <Cover src={summary?.coverUrl ?? (story.coverKey ? previewUrl(story.coverKey) : '/cover-placeholder.svg')} className="h-32 w-24 flex-none" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">{story.title}</h1>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Button asChild><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
+            <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
+            {summary && <Button asChild variant="outline"><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
           </div>
         </div>
-        <div className="flex items-baseline justify-between pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
-        {list.items.length === 0 && <p className="text-sm text-mu">Chưa có chương nào.</p>}
-        <ul className="rounded-2xl border border-line bg-sf px-3.5 shadow-3">
+      </div>
+      <div className="flex items-baseline justify-between pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
+      {/* Full window width: two columns of chapters on wide screens; the first row of each column has no hairline. */}
+      {list.items.length === 0 ? <p className="text-sm text-mu">Chưa có chương nào.</p> : (
+        <ul className="grid rounded-2xl border border-line bg-sf px-3.5 shadow-3 xl:grid-cols-2 xl:gap-x-8 xl:[&>*:nth-child(2)]:border-t-0">
           {list.items.map((c) => (
             <li key={c.id} data-testid="author-chapter" className="flex flex-wrap items-center justify-between gap-3 border-t border-bd py-3 first:border-t-0">
               <div className="min-w-0 flex-1">
@@ -51,14 +51,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             </li>
           ))}
         </ul>
-        {(pageNo > 1 || list.hasMore) && (
-          <nav aria-label="Phân trang chương" className="flex items-center justify-between gap-2 pt-4">
-            {pageNo > 1 ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo - 1}`} className={pager}>Trang trước</Link> : <span />}
-            <span className="text-xs text-mu">Trang {pageNo}</span>
-            {list.hasMore ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo + 1}`} className={pager}>Trang sau</Link> : <span />}
-          </nav>
-        )}
-      </div>
+      )}
+      {(pageNo > 1 || list.hasMore) && (
+        <nav aria-label="Phân trang chương" className="flex items-center justify-between gap-2 pt-4">
+          {pageNo > 1 ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo - 1}`} className={pager}>Trang trước</Link> : <span />}
+          <span className="text-xs text-mu">Trang {pageNo}</span>
+          {list.hasMore ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo + 1}`} className={pager}>Trang sau</Link> : <span />}
+        </nav>
+      )}
     </div>
   )
 }
