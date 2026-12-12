@@ -98,3 +98,16 @@ it('lượt xem tăng nguyên tử', async () => {
   await Promise.all([repo.incrementViews('kiem-tam-id'), repo.incrementViews('kiem-tam-id')])
   expect((await repo.findStoryById('kiem-tam-id'))!.views).toBe(before + 2)
 })
+it('ghi chương giữ khóa trang và khóa audio, URL đọc ra ghép từ chính khóa đó', async () => {
+  const repo = getRepo()
+  const keys = ['page/seed-c-sea-0.webp', 'page/seed-c-sea-1.webp']
+  const c = await repo.insertChapter({ storyId: 'hai-tac-id', n: 900, title: 'Ghi', pages: keys.map((key) => ({ key, width: 37, height: 21 })), now: '2026-12-10T07:00:00.000Z' })
+  await repo.publishChapter(c.id, '2026-12-10T07:01:00.000Z')
+  const saved = (await repo.findChapterById(c.id))!
+  expect(saved.pages!.map((p) => p.key)).toEqual(keys)
+  const body = await repo.getChapterBody((await repo.findStoryById('hai-tac-id'))!, saved)
+  expect(body.pages).toEqual(keys.map((key) => ({ url: mediaUrl(key), width: 37, height: 21 })))
+
+  const a = await repo.setChapterAudio('kiem-tam-id:1', { key: 'audio/seed-sample.mp3', durationSec: 60, sizeBytes: 1234, narrator: 'Minh An' }, '2026-12-10T07:02:00.000Z')
+  expect([a.audioKey, a.audio!.url]).toEqual(['audio/seed-sample.mp3', mediaUrl('audio/seed-sample.mp3')])
+})
