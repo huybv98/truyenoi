@@ -14,32 +14,34 @@ pnpm dev
 ### Biến môi trường
 
 - `MOCK=1`: máy chủ dùng dữ liệu giả trong `src/server/mock/` (chưa có backend thật). Chế độ này cũng bật khối đổi vai trò và đăng nhập giả, và cookie `mock_role` chỉ có tác dụng khi chế độ này bật. Không đặt biến thì mặc định là bật.
-- `SITE_URL`: địa chỉ gốc của site, dùng cho canonical, sitemap và robots. Bản deploy đặt `https://<tên>.vercel.app`; nếu bỏ trống thì dùng `http://localhost:3000`.
+- `SITE_URL`: địa chỉ gốc của site, dùng cho canonical, `baseURL` của Better Auth và kiểm `Origin` của request ghi. Bản deploy đặt `https://<tên>.vercel.app`; nếu bỏ trống thì dùng `http://localhost:3000`.
 
 ### Đổi vai trò giả
 
-Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào `/toi`, khối "Đổi vai trò (chỉ bản dữ liệu giả)", hoặc dùng đăng nhập giả ở `/dang-nhap`. Không có cookie nghĩa là khách.
+Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào `/toi`, khối "Đổi vai trò (chỉ bản dữ liệu giả)", hoặc dùng đăng nhập giả ở `/dang-nhap`. Không có cookie nghĩa là khách, và khách chỉ mở được màn đăng nhập (xem dưới).
 
 ### Danh sách đường dẫn để duyệt
 
+Web đóng với khách: `src/proxy.ts` chuyển mọi trang khác sang `/dang-nhap?next=…`, layout kiểm lại phiên thật. `/api/v1` không đổi (đọc công khai vẫn công khai cho app di động).
+
 | Đường dẫn | Màn | Vai trò cần |
 | --- | --- | --- |
-| `/` | Trang chủ | khách |
-| `/kham-pha` (thêm `?list=hot`, `done`, `comic`, `audio`...) | Khám phá, bộ lọc, lưới/danh sách | khách |
-| `/truyen/kiem-tam-van-dao` | Trang truyện | khách |
-| `/truyen/kiem-tam-van-dao/binh-luan` | Bình luận | khách (gửi bình luận cần đăng nhập) |
-| `/truyen/kiem-tam-van-dao/chuong/1` | Đọc chữ | khách |
-| `/truyen/hai-tac-bien-suong/chuong/1` (truyện tranh) | Đọc tranh | khách |
-| `/truyen/kiem-tam-van-dao/nghe/305` | Nghe audio (chương có audio) | khách |
-| `/dang-nhap`, `/dang-ky`, `/quen-mat-khau` | Tài khoản | khách |
-| `/tu-truyen` | Tủ truyện | reader trở lên |
-| `/toi` | Tôi, giao diện; khối đổi vai trò hiện cho cả khách ở bản dữ liệu giả | khách |
+| `/dang-nhap`, `/dang-ky`, `/quen-mat-khau`, `/dat-lai-mat-khau` | Tài khoản (không header, menu, footer) | khách |
+| `/` | Trang chủ | reader trở lên |
+| `/kham-pha` (thêm `?list=hot`, `done`, `comic`, `audio`...) | Khám phá, bộ lọc, lưới/danh sách | reader trở lên |
+| `/truyen/kiem-tam-van-dao` | Trang truyện | reader trở lên |
+| `/truyen/kiem-tam-van-dao/binh-luan` | Bình luận | reader trở lên |
+| `/truyen/kiem-tam-van-dao/chuong/1` | Đọc chữ | reader trở lên |
+| `/truyen/hai-tac-bien-suong/chuong/1` (truyện tranh) | Đọc tranh | reader trở lên |
+| `/truyen/kiem-tam-van-dao/nghe/305` | Nghe audio (chương có audio) | reader trở lên |
+| `/tu-truyen` | Tủ truyện (web: lọc + danh sách; app: 2 tab) | reader trở lên |
+| `/toi` | Tôi, giao diện; khối đổi vai trò ở bản dữ liệu giả | reader trở lên |
 | `/thong-bao` | Thông báo | reader trở lên |
 | `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/kiem-tam-id`, `/tac-gia/truyen/kiem-tam-id/sua`, `/tac-gia/truyen/kiem-tam-id/chuong/moi`, `/tac-gia/chuong/kiem-tam-id:1/sua`; id truyện là `<slug rút gọn>-id`, id chương là `<id truyện>:<số chương>`) | Khu tác giả | author |
 | `/quan-tri` | Quản trị | admin |
-| `/sitemap.xml`, `/robots.txt` | SEO | khách |
+| `/robots.txt` | Chặn mọi trang | khách |
 
-SEO: trang cá nhân, tác giả, quản trị và đăng nhập có `noindex`; `robots.txt` chặn `/api`, `/tac-gia`, `/quan-tri`, `/toi`, `/tu-truyen`; sitemap gồm trang chủ, Khám phá và mọi trang truyện (không có chương).
+SEO: không còn, vì mọi trang cần đăng nhập. `robots.txt` chặn hết, không có sitemap; các trang cá nhân, tác giả, quản trị và đăng nhập vẫn có `noindex`.
 
 ### Lưu ý khi chạy thật
 
