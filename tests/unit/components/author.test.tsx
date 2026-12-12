@@ -43,6 +43,31 @@ describe('ChapterForm lỗi từ máy chủ', () => {
   })
 })
 
+describe('ChapterForm nút đăng (#438)', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  it('bận trong lúc gửi, gửi xong thì báo Đã đăng', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    h.apiFetch.mockImplementation(async () => { await gate; return { id: 'c1' } })
+    render(<ChapterForm {...base} />)
+    const btn = screen.getByRole('button', { name: 'Đăng chương' })
+    expect(btn).toHaveAttribute('type', 'button')
+    fireEvent.click(btn)
+    expect(btn).toHaveAttribute('aria-busy', 'true')
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Đã đăng'))
+    expect(btn).not.toHaveAttribute('aria-busy')
+  })
+  it('lỗi thì hết bận và lỗi hiện như cũ', async () => {
+    h.apiFetch.mockRejectedValue(new ApiClientError(422, 'VALIDATION_ERROR', 'x', { paragraphs: 'Máy chủ từ chối nội dung' }))
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    expect(await screen.findByText('Máy chủ từ chối nội dung')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đăng chương' })).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('status')).not.toHaveTextContent('Đã đăng')
+  })
+})
+
 describe('StoryForm ảnh bìa', () => {
   const form = () => <StoryForm genres={[]} imageRemaining={1e9} />
   it('khóa nút lưu trong lúc tải bìa', async () => {

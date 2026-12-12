@@ -308,7 +308,9 @@ Một trang HTML độc lập `docs/prototype/phong-cach-c.html`, mở thẳng b
 - Các màn tiêu biểu: trang chủ, khám phá, trang truyện, trình đọc, tủ truyện, đăng nhập, khu tác giả.
 - Các phần tử Lucian đã chọn ở trạng thái đã map token. Demo nhúng #435 (toast), #439 (khung xương) và #438 (nút đăng chương), chữ đã Việt hóa. #092, #089 và #090 chưa có trong demo vì cần dữ liệu thật (số truyện theo bộ lọc, truyện tìm theo slug, lỗi tải); chúng làm luôn khi áp vào app.
 
-Trang này là bản xem trước, không phải code app. Sau khi duyệt, nó thay bản mẫu cũ làm nguồn tham chiếu hình ảnh cho phong cách.
+Trang này là bản xem trước, không phải code app. Người dùng đã duyệt (12/12/2026); từ đây nó thay bản mẫu cũ làm nguồn tham chiếu hình ảnh cho phong cách, kể cả khi so ảnh chụp app với thiết kế.
+
+Đã áp vào app (kế hoạch `docs/superpowers/plans/2026-12-12-ap-phong-cach-c.md`). Chỗ app khác demo, có chủ ý: thanh công cụ nổi của trình đọc giữ nền trình đọc thay vì `--sf`; toast có thêm dạng lỗi (chấm than đỏ) và nút đóng 44px trên màn cảm ứng; trang lỗi #090 không tự thử lại theo đếm ngược; 404 #089 không có hiệu ứng gõ lại địa chỉ.
 
 ## 11. Để builder tự quyết
 

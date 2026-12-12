@@ -16,6 +16,7 @@ import { z } from 'zod'
 import { AudioField, type AudioDraft } from './AudioField'
 import { ChapterPreview } from './ChapterPreview'
 import { PageUploader, type PageItem } from './PageUploader'
+import { PublishButton } from './PublishButton'
 import { errText } from './uploadFile'
 
 export type ChapterFormProps = {
@@ -40,6 +41,7 @@ export function ChapterForm(p: ChapterFormProps) {
   const [audio, setAudio] = useState<AudioDraft | null>(p.chapter?.audio ? { key: p.chapter.audio.url, name: AUDIO_NAME(p.chapter.audio.n), durationSec: p.chapter.audio.durationSec, sizeBytes: p.chapter.audio.sizeBytes, existing: true } : null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   // After a half-failed "Đăng chương" (created, publish failed) a retry must not create a duplicate.
   const createdId = useRef<string | null>(null)
   // Blob URLs of freshly uploaded pages are kept for the preview; release them when the form unmounts.
@@ -92,6 +94,7 @@ export function ChapterForm(p: ChapterFormProps) {
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
       }
       if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
+      setDone(true)
       toast(editing ? 'Đã cập nhật chương' : 'Đã đăng chương')
       router.push(backHref)
       router.refresh()
@@ -156,7 +159,7 @@ export function ChapterForm(p: ChapterFormProps) {
           <span className="flex-1" />
           <Button type="button" variant="outline" disabled>Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">P1</span></Button>
           {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')}>Xem trước</Button>}
-          <Button type="button" disabled={busy} onClick={() => void submit()}>{published ? 'Cập nhật chương' : 'Đăng chương'}</Button>
+          <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void submit()} />
         </div>
       </div>
     </div>
