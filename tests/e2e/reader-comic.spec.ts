@@ -32,5 +32,6 @@ test('cuối chương gắn tải trước 3 ảnh chương sau', async ({ page 
   if (next.kind !== 'comic') throw new Error('expected a comic chapter')
   const hrefs = page.locator('link[rel=prefetch][as=image]')
   await expect(hrefs).toHaveCount(3)
-  expect(await hrefs.evaluateAll((els) => els.map((e) => new URL((e as HTMLLinkElement).href).pathname))).toEqual(next.pages.slice(0, 3).map((p) => p.url))
+  // Mock page URLs are paths, backend ones are absolute media URLs: compare both as absolute URLs.
+  expect(await hrefs.evaluateAll((els) => els.map((e) => (e as HTMLLinkElement).href))).toEqual(next.pages.slice(0, 3).map((p) => new URL(p.url, page.url()).href))
 })

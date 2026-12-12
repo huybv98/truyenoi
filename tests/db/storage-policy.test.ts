@@ -23,3 +23,11 @@ it('bucket dev cho trình duyệt ở SITE_URL PUT kèm content-type (CORS)', as
   expect(res.headers.get('access-control-allow-origin')).toBe(process.env.SITE_URL)
   expect(res.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('content-type')
 })
+it('bucket dev cũng cho server e2e ở cổng 3100 PUT (MOCK=0 pnpm e2e)', async () => {
+  await ensureBucket()
+  const res = await fetch(publicUrl(`cover/${crypto.randomUUID()}.webp`), {
+    method: 'OPTIONS',
+    headers: { origin: 'http://localhost:3100', 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type' },
+  })
+  expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:3100')
+})

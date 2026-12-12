@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { asRole } from './roles'
 
 // Layout defects found at 375-390px in the style C review; web lays these out differently.
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'app', 'lỗi chỉ có ở màn hẹp') })
@@ -44,7 +45,7 @@ test('khám phá: chip thể loại không bị cắt giữa chữ', async ({ pa
 })
 
 test.describe('tác giả', () => {
-  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'author') })
 
   test('form đăng chương: các nút cuối nằm một hàng', async ({ page }) => {
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
@@ -68,7 +69,7 @@ test.describe('tác giả', () => {
 })
 
 test('quản trị: ô trong bảng người dùng không xuống dòng', async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: 'mock_role', value: 'admin', url: baseURL! }])
+  await asRole(context, baseURL!, 'admin')
   await page.goto('/quan-tri')
   const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Email' }) })
   const wrapped = await table.evaluate((t) => {

@@ -1,7 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Request } from '@playwright/test'
+import { asRole } from './roles'
+
+// Mock uploads go to /api/v1/mock-upload, backend ones to a presigned S3 URL.
+const isUploadPut = (r: Request) => r.method() === 'PUT' && (r.url().includes('/api/v1/mock-upload/') || r.url().includes('X-Amz-Signature='))
 
 test.describe('khu tác giả', () => {
-  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'author') })
   test('đăng chương: soạn, xem trước, nút đăng', async ({ page }) => {
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi'); await page.getByLabel('Tên chương').fill('Gió nổi')
     await page.getByRole('button', { name: 'Xem trước' }).first().click(); await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
@@ -19,7 +23,7 @@ test.describe('khu tác giả', () => {
       const g = c.getContext('2d')!; g.fillStyle = '#c33'; g.fillRect(0, 0, 600, 800)
       return c.toDataURL('image/png').split(',')[1]
     })
-    const put = page.waitForRequest((r) => r.url().includes('/api/v1/mock-upload/') && r.method() === 'PUT')
+    const put = page.waitForRequest(isUploadPut)
     await page.getByLabel('Chọn ảnh bìa').setInputFiles({ name: 'bia.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') })
     expect((await put).headers()['content-type']).toBe('image/webp')
     // Playwright exposes no body for Blob uploads; the preview shows the same compressed blob that was uploaded.
@@ -44,7 +48,7 @@ test.describe('khu tác giả', () => {
     head.write('RIFF', 0); head.writeUInt32LE(36 + pcm.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16)
     head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28)
     head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(pcm.length, 40)
-    const put = page.waitForRequest((r) => r.url().includes('/api/v1/mock-upload/') && r.method() === 'PUT')
+    const put = page.waitForRequest(isUploadPut)
     await page.getByLabel('Chọn tệp audio').setInputFiles({ name: 'giong-doc.wav', mimeType: 'audio/wav', buffer: Buffer.concat([head, pcm]) })
     expect((await put).headers()['content-type']).toBe('audio/mpeg')
     const bytes = (await page.locator('body').getAttribute('data-put-head'))!.split(',').map(Number)
@@ -56,7 +60,7 @@ test.describe('khu tác giả', () => {
 })
 
 test.describe('khu tác giả: luồng đăng và sửa chương', () => {
-  test.beforeEach(async ({ context, baseURL }) => { await context.addCookies([{ name: 'mock_role', value: 'author', url: baseURL! }]) })
+  test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'author') })
   // Mock state is shared by both projects and survives reruns against a reused server (the API has no chapter delete),
   // so numbers derive from the clock: the *4 spacing keeps project and test slots apart, a new second gives new numbers.
   // Read the clock per call (not at module load) so a same-worker retry gets a fresh number. The modulo keeps n under the

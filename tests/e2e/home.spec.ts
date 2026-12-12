@@ -1,7 +1,8 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { asRole } from './roles'
 
-test.beforeEach(async ({ context }) => {
-  await context.addCookies([{ name: 'mock_role', value: 'reader', domain: 'localhost', path: '/' }])
+test.beforeEach(async ({ context, baseURL }) => {
+  await asRole(context, baseURL!, 'reader')
 })
 
 test('app: đủ phần theo thứ tự', async ({ page }) => {

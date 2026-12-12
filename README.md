@@ -83,11 +83,12 @@ pnpm db:seed                      # nạp dữ liệu giả, tạo bucket và đ
 MOCK=0 pnpm dev
 ```
 
-- Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), và admin của dữ liệu giả `thu-ha@example.com`. Chỉ có khi seed DB cục bộ: seed DB ở xa (`--force`) không đặt mật khẩu cho ai, người dùng seed đăng nhập qua "Quên mật khẩu".
+- Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), admin của dữ liệu giả `thu-ha@example.com` và độc giả `kiem-khach@example.com`. Chỉ có khi seed DB cục bộ: seed DB ở xa (`--force`) không đặt mật khẩu cho ai, người dùng seed đăng nhập qua "Quên mật khẩu".
 - `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước.
+- e2e trên backend thật: `pnpm db:seed && MOCK=0 pnpm e2e` (Git Bash). Seed lại trước mỗi lần chạy vì test ghi vào DB dev. Playwright dùng lại server có sẵn ở cổng 3100, nên đừng để server chế độ giả nào chạy ở đó. `tests/e2e/global-setup.ts` đăng nhập độc giả, tác giả, admin ở trên rồi chờ 10 giây vì Better Auth chỉ cho 3 lần đăng nhập mỗi 10 giây.
 - `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `.env`).
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
-- Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng.
+- Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng. Nó cũng đặt CORS cho trình duyệt PUT lên URL presign từ `SITE_URL` và từ server e2e `http://localhost:3100`.
 - Docker image: `docker build -t truyen .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
   - Bật: `docker compose -f docker-compose.prod.yml up -d --wait`. Tắt: `docker compose -f docker-compose.prod.yml down` (không thêm `-v`: `-v` xóa volume chứa dữ liệu Postgres).
   - Compose tự đọc `.env` ở thư mục hiện tại để điền biến; `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
@@ -97,7 +98,6 @@ MOCK=0 pnpm dev
 
 Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-design.md`, mục 8):
 
-- Chạy e2e với `MOCK=0` trên DB đã seed.
 - Sentry phía trình duyệt (hiện chỉ có phía server).
 
 Ghi thêm từ review cuối giai đoạn backend:

@@ -114,8 +114,10 @@ export async function ensureBucket(): Promise<void> {
     Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: ['s3:GetObject'], Resource: ['cover', 'page', 'audio'].map(resource) }] }),
   }))
   // The browser PUTs to the presigned URL from the site's origin; content-type is signed, so it must be an allowed header.
+  // :3100 is the Playwright server (playwright.config.ts), which shares this bucket when the suite runs with MOCK=0.
+  const origins = [...new Set([serverEnv().siteUrl, 'http://localhost:3100'])]
   await s3().send(new PutBucketCorsCommand({
     Bucket: Bucket(),
-    CORSConfiguration: { CORSRules: [{ AllowedOrigins: [serverEnv().siteUrl], AllowedMethods: ['PUT'], AllowedHeaders: ['content-type'], MaxAgeSeconds: 3600 }] },
+    CORSConfiguration: { CORSRules: [{ AllowedOrigins: origins, AllowedMethods: ['PUT'], AllowedHeaders: ['content-type'], MaxAgeSeconds: 3600 }] },
   }))
 }

@@ -51,3 +51,6 @@ playwright-report/
 
 # IDE
 .idea/
+
+# Playwright sessions saved by tests/e2e/global-setup.ts (MOCK=0)
+tests/e2e/.auth/

@@ -1,10 +1,23 @@
 import { expect, test } from '@playwright/test'
+import { BACKEND, SEED_LOGINS, SEED_PASSWORD } from './roles'
 
 test('khách vào tủ truyện thì sang đăng nhập rồi quay lại', async ({ page }) => {
+  test.skip(BACKEND, 'mật khẩu bất kỳ chỉ đăng nhập được với dữ liệu giả; bản backend ở test dưới')
   await page.goto('/tu-truyen')
   await expect(page).toHaveURL(/\/dang-nhap\?next=%2Ftu-truyen/)
   await page.getByLabel('Email').fill('a@b.c')
   await page.getByLabel('Mật khẩu').fill('x')
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await expect(page).toHaveURL('/tu-truyen')
+  await expect(page.getByRole('heading', { name: 'Tủ truyện' })).toBeVisible()
+})
+test('backend: khách vào tủ truyện, đăng nhập tài khoản seed rồi quay lại', async ({ page }, info) => {
+  test.skip(!BACKEND, 'đăng nhập bằng Better Auth chỉ có khi MOCK=0')
+  test.skip(info.project.name !== 'app', 'Better Auth cho 3 lần đăng nhập mỗi 10 giây; một project là đủ')
+  await page.goto('/tu-truyen')
+  await expect(page).toHaveURL(/\/dang-nhap\?next=%2Ftu-truyen/)
+  await page.getByLabel('Email').fill(SEED_LOGINS.reader)
+  await page.getByLabel('Mật khẩu').fill(SEED_PASSWORD)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page).toHaveURL('/tu-truyen')
   await expect(page.getByRole('heading', { name: 'Tủ truyện' })).toBeVisible()
@@ -19,10 +32,18 @@ test('đăng nhập thiếu mật khẩu hiện lỗi', async ({ page }) => {
 })
 
 test('quên mật khẩu chỉ hiện xác nhận', async ({ page }) => {
+  test.skip(BACKEND, 'Better Auth từ chối a@b.c (đuôi miền 1 ký tự); bản backend ở test dưới')
   await page.goto('/quen-mat-khau')
   await page.getByLabel('Email').fill('a@b.c')
   await page.getByRole('button', { name: 'Gửi liên kết' }).click()
   await expect(page.getByRole('status')).toContainText('a@b.c')
+})
+test('backend: quên mật khẩu với email chưa đăng ký vẫn chỉ hiện xác nhận', async ({ page }) => {
+  test.skip(!BACKEND, 'gửi liên kết bằng Better Auth chỉ có khi MOCK=0')
+  await page.goto('/quen-mat-khau')
+  await page.getByLabel('Email').fill('chua-dang-ky@example.com')
+  await page.getByRole('button', { name: 'Gửi liên kết' }).click()
+  await expect(page.getByRole('status')).toContainText('chua-dang-ky@example.com')
 })
 
 test('đăng ký có ô tên hiển thị', async ({ page }) => {
