@@ -1,0 +1,11 @@
+#!/bin/sh
+# Conventional Commits with the types AGENTS.md allows; messages git writes itself (merge, revert, fixup) pass.
+subject=$(grep -v '^#' "$1" | grep -m1 -v '^[[:space:]]*$')
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+if ! printf '%s\n' "$subject" | grep -qE '^(feat|fix|refactor|test|docs|chore|ci|style)(\([^)]+\))?: .+'; then
+  echo "commit-msg: tiêu đề phải theo Conventional Commits, ví dụ: fix(api): mô tả ngắn" >&2
+  echo "  Loại hợp lệ: feat fix refactor test docs chore ci style" >&2
+  exit 1
+fi

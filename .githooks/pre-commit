@@ -1,0 +1,13 @@
+#!/bin/sh
+# Catch lint and type errors before CI does: lint only the staged files (fast), typecheck when TypeScript changed.
+# Lints the working-tree copy, so a partly staged file is checked as it is on disk.
+set -e
+# No globbing: the patterns below are git pathspecs, not files in the current directory.
+set -f
+filter='*.ts *.tsx *.mjs *.js'
+files=$(git diff --cached --name-only --diff-filter=ACMR -- $filter)
+[ -z "$files" ] && exit 0
+git diff --cached --name-only -z --diff-filter=ACMR -- $filter | xargs -0 pnpm exec eslint --no-warn-ignored
+case "$files" in
+  *.ts*) pnpm -s typecheck ;;
+esac

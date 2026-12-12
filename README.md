@@ -54,6 +54,7 @@ SEO: trang cá nhân, tác giả, quản trị và đăng nhập có `noindex`; 
 - `pnpm typecheck`: kiểm tra kiểu TypeScript
 - `pnpm test`: test đơn vị (Vitest)
 - `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm exec playwright install chromium`.
+- Git hook trong `.githooks/` tự bật khi `pnpm install`. Lúc commit: lint các file đã stage, typecheck nếu có file TS (khoảng 20 giây), và kiểm tiêu đề theo Conventional Commits.
 
 ## Chênh lệch với bản mẫu
 

@@ -1,0 +1,2 @@
+# Hooks run under sh; CRLF line endings would break them on a Windows checkout.
+.githooks/* text eol=lf
