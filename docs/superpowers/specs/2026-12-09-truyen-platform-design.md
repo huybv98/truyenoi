@@ -201,6 +201,7 @@ Thứ tự các phần:
 
 - 2 tab: **Đang đọc** (xếp theo lần đọc gần nhất) và **Theo dõi** (xếp theo truyện mới cập nhật). Tab có ghi số.
 - Mỗi dòng: bìa, tên, loại · trạng thái, tiến độ "Đang đọc: N/M chương" có thanh tiến độ (tab Theo dõi: tag "N chương mới" hoặc "Mới nhất: chương N"). Không có nút, không có mũi tên; bấm cả dòng để mở trang truyện. Không hiện thời gian.
+- **Web (đổi ngày 2026-12-13):** không dùng tab. Trên cùng là tiêu đề "Tủ truyện" và ô tìm theo tên (không dấu); dưới là hàng lọc: kệ (Tất cả · Đang đọc · Theo dõi, có số) và loại (Mọi loại · Tiểu thuyết · Truyện tranh); dưới nữa là số truyện và danh sách thẻ 2 cột như Khám phá. "Tất cả" gồm truyện đang đọc (đọc gần nhất trước) rồi truyện chỉ theo dõi, mỗi truyện một lần. Lọc tại chỗ, không gọi API. App giữ 2 tab như trên.
 
 ### 6.11. Tôi, Đăng nhập
 

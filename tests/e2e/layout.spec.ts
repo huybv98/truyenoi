@@ -10,7 +10,7 @@ const PAGES: [string, E2ERole, (p: Page) => Locator][] = [
   ['/kham-pha', 'reader', (p) => p.getByRole('heading', { level: 1 })],
   ['/truyen/kiem-tam-van-dao', 'reader', (p) => p.getByRole('tablist', { name: 'Nội dung truyện' })],
   ['/truyen/kiem-tam-van-dao/binh-luan', 'reader', (p) => p.getByRole('heading', { level: 1 })],
-  ['/tu-truyen', 'reader', (p) => p.getByRole('tablist', { name: 'Tủ truyện' })],
+  ['/tu-truyen', 'reader', (p) => p.getByRole('heading', { level: 1, name: 'Tủ truyện' })],
   ['/toi', 'reader', (p) => p.getByRole('navigation', { name: 'Tài khoản' })],
   ['/thong-bao', 'reader', (p) => p.getByText('Tính năng P1')],
   ['/tac-gia', 'author', (p) => p.getByRole('heading', { level: 1 })],

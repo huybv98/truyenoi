@@ -4,13 +4,31 @@ import { asRole, BACKEND, signInSeed } from './roles'
 // auth.spec.ts requires guests to be redirected from /tu-truyen, so these library tests sign in first.
 test.describe('tủ truyện', () => {
   test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'reader') })
-  test('tủ truyện 2 tab có số, dòng không có nút', async ({ page }) => {
+  test('app: tủ truyện 2 tab có số, dòng không có nút', async ({ page }, info) => {
+    test.skip(info.project.name !== 'app', 'web dùng thanh lọc thay cho tab (test bên dưới)')
     await page.goto('/tu-truyen'); await expect(page.getByRole('tab', { name: /Đang đọc \(\d+\)/ })).toBeVisible()
     await expect(page.getByTestId('library-row').first().getByRole('button')).toHaveCount(0)
   })
+  test('web: tủ truyện có thanh lọc ở trên, danh sách ở dưới, không có tab', async ({ page }, info) => {
+    test.skip(info.project.name !== 'web', 'app giữ 2 tab')
+    await page.goto('/tu-truyen')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tủ truyện' })).toBeVisible()
+    await expect(page.getByRole('tab')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Tất cả \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'true')
+    const rows = page.getByTestId('library-row').filter({ visible: true })
+    const all = await rows.count()
+    await page.getByRole('button', { name: /^Đang đọc \(\d+\)$/ }).click()
+    await expect(rows).not.toHaveCount(0)
+    await page.getByRole('searchbox', { name: 'Tìm trong tủ truyện' }).fill('khong co truyen nay')
+    await expect(page.getByText('Không có truyện nào khớp bộ lọc.')).toBeVisible()
+    await page.getByRole('button', { name: 'Bỏ lọc' }).click()
+    await page.getByRole('button', { name: /^Tất cả/ }).click()
+    await expect(rows).toHaveCount(all)
+  })
   test('tủ truyện của người đăng nhập có dòng, bấm cả dòng mở truyện', async ({ page }) => {
     await page.goto('/tu-truyen')
-    const row = page.getByTestId('library-row').first()
+    // App and web layouts are both in the page (split by CSS); only the visible one counts.
+    const row = page.getByTestId('library-row').filter({ visible: true }).first()
     await expect(row).toBeVisible()
     await expect(row.getByRole('button')).toHaveCount(0)
     await row.click(); await expect(page).toHaveURL(/\/truyen\//)

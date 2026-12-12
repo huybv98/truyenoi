@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { LibraryItem } from '@/lib/api/types'
 import { LibraryList } from '@/components/library/LibraryList'
+import { LibraryBrowser } from '@/components/library/LibraryBrowser'
 
 it('tủ truyện trống', () => {
   render(<LibraryList items={[]} tab="following" />)
@@ -28,4 +29,44 @@ it('dòng theo dõi hiện số chương mới hoặc chương mới nhất', ()
   expect(screen.getByText('3 chương mới')).toBeInTheDocument()
   rerender(<LibraryList items={[item()]} tab="following" />)
   expect(screen.getByText('Mới nhất: chương 200')).toBeInTheDocument()
+})
+
+describe('tủ truyện web: lọc rồi danh sách', () => {
+  const A = item({ story: { ...item().story, id: 'a', slug: 'a', title: 'Kiếm Tâm Vấn Đạo' }, readChapter: 20, newChapters: 180 })
+  const B = item({ story: { ...item().story, id: 'b', slug: 'b', title: 'Hải Tặc', type: 'comic' }, readChapter: null, newChapters: 0 })
+  const rows = () => screen.queryAllByTestId('library-row')
+  const pick = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
+  beforeEach(() => { render(<LibraryBrowser reading={[A]} following={[A, B]} />) })
+
+  it('không có tab; nút lọc có số, mặc định Tất cả, truyện vừa đọc vừa theo dõi chỉ hiện một lần', () => {
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Tủ truyện' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tất cả (2)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Đang đọc (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Theo dõi (2)' })).toBeInTheDocument()
+    expect(rows().map((r) => r.getAttribute('href'))).toEqual(['/truyen/a', '/truyen/b'])
+    expect(rows()[0]).toHaveTextContent('Đang đọc: 20/200 chương')
+    expect(rows()[1]).toHaveTextContent('Mới nhất: chương 200')
+    expect(screen.getByText('2 truyện')).toBeInTheDocument()
+  })
+
+  it('lọc theo kệ và theo loại', () => {
+    pick(/^Đang đọc/)
+    expect(rows()).toHaveLength(1)
+    pick(/^Theo dõi/)
+    expect(rows()).toHaveLength(2)
+    expect(rows()[0]).toHaveTextContent('180 chương mới')
+    pick('Truyện tranh')
+    expect(rows().map((r) => r.getAttribute('href'))).toEqual(['/truyen/b'])
+  })
+
+  it('tìm theo tên không dấu; không khớp thì có nút bỏ lọc', () => {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm trong tủ truyện' }), { target: { value: 'kiem tam' } })
+    expect(rows().map((r) => r.getAttribute('href'))).toEqual(['/truyen/a'])
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm trong tủ truyện' }), { target: { value: 'zzz' } })
+    expect(rows()).toHaveLength(0)
+    expect(screen.getByText('Không có truyện nào khớp bộ lọc.')).toBeInTheDocument()
+    pick('Bỏ lọc')
+    expect(rows()).toHaveLength(2)
+  })
 })
