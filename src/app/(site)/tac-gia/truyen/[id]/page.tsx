@@ -4,6 +4,7 @@ import { pageParam } from '@/lib/params'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
+import { previewUrl } from '@/server/media-url'
 import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
@@ -14,7 +15,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const pageNo = pageParam(trang)
   const viewer = await requireViewer(`/tac-gia/truyen/${id}`, 'author')
   const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer), listAuthorChapters(id, viewer, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer)])
-  // Admins may open stories they do not own; those are absent from their dashboard, so fall back to the raw cover key.
+  // Admins may open stories they do not own; those are absent from their dashboard, so the cover URL is built from the key.
   const summary = dash.stories.find((s) => s.id === id)
   const drafts = summary?.draftCount ?? 0
   const published = summary?.chapterCount ?? list.total - drafts
@@ -24,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="max-w-3xl">
         <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
         <div className="flex gap-3.5 pt-3">
-          <Cover src={summary?.coverUrl ?? story.coverKey ?? ''} className="h-32 w-24 flex-none" />
+          <Cover src={summary?.coverUrl ?? (story.coverKey ? previewUrl(story.coverKey) : '/cover-placeholder.svg')} className="h-32 w-24 flex-none" />
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">{story.title}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">

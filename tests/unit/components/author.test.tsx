@@ -43,6 +43,21 @@ describe('ChapterForm lỗi từ máy chủ', () => {
   })
 })
 
+describe('xem trước ảnh đã lưu', () => {
+  it('StoryForm hiện bìa ban đầu bằng coverUrl', () => {
+    const { container } = render(<StoryForm genres={[]} imageRemaining={1e9} storyId="s" initial={{ title: 'T', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: 'cover/a.webp' }} coverUrl="https://media.example/cover/a.webp" />)
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://media.example/cover/a.webp')
+  })
+  it('ChapterForm hiện trang bằng pageUrls và vẫn gửi khóa', async () => {
+    h.apiFetch.mockResolvedValue({ id: 'c1' })
+    render(<ChapterForm storyId="s" storyTitle="T" type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['page/a.webp'] }} pageUrls={['https://media.example/page/a.webp']} imageRemaining={1e9} audioRemaining={1e9} />)
+    expect(screen.getByAltText('Trang 1')).toHaveAttribute('src', 'https://media.example/page/a.webp')
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    await waitFor(() => expect(h.apiFetch).toHaveBeenCalled())
+    expect(JSON.parse(h.apiFetch.mock.calls[0][2].body).pageKeys).toEqual(['page/a.webp'])
+  })
+})
+
 describe('ChapterForm nút đăng (#438)', () => {
   const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
   it('bận trong lúc gửi, gửi xong thì báo Đã đăng', async () => {

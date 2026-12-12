@@ -3,6 +3,7 @@ import { Crumbs } from '@/components/author/Crumbs'
 import { ChapterForm } from '@/components/author/ChapterForm'
 import { AppError } from '@/lib/errors'
 import { decodeParam } from '@/lib/params'
+import { previewUrl } from '@/server/media-url'
 import { getAuthorChapterContext, getAuthorDashboard } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
@@ -27,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <>
       <div className="container-page"><Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: ctx.storyTitle, href: `/tac-gia/truyen/${ctx.storyId}` }, { label: `Sửa chương ${ctx.input.n}` }]} /></div>
       <ChapterForm
-        key={chapterId} storyId={ctx.storyId} storyTitle={ctx.storyTitle} type={ctx.type} chapter={ctx.chapter} initial={ctx.input} startPreview={xem === '1'}
+        key={chapterId} storyId={ctx.storyId} storyTitle={ctx.storyTitle} type={ctx.type} chapter={ctx.chapter} initial={ctx.input} pageUrls={ctx.input.pageKeys?.map(previewUrl)} startPreview={xem === '1'}
         imageRemaining={image.limitBytes - image.usedBytes} audioRemaining={audio.limitBytes - audio.usedBytes}
       />
     </>

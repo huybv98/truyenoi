@@ -102,7 +102,6 @@ Chép từ spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-desig
 - Form quên mật khẩu gửi `redirectTo` (trang đặt lại mật khẩu), nếu không Better Auth trả `INVALID_TOKEN`.
 - Nén WebP/MP3 trên trình duyệt và tải tệp thật bằng presigned URL.
 - Ẩn khối đổi vai trò khi `MOCK=0`.
-- Form truyện và chương xem trước ảnh bằng URL ghép từ `NEXT_PUBLIC_MEDIA_BASE_URL` + khóa (biến này chưa có trong `.env.example`, thêm khi làm).
 - Chạy e2e với `MOCK=0` trên DB đã seed.
 - Sentry phía trình duyệt (hiện chỉ có phía server).
 

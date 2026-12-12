@@ -24,6 +24,8 @@ export type ChapterFormProps = {
   // Present when editing an existing chapter.
   chapter?: { id: string; status: 'draft' | 'published'; audio: ChapterAudio | null }
   initial: ChapterInput
+  // URLs of initial.pageKeys, same order: the form submits keys but previews URLs.
+  pageUrls?: string[]
   imageRemaining: number; audioRemaining: number; startPreview?: boolean
 }
 
@@ -37,7 +39,7 @@ export function ChapterForm(p: ChapterFormProps) {
   const [n, setN] = useState(String(p.initial.n))
   const [title, setTitle] = useState(p.initial.title)
   const [text, setText] = useState((p.initial.paragraphs ?? []).join('\n\n'))
-  const [pages, setPages] = useState<PageItem[]>((p.initial.pageKeys ?? []).map((key) => ({ key, src: key })))
+  const [pages, setPages] = useState<PageItem[]>((p.initial.pageKeys ?? []).map((key, i) => ({ key, src: p.pageUrls?.[i] ?? key })))
   const [audio, setAudio] = useState<AudioDraft | null>(p.chapter?.audio ? { key: p.chapter.audio.url, name: AUDIO_NAME(p.chapter.audio.n), durationSec: p.chapter.audio.durationSec, sizeBytes: p.chapter.audio.sizeBytes, existing: true } : null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)

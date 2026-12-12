@@ -19,11 +19,12 @@ import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null }
 
-export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; imageRemaining: number }) {
+// coverUrl is the stored cover's URL; the form keeps only its key.
+export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number }) {
   const router = useRouter()
   const toast = useToast()
   const [v, setV] = useState<StoryInput>(initial ?? EMPTY)
-  const [preview, setPreview] = useState<string | null>(initial?.coverKey ?? null)
+  const [preview, setPreview] = useState<string | null>(coverUrl ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)

@@ -1,5 +1,6 @@
 import { Crumbs } from '@/components/author/Crumbs'
 import { StoryForm } from '@/components/author/StoryForm'
+import { previewUrl } from '@/server/media-url'
 import { getAuthorDashboard, getAuthorStory } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 import { listGenres } from '@/server/services/stories'
@@ -15,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="max-w-3xl">
         <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: initial.title, href: `/tac-gia/truyen/${id}` }, { label: 'Sửa thông tin' }]} />
         <h1 className="pt-2 text-xl font-extrabold tracking-tight md:text-2xl">Sửa thông tin truyện</h1>
-        <StoryForm genres={genres} storyId={id} initial={initial} imageRemaining={image.limitBytes - image.usedBytes} />
+        <StoryForm genres={genres} storyId={id} initial={initial} coverUrl={initial.coverKey && previewUrl(initial.coverKey)} imageRemaining={image.limitBytes - image.usedBytes} />
       </div>
     </div>
   )
