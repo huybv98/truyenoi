@@ -1,8 +1,16 @@
+import { z } from 'zod'
 import { chapterInputSchema } from '@/lib/api/schemas'
 import { json, withRoute } from '@/server/http'
-import { readBody, requireAuthorRole } from '@/server/route'
+import { optInt, readBody, readQuery, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'
-import { createChapter } from '@/server/services/author'
+import { createChapter, listAuthorChapters } from '@/server/services/author'
+
+const listQuery = z.object({ status: z.enum(['draft', 'published']).optional(), page: optInt() })
+
+export const GET = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
+  const me = await requireAuthorRole()
+  return json(await listAuthorChapters((await params).id, me, readQuery(req, listQuery)))
+})
 
 export const POST = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   await requireAuthorRole()
