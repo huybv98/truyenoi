@@ -16,7 +16,9 @@ export interface MediaBucket {
   } | null>
 }
 
-const text = (status: number, body: string) => new Response(body, { status })
+// Pending uploads are arbitrary author bytes served under their key, so browsers must not sniff past the declared type.
+const NOSNIFF = { 'x-content-type-options': 'nosniff' }
+const text = (status: number, body: string) => new Response(body, { status, headers: NOSNIFF })
 
 export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Response> {
   if (req.method !== 'GET') return text(405, 'Method Not Allowed')
@@ -37,6 +39,7 @@ export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Re
     etag: obj.httpEtag,
     'accept-ranges': 'bytes',
     'cache-control': 'public, max-age=31536000, immutable',
+    ...NOSNIFF,
   })
   const r = obj.range
   // No range from R2 means it served the whole object, so answer 200 even if the client asked for a slice.

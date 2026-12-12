@@ -29,6 +29,17 @@ it('ảnh 200 với cache immutable và ETag', async () => {
   expect(b.get.mock.calls[0][0]).toBe('cover/a-1.webp')
 })
 
+it('mọi phản hồi có X-Content-Type-Options: nosniff', async () => {
+  // A pending upload is arbitrary bytes from an author, served under its key before it is ever checked.
+  const responses = [
+    await handleMedia(req('/cover/a-1.webp'), bucket(1000)),
+    await handleMedia(req('/audio/x.mp3', { headers: { range: 'bytes=0-1' } }), bucket(1000, { offset: 0, length: 2 })),
+    await handleMedia(req('/khong-hop-le'), bucket(1)),
+    await handleMedia(req('/cover/a-1.webp', { method: 'POST' }), bucket(1)),
+  ]
+  expect(responses.map((r) => [r.status, r.headers.get('x-content-type-options')])).toEqual([[200, 'nosniff'], [206, 'nosniff'], [404, 'nosniff'], [405, 'nosniff']])
+})
+
 it('audio có Content-Type audio/mpeg', async () => {
   const res = await handleMedia(req('/audio/x.mp3'), bucket(10))
   expect(res.headers.get('content-type')).toBe('audio/mpeg')
