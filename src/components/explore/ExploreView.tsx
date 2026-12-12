@@ -188,8 +188,8 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const change = (update: (q: StoryQuery) => StoryQuery) => { setPanelKey((k) => k + 1); apply(update) }
 
   return (
-    <div className="pb-8 md:mx-auto md:max-w-[1120px]">
-      <div className="flex flex-col gap-2.5 px-4 pt-3.5 md:flex-row md:items-center md:justify-between md:px-7 md:pt-5">
+    <div className="container-page pb-8">
+      <div className="flex flex-col gap-2.5 pt-3.5 md:flex-row md:items-center md:justify-between md:pt-6">
         <h1 className="text-[22px] font-extrabold tracking-tight">
           {isWeb ? title : (
             <button type="button" aria-haspopup="dialog" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')} className="inline-flex min-h-11 items-center gap-1 text-left font-extrabold focus-visible:outline-2 focus-visible:outline-ac">
@@ -240,23 +240,23 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
       )}
 
       <ActiveChips query={q} genres={genres} onChange={change} onReset={reset} />
-      <div className="px-4 pt-2.5 pb-1 text-xs text-mu md:px-7">
+      <div className="pt-2.5 pb-1 text-xs text-mu">
         {src.total} truyện · Sắp xếp: {SORTS.find((s) => s.value === (q.sort ?? 'updated'))?.label}
       </div>
 
       <div aria-busy={pending} className={cn('transition-opacity', pending && 'opacity-60')}>
         {view === 'grid' ? (
-          <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 px-4 pt-2 md:grid-cols-6 md:gap-x-4 md:px-7">
+          <div className="grid grid-cols-3 gap-x-3 gap-y-4 pt-2 md:grid-cols-6 md:gap-x-4 md:gap-y-6">
             {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} /></div>)}
           </div>
         ) : (
-          <div className="md:grid md:grid-cols-2 md:gap-x-6 md:px-7">
-            {items.map((s) => <div key={s.id} data-testid="story-row" className="[&>a]:md:px-0"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
+          <div className="md:grid md:grid-cols-2 md:gap-x-6">
+            {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
           </div>
         )}
       </div>
 
-      <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 px-4 py-4 text-[13px] text-mu" aria-live="polite">
+      <div ref={sentinel} className="flex min-h-16 items-center justify-center gap-2 py-4 text-[13px] text-mu" aria-live="polite">
         {items.length === 0 ? 'Không có truyện nào khớp bộ lọc. Thử bỏ bớt điều kiện.'
           : failed ? (<><span>Không tải thêm được.</span><Button variant="outline" className="min-h-11 md:min-h-8 md:pointer-coarse:min-h-11" onClick={() => void loadMore()}>Thử lại</Button></>)
           : more.hasMore ? (loading ? 'Đang tải thêm…' : '')

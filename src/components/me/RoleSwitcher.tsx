@@ -5,7 +5,7 @@ const ROLES = [['reader', 'Độc giả'], ['author', 'Tác giả'], ['admin', '
 // Server component: each button is its own form posting the server action, no client JS needed.
 export function RoleSwitcher({ current }: { current: string | null }) {
   return (
-    <section aria-labelledby="doi-vai-tro" className="mx-4 mt-4 rounded-xl border border-dashed border-bd p-4">
+    <section aria-labelledby="doi-vai-tro" className="mt-4 rounded-xl border border-dashed border-bd p-4">
       <h2 id="doi-vai-tro" className="mb-3 text-[15px] font-bold">Đổi vai trò (chỉ bản dữ liệu giả)</h2>
       <div className="flex flex-wrap gap-2">
         {ROLES.map(([role, label]) => (

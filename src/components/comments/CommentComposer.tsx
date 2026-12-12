@@ -26,7 +26,7 @@ export function CommentComposer({ replyTo, onCancelReply, onSubmit, error }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); void send() }}
-      className="sticky bottom-0 border-t border-bd bg-bg px-4 py-2.5 md:px-7"
+      className="bleed sticky bottom-0 border-t border-bd bg-bg py-2.5"
     >
       {replyTo && (
         <div className="mb-1.5 flex items-center justify-between text-[13px] text-mu">

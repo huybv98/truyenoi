@@ -15,7 +15,7 @@ export function StoryHeader({ story, mode, guestRead, following, onToggleFollow,
   const canListen = story.hasAudio && story.type === 'text'
   const listen = mode === 'listen' && canListen
   return (
-    <div className="grid grid-cols-[96px_1fr] items-center gap-4 p-4 md:grid-cols-[150px_1fr] md:gap-7 md:p-7">
+    <div className="grid grid-cols-[96px_1fr] items-center gap-4 py-4 md:grid-cols-[150px_1fr] md:gap-6 md:py-6">
       <Cover src={story.coverUrl} alt={story.title} />
       <div className="flex min-w-0 flex-col justify-center gap-3.5">
         <h1 className="text-xl leading-tight font-bold text-balance md:text-3xl">{story.title}</h1>

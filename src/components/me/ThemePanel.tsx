@@ -14,7 +14,7 @@ const PREFS: { value: ThemePref; label: string }[] = [
 export function ThemePanel() {
   const { pref, setPref, accent, setAccent } = useTheme()
   return (
-    <section aria-labelledby="giao-dien" className="mx-4 mt-4 rounded-xl border border-bd p-4">
+    <section aria-labelledby="giao-dien" className="mt-4 rounded-xl border border-bd p-4">
       <h2 id="giao-dien" className="mb-3 text-[15px] font-bold">Giao diện</h2>
       <div className="mb-1.5 text-xs text-mu">Chế độ</div>
       <Segmented label="Chế độ" options={PREFS} value={pref} onChange={setPref} />

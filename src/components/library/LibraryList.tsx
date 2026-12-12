@@ -19,7 +19,7 @@ export function LibraryList({ items, tab }: { items: LibraryItem[]; tab: 'readin
             <Link
               data-testid="library-row"
               href={`/truyen/${story.slug}`}
-              className="group flex min-h-11 gap-3.5 border-b border-bd px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
+              className="group flex min-h-11 gap-3.5 border-b border-bd py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
             >
               <Cover src={story.coverUrl} className="h-24 w-[72px] flex-none rounded-lg" />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">

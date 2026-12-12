@@ -128,7 +128,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
   }
 
   const one = (c: Comment, isReply: boolean) => (
-    <div key={c.id} data-testid="comment" className={cn('flex gap-2.5 px-4 py-3.5 md:px-7', isReply && 'pl-14 md:pl-[76px]')}>
+    <div key={c.id} data-testid="comment" className={cn('flex gap-2.5 py-3.5', isReply && 'pl-11')}>
       <div aria-hidden className="flex size-[34px] flex-none items-center justify-center rounded-full bg-sf2 text-xs font-bold text-mu">{initials(c.user.name)}</div>
       <div className="min-w-0 flex-1">
         <div>
@@ -148,8 +148,8 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
   )
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1120px] flex-col">
-      <div className="px-4 pt-4 md:px-7">
+    <div className="container-page flex min-h-[calc(100dvh-3.5rem)] flex-col">
+      <div className="pt-4">
         <h1 className="text-xl font-extrabold tracking-tight">Bình luận ({count})</h1>
         <div className="text-[13px] text-mu">{title}{chapter ? ` · Chương ${chapter}` : ''}</div>
         <div className="mt-3 max-w-80">
@@ -160,14 +160,14 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
           />
         </div>
       </div>
-      {notice && <p role="status" className="px-4 pt-3 text-[13px] text-ac md:px-7">{notice}</p>}
+      {notice && <p role="status" className="pt-3 text-[13px] text-ac">{notice}</p>}
       <div className="flex-1">
-        {items.length === 0 && <p className="px-4 py-6 text-mu md:px-7">Chưa có bình luận nào. Hãy là người đầu tiên.</p>}
+        {items.length === 0 && <p className="py-6 text-mu">Chưa có bình luận nào. Hãy là người đầu tiên.</p>}
         {items.map((c) => (
           <div key={c.id}>{one(c, false)}{c.replies.map((r) => one(r, true))}</div>
         ))}
         {more.hasMore && (
-          <div className="flex justify-center p-4">
+          <div className="flex justify-center py-4">
             <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="min-h-11 rounded-[10px] border border-bd px-5 font-semibold focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-50">
               {loadingMore ? 'Đang tải…' : 'Xem thêm bình luận'}
             </button>

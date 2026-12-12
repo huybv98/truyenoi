@@ -8,9 +8,11 @@ export default async function Page() {
   const viewer = await requireViewer('/tu-truyen')
   const [reading, following] = await Promise.all([getLibrary(viewer.id, 'reading'), getLibrary(viewer.id, 'following')])
   return (
-    <main className="mx-auto w-full max-w-3xl">
-      <h1 className="sr-only">Tủ truyện</h1>
-      <LibraryTabs reading={reading} following={following} />
+    <main className="container-page">
+      <div className="max-w-3xl">
+        <h1 className="sr-only">Tủ truyện</h1>
+        <LibraryTabs reading={reading} following={following} />
+      </div>
     </main>
   )
 }

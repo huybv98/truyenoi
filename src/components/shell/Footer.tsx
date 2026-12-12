@@ -12,7 +12,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 export function Footer() {
   return (
     <footer className="mt-6 hidden border-t border-bd bg-sf md:block">
-      <div className="mx-auto grid max-w-[1120px] grid-cols-[2fr_1fr_1fr_1fr] gap-x-4 gap-y-5 px-4 pt-6 pb-5">
+      <div className="container-page grid grid-cols-[2fr_1fr_1fr_1fr] gap-x-4 gap-y-6 py-6">
         <div>
           <Link href="/" className="inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-ac"><Logo layout="inline" size="sm" /></Link>
           <p className="mt-1.5 max-w-80 text-[13px] leading-normal text-mu">

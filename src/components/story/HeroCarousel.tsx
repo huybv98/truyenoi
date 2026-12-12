@@ -27,7 +27,7 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Truyện nổi bật"
-      className="relative mx-4 mt-3 overflow-hidden rounded-2xl bg-sf2 md:mx-auto md:max-w-[1120px]"
+      className="relative mt-4 overflow-hidden rounded-2xl bg-sf2 md:mt-6"
       // Touch taps emit emulated mouse events without a leave, so only real mice hold the pause.
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause(Infinity) }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') resume() }}

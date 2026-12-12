@@ -70,7 +70,7 @@ export function StoryForm({ genres, storyId, initial, imageRemaining }: { genres
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-2 px-4 pt-2 pb-6">
+    <form onSubmit={(e) => { e.preventDefault(); void submit() }} className="grid gap-2 pt-2 pb-6">
       <div className="flex items-end gap-3">
         <div className="relative w-[120px]">
           {preview ? <Cover src={preview} className="w-full" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed border-bd p-2 text-center text-[13px] text-mu"><UploadSimple size={22} aria-hidden />Chưa có bìa<small className="text-[11px]">Tỉ lệ 3:4, tối đa 2MB</small></div>}

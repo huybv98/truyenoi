@@ -37,7 +37,7 @@ export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadM
 // App only: fixed bottom bar with the icon-only follow button and the main action.
 export function StoryActionBar({ story, mode, guestRead, following, onToggle, loggedIn, loginNext }: { story: StoryDetail; mode: ReadMode; guestRead: number | null; following: boolean; onToggle: () => void; loggedIn: boolean; loginNext: string }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-bg px-4 pt-2.5 pb-3 md:hidden">
+    <div className="container-page fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-bd bg-bg pt-2.5 pb-3 md:hidden">
       <FollowButton
         loggedIn={loggedIn} loginNext={loginNext} onToggle={onToggle} following={following}
         label={following ? 'Bỏ theo dõi' : 'Theo dõi'}

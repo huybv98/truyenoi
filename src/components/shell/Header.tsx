@@ -45,8 +45,8 @@ export function Header({ variant, title, viewer, genres, path }: {
   const cur = (on: boolean) => ({ 'aria-current': on ? ('page' as const) : undefined, className: cn(navLink, on ? 'bg-acs font-semibold text-ac' : 'text-mu hover:text-fg') })
 
   return (
-    <header className="sticky top-0 z-30 border-b border-bd bg-bg px-4 py-1.5 md:px-6">
-      <div className="mx-auto flex max-w-[1120px] items-center gap-3.5">
+    <header className="sticky top-0 z-30 border-b border-bd bg-bg py-1.5">
+      <div className="container-page flex items-center gap-3.5">
         {variant === 'sub' && (
           // A link (href="/") so it still works without history or JS
           <Link href="/" onClick={back} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold focus-visible:outline-2 focus-visible:outline-ac md:hidden">

@@ -38,8 +38,9 @@ export function Rail({ children, variant = 'default' }: { children: ReactNode; v
       onFocus={() => pause()}
       // scroll-padding = page margin: without it snapping pulls cards flush to the screen edge.
       className={cn(
-        'flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        'md:mx-auto md:grid md:max-w-[1120px] md:gap-4 md:overflow-visible md:pb-0',
+        // App: bleed to the screen edge so cards scroll off it; the first card stays on the gutter line, and the gap must be at least the gutter so a passed card leaves no sliver.
+        'bleed flex snap-x snap-mandatory gap-4 overflow-x-auto pb-1 [scroll-padding-inline:var(--gutter)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'md:mx-0 md:grid md:overflow-visible md:px-0 md:pb-0',
         comments ? 'md:grid-cols-5' : 'md:grid-cols-6',
       )}
     >

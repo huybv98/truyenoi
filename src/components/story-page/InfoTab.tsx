@@ -18,7 +18,7 @@ const link = 'rounded font-semibold text-ac focus-visible:outline-2 focus-visibl
 
 export function InfoTab({ story }: { story: StoryDetail }) {
   return (
-    <div className="px-4 pt-4 md:px-7">
+    <div className="pt-4">
       <div className="flex gap-2.5 md:gap-3.5">
         <Stat icon={<Eye size={17} aria-hidden />} value={formatCount(story.views)} label="Lượt đọc" />
         <Stat icon={<Star size={17} aria-hidden />} value={String(story.rating)} label="Đánh giá" />

@@ -63,9 +63,9 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
   const pages = Math.max(1, Math.ceil(total / pageSize))
   return (
     <section className="mt-5" aria-labelledby="users-h">
-      <h2 id="users-h" className="px-4 pb-2 text-base font-bold">Người dùng</h2>
-      {err && <p role="alert" className="px-4 pb-2 text-[13px] text-destructive">{err}</p>}
-      <div className="overflow-x-auto px-4">
+      <h2 id="users-h" className="pb-2 text-base font-bold">Người dùng</h2>
+      {err && <p role="alert" className="pb-2 text-[13px] text-destructive">{err}</p>}
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
           <thead><tr className="border-b border-bd text-mu"><th className="py-2 pr-3 font-medium">Tên</th><th className="py-2 pr-3 font-medium">Email</th><th className="py-2 pr-3 font-medium">Vai trò</th><th className="py-2 pr-3 font-medium">Hạn mức (Ảnh · Audio)</th><th className="py-2" /></tr></thead>
           <tbody>
@@ -87,7 +87,7 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
         </table>
       </div>
       {pages > 1 && (
-        <nav aria-label="Phân trang người dùng" className="flex items-center justify-between px-4 pt-3 text-[13px]">
+        <nav aria-label="Phân trang người dùng" className="flex items-center justify-between pt-3 text-[13px]">
           {page > 1 ? <Button asChild variant="outline" size="sm" className={BTN}><Link href={`/quan-tri?trang=${page - 1}`}>Trước</Link></Button> : <span />}
           <span className="text-mu">Trang {page} / {pages}</span>
           {hasMore ? <Button asChild variant="outline" size="sm" className={BTN}><Link href={`/quan-tri?trang=${page + 1}`}>Sau</Link></Button> : <span />}

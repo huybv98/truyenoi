@@ -22,7 +22,7 @@ export function StorageUsage({ usage }: { usage: Usage }) {
   const { r2, db, workerRequestsToday: w, blocked } = usage
   const r2Used = r2.imageBytes + r2.audioBytes
   return (
-    <section className="mx-4 mt-3.5 rounded-xl bg-sf px-3.5 py-3" aria-labelledby="storage-h">
+    <section className="mt-3.5 rounded-xl bg-sf px-3.5 py-3" aria-labelledby="storage-h">
       <h2 id="storage-h" className="text-base font-bold">Dung lượng gói miễn phí</h2>
       <Meter label={`Cloudflare R2 (ảnh ${gb(r2.imageBytes)} + audio ${gb(r2.audioBytes)})`} text={`${gb(r2Used)} / ${gb(r2.limitBytes)}`} used={r2Used} limit={r2.limitBytes} />
       <Meter label="Database (Neon)" text={`${gb(db.usedBytes)} / ${gb(db.limitBytes)}`} used={db.usedBytes} limit={db.limitBytes} />

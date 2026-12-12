@@ -42,7 +42,7 @@ export function ActiveChips({ query, genres, onChange, onReset }: {
   const items = activeFilters(query, genres)
   if (!items.length) return null
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-4 pt-2.5 md:px-7">
+    <div className="flex flex-wrap items-center gap-1.5 pt-2.5">
       {items.map((f) => (
         <Chip key={f.key} removable aria-pressed={undefined} aria-label={`Bỏ ${f.label}`} className="border-acs bg-acs font-semibold text-ac" onClick={() => onChange(f.clear)}>
           {f.label}

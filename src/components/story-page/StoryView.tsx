@@ -32,11 +32,11 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
   const current = (mode === 'listen' ? story.viewer?.listenChapter : (story.viewer?.readChapter ?? guestRead)) ?? null
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] pb-24 md:pb-8">
+    <div className="container-page pb-24 md:pb-8">
       <StoryHeader loginNext={loginNext} story={story} mode={mode} guestRead={guestRead} following={following} onToggleFollow={toggle} onToggleListen={() => setParam('mode', mode === 'listen' ? null : 'listen')} />
-      {error && <p role="status" className="px-4 pb-2 text-[13px] text-ac md:px-7">{error}</p>}
+      {error && <p role="status" className="pb-2 text-[13px] text-ac">{error}</p>}
       <Tabs value={tab} onValueChange={(k) => setParam('tab', k === 'info' ? null : k)} className="gap-0">
-        <TabsList variant="line" aria-label="Nội dung truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0 px-4 md:px-7">
+        <TabsList variant="line" aria-label="Nội dung truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0">
           {([['info', 'Thông tin'], ['chapters', 'Chương']] as const).map(([k, label]) => (
             <TabsTrigger
               key={k} value={k}
@@ -52,7 +52,7 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
           <ChapterTab slug={story.slug} initial={chapters} latest={story.latestChapters} mode={mode} current={current} now={now} />
         </TabsContent>
       </Tabs>
-      <Link href={`/truyen/${story.slug}/binh-luan`} className="mx-4 mt-4 mb-2 inline-flex min-h-11 items-center gap-2 rounded font-semibold hover:text-ac focus-visible:outline-2 focus-visible:outline-ac md:mx-7">
+      <Link href={`/truyen/${story.slug}/binh-luan`} className="mt-4 mb-2 inline-flex min-h-11 items-center gap-2 rounded font-semibold hover:text-ac focus-visible:outline-2 focus-visible:outline-ac">
         <ChatCircle size={18} aria-hidden /> Bình luận <span className="font-normal text-mu">({story.commentCount})</span>
       </Link>
       {children}

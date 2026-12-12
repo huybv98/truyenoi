@@ -34,10 +34,10 @@ export function DuplicatesTable({ items }: { items: DuplicateCandidate[] }) {
   const close = () => { setPending(null); setErr('') }
   return (
     <section className="mt-5" aria-labelledby="dup-h">
-      <h2 id="dup-h" className="px-4 pb-2 text-base font-bold">Truyện có thể bị trùng</h2>
-      {items.length === 0 && <p className="px-4 text-sm text-mu">Không có truyện nào bị trùng.</p>}
+      <h2 id="dup-h" className="pb-2 text-base font-bold">Truyện có thể bị trùng</h2>
+      {items.length === 0 && <p className="text-sm text-mu">Không có truyện nào bị trùng.</p>}
       {items.length > 0 && (
-        <div className="overflow-x-auto px-4">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead><tr className="border-b border-bd text-mu"><th className="py-2 pr-3 font-medium">Truyện</th><th className="py-2 pr-3 font-medium">Người đăng</th><th className="py-2 pr-3 font-medium">Trùng với</th><th className="py-2" /></tr></thead>
             <tbody>

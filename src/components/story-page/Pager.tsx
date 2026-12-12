@@ -25,7 +25,7 @@ export function Pager({ page, pages, onGo }: { page: number; pages: number; onGo
     setText('')
   }
   return (
-    <nav aria-label="Phân trang chương" className="flex flex-wrap items-center justify-center gap-1.5 p-4">
+    <nav aria-label="Phân trang chương" className="flex flex-wrap items-center justify-center gap-1.5 py-4">
       <button type="button" className={pg} aria-label="Trang trước" disabled={page <= 1} onClick={() => onGo(page - 1)}><CaretLeft size={14} aria-hidden /></button>
       {pageList(page, pages).map((x, i) =>
         x === 'gap' ? <span key={`g${i}`} aria-hidden className="px-1 text-mu">…</span> : (

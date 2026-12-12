@@ -25,7 +25,7 @@ function Row({ c, slug, mode, current, now }: { c: ChapterListItem; slug: string
       data-testid="chapter-row"
       href={`/truyen/${slug}/${mode === 'listen' ? 'nghe' : 'chuong'}/${c.n}`}
       aria-current={cur ? 'true' : undefined}
-      className={cn('flex min-h-11 items-center justify-between gap-3 border-b border-bd px-4 py-2 focus-visible:outline-2 focus-visible:outline-ac md:px-0', cur && 'font-semibold text-ac', read && 'opacity-60')}
+      className={cn('flex min-h-11 items-center justify-between gap-3 border-b border-bd py-2 focus-visible:outline-2 focus-visible:outline-ac', cur && 'font-semibold text-ac', read && 'opacity-60')}
     >
       <span className="min-w-0 truncate">Chương {c.n}: {c.title}{cur && ` · đang ${verb}`}</span>
       <span className="inline-flex flex-none items-center gap-1 text-[13px] whitespace-nowrap text-mu">
@@ -82,8 +82,8 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
   const row = (c: ChapterListItem) => <Row key={c.n} c={c} slug={slug} mode={mode} current={current} now={when} />
 
   return (
-    <div className="md:px-7">
-      <div className="px-4 pt-3.5 md:px-0">
+    <div>
+      <div className="pt-3.5">
         <label className="flex min-h-11 items-center gap-2 rounded-[10px] bg-sf px-3 text-mu focus-within:outline-2 focus-within:outline-ac">
           <MagnifyingGlass size={16} aria-hidden />
           <input
@@ -95,12 +95,12 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
       </div>
       {!searching && (
         <section>
-          <h2 className="px-4 pt-5 pb-1 text-base font-bold md:px-0">Chương mới nhất</h2>
+          <h2 className="pt-5 pb-1 text-base font-bold">Chương mới nhất</h2>
           <div className="grid md:grid-cols-2 md:gap-x-6">{latest.map(row)}</div>
         </section>
       )}
       <section ref={boxRef} className="scroll-mt-16" aria-busy={loading}>
-        <div className="flex items-center justify-between px-4 pt-5 pb-1 md:px-0">
+        <div className="flex items-center justify-between pt-5 pb-1">
           <h2 className="text-base font-bold">{searching ? `Kết quả tìm kiếm (${data.total})` : 'Danh sách chương'}</h2>
           <button
             type="button" onClick={() => change({ sort: params.sort === 'asc' ? 'desc' : 'asc', page: 1 })}
@@ -110,11 +110,11 @@ export function ChapterTab({ slug, initial, latest, mode, current, now }: {
           </button>
         </div>
         {/* The only live region: announces loading, errors and result changes without re-reading the whole list. */}
-        <p role="status" className={cn('px-4 text-[13px] text-mu md:px-0', !loading && !failed && 'sr-only')}>
+        <p role="status" className={cn('text-[13px] text-mu', !loading && !failed && 'sr-only')}>
           {loading ? 'Đang tải…' : failed ? 'Không tải được danh sách chương, vui lòng thử lại.' : searching ? `Tìm thấy ${data.total} chương` : ''}
         </p>
         {data.items.length ? <div className="grid md:grid-cols-2 md:gap-x-6">{data.items.map(row)}</div>
-          : !failed && <p className="px-4 pt-3 text-mu md:px-0">Không tìm thấy chương phù hợp.</p>}
+          : !failed && <p className="pt-3 text-mu">Không tìm thấy chương phù hợp.</p>}
         {pages > 1 && <Pager page={params.page} pages={pages} onGo={goPage} />}
       </section>
     </div>

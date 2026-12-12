@@ -21,42 +21,44 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const published = summary?.chapterCount ?? list.total - drafts
   const pager = 'inline-flex min-h-11 items-center rounded-lg border border-bd px-4 text-sm focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
   return (
-    <div className="mx-auto w-full max-w-3xl pb-6">
-      <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
-      <div className="flex gap-3.5 px-4 pt-3">
-        <Cover src={summary?.coverUrl ?? story.coverKey ?? ''} className="h-32 w-24 flex-none" />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold">{story.title}</h1>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button asChild className={BTN}><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
-            <Button asChild variant="outline" className={BTN}><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
-            {summary && <Button asChild variant="outline" className={BTN}><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
+    <div className="container-page pb-6">
+      <div className="max-w-3xl">
+        <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: story.title }]} />
+        <div className="flex gap-3.5 pt-3">
+          <Cover src={summary?.coverUrl ?? story.coverKey ?? ''} className="h-32 w-24 flex-none" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold">{story.title}</h1>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <Button asChild className={BTN}><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
+              <Button asChild variant="outline" className={BTN}><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
+              {summary && <Button asChild variant="outline" className={BTN}><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
+            </div>
           </div>
         </div>
+        <div className="flex items-baseline justify-between pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
+        {list.items.length === 0 && <p className="text-sm text-mu">Chưa có chương nào.</p>}
+        <ul>
+          {list.items.map((c) => (
+            <li key={c.id} data-testid="author-chapter" className="flex flex-wrap items-center justify-between gap-3 border-b border-bd py-3">
+              <div className="min-w-0 flex-1">
+                <b className="block truncate font-semibold">Chương {c.n}: {c.title}</b>
+                <div className="mt-0.5 text-xs text-mu"><span className={`rounded px-1.5 py-px font-semibold ${c.status === 'draft' ? 'bg-sf2 text-fg' : 'bg-acs text-ac'}`}>{c.status === 'draft' ? 'Nháp' : 'Đã đăng'}</span> · {new Date(c.updatedAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>
+              </div>
+              <div className="flex gap-1.5">
+                <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
+                <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {(pageNo > 1 || list.hasMore) && (
+          <nav aria-label="Phân trang chương" className="flex items-center justify-between gap-2 pt-4">
+            {pageNo > 1 ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo - 1}`} className={pager}>Trang trước</Link> : <span />}
+            <span className="text-xs text-mu">Trang {pageNo}</span>
+            {list.hasMore ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo + 1}`} className={pager}>Trang sau</Link> : <span />}
+          </nav>
+        )}
       </div>
-      <div className="flex items-baseline justify-between px-4 pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
-      {list.items.length === 0 && <p className="px-4 text-sm text-mu">Chưa có chương nào.</p>}
-      <ul>
-        {list.items.map((c) => (
-          <li key={c.id} data-testid="author-chapter" className="flex flex-wrap items-center justify-between gap-3 border-b border-bd px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <b className="block truncate font-semibold">Chương {c.n}: {c.title}</b>
-              <div className="mt-0.5 text-xs text-mu"><span className={`rounded px-1.5 py-px font-semibold ${c.status === 'draft' ? 'bg-sf2 text-fg' : 'bg-acs text-ac'}`}>{c.status === 'draft' ? 'Nháp' : 'Đã đăng'}</span> · {new Date(c.updatedAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>
-            </div>
-            <div className="flex gap-1.5">
-              <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
-              <Button asChild size="sm" variant="outline" className={BTN}><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {(pageNo > 1 || list.hasMore) && (
-        <nav aria-label="Phân trang chương" className="flex items-center justify-between gap-2 px-4 pt-4">
-          {pageNo > 1 ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo - 1}`} className={pager}>Trang trước</Link> : <span />}
-          <span className="text-xs text-mu">Trang {pageNo}</span>
-          {list.hasMore ? <Link href={`/tac-gia/truyen/${id}?trang=${pageNo + 1}`} className={pager}>Trang sau</Link> : <span />}
-        </nav>
-      )}
     </div>
   )
 }

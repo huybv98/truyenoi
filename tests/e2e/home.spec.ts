@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: 'mock_role', value: 'reader', domain: 'localhost', path: '/' }])
@@ -42,6 +42,21 @@ test('app: thẻ trong rail canh lề trang 16px, kể cả sau khi cuộn', asy
     await expect.poll(async () => (await edges(id))[1].left).toBe(16)
     expect((await edges(id))[0].right).toBeLessThanOrEqual(0)
   }
+})
+
+test('web: header, hero, các phần và footer chung một lề trái', async ({ page }, info) => {
+  test.skip(info.project.name !== 'web', 'khung 1120px với lề 28px chỉ có ở web')
+  await page.goto('/')
+  const left = (loc: Locator) => loc.evaluate((el) => Math.round(el.getBoundingClientRect().left))
+  const edge = await left(page.getByRole('banner').getByRole('link').first())
+  // Container: 1120px content + 24px gutter, centred in the 1280px viewport.
+  expect(edge).toBe((1280 - 1168) / 2 + 24)
+  expect(await left(page.getByRole('region', { name: 'Truyện nổi bật' }))).toBe(edge)
+  for (const h of await page.getByRole('heading', { level: 2 }).all()) expect(await left(h), await h.textContent() ?? '').toBe(edge)
+  for (const id of ['reading', 'picks', 'updated', 'comments', 'newNovels', 'newComics', 'newAudio']) {
+    expect(await left(page.locator(`[data-testid="sec-${id}"] > * > :first-child`)), id).toBe(edge)
+  }
+  expect(await left(page.getByRole('contentinfo').getByRole('link').first())).toBe(edge)
 })
 
 test('truyện ở Truyện audio mới mở chế độ nghe', async ({ page }) => {

@@ -7,7 +7,7 @@ import { LibraryList } from './LibraryList'
 export function LibraryTabs({ reading, following }: { reading: LibraryItem[]; following: LibraryItem[] }) {
   return (
     <Tabs defaultValue="reading" className="gap-0">
-      <TabsList variant="line" aria-label="Tủ truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0 px-4 md:px-7">
+      <TabsList variant="line" aria-label="Tủ truyện" className="h-auto w-full justify-start gap-[22px] rounded-none border-b border-bd bg-transparent p-0">
         {([['reading', `Đang đọc (${reading.length})`], ['following', `Theo dõi (${following.length})`]] as const).map(([k, label]) => (
           <TabsTrigger
             key={k} value={k}

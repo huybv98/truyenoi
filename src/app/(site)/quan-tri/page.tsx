@@ -19,14 +19,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const page = users.page
   const stats = [[overview.users, 'Người dùng'], [overview.stories, 'Truyện'], [overview.chapters, 'Chương'], [overview.authors, 'Tác giả']] as const
   return (
-    <div className="mx-auto w-full max-w-4xl pb-6">
-      <h1 className="px-4 pt-3.5 text-xl font-bold">Quản trị</h1>
-      <div className="mt-3.5 grid grid-cols-2 gap-2.5 px-4 md:grid-cols-4">
-        {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-xl bg-sf px-3.5 py-3"><b className="block text-lg tabular-nums">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
+    <div className="container-page pb-6">
+      <div className="max-w-4xl">
+        <h1 className="pt-3.5 text-xl font-bold">Quản trị</h1>
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+          {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-xl bg-sf px-3.5 py-3"><b className="block text-lg tabular-nums">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
+        </div>
+        <StorageUsage usage={overview.storage} />
+        <UsersTable key={page} viewerId={viewer.id} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />
+        <DuplicatesTable items={duplicates} />
       </div>
-      <StorageUsage usage={overview.storage} />
-      <UsersTable key={page} viewerId={viewer.id} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />
-      <DuplicatesTable items={duplicates} />
     </div>
   )
 }

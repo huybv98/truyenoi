@@ -59,6 +59,25 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The one page container: every screen's content edge comes from here, so no block sets its own page gutter.
+   Content is at most 1120px; the gutter is 16px on app and 24px on web. */
+@utility container-page {
+  --gutter: 1rem;
+  width: 100%;
+  max-width: calc(1120px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  @media (width >= 48rem) {
+    --gutter: 1.5rem;
+  }
+}
+
+/* Stretches a child of container-page out to the screen edge (scrolling rails, sticky bars) while its content stays on the gutter line. */
+@utility bleed {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
+
 /* Spec 6.1. Accent tokens: --acb, --ac, --acs depend on accent and mode. */
 :root {
   --bg: #ffffff;

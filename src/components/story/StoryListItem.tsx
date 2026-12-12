@@ -20,7 +20,7 @@ export function StoryListItem({ story, metaKind, now }: { story: StorySummary; m
   return (
     <Link
       href={`/truyen/${story.slug}`}
-      className="group flex gap-3.5 border-b border-bd px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
+      className="group flex gap-3.5 border-b border-bd py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac"
     >
       <Cover src={story.coverUrl} className="h-32 w-24 flex-none rounded-lg" />
       {/* Fixed to the cover height (h-32); the summary shrinks and clips so text never grows the row */}

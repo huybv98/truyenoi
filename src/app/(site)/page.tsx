@@ -53,7 +53,7 @@ export default async function HomePage() {
   const now = new Date()
 
   return (
-    <div className="pb-7">
+    <div className="container-page pb-8">
       <HeroCarousel stories={feed.hero} />
       <QuickLinks genres={genres} />
       {viewer && feed.continueReading.length > 0 && (
@@ -94,7 +94,7 @@ export default async function HomePage() {
         </Rail>
       </Section>
       <Section id="updated" title="Mới cập nhật" href={listHref('updated')}>
-        <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 px-4 md:mx-auto md:max-w-[1120px] md:grid-cols-6 md:gap-x-4 md:gap-y-5">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-4 md:grid-cols-6 md:gap-x-4 md:gap-y-6">
           {feed.updated.map((s) => <StoryCard key={s.id} story={s} href={`/truyen/${s.slug}`} />)}
         </div>
       </Section>

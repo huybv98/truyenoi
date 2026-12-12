@@ -19,7 +19,7 @@ export function QuickLinks({ genres }: { genres: Genre[] }) {
     { href: listHref('dich'), label: 'Truyện dịch', Icon: Globe },
   ]
   return (
-    <div className="mt-3 grid grid-cols-4 gap-2 px-4 md:hidden">
+    <div className="mt-3 grid grid-cols-4 gap-2 md:hidden">
       {links.map(({ href, label, Icon }) => (
         <Link key={label} href={href} className={cell}><i className={icon}><Icon size={20} /></i><span>{label}</span></Link>
       ))}
