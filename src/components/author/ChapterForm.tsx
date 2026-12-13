@@ -202,11 +202,11 @@ export function ChapterForm(p: ChapterFormProps) {
                 <Textarea id="cf-body" ref={area} rows={12} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
               </div>
               {err('body')}
-              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} />
+              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} disabled={locked} />
             </>
           ) : (
             <>
-              <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} />
+              <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} disabled={locked} />
               {err('body')}
             </>
           )}

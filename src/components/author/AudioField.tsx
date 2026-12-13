@@ -13,7 +13,8 @@ export type AudioDraft = { key: string; name: string; durationSec: number; sizeB
 
 const MB = 1024 ** 2
 
-export function AudioField({ value, onChange, remainingBytes }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number }) {
+// disabled: the parent is saving, so the attached file must not change under the request.
+export function AudioField({ value, onChange, remainingBytes, disabled = false }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   // Empty when idle, otherwise the step in progress (compressing a long chapter takes a while).
@@ -44,11 +45,11 @@ export function AudioField({ value, onChange, remainingBytes }: { value: AudioDr
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-sf p-3 shadow-1">
           <Headphones size={18} aria-hidden />
           <div className="min-w-0 flex-1"><b className="block truncate text-sm">{value.name}</b><div className="text-xs text-mu">{formatDuration(value.durationSec)} · {(value.sizeBytes / MB).toFixed(1)} MB</div></div>
-          <Button type="button" variant="outline" disabled={!!busy} onClick={() => ref.current?.click()}>{busy || 'Đổi tệp'}</Button>
-          <Button type="button" variant="outline" onClick={() => onChange(null)}>Xóa</Button>
+          <Button type="button" variant="outline" disabled={!!busy || disabled} onClick={() => ref.current?.click()}>{busy || 'Đổi tệp'}</Button>
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => onChange(null)}>Xóa</Button>
         </div>
       ) : (
-        <button type="button" disabled={!!busy} onClick={() => ref.current?.click()} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-bd bg-sf p-4 text-center text-sm text-mu focus-visible:outline-2 focus-visible:outline-ac">
+        <button type="button" disabled={!!busy || disabled} onClick={() => ref.current?.click()} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-bd bg-sf p-4 text-center text-sm text-mu focus-visible:outline-2 focus-visible:outline-ac">
           <UploadSimple size={22} aria-hidden />
           <span>{busy || <>Chọn <b className="text-ac">tệp audio</b> của chương</>}</span>
           <small className="text-xs">MP3, M4A hoặc WAV. Sau khi nén tối đa 30MB.</small>

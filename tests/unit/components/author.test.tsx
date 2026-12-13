@@ -143,6 +143,28 @@ describe('ChapterForm lưu nháp', () => {
     await act(async () => { release() })
     await waitFor(() => expect(screen.getByLabelText('Nội dung')).not.toHaveAttribute('readonly'))
   })
+  it('đang lưu: khóa đổi và xóa audio; lưu xong mở lại', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    h.apiFetch.mockImplementation(async () => { await gate; throw new ApiClientError(500, 'X', 'x') })
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'draft', audio: { n: 1, url: 'audio/a.mp3', durationSec: 60, sizeBytes: 1000, narrator: '' } }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(screen.getByRole('button', { name: 'Đổi tệp' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xóa' })).toBeDisabled()
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xóa' })).toBeEnabled())
+  })
+  it('đang lưu chương tranh: khóa thêm, xóa, chuyển trang; lưu xong mở lại', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    h.apiFetch.mockImplementation(async () => { await gate; throw new ApiClientError(500, 'X', 'x') })
+    render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['a', 'b'] }} chapter={{ id: 'c1', status: 'draft', audio: null }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    for (const l of ['chọn tệp', 'Xóa trang 1', 'Chuyển trang 1 sang phải']) expect(screen.getByRole('button', { name: l })).toBeDisabled()
+    expect(screen.getAllByTestId('page-item')[0]).toHaveAttribute('draggable', 'false')
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xóa trang 1' })).toBeEnabled())
+  })
   it('chương đã đăng: không có nút Lưu nháp', () => {
     render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull()

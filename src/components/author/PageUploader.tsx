@@ -9,7 +9,8 @@ import { errText, uploadFile } from './uploadFile'
 
 export type PageItem = { key: string; src: string }
 
-export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pages: PageItem[]; onChange: (p: PageItem[]) => void; remainingBytes: number; storyId: string }) {
+// disabled: the parent is saving, so the page list must not change under the request.
+export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false }: { pages: PageItem[]; onChange: (p: PageItem[]) => void; remainingBytes: number; storyId: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,13 +52,13 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
       <span className="text-sm font-medium">Ảnh trang truyện</span>
       <input ref={ref} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh trang" onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = '' }} />
       <div
-        onDragOver={(e) => { if (dragFrom === null) e.preventDefault() }}
-        onDrop={(e) => { if (dragFrom === null) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
+        onDragOver={(e) => { if (dragFrom === null && !disabled) e.preventDefault() }}
+        onDrop={(e) => { if (dragFrom === null && !disabled) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
         className="rounded-2xl border-2 border-dashed border-bd bg-sf p-4 text-center text-sm text-mu"
       >
         <UploadSimple size={22} aria-hidden className="mx-auto" />
         <div className="mt-1.5">Kéo thả ảnh vào đây hoặc{' '}
-          <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{busy ? (waiting ? 'Đang chờ máy chủ…' : 'Đang tải lên…') : 'chọn tệp'}</button>
+          <button type="button" disabled={busy || disabled} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{busy ? (waiting ? 'Đang chờ máy chủ…' : 'Đang tải lên…') : 'chọn tệp'}</button>
         </div>
         <div className="text-xs">Mỗi ảnh tối đa 1MB sau khi chuyển WebP.</div>
       </div>
@@ -68,11 +69,11 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
             {pages.map((p, i) => (
               <li
                 key={p.key}
-                draggable
+                draggable={!disabled}
                 data-testid="page-item"
                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); setDragFrom(i) }}
                 onDragEnd={() => setDragFrom(null)}
-                onDragOver={(e) => { if (dragFrom !== null) e.preventDefault() }}
+                onDragOver={(e) => { if (dragFrom !== null && !disabled) e.preventDefault() }}
                 onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null) }}
                 className="relative overflow-hidden rounded-xl border border-line bg-sf shadow-1"
               >
@@ -80,9 +81,9 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId }: { pag
                 <img src={p.src} alt={`Trang ${i + 1}`} className="aspect-[3/4] w-full cursor-grab object-cover" />
                 <span className="absolute top-1 left-1 rounded-sm bg-black/60 px-1.5 text-xs text-white">{i + 1}</span>
                 <div className="grid grid-cols-2 gap-0.5 p-0.5">
-                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Xóa trang ${i + 1}`} onClick={() => { if (p.src.startsWith('blob:')) URL.revokeObjectURL(p.src); onChange(pages.filter((_, j) => j !== i)) }}><Trash size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={disabled || i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={disabled || i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Xóa trang ${i + 1}`} disabled={disabled} onClick={() => { if (p.src.startsWith('blob:')) URL.revokeObjectURL(p.src); onChange(pages.filter((_, j) => j !== i)) }}><Trash size={16} aria-hidden /></Button>
                 </div>
               </li>
             ))}
