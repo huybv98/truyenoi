@@ -94,10 +94,10 @@ test.describe('khu tác giả', () => {
 test.describe('khu tác giả: luồng đăng và sửa chương', () => {
   test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'author') })
   // Mock state is shared by both projects and survives reruns against a reused server (the API has no chapter delete),
-  // so numbers derive from the clock: the *8 spacing keeps project and test slots apart, a new second gives new numbers.
+  // so numbers derive from the clock: the *12 spacing keeps project and test slots apart, a new second gives new numbers.
   // Read the clock per call (not at module load) so a same-worker retry gets a fresh number. The modulo keeps n under the
-  // API's bound (a Postgres integer, MAX_CHAPTER_N); numbers repeat only after ~7.9 years.
-  const num = (name: string, slot: 0 | 2 | 4 | 6) => 10_000 + (Math.floor(Date.now() / 1000) % 250_000_000) * 8 + slot + (name === 'app' ? 0 : 1)
+  // API's bound (a Postgres integer, MAX_CHAPTER_N); numbers repeat only after ~5.4 years.
+  const num = (name: string, slot: 0 | 2 | 4 | 6 | 8 | 10) => 10_000 + (Math.floor(Date.now() / 1000) % 170_000_000) * 12 + slot + (name === 'app' ? 0 : 1)
 
   test('đăng chương mới: tạo rồi gọi đăng, quay về trang quản lý', async ({ page }, info) => {
     // Really publishing would change kiem-tam-van-dao (story.spec expects chapter 500 newest) and creating a story would
@@ -155,5 +155,23 @@ test.describe('khu tác giả: luồng đăng và sửa chương', () => {
     await page.getByRole('button', { name: 'Lưu nháp' }).click()
     await expect(page).toHaveURL(/\/tac-gia\/chuong\/[^/]+\/sua$/)
     await expect(page.getByLabel('Nội dung')).toHaveValue(/Đoạn \*\*một\*\* có chữ đậm/)
+  })
+
+  test('hẹn giờ chương nháp rồi hủy hẹn', async ({ page }, info) => {
+    const n = num(info.project.name, 8)
+    const res = await page.request.post('/api/v1/author/stories/kiem-tam-id/chapters', { data: { n, title: 'Hẹn giờ', paragraphs: ['Nội dung hẹn'] } })
+    expect(res.status()).toBe(201)
+    const { id } = await res.json()
+    await page.goto(`/tac-gia/chuong/${id}/sua`)
+    // 08:00 Vietnam time 30 days ahead: a run that fails before cancelling never publishes into the shared story soon.
+    const day = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10)
+    await page.getByRole('checkbox', { name: 'Hẹn giờ đăng' }).click()
+    await page.getByLabel('Giờ đăng (giờ Việt Nam)').fill(`${day}T08:00`)
+    await page.getByRole('button', { name: 'Hẹn đăng' }).click()
+    await expect(page).toHaveURL(/\/tac-gia\/truyen\/kiem-tam-id$/)
+    const row = page.getByTestId('author-chapter').filter({ hasText: `Chương ${n}: Hẹn giờ` })
+    await expect(row).toContainText(`Hẹn đăng lúc 08:00 ${day.slice(8, 10)}/${day.slice(5, 7)}`)
+    await row.getByRole('button', { name: 'Hủy hẹn' }).click()
+    await expect(row.getByText('Nháp', { exact: true })).toBeVisible()
   })
 })

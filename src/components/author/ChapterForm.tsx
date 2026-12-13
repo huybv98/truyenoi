@@ -7,9 +7,11 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
 import type { AuthorChapter, ChapterAudio, ChapterInput } from '@/lib/api/types'
+import { fromVnInput, SCHEDULE_MAX_MS, SCHEDULE_MIN_MS, scheduleError, toVnInput, vnShort } from '@/lib/schedule'
 import { Segmented } from '@/components/common/Segmented'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,7 +27,7 @@ import { backupKey, sameDraft, useDraftBackup, useLeaveWarning } from './useDraf
 export type ChapterFormProps = {
   storyId: string; storyTitle: string; type: 'text' | 'comic'
   // Present when editing an existing chapter.
-  chapter?: { id: string; status: AuthorChapter['status']; audio: ChapterAudio | null }
+  chapter?: { id: string; status: AuthorChapter['status']; scheduledAt?: string | null; audio: ChapterAudio | null }
   initial: ChapterInput
   // URLs of initial.pageKeys, same order: the form submits keys but previews URLs.
   pageUrls?: string[]
@@ -47,6 +49,10 @@ export function ChapterForm(p: ChapterFormProps) {
   const [pages, setPages] = useState<PageItem[]>((p.initial.pageKeys ?? []).map((key, i) => ({ key, src: p.pageUrls?.[i] ?? key })))
   const [audio, setAudio] = useState<AudioDraft | null>(p.chapter?.audio ? { key: p.chapter.audio.url, name: AUDIO_NAME(p.chapter.audio.n), durationSec: p.chapter.audio.durationSec, sizeBytes: p.chapter.audio.sizeBytes, existing: true } : null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [scheduleOn, setScheduleOn] = useState(p.chapter?.status === 'scheduled')
+  const [when, setWhen] = useState(p.chapter?.scheduledAt ? toVnInput(p.chapter.scheduledAt) : '')
+  // The picker's bounds, taken once when the form opens; the save re-checks against the clock at that moment.
+  const [bounds] = useState(() => ({ min: toVnInput(new Date(Date.now() + SCHEDULE_MIN_MS).toISOString()), max: toVnInput(new Date(Date.now() + SCHEDULE_MAX_MS).toISOString()) }))
   // Which save is in flight: a draft save must not spin or announce the publish button.
   const [busy, setBusy] = useState<'draft' | 'publish' | null>(null)
   const [done, setDone] = useState(false)
@@ -114,16 +120,19 @@ export function ChapterForm(p: ChapterFormProps) {
     }
   }
 
-  async function save(publish: boolean) {
+  // Each button sets where the chapter ends up: draft, scheduled or published.
+  async function save(mode: 'draft' | 'schedule' | 'publish') {
     // PublishButton stays clickable during a draft save, so a second save is refused here.
     if (busy) return
     const f: Record<string, string> = {}
     if (!Number.isInteger(num) || num < 1) f.n = 'Số chương không hợp lệ'
     if (!title.trim()) f.title = 'Nhập tên chương'
     if (p.type === 'text' ? paragraphs.length === 0 : pages.length === 0) f.body = p.type === 'text' ? 'Nhập nội dung chương' : 'Thêm ít nhất một trang'
+    const at = mode === 'schedule' ? fromVnInput(when) : null
+    if (mode === 'schedule') { const e = at ? scheduleError(at, Date.now()) : 'Chọn ngày giờ đăng'; if (e) f.at = e }
     setErrors(f)
     if (Object.keys(f).length) { setMode('edit'); return }
-    setBusy(publish ? 'publish' : 'draft')
+    setBusy(mode === 'draft' ? 'draft' : 'publish')
     const body: ChapterInput = p.type === 'text' ? { n: num, title: title.trim(), paragraphs } : { n: num, title: title.trim(), pageKeys: pages.map((x) => x.key) }
     const json = (path: string, method: string, b?: unknown) => ({ path, method, body: b === undefined ? undefined : JSON.stringify(b) })
     const call = <T,>(c: ReturnType<typeof json>, schema: z.ZodType<T>) => apiFetch(c.path, schema, { method: c.method, body: c.body })
@@ -138,7 +147,16 @@ export function ChapterForm(p: ChapterFormProps) {
         if (audio && !audio.existing) await call(json(`/api/v1/author/chapters/${id}/audio`, 'PUT', { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes }), chapterAudioSchema)
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
       }
-      if (!publish) {
+      if (mode === 'schedule') {
+        await call(json(`/api/v1/author/chapters/${id}/schedule`, 'POST', { at }), authorChapterSchema)
+        backup.clear()
+        toast(`Đã hẹn đăng lúc ${vnShort(at!)}`)
+        router.push(backHref)
+        router.refresh()
+        return
+      }
+      if (mode === 'draft') {
+        if (p.chapter?.status === 'scheduled') await call(json(`/api/v1/author/chapters/${id}/schedule`, 'DELETE'), authorChapterSchema)
         backup.clear()
         toast('Đã lưu nháp')
         // A new draft moves to its edit page so the next save PATCHes instead of creating another.
@@ -147,7 +165,7 @@ export function ChapterForm(p: ChapterFormProps) {
         setBusy(null)
         return
       }
-      if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
+      if (!published) await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
       backup.clear()
       setDone(true)
       toast(editing ? 'Đã cập nhật chương' : 'Đã đăng chương')
@@ -215,6 +233,22 @@ export function ChapterForm(p: ChapterFormProps) {
             <button type="button" aria-pressed className="min-h-11 flex-1 rounded-md border border-line bg-sf text-body font-bold text-fg shadow-1 md:min-h-9 md:pointer-coarse:min-h-11">Miễn phí</button>
             <button type="button" disabled className="min-h-11 flex-1 rounded-md text-body font-semibold text-mu opacity-60 md:min-h-9 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded-sm bg-sf px-1 text-2xs">Sắp có</span></button>
           </div>
+          {!published && (
+            <div className="mt-2 grid gap-1">
+              <div className="flex items-center gap-2.5">
+                <Checkbox id="cf-sched" checked={scheduleOn} disabled={locked} onCheckedChange={(v) => setScheduleOn(v === true)} />
+                {/* The label is the 44px touch target; the box alone is too small to tap. */}
+                <Label htmlFor="cf-sched" className="min-h-11 flex-1 cursor-pointer md:min-h-9 md:pointer-coarse:min-h-11">Hẹn giờ đăng</Label>
+              </div>
+              {scheduleOn && (
+                <div className="max-w-xs">
+                  <Label htmlFor="cf-at">Giờ đăng (giờ Việt Nam)</Label>
+                  <Input id="cf-at" type="datetime-local" className="mt-1.5" value={when} min={bounds.min} max={bounds.max} readOnly={locked} onChange={(e) => setWhen(e.target.value)} aria-invalid={!!errors.at} />
+                  {err('at')}
+                </div>
+              )}
+            </div>
+          )}
           {err('form')}
         </div>
         <div data-testid="chapter-preview" role="region" aria-label="Bản xem trước" tabIndex={0} className={`rounded-2xl focus-visible:outline-2 focus-visible:outline-ac md:sticky md:top-20 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto ${mode === 'preview' ? '' : 'max-md:hidden'}`}>
@@ -225,8 +259,8 @@ export function ChapterForm(p: ChapterFormProps) {
         {/* Narrow phones (360px) fit Hủy, Lưu nháp and Đăng chương on one row only with tighter button padding. */}
         <Button asChild variant="outline" className="max-md:px-3"><Link href={backHref}>Hủy</Link></Button>
         <div className="ml-auto flex items-center gap-2">
-          {!published && <Button type="button" variant="outline" disabled={busy !== null} aria-busy={busy === 'draft' || undefined} onClick={() => void save(false)} className="max-md:px-3">{busy === 'draft' ? 'Đang lưu…' : 'Lưu nháp'}</Button>}
-          <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy === 'publish'} done={done} onClick={() => void save(true)} />
+          {!published && <Button type="button" variant="outline" disabled={busy !== null} aria-busy={busy === 'draft' || undefined} onClick={() => void save('draft')} className="max-md:px-3">{busy === 'draft' ? 'Đang lưu…' : 'Lưu nháp'}</Button>}
+          <PublishButton label={published ? 'Cập nhật chương' : scheduleOn ? 'Hẹn đăng' : 'Đăng chương'} busy={busy === 'publish'} done={done} onClick={() => void save(scheduleOn && !published ? 'schedule' : 'publish')} />
         </div>
       </div>
     </div>

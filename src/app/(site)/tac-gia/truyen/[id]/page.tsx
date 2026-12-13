@@ -1,6 +1,8 @@
 import { Eye, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { pageParam } from '@/lib/params'
+import { vnShort } from '@/lib/schedule'
+import { CancelSchedule } from '@/components/author/CancelSchedule'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
@@ -42,9 +44,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <li key={c.id} data-testid="author-chapter" className="flex flex-wrap items-center justify-between gap-3 border-t border-bd py-3 first:border-t-0">
               <div className="min-w-0 flex-1">
                 <b className="block truncate font-semibold">Chương {c.n}: {c.title}</b>
-                <div className="mt-0.5 text-xs text-mu"><span className={`rounded-sm px-2 py-px font-semibold ${c.status === 'draft' ? 'bg-sf2 text-fg' : 'bg-acs text-ac'}`}>{c.status === 'draft' ? 'Nháp' : 'Đã đăng'}</span> · {new Date(c.updatedAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>
+                <div className="mt-0.5 text-xs text-mu"><span className={`rounded-sm px-2 py-px font-semibold ${c.status === 'published' ? 'bg-acs text-ac' : 'bg-sf2 text-fg'}`}>{c.status === 'draft' ? 'Nháp' : c.status === 'scheduled' ? `Hẹn đăng lúc ${vnShort(c.scheduledAt!)}` : 'Đã đăng'}</span> · {new Date(c.updatedAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
+                {c.status === 'scheduled' && <CancelSchedule chapterId={c.id} />}
                 <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
                 <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
               </div>

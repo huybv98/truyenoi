@@ -8,6 +8,7 @@ import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
 import type { AuthorStory } from '@/lib/api/types'
+import { fromVnInput, toVnInput } from '@/lib/schedule'
 
 const h = vi.hoisted(() => ({ apiFetch: vi.fn(), readChapterFile: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
@@ -422,5 +423,53 @@ describe('nhãn duyệt trên thẻ truyện khu tác giả', () => {
     expect(a).toHaveTextContent('Chờ duyệt')
     expect(b).toHaveTextContent('Bị từ chối: Trùng truyện khác')
     expect(c).not.toHaveTextContent(/Chờ duyệt|Bị từ chối/)
+  })
+})
+
+describe('ChapterForm hẹn giờ', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  const vnIn = (ms: number) => toVnInput(new Date(Date.now() + ms).toISOString())
+  const calls = () => h.apiFetch.mock.calls.map((c) => [c[0], c[2].method, c[2].body])
+  const scheduled = { id: 'c1', status: 'scheduled' as const, scheduledAt: '2026-12-20T01:00:00.000Z', audio: null }
+
+  it('bật hẹn giờ: nút chính là Hẹn đăng; giờ quá sớm báo ở ô, không gọi API', () => {
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hẹn giờ đăng' }))
+    fireEvent.change(screen.getByLabelText('Giờ đăng (giờ Việt Nam)'), { target: { value: vnIn(60_000) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Hẹn đăng' }))
+    expect(screen.getByText('Chọn giờ sau hiện tại ít nhất 5 phút')).toBeInTheDocument()
+    expect(h.apiFetch).not.toHaveBeenCalled()
+  })
+  it('chương mới: tạo rồi hẹn giờ theo giờ Việt Nam, về trang quản lý', async () => {
+    h.apiFetch.mockResolvedValue({ id: 's:7' })
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hẹn giờ đăng' }))
+    const v = vnIn(2 * 3_600_000)
+    fireEvent.change(screen.getByLabelText('Giờ đăng (giờ Việt Nam)'), { target: { value: v } })
+    fireEvent.click(screen.getByRole('button', { name: 'Hẹn đăng' }))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/tac-gia/truyen/s'))
+    expect(calls().map((c) => c[0])).toEqual(['/api/v1/author/stories/s/chapters', '/api/v1/author/chapters/s:7/schedule'])
+    expect(calls()[1].slice(1)).toEqual(['POST', JSON.stringify({ at: fromVnInput(v) })])
+  })
+  it('chương đang hẹn: ô bật sẵn đúng giờ; Lưu nháp lưu rồi hủy hẹn', async () => {
+    h.apiFetch.mockResolvedValue({ id: 'c1' })
+    render(<ChapterForm {...base} chapter={scheduled} />)
+    expect(screen.getByRole('checkbox', { name: 'Hẹn giờ đăng' })).toBeChecked()
+    expect(screen.getByLabelText('Giờ đăng (giờ Việt Nam)')).toHaveValue('2026-12-20T08:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled())
+    expect(calls().map((c) => [c[0], c[1]])).toEqual([['/api/v1/author/chapters/c1', 'PATCH'], ['/api/v1/author/chapters/c1/schedule', 'DELETE']])
+  })
+  it('chương đang hẹn, bỏ hẹn rồi Đăng chương: đăng ngay', async () => {
+    h.apiFetch.mockResolvedValue({ id: 'c1' })
+    render(<ChapterForm {...base} chapter={scheduled} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hẹn giờ đăng' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    await waitFor(() => expect(router.push).toHaveBeenCalled())
+    expect(calls().map((c) => [c[0], c[1]])).toEqual([['/api/v1/author/chapters/c1', 'PATCH'], ['/api/v1/author/chapters/c1/publish', 'POST']])
+  })
+  it('chương đã đăng không có ô hẹn giờ', () => {
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
+    expect(screen.queryByRole('checkbox', { name: 'Hẹn giờ đăng' })).toBeNull()
   })
 })

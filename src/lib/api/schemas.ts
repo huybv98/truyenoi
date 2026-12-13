@@ -78,7 +78,8 @@ export const adminUserSchema: z.ZodType<AdminUser> = z.object({
 
 export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({
   id: z.string(), n: z.number(), title: z.string(), status: z.enum(['draft', 'published', 'scheduled']), updatedAt: z.string(), publishedAt: z.string().nullable(),
-  scheduledAt: z.string().nullable(), audio: chapterAudioSchema.nullable(),
+  // Added later: a response from a server without the field reads as not scheduled.
+  scheduledAt: z.string().nullable().default(null), audio: chapterAudioSchema.nullable(),
 })
 // The service checks the time itself, so a bad value gets the same Vietnamese message as the form.
 export const scheduleInputSchema = z.object({ at: z.string() })
