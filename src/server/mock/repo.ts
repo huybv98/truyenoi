@@ -1,74 +1,19 @@
 import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
-import { vnDay } from '@/lib/vn-day'
-import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, NewNotice, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
+import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, PageRef, Repo, ReviewRow, StoryRow, StoryViewer } from '@/server/repo'
 import { AppError } from '@/lib/errors'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
-import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
+import { chapterTitle, mockDb, TXT } from './data'
+import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
 
 const PAGES_PER_CHAPTER = 8
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
 const SAMPLE_AUDIO = { url: '/mock/audio/sample.wav', durationSec: 60, sizeBytes: 480044 }
 
-interface State {
-  stories: StoryRow[]
-  chapters: Map<string, ChapterRow[]> // built lazily per story
-  comments: CommentRow[]
-  likes: Set<string> // `${commentId}|${userId}`
-  reports: ReportRow[]
-  reviews: ReviewRow[]
-  reviewReports: ReviewReportRow[]
-  dailyViews: Map<string, number> // `${storyId}|${day}`
-  users: AdminUser[]
-  applications: ApplicationRow[]
-  follows: Map<string, Set<string>>
-  progress: Map<string, ProgressRow> // `${userId}|${storyId}`
-  notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
-  notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
-  seq: number
-}
-
-function initState(): State {
-  const comments: CommentRow[] = []
-  for (const c of mockDb.comments) {
-    const row = (x: MockComment, parentId: string | null): CommentRow => ({ id: x.id, user: x.user, body: x.body, chapterN: x.chapterN, likes: x.likes, createdAt: x.createdAt, storyId: c.storyId, parentId })
-    comments.push(row(c, null))
-    for (const r of c.replies) comments.push(row({ ...r, storyId: c.storyId }, c.id))
-  }
-  const progress = new Map<string, ProgressRow>()
-  for (const s of mockDb.stories) {
-    const p = s.progress
-    if (p.read !== null || p.listen !== null) progress.set(`${MOCK_USER_ID}|${s.id}`, { read: p.read, listen: p.listen, listenPositionSec: p.listen === null ? null : 0, lastReadAt: p.lastReadAt })
-  }
-  return {
-    // Shallow copies are enough: writes assign fields or replace rows, never mutate nested values.
-    // A seeded cover is already a URL, so it doubles as the key the edit form sends back.
-    stories: mockDb.stories.map((s) => ({ ...s, coverKey: s.coverUrl })),
-    chapters: new Map(),
-    comments,
-    likes: new Set(),
-    reports: [],
-    reviews: mockDb.reviews.map((r) => cp(r)),
-    reviewReports: [],
-    dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
-    users: mockDb.users.map((u) => ({ ...u })),
-    applications: mockDb.authorApplications.map((a) => ({ ...a })),
-    follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
-    progress,
-    notificationReads: new Map(),
-    notices: [],
-    seq: 1000,
-  }
-}
-
-// Kept on globalThis because Next bundles route handlers and pages separately; module-level state would diverge between them.
-const g = globalThis as { __mockState?: State }
-// Always read through the global (no local alias) so a reset from any bundle is seen by all of them.
-const st = () => (g.__mockState ??= initState())
-export const resetMockState = () => { g.__mockState = initState() }
+export { resetMockState }
 
 const readsOf = (userId: string): Set<string> => {
   const reads = st().notificationReads
@@ -77,7 +22,6 @@ const readsOf = (userId: string): Set<string> => {
 }
 const ownNotices = (userId: string): Notification[] => st().notices.filter((n) => n.userId === userId).map(({ id, kind, text, href, read, createdAt }) => ({ id, kind, text, href, read, createdAt }))
 const noticesOf = (userId: string) => [...mockNotifications, ...ownNotices(userId)].map((n) => ({ ...n, read: n.read || readsOf(userId).has(n.id) }))
-const pushNotice = (n: NewNotice) => { st().notices.push({ id: `n${++st().seq}`, userId: n.userId, kind: 'system', text: n.text, href: n.href, read: false, createdAt: new Date(n.now).toISOString() }) }
 
 export function seedChapters(story: StoryRow): ChapterRow[] {
   const end = Date.parse(story.updatedAt)
@@ -102,9 +46,6 @@ function chaptersOf(storyId: string): ChapterRow[] {
   return list
 }
 
-// Copy at the repo boundary so callers can never mutate stored state.
-const cp = <T>(x: T): T => structuredClone(x)
-const pageOf = <T>(all: T[], p: PageArgs): Rows<T> => ({ rows: all.slice((p.page - 1) * p.pageSize, p.page * p.pageSize).map(cp), total: all.length })
 // Stories with nothing published yet, or not approved, stay visible only in the author area.
 const isApproved = (storyId: string) => storyRow(storyId)?.moderation === 'approved'
 const listed = () => st().stories.filter((s) => s.chapterCount > 0 && s.moderation === 'approved')
@@ -123,15 +64,8 @@ const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   const i = list.findIndex((x) => x.id === row.id)
   if (i >= 0) list[i] = row
 }
-// Services check that a row exists before writing it, so a miss here is a bug.
-const must = <T>(row: T | undefined, what: string): T => {
-  if (!row) throw new Error(`Mock repo: no ${what}`)
-  return row
-}
-const storyRow = (id: string) => st().stories.find((s) => s.id === id)
 const chapterRow = (id: string) => chaptersOf(id.slice(0, id.lastIndexOf(':'))).find((c) => c.id === id)
 const likeKey = (c: string, u: string) => `${c}|${u}`
-const dayKey = (storyId: string, day: string) => `${storyId}|${day}`
 const splitDayKey = (k: string) => { const i = k.lastIndexOf('|'); return { storyId: k.slice(0, i), day: k.slice(i + 1) } }
 // Reads per story on days >= since; YYYY-MM-DD strings compare like dates.
 const readsSince = (since: string) => {
@@ -150,14 +84,6 @@ const coverOf = (key: string | null) => {
 }
 const resolvePages = (pages?: PageRef[]) => pages?.map((p) => ({ ...p, key: resolveUploadKey('page', p.key) }))
 const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
-const reviewsOf = (storyId: string) => st().reviews.filter((r) => r.storyId === storyId)
-// Same aggregate as the Postgres repo: sum / count as a double, 0 without reviews.
-const recount = (storyId: string) => {
-  const s = must(storyRow(storyId), `story ${storyId}`)
-  const list = reviewsOf(storyId)
-  s.ratingCount = list.length
-  s.rating = list.length ? list.reduce((n, r) => n + r.stars, 0) / list.length : 0
-}
 const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.audio)
 
 export const mockRepo: Repo = {
