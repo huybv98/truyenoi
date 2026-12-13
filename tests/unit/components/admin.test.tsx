@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { formatQuota } from '@/components/author/QuotaBars'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AdultToggle } from '@/components/admin/AdultToggle'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { UsersTable } from '@/components/admin/UsersTable'
@@ -151,5 +152,22 @@ describe('hàng đợi duyệt', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Truyện không còn chờ duyệt')
     expect(screen.getAllByTestId('moderation-row')).toHaveLength(2)
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('nhãn 18+ ở bảng duyệt', () => {
+  it('tích thì PATCH truyện với adult; lỗi thì trả lại và báo', async () => {
+    render(<AdultToggle id="s 1" title="Truyện A" initial={false} />)
+    const box = screen.getByRole('checkbox', { name: '18+: Truyện A' })
+    fireEvent.click(box)
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+    const [path, , init] = apiFetch.mock.calls[0]
+    expect(path).toBe('/api/v1/author/stories/s%201')
+    expect(init).toMatchObject({ method: 'PATCH', body: JSON.stringify({ adult: true }) })
+    await waitFor(() => expect(box).toHaveAttribute('aria-checked', 'true'))
+    apiFetch.mockRejectedValueOnce(new Error('Không kết nối được máy chủ'))
+    fireEvent.click(box)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
+    expect(box).toHaveAttribute('aria-checked', 'true')
   })
 })

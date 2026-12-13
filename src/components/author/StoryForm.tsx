@@ -12,13 +12,14 @@ import { Segmented } from '@/components/common/Segmented'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'
 
-const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null }
+const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null, adult: false }
 
 // coverUrl is the stored cover's URL; the form keeps only its key.
 export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number }) {
@@ -108,6 +109,12 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }
 
         <Label className="mt-2">Trạng thái</Label>
         <div className="max-w-xs"><Segmented label="Trạng thái" value={v.status} onChange={(x) => set('status', x)} options={[{ value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }]} /></div>
+
+        <div className="mt-2 flex items-center gap-2.5">
+          <Checkbox id="sf-adult" checked={v.adult ?? false} onCheckedChange={(x) => set('adult', x === true)} />
+          {/* The label is the 44px touch target; the box alone is too small to tap. */}
+          <Label htmlFor="sf-adult" className="min-h-11 flex-1 cursor-pointer md:min-h-9 md:pointer-coarse:min-h-11">Truyện có nội dung 18+</Label>
+        </div>
 
         <Label htmlFor="sf-d" className="mt-2">Giới thiệu</Label>
         <Textarea id="sf-d" rows={5} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Vài dòng giới thiệu nội dung truyện" />

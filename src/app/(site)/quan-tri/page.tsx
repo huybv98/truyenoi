@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ActionQueue } from '@/components/admin/ActionQueue'
+import { AdultToggle } from '@/components/admin/AdultToggle'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { StorageUsage } from '@/components/admin/StorageUsage'
@@ -43,10 +44,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       {/* Queues that need an admin come before the reference tables. */}
       <ModerationQueue
         title="Truyện chờ duyệt" empty="Không có truyện nào chờ duyệt." base="/api/v1/admin/stories"
-        columns={['Truyện', 'Tác giả', 'Thể loại', 'Số chương', 'Ngày tạo']}
+        columns={['Truyện', 'Tác giả', 'Thể loại', 'Số chương', 'Ngày tạo', '18+']}
         rows={stories.items.map((s) => ({
           id: s.id, name: s.title,
-          cells: [<Link key="t" href={`/truyen/${s.slug}`} className={LINK}>{s.title}</Link>, s.author.name, s.genres.map((g) => g.name).join(', '), s.chapterCount, day(s.createdAt)],
+          cells: [
+            <Link key="t" href={`/truyen/${s.slug}`} className={LINK}>{s.title}</Link>, s.author.name, s.genres.map((g) => g.name).join(', '), s.chapterCount, day(s.createdAt),
+            <AdultToggle key="a" id={s.id} title={s.title} initial={s.adult} />,
+          ],
         }))}
       />
       <ModerationQueue

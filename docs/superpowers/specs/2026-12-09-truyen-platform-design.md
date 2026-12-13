@@ -159,7 +159,8 @@ Thứ tự các phần:
 
 ### 6.5. Trang truyện
 
-- Đầu trang: bìa (app 96px, web 150px), tên truyện căn giữa theo chiều dọc của bìa.
+- Đầu trang: bìa (app 96px, web 150px), tên truyện căn giữa theo chiều dọc của bìa. Truyện 18+ có nhãn "18+" ở góc trên trái bìa, như ở thẻ, ô lưới, dòng danh sách và tủ truyện (thêm 2026-12-13, spec `2026-12-13-pwa-18-design.md`).
+- Truyện 18+ khi người xem chưa bật "Hiện truyện 18+": trang truyện, bình luận, đánh giá, đọc và nghe đều thay bằng màn chắn "Truyện có nội dung dành cho người từ 18 tuổi" với nút "Quay lại" và "Tôi đã đủ 18 tuổi, tiếp tục" (bật luôn cài đặt) (thêm 2026-12-13).
 - **2 chế độ: Đọc và Nghe.** Tiến độ nghe lưu riêng với tiến độ đọc.
   - App: thanh dưới đáy luôn hiện, gồm nút Theo dõi (chỉ icon trái tim, tô đặc khi đã theo dõi) và nút chính "Đọc từ đầu" / "Đọc tiếp chương N" (chế độ Nghe: "Nghe từ đầu" / "Nghe tiếp chương N", có icon tai nghe). Chế độ do cách vào quyết định: vào từ mục Truyện audio thì là Nghe, còn lại là Đọc. Truyện tranh luôn là Đọc. Trang truyện không có menu dưới đáy.
   - Web: hàng nút dưới tên truyện gồm nút chính, nút "Theo dõi / Đang theo dõi" và nút icon tai nghe (chỉ khi truyện có audio) để bật/tắt chế độ Nghe; chữ trên nút chính đổi theo.
@@ -206,7 +207,7 @@ Thứ tự các phần:
 
 ### 6.11. Tôi, Đăng nhập
 
-- **Tôi:** avatar, tên, email, vai trò; khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất.
+- **Tôi:** avatar, tên, email, vai trò; khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất. Dưới danh sách là khung "Nội dung" với công tắc "Hiện truyện 18+" (mặc định tắt, lưu theo tài khoản; bật phải xác nhận "Tôi đã đủ 18 tuổi") (thêm 2026-12-13).
 - **Đăng nhập:** logo, "Tiếp tục với Google", hoặc email + mật khẩu, link Quên mật khẩu và Đăng ký. Màn Đăng ký và Quên mật khẩu theo cùng kiểu. Từ 2026-12-13 các màn này không có header, menu dưới hay footer (khách không vào được trang nào khác); thẻ đăng nhập nằm giữa màn, logo trong thẻ ở mọi bề rộng.
 
 ### 6.12. Khu tác giả
@@ -214,7 +215,7 @@ Thứ tự các phần:
 - **Tổng quan:** nút "Tạo truyện mới"; 4 ô số liệu: Truyện, Chương đã đăng, Lượt đọc, Dung lượng đã dùng (2 thanh riêng: Ảnh và Audio, dạng "đã dùng / hạn mức"). Danh sách "Truyện của tôi": bìa, tên, loại · số chương · trạng thái, lượt đọc · sao · số nháp; nút Chương mới, Sửa truyện, Các chương.
 - **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Nhập nhiều chương (truyện chữ), Sửa thông tin, Xem trang truyện; danh sách chương (chưa đăng trước, rồi số chương giảm dần) với nhãn Nháp / Hẹn đăng lúc HH:mm dd/MM / Đã đăng, nút Sửa và Xem trước; chương đang hẹn có thêm nút Hủy hẹn (về nháp).
 - **Nhập nhiều chương (truyện chữ, P1):** chọn một hoặc nhiều tệp .txt/.docx (mỗi tệp tối đa 20MB); mỗi dòng "Chương N: Tên" mở một chương, tệp không có tiêu đề thành một chương. Bảng xem trước: số, tên, số chữ, cảnh báo trùng chương có sẵn / trùng trong tệp / không có nội dung / phần trước chương đầu tiên (các dòng này bỏ chọn sẵn). Nút "Tạo N chương nháp" tạo lần lượt có thanh tiến độ, dòng lỗi giữ lại để bấm lại; tối đa 500 chương mỗi lần.
-- **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), Giới thiệu. Nút Hủy và Lưu.
+- **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), ô "Truyện có nội dung 18+" (thêm 2026-12-13), Giới thiệu. Nút Hủy và Lưu.
 - **Đăng / sửa chương:** trên web, soạn bên trái và bản xem trước bên phải, đổi ngay khi gõ; điện thoại chuyển bằng 2 tab Soạn / Xem trước. Soạn gồm số chương, tên chương, rồi:
   - Truyện chữ: nút "Nhập từ tệp" (.txt UTF-8 hoặc .docx, tối đa 5MB; dòng đầu "Chương 12: Tên" điền số và tên, giữ đậm nghiêng, bỏ ảnh, bảng, chú thích), trình soạn thảo (đậm, nghiêng, trích dẫn, đếm chữ) và ô "Tệp audio (không bắt buộc)": MP3, M4A hoặc WAV, tự nén về MP3 64kbps trên máy, sau nén tối đa 30MB, hiện hạn mức audio còn lại. Chương đã có audio thì hiện tên tệp, độ dài, dung lượng và nút Đổi tệp / Xóa.
   - Truyện tranh: kéo thả ảnh (tự chuyển WebP khoảng 150KB/ảnh trên máy), lưới ảnh kéo để sắp xếp. Nút "Nhập từ zip" (tối đa 200MB): giải nén trên máy, chỉ lấy ảnh jpg/png/webp/gif, bỏ `__MACOSX` và tệp ẩn, sắp theo tên tự nhiên (2 trước 10).
@@ -229,7 +230,7 @@ Thứ tự các phần:
 
 - 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả.
 - Khung "Dung lượng gói miễn phí": Cloudflare R2 (ghi rõ phần ảnh và audio) / 10 GB, Database (Neon) / 0,5 GB, Lượt tải ảnh và audio hôm nay (Worker) / 100.000. Thanh chuyển màu cảnh báo khi vượt 90% và có dòng báo đang chặn loại upload nào.
-- Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo; nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 50 mục đầu.
+- Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo, ô 18+ để gắn nhãn khi tác giả quên (thêm 2026-12-13); nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 50 mục đầu.
 - Bảng "Đơn đăng ký tác giả" (thêm 2026-12-13): tên, email, bút danh, giới thiệu, link tác phẩm mẫu, ngày gửi; nút Duyệt (thành tác giả, tên hiển thị không đổi) / Từ chối (bắt buộc lý do, gửi lại được sau 7 ngày). Hai bảng duyệt nằm trên bảng Người dùng; kết quả mỗi quyết định gửi thông báo hệ thống cho người liên quan.
 - Bảng "Báo cáo" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`): mỗi dòng một bình luận hoặc review bị báo cáo: loại, nội dung (200 ký tự, kèm số sao và 3 lý do mới nhất), người viết, truyện, lượt báo cáo, lần gần nhất; nhiều lượt trước. Nút Bỏ qua (xóa báo cáo) / Ẩn (hộp xác nhận vì xóa hẳn, có ô "Khóa bình luận của người viết 7 ngày").
 - Bảng "Khiếu nại bản quyền" (thêm 2026-12-13): truyện, người gửi (tên trên email), nội dung kèm link bằng chứng, ngày gửi; nút Bác bỏ / Gỡ truyện (hộp xác nhận; truyện thành bị từ chối, tác giả nhận thông báo). Hai bảng này nằm sau hai bảng duyệt.

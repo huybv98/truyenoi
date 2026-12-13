@@ -32,6 +32,8 @@ beforeEach(() => {
   h.readDuration.mockReset()
   URL.createObjectURL = vi.fn(() => `blob:t${n++}`)
   URL.revokeObjectURL = revoke
+  // Radix sizes the hidden form input of StoryForm's checkbox; jsdom has no ResizeObserver.
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -471,5 +473,33 @@ describe('ChapterForm hẹn giờ', () => {
   it('chương đã đăng không có ô hẹn giờ', () => {
     render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
     expect(screen.queryByRole('checkbox', { name: 'Hẹn giờ đăng' })).toBeNull()
+  })
+})
+
+describe('StoryForm nhãn 18+', () => {
+  const genres = [{ slug: 'ngon-tinh', name: 'Ngôn tình' }]
+  const detail = { id: 's9' }
+  it('tạo truyện: mặc định không tích; tích thì gửi adult: true', async () => {
+    h.apiFetch.mockResolvedValue(detail)
+    render(<StoryForm genres={genres} imageRemaining={1e9} />)
+    const box = screen.getByRole('checkbox', { name: 'Truyện có nội dung 18+' })
+    expect(box).toHaveAttribute('aria-checked', 'false')
+    fireEvent.change(screen.getByLabelText('Tên truyện'), { target: { value: 'Truyện Mới' } })
+    fireEvent.click(screen.getAllByTestId('genre-chip')[0])
+    fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo truyện' }))
+    await waitFor(() => expect(h.apiFetch).toHaveBeenCalled())
+    expect(JSON.parse(h.apiFetch.mock.calls[0][2].body)).toMatchObject({ title: 'Truyện Mới', adult: true })
+  })
+  it('sửa truyện: nhận cờ có sẵn, bỏ tích thì gửi adult: false', async () => {
+    h.apiFetch.mockResolvedValue(detail)
+    render(<StoryForm genres={genres} imageRemaining={1e9} storyId="s9" initial={{ title: 'T', type: 'text', translated: false, genres: ['ngon-tinh'], status: 'ongoing', description: '', coverKey: null, adult: true }} />)
+    const box = screen.getByRole('checkbox', { name: 'Truyện có nội dung 18+' })
+    expect(box).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(h.apiFetch).toHaveBeenCalled())
+    expect(h.apiFetch.mock.calls[0][0]).toBe('/api/v1/author/stories/s9')
+    expect(JSON.parse(h.apiFetch.mock.calls[0][2].body)).toMatchObject({ adult: false })
   })
 })
