@@ -122,53 +122,52 @@ export function ChapterForm(p: ChapterFormProps) {
     <div className="container-page">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">{editing ? `Sửa chương ${p.initial.n}` : 'Đăng chương mới'}</h1>
-        <div className="w-56"><Segmented label="Chế độ" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Soạn' }, { value: 'preview', label: 'Xem trước' }]} /></div>
+        <div className="w-56 md:hidden"><Segmented label="Chế độ" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Soạn' }, { value: 'preview', label: 'Xem trước' }]} /></div>
       </div>
-      <div className="pt-3">
-        {mode === 'preview' ? (
-          <ChapterPreview type={p.type} storyTitle={p.storyTitle} n={num || p.initial.n} title={title} paragraphs={paragraphs} pages={pages} />
-        ) : (
-          <div className="grid gap-2">
-            <div className="flex gap-3">
-              <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5" value={n} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
-              <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>
-            </div>
-            {p.type === 'text' ? (
-              <>
-                <Label htmlFor="cf-body" className="mt-2">Nội dung</Label>
-                <div className="overflow-hidden rounded-xl border border-line bg-sf shadow-1">
-                  <div className="flex items-center gap-1 border-b border-bd bg-sf2 px-1">
-                    <Button type="button" variant="ghost" size="icon" className="font-bold" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
-                    <Button type="button" variant="ghost" size="icon" className="italic" aria-label="In nghiêng" onClick={() => format('*', '*')}>I</Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label="Trích dẫn" onClick={() => format('> ')}>“”</Button>
-                    <span className="ml-auto pr-2 text-xs text-mu tabular-nums">{words.toLocaleString('vi-VN')} chữ</span>
-                  </div>
-                  <Textarea id="cf-body" ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
-                </div>
-                {err('body')}
-                <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} />
-              </>
-            ) : (
-              <>
-                <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} />
-                {err('body')}
-              </>
-            )}
-            <Label className="mt-2">Giá chương</Label>
-            <div className="flex max-w-xs gap-1 rounded-lg bg-sf2 p-1">
-              <button type="button" aria-pressed className="min-h-11 flex-1 rounded-md border border-line bg-sf text-body font-bold text-fg shadow-1 md:min-h-9 md:pointer-coarse:min-h-11">Miễn phí</button>
-              <button type="button" disabled className="min-h-11 flex-1 rounded-md text-body font-semibold text-mu opacity-60 md:min-h-9 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded-sm bg-sf px-1 text-2xs">Sắp có</span></button>
-            </div>
-            {err('form')}
+      {/* Web shows editor and preview side by side; phones keep one of them, chosen by the tabs above. */}
+      <div className="pt-3 md:grid md:grid-cols-2 md:items-start md:gap-6">
+        <div data-testid="chapter-edit" className={`grid gap-2 ${mode === 'edit' ? '' : 'max-md:hidden'}`}>
+          <div className="flex gap-3">
+            <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5" value={n} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
+            <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>
           </div>
-        )}
+          {p.type === 'text' ? (
+            <>
+              <Label htmlFor="cf-body" className="mt-2">Nội dung</Label>
+              <div className="overflow-hidden rounded-xl border border-line bg-sf shadow-1">
+                <div className="flex items-center gap-1 border-b border-bd bg-sf2 px-1">
+                  <Button type="button" variant="ghost" size="icon" className="font-bold" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
+                  <Button type="button" variant="ghost" size="icon" className="italic" aria-label="In nghiêng" onClick={() => format('*', '*')}>I</Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Trích dẫn" onClick={() => format('> ')}>“”</Button>
+                  <span className="ml-auto pr-2 text-xs text-mu tabular-nums">{words.toLocaleString('vi-VN')} chữ</span>
+                </div>
+                <Textarea id="cf-body" ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
+              </div>
+              {err('body')}
+              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} />
+            </>
+          ) : (
+            <>
+              <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} />
+              {err('body')}
+            </>
+          )}
+          <Label className="mt-2">Giá chương</Label>
+          <div className="flex max-w-xs gap-1 rounded-lg bg-sf2 p-1">
+            <button type="button" aria-pressed className="min-h-11 flex-1 rounded-md border border-line bg-sf text-body font-bold text-fg shadow-1 md:min-h-9 md:pointer-coarse:min-h-11">Miễn phí</button>
+            <button type="button" disabled className="min-h-11 flex-1 rounded-md text-body font-semibold text-mu opacity-60 md:min-h-9 md:pointer-coarse:min-h-11">VIP (xu) <span className="rounded-sm bg-sf px-1 text-2xs">Sắp có</span></button>
+          </div>
+          {err('form')}
+        </div>
+        <div data-testid="chapter-preview" className={`md:sticky md:top-20 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto ${mode === 'preview' ? '' : 'max-md:hidden'}`}>
+          <ChapterPreview type={p.type} storyTitle={p.storyTitle} n={num || p.initial.n} title={title} paragraphs={paragraphs} pages={pages} />
+        </div>
       </div>
       <div className="bleed sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-sf py-3">
         {/* Narrow phones (360px) fit Hủy, Lưu nháp and Đăng chương on one row only with tighter button padding. */}
         <Button asChild variant="outline" className="max-md:px-3"><Link href={backHref}>Hủy</Link></Button>
         <div className="ml-auto flex items-center gap-2">
           {!published && <Button type="button" variant="outline" disabled={busy} onClick={() => void save(false)} className="max-md:px-3">Lưu nháp</Button>}
-          {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')} className="max-md:hidden">Xem trước</Button>}
           <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void save(true)} />
         </div>
       </div>

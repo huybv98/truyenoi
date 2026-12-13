@@ -6,10 +6,21 @@ const isUploadPut = (r: Request) => r.method() === 'PUT' && (r.url().includes('/
 
 test.describe('khu tác giả', () => {
   test.beforeEach(async ({ context, baseURL }) => { await asRole(context, baseURL!, 'author') })
-  test('đăng chương: soạn, xem trước, nút đăng', async ({ page }) => {
+  test('đăng chương: soạn, xem trước, nút đăng', async ({ page }, info) => {
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi'); await page.getByLabel('Tên chương').fill('Gió nổi')
-    await page.getByRole('button', { name: 'Xem trước' }).first().click(); await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
+    // Phones switch with the Soạn / Xem trước tabs; web shows the preview beside the editor with no button.
+    if (info.project.name === 'app') await page.getByRole('button', { name: 'Xem trước' }).first().click()
+    else await expect(page.getByRole('button', { name: 'Xem trước' })).toHaveCount(0)
+    await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Đăng chương' })).toBeVisible()
+  })
+  test('web: soạn bên trái, xem trước bên phải, không cuộn ngang', async ({ page }, info) => {
+    test.skip(info.project.name !== 'web')
+    await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
+    const edit = (await page.getByTestId('chapter-edit').boundingBox())!, preview = (await page.getByTestId('chapter-preview').boundingBox())!
+    expect(edit.x).toBeLessThan(preview.x)
+    expect(edit.x + edit.width).toBeLessThanOrEqual(preview.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
   test('web: số liệu nằm giữa ô khi ô bị kéo cao theo ô dung lượng', async ({ page }, info) => {
     test.skip(info.project.name !== 'web')

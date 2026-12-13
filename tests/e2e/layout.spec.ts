@@ -23,7 +23,8 @@ const WIDE: [string, E2ERole, (p: Page) => Locator, ((p: Page) => Locator) | nul
   ['/tac-gia', 'author', (p) => p.getByRole('heading', { level: 1 }), (p) => p.getByRole('link', { name: 'Tạo truyện mới' })],
   ['/quan-tri', 'admin', (p) => p.getByRole('heading', { level: 1 }), (p) => p.getByRole('region', { name: 'Dung lượng gói miễn phí' })],
   ['/tac-gia/truyen/moi', 'author', (p) => p.getByRole('navigation', { name: 'Đường dẫn' }), (p) => p.getByRole('textbox', { name: 'Tên truyện' })],
-  ['/tac-gia/truyen/kiem-tam-id/chuong/moi', 'author', (p) => p.getByRole('navigation', { name: 'Đường dẫn' }), (p) => p.getByRole('textbox', { name: 'Tên chương' })],
+  // The editor takes the left column on web; the preview column reaches the right edge.
+  ['/tac-gia/truyen/kiem-tam-id/chuong/moi', 'author', (p) => p.getByRole('navigation', { name: 'Đường dẫn' }), (p) => p.getByTestId('chapter-preview')],
 ]
 
 for (const [path, role, content] of PAGES) {

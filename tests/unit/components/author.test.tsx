@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AudioField } from '@/components/author/AudioField'
@@ -57,7 +57,7 @@ describe('xem trước ảnh đã lưu', () => {
   it('ChapterForm hiện trang bằng pageUrls và vẫn gửi khóa', async () => {
     h.apiFetch.mockResolvedValue({ id: 'c1' })
     render(<ChapterForm storyId="s" storyTitle="T" type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['page/a.webp'] }} pageUrls={['https://media.example/page/a.webp']} imageRemaining={1e9} audioRemaining={1e9} />)
-    expect(screen.getByAltText('Trang 1')).toHaveAttribute('src', 'https://media.example/page/a.webp')
+    expect(within(screen.getByTestId('chapter-edit')).getByAltText('Trang 1')).toHaveAttribute('src', 'https://media.example/page/a.webp')
     fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
     await waitFor(() => expect(h.apiFetch).toHaveBeenCalled())
     expect(JSON.parse(h.apiFetch.mock.calls[0][2].body).pageKeys).toEqual(['page/a.webp'])
@@ -91,6 +91,11 @@ describe('ChapterForm nút đăng (#438)', () => {
 
 describe('ChapterForm lưu nháp', () => {
   const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  it('soạn và xem trước cùng có trong trang; gõ tên thì bản xem trước đổi theo', () => {
+    render(<ChapterForm {...base} />)
+    fireEvent.change(screen.getByLabelText('Tên chương'), { target: { value: 'Gió nổi' } })
+    expect(within(screen.getByTestId('chapter-preview')).getByText('Chương 1: Gió nổi')).toBeInTheDocument()
+  })
   it('chương mới: tạo nháp, không gọi publish, chuyển sang trang sửa', async () => {
     h.apiFetch.mockResolvedValue({ id: 's:7' })
     render(<ChapterForm {...base} />)
