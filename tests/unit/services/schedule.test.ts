@@ -2,7 +2,8 @@ import type { Me, Role } from '@/lib/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { createChapter, listAuthorChapters, publishChapter, scheduleChapter, unscheduleChapter } from '@/server/services/author'
-import { getChapter } from '@/server/services/chapters'
+import { getChapter, listChapters } from '@/server/services/chapters'
+import { getStory, queryStories } from '@/server/services/stories'
 
 let session: Me | null = null
 vi.mock('@/server/session', () => ({ getViewer: async () => session }))
@@ -69,5 +70,51 @@ describe('hẹn giờ đăng', () => {
     const now = new Date().toISOString()
     expect(await getRepo().scheduleChapter('kiem-tam-id:1', inMinutes(60), now)).toMatchObject({ status: 'published', scheduledAt: null })
     expect(await getRepo().scheduleChapter('kiem-tam-id:1', null, now)).toMatchObject({ status: 'published' })
+  })
+})
+
+describe('tự đăng khi tới giờ hẹn', () => {
+  // Only Date is faked: Postgres I/O in the db run needs real timers.
+  // The once-a-minute mark outlives each test, so every test jumps further ahead than the one before it.
+  const jump = (ms: number) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() + ms) }
+
+  it('lượt đọc trang truyện sau giờ hẹn đăng chương, ngày đăng là giờ hẹn', async () => {
+    const c = await draft()
+    const at = inMinutes(10)
+    await scheduleChapter(c.id, U1, at)
+    expect((await getStory('kiem-tam-van-dao', null))!.chapterCount).toBe(500)
+    jump(11 * 60_000)
+    const s = await getStory('kiem-tam-van-dao', null)
+    expect(s!.chapterCount).toBe(601)
+    expect(s!.updatedAt).toBe(at)
+    expect(s!.latestChapters[0]).toMatchObject({ n: 601, publishedAt: at })
+    expect((await listAuthorChapters('kiem-tam-id', U1)).items.find((x) => x.id === c.id)).toMatchObject({ status: 'published', publishedAt: at, scheduledAt: null })
+    expect((await listChapters('kiem-tam-van-dao', { sort: 'desc' }))!.items[0].n).toBe(601)
+  })
+  it('danh sách truyện (trang chủ, Khám phá) cũng kích hoạt', async () => {
+    const c = await draft()
+    await scheduleChapter(c.id, U1, inMinutes(10))
+    jump(20 * 60_000)
+    await queryStories({ pageSize: 1 })
+    expect((await getRepo().findChapterById(c.id))!.status).toBe('published')
+  })
+  it('mỗi tiến trình hỏi repo tối đa một lần mỗi 60 giây', async () => {
+    const spy = vi.spyOn(getRepo(), 'publishDueChapters')
+    jump(86_400_000)
+    await queryStories({ pageSize: 1 })
+    await getStory('kiem-tam-van-dao', null)
+    expect(spy).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(Date.now() + 60_000)
+    await queryStories({ pageSize: 1 })
+    expect(spy).toHaveBeenCalledTimes(2)
+    spy.mockRestore()
+  })
+  it('lỗi khi tự đăng không làm hỏng trang đang đọc', async () => {
+    const spy = vi.spyOn(getRepo(), 'publishDueChapters').mockRejectedValue(new Error('db down'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    jump(2 * 86_400_000)
+    expect(await getStory('kiem-tam-van-dao', null)).not.toBeNull()
+    expect(log).toHaveBeenCalled()
+    spy.mockRestore(); log.mockRestore()
   })
 })

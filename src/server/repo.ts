@@ -78,6 +78,9 @@ export interface Repo {
   // at sets status scheduled, null returns the chapter to draft. Only a draft or scheduled row changes, so a chapter that
   // was published meanwhile (publishDueChapters) is never pulled back.
   scheduleChapter(id: string, at: string | null, now: string): Promise<ChapterRow>
+  // Publishes every scheduled chapter due by now as publishChapter would, dated at its scheduled time (story updatedAt
+  // never moves back). Concurrent calls publish and notify each chapter once. Returns how many were published.
+  publishDueChapters(now: string): Promise<number>
   setChapterAudio(id: string, audio: AudioInput | null, now: string): Promise<ChapterRow> // story.hasAudio
   getChapterBody(story: StoryRow, chapter: ChapterRow): Promise<ChapterBody>
 

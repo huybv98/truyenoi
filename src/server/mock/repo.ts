@@ -268,6 +268,17 @@ export const mockRepo: Repo = {
     if (c.status !== 'published') Object.assign(c, { status: at ? 'scheduled' : 'draft', scheduledAt: at, updatedAt: now })
     return cp(c)
   },
+  async publishDueChapters(now) {
+    const due = [...st().chapters.values()].flat().filter((c) => c.status === 'scheduled' && Date.parse(c.scheduledAt!) <= Date.parse(now))
+    for (const c of due) {
+      const at = c.scheduledAt!
+      Object.assign(c, { status: 'published', publishedAt: at, updatedAt: at, scheduledAt: null })
+      const s = must(storyRow(c.storyId), `story ${c.storyId}`)
+      Object.assign(s, { chapterCount: maxPublishedN(s.id), hasAudio: hasPublishedAudio(s.id) })
+      if (Date.parse(at) > Date.parse(s.updatedAt)) s.updatedAt = at
+    }
+    return due.length
+  },
   async setChapterAudio(id, input, now) {
     const c = must(chapterRow(id), `chapter ${id}`)
     c.audio = input && { n: c.n, url: resolveUploadKey('audio', input.key), durationSec: input.durationSec, sizeBytes: input.sizeBytes, narrator: input.narrator }

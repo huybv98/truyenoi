@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schema'
@@ -38,7 +38,7 @@ async function setPages(tx: Db, chapterId: string, pages: PageRef[]) {
 }
 
 // Story fields derived from its chapters; called inside the same transaction as the chapter write.
-async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; updatedAt?: Date }) {
+async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; updatedAt?: Date | SQL }) {
   // Lock first: under READ COMMITTED a concurrent writer's UPDATE would otherwise recount from a snapshot that misses this one's chapter.
   await lockStory(tx, storyId)
   await tx.update(stories).set({
@@ -49,7 +49,7 @@ async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; 
 }
 
 type ChapterMethods = Pick<Repo, 'listChapterPage' | 'listAuthorChapterPage' | 'latestChapters' | 'chapterNeighbours' | 'findChapter' | 'findChapterById'
-  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'scheduleChapter' | 'setChapterAudio' | 'getChapterBody'>
+  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'scheduleChapter' | 'publishDueChapters' | 'setChapterAudio' | 'getChapterBody'>
 
 export const chapterMethods: ChapterMethods = {
   async listChapterPage(storyId, o) {
@@ -125,6 +125,26 @@ export const chapterMethods: ChapterMethods = {
       .set({ status: at ? 'scheduled' : 'draft', scheduledAt: at ? new Date(at) : null, updatedAt: new Date(now) })
       .where(and(eq(chapters.id, id), inArray(chapters.status, ['draft', 'scheduled'])))
     return mustFind(id)
+  },
+  async publishDueChapters(now) {
+    return db().transaction(async (tx) => {
+      // skip locked: a concurrent call skips the rows this one holds, and once they commit as published they no longer match,
+      // so each chapter is published and announced once. Ordered by story so story locks are taken in one order (no deadlock).
+      const due = await tx.select({ id: chapters.id, storyId: chapters.storyId, n: chapters.n, at: chapters.scheduledAt }).from(chapters)
+        .where(and(eq(chapters.status, 'scheduled'), lte(chapters.scheduledAt, new Date(now))))
+        .orderBy(asc(chapters.storyId), asc(chapters.scheduledAt)).for('update', { skipLocked: true })
+      const latest = new Map<string, Date>()
+      for (const c of due) {
+        const at = c.at!
+        await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at, scheduledAt: null }).where(eq(chapters.id, c.id))
+        await notifyNewChapter(tx, c.storyId, c.n, at)
+        latest.set(c.storyId, at)
+      }
+      for (const [storyId, at] of latest) {
+        await refreshStory(tx, storyId, { chapterCount: maxPublishedN(storyId), updatedAt: sql`greatest(${stories.updatedAt}, ${at}::timestamptz)` })
+      }
+      return due.length
+    })
   },
   async setChapterAudio(id, audio, now) {
     await db().transaction(async (tx) => {

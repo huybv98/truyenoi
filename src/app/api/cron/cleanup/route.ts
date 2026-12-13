@@ -47,6 +47,8 @@ export const GET = withRoute(async (req: Request) => {
     }
     if (listed.length < CLEANUP_BATCH || Date.now() - started >= CLEANUP_BUDGET_MS) break
   }
+  // Safety net for scheduled chapters on days when no public read triggers them.
+  await repo.publishDueChapters(now)
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
   await repo.deleteNotifications(new Date(Date.parse(now) - NOTIFICATION_RETENTION_MS).toISOString())

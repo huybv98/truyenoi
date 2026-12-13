@@ -20,10 +20,23 @@ export function toSummary(s: StoryRow): StorySummary {
   }
 }
 
+// Scheduled chapters go live on the first public read after their time, plus the daily cron (spec 2026-12-13-hen-gio-nhap-hang-loat):
+// no frequent cron, so the free-tier DB can sleep. At most once a minute per process; a clock that went back runs at once.
+const DUE_EVERY_MS = 60_000
+let lastDueCheck = -Infinity
+export async function publishDue(): Promise<void> {
+  const now = Date.now()
+  if (now - lastDueCheck < DUE_EVERY_MS && now >= lastDueCheck) return
+  lastDueCheck = now
+  // A failed publish must not break the page being read; the next check or the cron retries.
+  try { await getRepo().publishDueChapters(new Date(now).toISOString()) } catch (e) { console.error('publishDueChapters failed', e) }
+}
+
 // One repo lookup per request: layout existence checks, pages and services share it. Every public story, chapter, comment,
 // review, follow and progress call comes through here. A story waiting for approval is asked for again with the session,
 // so the Repo can show it to its owner and admins only; approved stories, nearly every lookup, never read the session.
 export const findStoryRow = cache(async (slug: string): Promise<StoryRow | null> => {
+  await publishDue()
   const repo = getRepo()
   const s = await repo.findStoryBySlug(slug)
   if (!s || s.moderation === 'approved') return s

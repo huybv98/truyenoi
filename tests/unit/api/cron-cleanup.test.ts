@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteDailyViews').mockResolvedValue()
+  vi.spyOn(pgRepo, 'publishDueChapters').mockResolvedValue(0)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -67,4 +68,12 @@ it('xóa lượt đọc theo ngày cũ hơn 35 ngày, tính theo ngày giờ Vi�
   vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
   await run()
   expect(pgRepo.deleteDailyViews).toHaveBeenCalledWith('2026-11-09')
+})
+
+it('đăng các chương hẹn giờ đã tới giờ', async () => {
+  vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-13T17:00:00.000Z'))
+  expect((await run()).status).toBe(200)
+  expect(pgRepo.publishDueChapters).toHaveBeenCalledWith('2026-12-13T17:00:00.000Z')
 })
