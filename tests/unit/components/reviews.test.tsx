@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthorDashboard } from '@/components/author/AuthorDashboard'
+import { ReviewList } from '@/components/reviews/ReviewList'
 import { ReviewSection } from '@/components/reviews/ReviewSection'
 import { InfoTab } from '@/components/story-page/InfoTab'
 import type { Review, StoryDetail } from '@/lib/api/types'
@@ -136,5 +137,21 @@ describe('khối đánh giá', () => {
     fetchFn.mockResolvedValueOnce(reply(204))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Báo cáo' })) })
     expect(fetchFn).toHaveBeenCalledWith('/api/v1/reviews/a/report', expect.objectContaining({ method: 'POST' }))
+  })
+})
+
+describe('trang tất cả đánh giá', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('xem thêm tải trang sau, nối thêm không trùng, hết thì ẩn nút', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(reply(200, { items: [rv('b', 'ub'), rv('c', 'uc', 5, 'Trang hai')], page: 2, pageSize: 20, total: 3, hasMore: false }))
+    vi.stubGlobal('fetch', fetchFn)
+    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={3} initial={{ items: [rv('a', 'ua'), rv('b', 'ub')], page: 1, pageSize: 20, total: 3, hasMore: true }} loggedIn now={NOW} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Đánh giá (3)')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xem thêm đánh giá' })) })
+    expect(fetchFn).toHaveBeenCalledWith('/api/v1/stories/x/reviews?page=2', expect.anything())
+    expect(screen.getAllByTestId('review')).toHaveLength(3)
+    expect(screen.getByText('Trang hai')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xem thêm đánh giá' })).not.toBeInTheDocument()
   })
 })

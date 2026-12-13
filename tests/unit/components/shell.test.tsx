@@ -29,7 +29,7 @@ describe('shell', () => {
   it.each([['/', '', 'home'], ['/kham-pha', 'type=comic', 'comic'], ['/kham-pha', 'type=audio', 'audio'], ['/kham-pha', '', null], ['/tu-truyen', '', 'library'], ['/toi', '', 'me'], ['/truyen/x', '', null]])(
     'activeNavKey(%s?%s) = %s', (p, q, k) => { expect(activeNavKey(p, new URLSearchParams(q))).toBe(k) })
 
-  it.each([['/', null], ['/kham-pha', null], ['/truyen/x', 'Trang truyện'], ['/truyen/x/binh-luan', 'Bình luận'], ['/dang-nhap', 'Đăng nhập'],
+  it.each([['/', null], ['/kham-pha', null], ['/truyen/x', 'Trang truyện'], ['/truyen/x/binh-luan', 'Bình luận'], ['/truyen/x/danh-gia', 'Đánh giá'], ['/dang-nhap', 'Đăng nhập'],
     ['/dang-ky', 'Đăng ký'], ['/quen-mat-khau', 'Quên mật khẩu'], ['/tac-gia/truyen', 'Khu tác giả'], ['/quan-tri', 'Quản trị'], ['/thong-bao', 'Thông báo']])(
     'screenTitle(%s) = %s', (p, t) => { expect(screenTitle(p)).toBe(t) })
 

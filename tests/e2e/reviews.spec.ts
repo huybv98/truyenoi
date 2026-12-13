@@ -74,3 +74,11 @@ test('chấm, sửa rồi xóa đánh giá', async ({ page }, info) => {
   await expect(block.getByRole('button', { name: 'Chấm điểm của bạn' })).toBeVisible()
   await expect(heading).toContainText(before ? `${before} lượt` : 'Chưa có')
 })
+
+test('trang tất cả đánh giá', async ({ page }) => {
+  await page.goto('/truyen/kiem-tam-van-dao')
+  await reviews(page).getByRole('link', { name: 'Xem tất cả 4 đánh giá' }).click()
+  await expect(page).toHaveURL(/\/truyen\/kiem-tam-van-dao\/danh-gia$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Đánh giá (4)')
+  await expect(page.getByTestId('review')).toHaveCount(4)
+})

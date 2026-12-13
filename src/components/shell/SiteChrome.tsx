@@ -11,7 +11,7 @@ import { UnreadProvider } from './unread'
 
 // Sub-screen titles for the app header; null means a main screen.
 export function screenTitle(pathname: string): string | null {
-  if (pathname.startsWith('/truyen')) return pathname.endsWith('/binh-luan') ? 'Bình luận' : 'Trang truyện'
+  if (pathname.startsWith('/truyen')) return pathname.endsWith('/binh-luan') ? 'Bình luận' : pathname.endsWith('/danh-gia') ? 'Đánh giá' : 'Trang truyện'
   if (pathname === '/dang-nhap') return 'Đăng nhập'
   if (pathname === '/dang-ky') return 'Đăng ký'
   if (pathname === '/quen-mat-khau') return 'Quên mật khẩu'
