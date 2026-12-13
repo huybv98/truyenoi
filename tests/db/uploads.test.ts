@@ -14,7 +14,7 @@ import { headObject, putObject } from '@/server/storage'
 let viewer: Me | null = null
 vi.mock('@/server/session', () => ({ getViewer: async () => viewer }))
 
-const me = (id: string, role: Me['role']): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const me = (id: string, role: Me['role']): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const U1 = me('u1', 'author')
 const KHAC = me('u-khac', 'author')
 const ADMIN = me('u-thu-ha', 'admin')

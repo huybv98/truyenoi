@@ -92,6 +92,13 @@
       "when": 1797175891500,
       "tag": "0012_adult",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797178098379,
+      "tag": "0013_reader_settings",
+      "breakpoints": true
     }
   ]
 }

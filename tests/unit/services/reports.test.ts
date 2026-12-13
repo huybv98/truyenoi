@@ -9,7 +9,7 @@ import { getStory } from '@/server/services/stories'
 beforeEach(resetMockState)
 afterEach(() => { vi.useRealTimers() })
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const ADMIN = viewerOf('u-thu-ha', 'admin')
 const KIEM_TAM = 'kiem-tam-van-dao'
 // Seed: Hoàng Long's comment on Kiếm Tâm has two reports, one review by Đức Huy has one.

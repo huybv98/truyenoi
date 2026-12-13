@@ -13,7 +13,7 @@ import { resetMockState } from '@/server/mock/repo'
 
 let role: 'reader' | 'author' | 'admin' = 'author'
 vi.mock('@/server/session', () => ({
-  getViewer: async () => ({ id: role === 'admin' ? 'u-khac' : 'u1', name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false }),
+  getViewer: async () => ({ id: role === 'admin' ? 'u-khac' : 'u1', name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null }),
 }))
 
 beforeEach(() => { resetMockState(); role = 'author' })

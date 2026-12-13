@@ -15,7 +15,7 @@ vi.mock('@/server/cloudflare', () => ({ workerRequestsToday: async () => worker.
 const backups = vi.hoisted(() => ({ bytes: 0 }))
 vi.mock('@/server/storage', async (orig) => ({ ...(await orig<typeof import('@/server/storage')>()), backupBytes: async () => backups.bytes }))
 
-const U1: Me = { id: 'u1', name: 'x', email: 'x@x', avatarUrl: null, role: 'author', showAdult: false }
+const U1: Me = { id: 'u1', name: 'x', email: 'x@x', avatarUrl: null, role: 'author', showAdult: false, readerSettings: null }
 const GiB = 1024 ** 3
 const DB_FULL = 0.9 * 0.5 * GiB
 const BLOCKED = { status: 503, code: 'UPLOAD_BLOCKED', message: 'Bộ nhớ hệ thống sắp đầy, tạm thời chưa thể lưu nội dung chương' }

@@ -45,7 +45,7 @@ describe('shell', () => {
   })
 
   it('lời chào có tên và nút quay lại màn phụ', () => {
-    const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false }
+    const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false, readerSettings: null }
     const { unmount } = render(<ThemeProvider><Header variant="main" viewer={me} genres={[]} path="/" /></ThemeProvider>)
     expect(screen.getByText('Xin chào, Minh An')).toBeInTheDocument()
     unmount()
@@ -118,7 +118,7 @@ describe('HeroCarousel', () => {
 })
 
 describe('Header', () => {
-  const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false }
+  const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false, readerSettings: null }
   const sub = (path = '/truyen/x') => <ThemeProvider><Header variant="sub" title="Trang truyện" viewer={me} genres={[]} path={path} /></ThemeProvider>
   afterEach(() => { nav.back.mockClear(); nav.push.mockClear(); Object.defineProperty(document, 'referrer', { value: '', configurable: true }) })
 

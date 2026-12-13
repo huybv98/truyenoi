@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import { toComicSettings, toTextSettings } from '@/lib/reader-settings'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -73,7 +74,18 @@ export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
   body: z.string(), chapterN: z.number().nullable(), likes: z.number(), likedByViewer: z.boolean(), createdAt: z.string(), replies: z.array(commentSchema),
 }))
 
-export const meSchema: z.ZodType<Me> = z.object({ id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role, showAdult: z.boolean().default(false) })
+// Request body and response alike. A bad value inside text/comic falls back to its default, as the reader's local copy does;
+// a missing or bad updatedAt is a 400, since last-write-wins cannot order it.
+export const readerSettingsSchema: z.ZodType<ReaderSettings, unknown> = z.object({
+  text: z.unknown().transform(toTextSettings).optional(),
+  comic: z.unknown().transform(toComicSettings).optional(),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+export const meSchema: z.ZodType<Me> = z.object({
+  id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role, showAdult: z.boolean().default(false),
+  // Added later: a server without the field reads as nothing synced.
+  readerSettings: readerSettingsSchema.nullable().default(null),
+})
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),

@@ -1,4 +1,4 @@
-import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, Notification, ReaderSettings, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, PageRef, Repo, ReviewRow, StoryRow, StoryViewer } from '@/server/repo'
@@ -423,7 +423,7 @@ export const mockRepo: Repo = {
 
   async findUser(id) {
     const u = st().users.find((x) => x.id === id)
-    return u ? { ...cp(u), showAdult: st().showAdult.has(id) } : null
+    return u ? { ...cp(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null) } : null
   },
   async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },
   async queryUsers(o) {
@@ -446,6 +446,13 @@ export const mockRepo: Repo = {
   async setShowAdult(userId, on) {
     if (on) st().showAdult.add(userId)
     else st().showAdult.delete(userId)
+  },
+  async saveReaderSettings(userId, s) {
+    const cur = st().readerSettings.get(userId)
+    if (cur && Date.parse(s.updatedAt) < Date.parse(cur.updatedAt)) return cp(cur)
+    const next: ReaderSettings = { ...cur, ...(s.text && { text: s.text }), ...(s.comic && { comic: s.comic }), updatedAt: s.updatedAt }
+    st().readerSettings.set(userId, cp(next))
+    return cp(next)
   },
 
   async adminCounts() {

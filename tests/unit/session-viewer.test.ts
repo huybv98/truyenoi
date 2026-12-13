@@ -9,7 +9,7 @@ beforeEach(() => { cookie = undefined })
 
 it.each(['reader', 'author', 'admin'] as const)('getViewer đọc vai trò %s', async (role) => {
   cookie = role
-  expect(await getViewer()).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role, showAdult: false })
+  expect(await getViewer()).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role, showAdult: false, readerSettings: null })
 })
 it.each([undefined, 'mod', 'xyz', ''])('getViewer null với cookie %s', async (v) => {
   cookie = v
@@ -28,7 +28,7 @@ it('thiếu quyền về trang chủ', async () => {
 })
 it('admin thỏa mọi vai trò, tác giả thỏa author', async () => {
   cookie = 'admin'
-  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'admin', showAdult: false })
+  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'admin', showAdult: false, readerSettings: null })
   cookie = 'author'
-  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'author', showAdult: false })
+  expect(await need('/x', 'author')).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role: 'author', showAdult: false, readerSettings: null })
 })

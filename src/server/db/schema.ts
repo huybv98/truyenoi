@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
+import type { ReaderSettings } from '@/lib/api/types'
 import {
-  type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex,
+  type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -21,6 +22,8 @@ export const user = pgTable('user', {
   mutedUntil: timestamp({ withTimezone: true }),
   // "Hiện truyện 18+" on the Tôi screen (spec 2026-12-13-pwa-18); off until the user confirms they are 18.
   showAdult: boolean().notNull().default(false),
+  // Reader settings synced across devices (spec 2026-12-13-dong-bo-cai-dat-doc). Only written through readerSettingsSchema.
+  readerSettings: jsonb().$type<ReaderSettings>(),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
 
 export const session = pgTable('session', {

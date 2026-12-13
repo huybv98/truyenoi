@@ -1,4 +1,4 @@
-import { and, asc, count, eq, or, sql, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, isNull, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -12,9 +12,9 @@ const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${
 
 const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes }
 
-export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult'> = {
+export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
-    const [r] = await db().select({ ...userCols, showAdult: user.showAdult }).from(user).where(eq(user.id, id))
+    const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings }).from(user).where(eq(user.id, id))
     return r ?? null
   },
   async findUserByEmail(email) {
@@ -36,5 +36,15 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
   },
   async setShowAdult(id, on) {
     await db().update(user).set({ showAdult: on, updatedAt: new Date() }).where(eq(user.id, id))
+  },
+  // One conditional statement, so a concurrent save cannot slip between the time check and the write. jsonb || keeps a part s leaves out.
+  async saveReaderSettings(id, s) {
+    const newer = or(isNull(user.readerSettings), sql`(${user.readerSettings}->>'updatedAt')::timestamptz <= ${s.updatedAt}::timestamptz`)
+    const [r] = await db().update(user)
+      .set({ readerSettings: sql`coalesce(${user.readerSettings}, '{}'::jsonb) || ${JSON.stringify(s)}::jsonb` })
+      .where(and(eq(user.id, id), newer)).returning({ s: user.readerSettings })
+    if (r?.s) return r.s
+    const [cur] = await db().select({ s: user.readerSettings }).from(user).where(eq(user.id, id))
+    return cur?.s ?? s
   },
 }

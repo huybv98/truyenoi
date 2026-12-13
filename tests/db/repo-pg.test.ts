@@ -8,7 +8,7 @@ import { setFollow } from '@/server/services/library'
 import { queryStories } from '@/server/services/stories'
 import { mediaUrl } from '@/server/media-url'
 
-const ADMIN: Me = { id: 'u-admin', name: 'Quản trị', email: 'a@x', avatarUrl: null, role: 'admin', showAdult: false }
+const ADMIN: Me = { id: 'u-admin', name: 'Quản trị', email: 'a@x', avatarUrl: null, role: 'admin', showAdult: false, readerSettings: null }
 
 it('MOCK=0 chọn pgRepo', async () => {
   const { pgRepo } = await import('@/server/db/repo')

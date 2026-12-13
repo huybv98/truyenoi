@@ -38,7 +38,7 @@ afterEach(() => { delete process.env.MOCK })
 
 const req = (method: string, body?: unknown) => new Request('http://x', { method, body: body === undefined ? undefined : JSON.stringify(body) })
 const idCtx = (id: string) => ({ params: Promise.resolve({ id }) })
-const viewerAdmin = { id: 'u-khac', name: 'x', email: 'x@x', avatarUrl: null, role: 'admin' as const, showAdult: false }
+const viewerAdmin = { id: 'u-khac', name: 'x', email: 'x@x', avatarUrl: null, role: 'admin' as const, showAdult: false, readerSettings: null }
 const storyBody = { title: 'Truyện Mới', type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'mô tả', coverKey: null }
 
 it('cookie admin xóa được truyện trùng', async () => {

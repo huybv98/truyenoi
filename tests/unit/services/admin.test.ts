@@ -8,7 +8,7 @@ import { listNotifications } from '@/server/services/notifications'
 
 beforeEach(resetMockState)
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const ADMIN = viewerOf('u-khac', 'admin')
 
 it('tổng quan', async () => {

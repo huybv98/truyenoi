@@ -6,7 +6,7 @@ import { listNotifications } from '@/server/services/notifications'
 
 beforeEach(resetMockState)
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const READER = viewerOf('u-kiem-khach', 'reader')
 const ADMIN = viewerOf('u-thu-ha', 'admin')
 // Owned by u1 (Minh An); the seed has one open claim, on Mùa Hạ Năm Ấy.

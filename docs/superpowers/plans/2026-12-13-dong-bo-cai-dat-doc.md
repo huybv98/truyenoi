@@ -67,7 +67,7 @@
 
 **Files:**
 - Modify: `src/server/db/schema.ts` (`user.readerSettings` jsonb); Create: `drizzle/0013_reader_settings.sql` + `drizzle/meta/*`
-- Modify: `src/lib/api/types.ts` (`Me.readerSettings`)
+- Modify: `src/lib/api/types.ts` (`ReaderSettings`, `Me.readerSettings`), `src/lib/api/schemas.ts` (`readerSettingsSchema`, `meSchema.readerSettings` mặc định `null` cho server cũ; phải đi cùng `Me` để `meSchema` vẫn khớp kiểu)
 - Modify: `src/server/repo.ts` (`UserRow.readerSettings`, `saveReaderSettings`), `src/server/db/repo/users.ts`, `src/server/mock/state.ts`, `src/server/mock/repo.ts`
 - Modify: `src/server/session.ts`, `src/server/services/users.ts` (`saveReaderSettings`)
 - Test: Create `tests/unit/services/reader-settings.test.ts`; `tests/db/parity.test.ts`; fixture `Me` thêm `readerSettings: null`
@@ -88,7 +88,6 @@
 
 **Files:**
 - Create: `src/app/api/v1/me/reader-settings/route.ts`
-- Modify: `src/lib/api/schemas.ts` (`readerSettingsSchema`, `meSchema.readerSettings` mặc định `null` cho server cũ)
 - Modify: `docs/superpowers/specs/2026-12-10-truyen-api-design.md`
 - Test: `tests/unit/api/authed-routes.test.ts`
 

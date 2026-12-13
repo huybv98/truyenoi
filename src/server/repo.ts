@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -39,7 +39,7 @@ export interface ClaimRow {
 }
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
-export type UserRow = AdminUser & { showAdult: boolean }
+export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
 // ownerId is who the file is billed to (the story owner, else the uploader).
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
@@ -151,6 +151,8 @@ export interface Repo {
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
   setShowAdult(userId: string, on: boolean): Promise<void>
+  // Ignored when s.updatedAt is older than the stored copy; a part s leaves out keeps its stored value. Returns what is stored afterwards.
+  saveReaderSettings(userId: string, s: ReaderSettings): Promise<ReaderSettings>
 
   // pending: author applications and stories waiting, reported items, open copyright claims
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number; pending: number }>

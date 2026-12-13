@@ -1,4 +1,4 @@
-import type { AdminUser, Notification } from '@/lib/api/types'
+import type { AdminUser, Notification, ReaderSettings } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
 import type { ApplicationRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'
@@ -21,6 +21,7 @@ export interface State {
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   mutes: Map<string, string> // userId -> muted until (ISO)
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
+  readerSettings: Map<string, ReaderSettings>
   claims: ClaimRow[]
   notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
@@ -56,6 +57,7 @@ function initState(): State {
     notificationReads: new Map(),
     mutes: new Map(),
     showAdult: new Set(),
+    readerSettings: new Map(),
     claims: mockDb.copyrightClaims.map((c) => ({ ...c })),
     notices: [],
     seq: 1000,

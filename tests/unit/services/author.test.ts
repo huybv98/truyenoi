@@ -15,7 +15,7 @@ vi.mock('@/server/session', () => ({ getViewer: async () => session }))
 beforeEach(() => { resetMockState(); session = U1 })
 
 // Authorization reads the session role, so each viewer carries its own role.
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const U1 = viewerOf('u1', 'author')
 const KHAC = viewerOf('u-khac', 'author')
 const ADMIN = viewerOf('u-thu-ha', 'admin')

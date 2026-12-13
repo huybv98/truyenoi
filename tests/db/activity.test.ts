@@ -15,7 +15,7 @@ import { pageNotifications } from '@/server/services/notifications'
 let viewer: Me | null = null
 vi.mock('@/server/session', () => ({ getViewer: async () => viewer }))
 
-const me = (id: string, role: Me['role']): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
+const me = (id: string, role: Me['role']): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null })
 const U1 = me('u1', 'author') // "Minh An", owns and follows kiem-tam
 const KHAC = me('u-khac', 'author') // "Người Khác"
 const STORY = 'kiem-tam-id'

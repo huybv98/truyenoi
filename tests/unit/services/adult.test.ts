@@ -13,7 +13,7 @@ beforeEach(resetMockState)
 
 // Seeded 18+ stories (spec 2026-12-13-pwa-18): appended, so every other seeded list stays as it was.
 const ADULT = ['dem-trang-sai-gon', 'huyet-nguyet-lau']
-const U1: Me = { id: 'u1', name: 'x', email: 'x@x', avatarUrl: null, role: 'author', showAdult: false }
+const U1: Me = { id: 'u1', name: 'x', email: 'x@x', avatarUrl: null, role: 'author', showAdult: false, readerSettings: null }
 
 const all = async (showAdult: boolean) => {
   const [a, b] = [await queryStories({ pageSize: 50 }, showAdult), await queryStories({ pageSize: 50, page: 2 }, showAdult)]

@@ -1,4 +1,4 @@
-import type { AdminUser, Me } from '@/lib/api/types'
+import type { AdminUser, Me, ReaderSettings } from '@/lib/api/types'
 import { getRepo } from '@/server/repo'
 import { notFound, requireSession } from './shared'
 
@@ -17,4 +17,13 @@ export async function setShowAdult(viewer: Me | null, on: boolean): Promise<{ sh
   const me = requireSession(viewer)
   await getRepo().setShowAdult(me.id, on)
   return { showAdult: on }
+}
+
+// Last write wins by the device's edit time (spec 2026-12-13-dong-bo-cai-dat-doc). A time ahead of the server is pulled back to now,
+// so a device whose clock runs fast cannot lock every other device out.
+// shortcut: a device whose clock runs slow can still lose a newer edit; move to server-assigned versions if that shows up.
+export async function saveReaderSettings(viewer: Me | null, s: ReaderSettings): Promise<ReaderSettings> {
+  const me = requireSession(viewer)
+  const at = new Date(Math.min(Date.parse(s.updatedAt), Date.now())).toISOString()
+  return getRepo().saveReaderSettings(me.id, { ...s, updatedAt: at })
 }

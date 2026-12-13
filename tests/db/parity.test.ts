@@ -62,6 +62,18 @@ it('truyện 18+: danh sách, liên quan, bình luận gần đây và cài đ�
   for (const on of [undefined, true]) expect(await recent(pgRepo, on)).toEqual(await recent(mockRepo, on))
   for (const id of ['u-kiem-khach', 'u1']) expect(await pgRepo.findUser(id)).toEqual(await mockRepo.findUser(id))
 })
+it('cài đặt đọc: bỏ bản cũ hơn, giữ phần không gửi, findUser giống nhau', async () => {
+  const text = { fontSize: 22, font: 'sans' as const, lineHeight: 2.1 as const, bg: 'black' as const, width: 'full' as const }
+  const comic = { gap: true, quality: 'save' as const, bg: 'white' as const, width: 'lg' as const, mode: 'page' as const, direction: 'rtl' as const }
+  const run = async (r: typeof pgRepo) => [
+    await r.saveReaderSettings('u1', { text, updatedAt: '2026-12-13T10:00:00.000Z' }),
+    await r.saveReaderSettings('u1', { comic, updatedAt: '2026-12-13T09:00:00.000Z' }), // older: ignored
+    await r.saveReaderSettings('u1', { comic, updatedAt: '2026-12-13T10:00:00.000Z' }), // same time: written
+    await r.saveReaderSettings('u1', { text: { ...text, fontSize: 14 }, updatedAt: '2026-12-13T11:00:00.000Z' }),
+    await r.findUser('u1'), await r.findUser('u-khac'),
+  ]
+  expect(await run(pgRepo)).toEqual(await run(mockRepo))
+})
 it('truyện liên quan, gợi ý tác giả, truyện trùng giống nhau', async () => {
   for (const id of ['kiem-tam-id', 'hai-tac-id', 'gen-7-id']) {
     expect((await pgRepo.relatedStories(id, 10)).map((s) => s.slug)).toEqual((await mockRepo.relatedStories(id, 10)).map((s) => s.slug))
