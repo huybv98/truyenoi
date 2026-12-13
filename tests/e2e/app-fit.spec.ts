@@ -51,7 +51,7 @@ test.describe('tác giả', () => {
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
     // The bottom bar: the innermost box holding both the cancel link and the publish button.
     const bar = page.locator('div').filter({ has: page.getByRole('link', { name: 'Hủy' }) }).filter({ has: page.getByRole('button', { name: 'Đăng chương' }) }).last()
-    const mids = [await middle(bar.getByRole('link', { name: 'Hủy' })), await middle(bar.getByRole('button', { name: 'Đăng chương' }))]
+    const mids = [await middle(bar.getByRole('link', { name: 'Hủy' })), await middle(bar.getByRole('button', { name: 'Lưu nháp' })), await middle(bar.getByRole('button', { name: 'Đăng chương' }))]
     expect(Math.max(...mids) - Math.min(...mids)).toBeLessThanOrEqual(1)
   })
 

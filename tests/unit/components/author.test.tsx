@@ -8,7 +8,8 @@ import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
 
 const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
 vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
 vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a), compressAudio: (...a: unknown[]) => h.compressAudio(...a), readDuration: (...a: unknown[]) => h.readDuration(...a) }))
@@ -18,6 +19,7 @@ const revoke = vi.fn()
 beforeEach(() => {
   n = 0
   revoke.mockReset()
+  router.push.mockReset(); router.refresh.mockReset(); router.replace.mockReset()
   h.apiFetch.mockReset()
   h.uploadFile.mockReset()
   h.compressImage.mockReset().mockImplementation(async (f: Blob) => f)
@@ -84,6 +86,36 @@ describe('ChapterForm nút đăng (#438)', () => {
     expect(await screen.findByText('Máy chủ từ chối nội dung')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Đăng chương' })).not.toHaveAttribute('aria-busy')
     expect(screen.getByRole('status')).not.toHaveTextContent('Đã đăng')
+  })
+})
+
+describe('ChapterForm lưu nháp', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  it('chương mới: tạo nháp, không gọi publish, chuyển sang trang sửa', async () => {
+    h.apiFetch.mockResolvedValue({ id: 's:7' })
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tac-gia/chuong/s:7/sua'))
+    expect(h.apiFetch.mock.calls.map((c) => c[0])).toEqual(['/api/v1/author/stories/s/chapters'])
+    // The toast needs ToastProvider (absent here); the publish button must not claim "Đã đăng".
+    expect(screen.getByRole('status')).not.toHaveTextContent('Đã đăng')
+  })
+  it('nháp có sẵn: PATCH rồi làm mới, không publish', async () => {
+    h.apiFetch.mockResolvedValue({ id: 'c1' })
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'draft', audio: null }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled())
+    expect(h.apiFetch.mock.calls.map((c) => [c[0], c[2].method])).toEqual([['/api/v1/author/chapters/c1', 'PATCH']])
+  })
+  it('chương đã đăng: không có nút Lưu nháp', () => {
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
+    expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull()
+  })
+  it('thiếu tên chương: không gọi API, lỗi hiện ở ô', () => {
+    render(<ChapterForm {...base} initial={{ n: 1, title: '', paragraphs: ['a'] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(screen.getByText('Nhập tên chương')).toBeInTheDocument()
+    expect(h.apiFetch).not.toHaveBeenCalled()
   })
 })
 

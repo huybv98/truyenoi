@@ -73,7 +73,7 @@ export function ChapterForm(p: ChapterFormProps) {
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + open.length, e + open.length) })
   }
 
-  async function submit() {
+  async function save(publish: boolean) {
     const f: Record<string, string> = {}
     if (!Number.isInteger(num) || num < 1) f.n = 'Số chương không hợp lệ'
     if (!title.trim()) f.title = 'Nhập tên chương'
@@ -94,6 +94,14 @@ export function ChapterForm(p: ChapterFormProps) {
       if (p.type === 'text') {
         if (audio && !audio.existing) await call(json(`/api/v1/author/chapters/${id}/audio`, 'PUT', { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes }), chapterAudioSchema)
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
+      }
+      if (!publish) {
+        toast('Đã lưu nháp')
+        // A new draft moves to its edit page so the next save PATCHes instead of creating another.
+        if (!p.chapter) router.replace(`/tac-gia/chuong/${id}/sua`)
+        else router.refresh()
+        setBusy(false)
+        return
       }
       if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
       setDone(true)
@@ -156,12 +164,13 @@ export function ChapterForm(p: ChapterFormProps) {
         )}
       </div>
       <div className="bleed sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-sf py-3">
-        <Button asChild variant="outline"><Link href={backHref}>Hủy</Link></Button>
-        <span className="flex-1" />
-        {/* Phones keep the bar to one row: the draft button is not built yet, and the tabs above already switch to preview. */}
-        <Button type="button" variant="outline" disabled className="max-md:hidden">Lưu nháp <span className="rounded-sm bg-sf2 px-1 text-2xs">Sắp có</span></Button>
-        {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')} className="max-md:hidden">Xem trước</Button>}
-        <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void submit()} />
+        {/* Narrow phones (360px) fit Hủy, Lưu nháp and Đăng chương on one row only with tighter button padding. */}
+        <Button asChild variant="outline" className="max-md:px-3"><Link href={backHref}>Hủy</Link></Button>
+        <div className="ml-auto flex items-center gap-2">
+          {!published && <Button type="button" variant="outline" disabled={busy} onClick={() => void save(false)} className="max-md:px-3">Lưu nháp</Button>}
+          {mode === 'edit' && <Button type="button" variant="outline" onClick={() => setMode('preview')} className="max-md:hidden">Xem trước</Button>}
+          <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void save(true)} />
+        </div>
       </div>
     </div>
   )
