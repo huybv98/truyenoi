@@ -19,12 +19,6 @@ test('app: chương cuối ngừng nối', async ({ page }, info) => {
   await page.getByTestId('reader-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
   await expect(page.getByText('Bạn đã đọc tới chương mới nhất')).toBeVisible()
 })
-test('web: nút công cụ và khung đọc toàn màn', async ({ page }, info) => {
-  test.skip(info.project.name !== 'web'); await page.goto('/truyen/kiem-tam-van-dao/chuong/500')
-  await expect(page.getByRole('button', { name: 'Chương sau' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Mở công cụ đọc' }).click(); await page.getByRole('button', { name: 'Chữ và màu' }).click()
-  await page.getByRole('button', { name: 'Toàn màn' }).click(); await expect(page.getByTestId('reader-article')).toHaveCSS('max-width', 'none')
-})
 for (const n of ['0', 'abc', '99999']) {
   test(`chương ${n} là 404`, async ({ page }) => {
     const r = await page.goto(`/truyen/kiem-tam-van-dao/chuong/${n}`); expect(r?.status()).toBe(404)

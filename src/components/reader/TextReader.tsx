@@ -6,7 +6,7 @@ import { useState, type CSSProperties } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
-import type { Chapter, TextSettings } from '@/lib/api/types'
+import type { Chapter, ReaderSettings, TextSettings } from '@/lib/api/types'
 import { RBG, WIDTHS } from '@/lib/reader-settings'
 import { useTextSettings } from './readerSettings'
 import { Paragraph } from './inline'
@@ -21,11 +21,12 @@ import { useReadProgress } from './useReadProgress'
 type TextChapter = Extract<Chapter, { kind: 'text' }>
 type Panel = 'toc' | 'text' | null
 
-export function TextReader({ slug, first, total, isLoggedIn }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean }) {
+// account: the viewer's synced reader settings, so the server render already uses them.
+export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
   const hydrated = useHydrated()
-  const [settings, update] = useTextSettings()
+  const [settings, update] = useTextSettings(account, isLoggedIn)
   const [panel, setPanel] = useState<Panel>(null)
   const [lastLight, setLastLight] = useState<TextSettings['bg']>('paper')
   const { chapters, currentN, atEnd, sentinelRef, loading, error, retry, reset } = useChapterChain(slug, first, total, hydrated && !isWeb)

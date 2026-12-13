@@ -19,36 +19,7 @@ async function comic(page: Page, n: number) {
   if (c.kind !== 'comic') throw new Error('expected a comic chapter')
   return c
 }
-async function openSettings(page: Page) {
-  const tool = page.getByRole('button', { name: 'Cài đặt đọc' })
-  if (!(await tool.isVisible())) await page.getByRole('button', { name: 'Mở công cụ đọc' }).click()
-  await tool.click()
-}
 
-test('lật trang: phím, hướng phải sang trái, nhớ sau khi tải lại', async ({ page }, info) => {
-  test.skip(info.project.name !== 'web')
-  await page.goto(`${STORY}/chuong/60`)
-  await openSettings(page)
-  await page.getByRole('button', { name: 'Lật trang' }).click()
-  await page.keyboard.press('Escape')
-  await expect(pageImg(page, 60, 1)).toBeVisible()
-  await expect(page.getByText(/^Trang 1 \/ \d+ · Chương 60\//)).toBeVisible()
-  await page.keyboard.press('ArrowRight')
-  await expect(pageImg(page, 60, 2)).toBeVisible()
-  await page.keyboard.press('PageDown')
-  await expect(pageImg(page, 60, 3)).toBeVisible()
-  await openSettings(page)
-  await page.getByRole('button', { name: 'Phải → trái' }).click()
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('ArrowLeft')
-  await expect(pageImg(page, 60, 4)).toBeVisible()
-  await page.keyboard.press('ArrowRight')
-  await expect(pageImg(page, 60, 3)).toBeVisible()
-  await page.reload()
-  await expect(pageImg(page, 60, 1)).toBeVisible()
-  await page.keyboard.press('ArrowLeft')
-  await expect(pageImg(page, 60, 2)).toBeVisible()
-})
 test('app: chạm hai bên lật trang, vuốt, chạm giữa mở menu', async ({ page }, info) => {
   test.skip(info.project.name !== 'app')
   await pageMode(page)

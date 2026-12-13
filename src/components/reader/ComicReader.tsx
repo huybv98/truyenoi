@@ -3,7 +3,7 @@
 import { ChatCircle, GearSix, List } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
 import { useState, type CSSProperties } from 'react'
-import type { Chapter } from '@/lib/api/types'
+import type { Chapter, ReaderSettings } from '@/lib/api/types'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -22,11 +22,12 @@ import { useReadProgress } from './useReadProgress'
 type ComicChapter = Extract<Chapter, { kind: 'comic' }>
 type Panel = 'toc' | 'settings' | null
 
-export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; first: ComicChapter; total: number; isLoggedIn: boolean }) {
+// account: the viewer's synced reader settings, so the server render already uses them (page mode included).
+export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: ComicChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
   const hydrated = useHydrated()
-  const [settings, update] = useComicSettings()
+  const [settings, update] = useComicSettings(account, isLoggedIn)
   const [panel, setPanel] = useState<Panel>(null)
   const paged = settings.mode === 'page'
   // Bumped by a TOC jump to the chapter already open, so page mode goes back to its first page.

@@ -10,6 +10,9 @@ const MODERATION = /(moderation|reports)\.spec\.ts$/
 // Turns the shared reader's "Hiện truyện 18+" on and off, which changes every list it sees: after the other specs, and in one
 // project only, so two projects never flip it under each other.
 const ADULT = /adult\.spec\.ts$/
+// Reader settings sync to the same shared account and every new context picks them up (page mode would reach the app project's
+// scroll-mode specs), so the specs that change them run here too, for the same reasons.
+const READER_SETTINGS = /reader-settings\.spec\.ts$/
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -17,12 +20,12 @@ export default defineConfig({
   globalSetup: './tests/e2e/global-setup.ts',
   use: { baseURL: 'http://localhost:3100', storageState: reader },
   projects: [
-    { name: 'app', use: app, testIgnore: [MODERATION, ADULT] },
-    { name: 'web', use: web, testIgnore: [MODERATION, ADULT] },
+    { name: 'app', use: app, testIgnore: [MODERATION, ADULT, READER_SETTINGS] },
+    { name: 'web', use: web, testIgnore: [MODERATION, ADULT, READER_SETTINGS] },
     // Approving, rejecting and taking a story down notify the shared accounts (mock: every role is u1; backend: the seeded author and reader), which
     // would move notifications.spec's bell count mid-test, so these run once every other spec has finished.
     { name: 'app-duyet', use: app, testMatch: MODERATION, dependencies: ['app', 'web'] },
-    { name: 'web-duyet', use: web, testMatch: [MODERATION, ADULT], dependencies: ['app', 'web'] },
+    { name: 'web-duyet', use: web, testMatch: [MODERATION, ADULT, READER_SETTINGS], dependencies: ['app', 'web'] },
   ],
   webServer: {
     // Production server: a plain `next dev` elsewhere in this repo holds Next 16's per-project dev lock.

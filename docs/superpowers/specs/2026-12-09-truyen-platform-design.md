@@ -181,7 +181,7 @@ Thứ tự các phần:
 - App: đọc hết chương thì chương sau tự nối tiếp bên dưới (có vạch "Hết chương N"). Thanh công cụ ẩn mặc định, chạm 2 lần vào nội dung để hiện/ẩn, lần đầu có gợi ý "Chạm 2 lần để mở menu". Thanh trên: quay lại, tên chương đang đọc. Thanh dưới: tiến độ (chương/tổng, %), Mục lục, Chữ và màu, Nền sáng/tối, Bình luận.
 - Web: đọc từng chương. Thanh trên chỉ có quay lại và tên chương. Mép phải, luôn ở giữa theo chiều cao màn hình, có 1 nút tròn chỉ có icon (tên hiện khi rê chuột); bấm vào thì mở ra 4 nút icon như thanh dưới của app và nút Đóng. Bảng cài đặt và mục lục mở thành khung nổi cạnh nút này. Khung chữ căn đúng giữa, đoạn văn căn đều 2 bên. Cuối chương có Chương trước / Chương sau và bình luận của chương.
 - Bảng "Chữ và màu", mỗi dòng gồm tên và lựa chọn: Cỡ chữ (A− / số / A+, 14–28, mặc định 18), Phông (Có chân / Không chân), Giãn dòng (Hẹp 1.5 / Vừa 1.8 / Rộng 2.1), Màu nền (trắng `#ffffff`, vàng giấy `#f8f5ee`, xanh dịu `#e3ebdf`, xám đen `#1f1f23`, đen `#000000`). Riêng web có thêm "Khung đọc": Hẹp 640px / Vừa 760px (mặc định) / Rộng 960px / Toàn màn.
-- Cài đặt đọc lưu trên máy (P0); đồng bộ theo tài khoản ở P1.
+- Cài đặt đọc lưu trên máy (P0); đồng bộ theo tài khoản (P1, làm 2026-12-13, spec `2026-12-13-dong-bo-cai-dat-doc`): cài đặt chữ và tranh lưu cả trên máy lẫn tài khoản, bản sửa sau cùng thắng; trình đọc render từ server đã theo cài đặt của tài khoản; đổi cài đặt thì gửi lên sau 1 giây không đổi nữa. Khách chỉ lưu trên máy.
 
 ### 6.8. Nghe audio
 

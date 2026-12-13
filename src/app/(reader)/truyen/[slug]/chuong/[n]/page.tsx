@@ -32,8 +32,8 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
     <>
       <h1 className="sr-only">{chapter.story.title}</h1>
       {chapter.kind === 'comic'
-        ? <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />
-        : <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} />}
+        ? <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} />
+        : <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} />}
     </>
   )
 }
