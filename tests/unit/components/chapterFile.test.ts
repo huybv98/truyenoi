@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CHAPTER_FILE_MAX, htmlToText, parseChapterText, readChapterFile } from '@/components/author/chapterFile'
+import { BULK_FILE_MAX, CHAPTER_FILE_MAX, fileText, htmlToText, parseChapterText, readChapterFile, splitChapters } from '@/components/author/chapterFile'
 
 describe('parseChapterText', () => {
   it('txt có BOM và CRLF: bỏ BOM, tách đoạn, nhận tiêu đề', () => {
@@ -54,4 +54,23 @@ describe('readChapterFile', () => {
     [new File(['khong phai zip'], 'a.docx'), 'Không đọc được tệp này'],
     [new File(['  \n\n '], 'a.TXT'), 'Tệp không có nội dung'],
   ])('tệp lỗi %#', async (f, msg) => { await expect(readChapterFile(f)).rejects.toThrow(msg) })
+})
+
+describe('cắt nhiều chương', () => {
+  it('lời giới thiệu thành chương không số; mỗi tiêu đề mở một chương; tiêu đề không tên; chương rỗng giữ lại', () => {
+    expect(splitChapters('\uFEFFTruyện X\r\nGiới thiệu\r\nChương 1: Mở đầu\r\nA\r\n\r\nB\r\nCHƯƠNG 2\r\nC\r\n**Chương 3 – Hết**')).toEqual([
+      { n: null, title: null, text: 'Truyện X\n\nGiới thiệu' },
+      { n: 1, title: 'Mở đầu', text: 'A\n\nB' },
+      { n: 2, title: null, text: 'C' },
+      { n: 3, title: 'Hết', text: '' },
+    ])
+  })
+  it('không có tiêu đề nào: cả tệp là một chương', () => {
+    expect(splitChapters('A\nB')).toEqual([{ n: null, title: null, text: 'A\n\nB' }])
+  })
+  it('tệp rỗng: không có chương', () => { expect(splitChapters(' \n ')).toEqual([]) })
+  it('fileText: giới hạn cỡ theo tham số, câu báo theo giới hạn đó', async () => {
+    await expect(fileText(new File([new Uint8Array(BULK_FILE_MAX + 1)], 'a.txt'), BULK_FILE_MAX)).rejects.toThrow('Tệp lớn hơn 20MB')
+    expect(await fileText(new File(['Chương 1\nA'], 'a.txt'), BULK_FILE_MAX)).toBe('Chương 1\nA')
+  })
 })

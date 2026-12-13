@@ -193,4 +193,22 @@ test.describe('khu tác giả: luồng đăng và sửa chương', () => {
     await row.getByRole('button', { name: 'Hủy hẹn' }).click()
     await expect(row.getByText('Nháp', { exact: true })).toBeVisible()
   })
+
+  test('nhập nhiều chương: xem trước, bỏ dòng trùng, tạo nháp', async ({ page }, info) => {
+    const n = num(info.project.name, 10)
+    await page.goto('/tac-gia/truyen/kiem-tam-id')
+    await page.getByRole('link', { name: 'Nhập nhiều chương' }).click()
+    await expect(page).toHaveURL(/\/tac-gia\/truyen\/kiem-tam-id\/nhap$/)
+    const book = `Chương 1: Trùng\nA\nChương ${n}: Mới nhập\nĐoạn một.\nĐoạn hai.`
+    await page.getByLabel('Chọn tệp truyện').setInputFiles({ name: 'bo-truyen.txt', mimeType: 'text/plain', buffer: Buffer.from(book) })
+    const rows = page.getByTestId('import-row')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.first()).toContainText('Trùng chương đã có')
+    await expect(page.getByRole('checkbox', { name: 'Chọn chương 1', exact: true })).not.toBeChecked()
+    await page.getByRole('button', { name: 'Tạo 1 chương nháp' }).click()
+    await expect(rows.nth(1)).toContainText('Đã tạo')
+    await page.getByRole('link', { name: 'Về trang quản lý truyện' }).click()
+    const row = page.getByTestId('author-chapter').filter({ hasText: `Chương ${n}: Mới nhập` })
+    await expect(row.getByText('Nháp', { exact: true })).toBeVisible()
+  })
 })

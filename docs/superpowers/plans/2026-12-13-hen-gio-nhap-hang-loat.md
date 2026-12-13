@@ -24,7 +24,7 @@
 10. **Zip:** `unzipSync` của `fflate` (không cần Worker, test chạy được trong jsdom). Zip 200MB toàn ảnh đã nén có thể đứng trình duyệt vài giây; ghi `shortcut:` trong code. Lỗi: "Tệp zip lớn hơn 200MB", "Tệp zip không có ảnh nào", "Không đọc được tệp zip này". Sắp theo cả đường dẫn bằng `Intl.Collator('vi', { numeric: true })`. Nút "Nhập từ zip" đặt trong khung kéo thả của `PageUploader`.
 11. **Nhập nhiều chương:** trang `/tac-gia/truyen/[id]/nhap`, nút "Nhập nhiều chương" ở trang quản lý truyện (chỉ truyện chữ; truyện tranh mở đường dẫn thì 404). Mỗi tệp tối đa 20MB (một tệp có thể chứa cả bộ). Cắt chương:
     - dòng tiêu đề nhận như `parseChapterText` (`Chương N`, `Chương N: Tên`, gạch ngang, đậm);
-    - đoạn trước tiêu đề đầu tiên (lời giới thiệu) và tệp không có tiêu đề nào thành một dòng không số, tên là tên tệp bỏ đuôi; số gán = số lớn nhất đã thấy (chương có sẵn và các dòng trước) + 1;
+    - đoạn trước tiêu đề đầu tiên (lời tựa) và tệp không có tiêu đề nào thành một dòng không số, tên là tên tệp bỏ đuôi; số gán nối tiếp sau số lớn nhất trong chương có sẵn và mọi số đọc được từ các tệp (để không lấy mất số của một chương thật); dòng lời tựa có ghi chú "Phần trước chương đầu tiên" và mặc định bỏ chọn;
     - tiêu đề không có tên → tên "Chương N".
     - Cảnh báo: "Trùng chương đã có", "Trùng số trong tệp", "Không có nội dung". Dòng có cảnh báo mặc định bỏ chọn; vẫn chọn lại được (máy chủ trả 409 thì dòng hiện lỗi).
     - Tạo lần lượt, thanh tiến độ (`Progress` của shadcn), dòng thành công ghi "Đã tạo" và khóa lại, dòng lỗi giữ lỗi và vẫn được chọn để bấm lại. Quá 500 dòng chọn → nút tắt, báo "Tối đa 500 chương mỗi lần".
