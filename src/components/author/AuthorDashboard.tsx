@@ -35,7 +35,7 @@ export function AuthorDashboard({ data }: { data: Data }) {
               <div className="min-w-0">
                 <Link href={`/tac-gia/truyen/${s.id}`} className="-my-2.5 block truncate py-2.5 text-base font-bold focus-visible:outline-2 focus-visible:outline-ac">{s.title}</Link>
                 <div className="mt-0.5 text-xs text-mu">{TYPE[s.type]} · {s.chapterCount} chương · {STATUS[s.status]}</div>
-                <div className="mt-0.5 text-xs text-mu">{formatCount(s.views)} lượt đọc · ★ {s.rating.toFixed(1)}{s.draftCount > 0 && <> · <span className="rounded-sm bg-acs px-2 py-px font-semibold text-ac">{s.draftCount} nháp</span></>}</div>
+                <div className="mt-0.5 text-xs text-mu">{formatCount(s.views)} lượt đọc · {s.ratingCount ? `★ ${s.rating.toFixed(1)}` : 'Chưa có đánh giá'}{s.draftCount > 0 && <> · <span className="rounded-sm bg-acs px-2 py-px font-semibold text-ac">{s.draftCount} nháp</span></>}</div>
               </div>
               <div className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1">
                 <Button asChild size="sm"><Link href={`/tac-gia/truyen/${s.id}/chuong/moi`}><Plus size={14} aria-hidden />Chương mới</Link></Button>

@@ -59,6 +59,8 @@ describe('shell', () => {
     expect(screen.getByText(/13k lượt đọc/)).toBeInTheDocument()
     rerender(<StoryListItem story={story} metaKind="rating" now={now} />)
     expect(screen.getByText(/★ 4.6/)).toBeInTheDocument()
+    rerender(<StoryListItem story={{ ...story, rating: 0, ratingCount: 0 }} metaKind="rating" now={now} />)
+    expect(screen.getByText(/Chưa có đánh giá/)).toBeInTheDocument()
     rerender(<StoryListItem story={story} metaKind="updated" now={now} />)
     expect(screen.getByText(/60 phút|1 giờ/)).toBeInTheDocument()
   })

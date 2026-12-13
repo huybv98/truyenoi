@@ -10,7 +10,7 @@ const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
 function metaText(s: StorySummary, kind: SortKey, now: Date): string {
   switch (kind) {
     case 'views': return `${formatCount(s.views)} lượt đọc`
-    case 'rating': return `★ ${s.rating.toFixed(1)}`
+    case 'rating': return s.ratingCount ? `★ ${s.rating.toFixed(1)}` : 'Chưa có đánh giá'
     case 'newest': return new Date(s.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
     case 'updated': return `${timeAgo(s.updatedAt, now)} trước`
   }

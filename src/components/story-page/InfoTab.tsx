@@ -23,7 +23,7 @@ export function InfoTab({ story }: { story: StoryDetail }) {
     <div className="pt-4">
       <div className="flex gap-2.5 md:gap-3.5">
         <Stat icon={<Eye size={17} aria-hidden />} value={formatCount(story.views)} label="Lượt đọc" />
-        <Stat icon={<Star size={17} aria-hidden />} value={String(story.rating)} label="Đánh giá" />
+        <Stat icon={<Star size={17} aria-hidden />} value={story.ratingCount ? story.rating.toFixed(1) : 'Chưa có'} label="Đánh giá" />
         <Stat icon={<Book size={17} aria-hidden />} value={String(story.chapterCount)} label="Chương" />
       </div>
       <div className="mt-3.5 flex items-baseline gap-3">
