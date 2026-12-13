@@ -13,6 +13,7 @@ import { GET as users } from '@/app/api/v1/admin/users/route'
 import { GET as duplicates } from '@/app/api/v1/admin/duplicates/route'
 import { GET as me } from '@/app/api/v1/me/route'
 import { PUT as settings } from '@/app/api/v1/me/settings/route'
+import { PUT as readerSettings } from '@/app/api/v1/me/reader-settings/route'
 import { GET as stories } from '@/app/api/v1/stories/route'
 import { resetMockState } from '@/server/mock/repo'
 
@@ -139,4 +140,28 @@ it('truyện 18+: ẩn mặc định; PUT /me/settings bật thì /stories, rela
   // Story pages stay reachable through the API: the gate is the client's (spec 2026-12-13-pwa-18).
   cookie = undefined
   expect((await (await story(get(), slugCtx('dem-trang-sai-gon'))).json()).adult).toBe(true)
+})
+
+it('cài đặt đọc: PUT /me/reader-settings lưu, GET /me trả lại; bản cũ hơn nhận bản đang lưu; khách 401', async () => {
+  const put = (body: unknown) => new Request('http://x/', { method: 'PUT', body: JSON.stringify(body) })
+  const text = { fontSize: 22, font: 'sans', lineHeight: 2.1, bg: 'black', width: 'lg' }
+  expect((await readerSettings(put({ text, updatedAt: '2026-12-13T10:00:00.000Z' }))).status).toBe(401)
+  cookie = 'reader'
+  expect((await (await me()).json()).readerSettings).toBeNull()
+  // Missing or bad updatedAt cannot be ordered: 400. A bad value inside text falls back to its default.
+  expect((await readerSettings(put({ text }))).status).toBe(400)
+  expect((await readerSettings(put({ text, updatedAt: 'hôm qua' }))).status).toBe(400)
+  expect((await readerSettings(put([]))).status).toBe(400)
+  const r = await readerSettings(put({ text: { ...text, bg: 'hồng', fontSize: 99 }, comic: { mode: 'page' }, updatedAt: '2026-12-13T10:00:00.000Z' }))
+  expect(r.status).toBe(200)
+  const saved = {
+    text: { ...text, bg: 'paper', fontSize: 28 },
+    comic: { gap: false, quality: 'auto', bg: 'black', width: 'md', mode: 'page', direction: 'ltr' },
+    updatedAt: '2026-12-13T10:00:00.000Z',
+  }
+  expect(await r.json()).toEqual(saved)
+  expect((await (await me()).json()).readerSettings).toEqual(saved)
+  const old = await readerSettings(put({ text, updatedAt: '2026-12-13T09:00:00.000Z' }))
+  expect(old.status).toBe(200)
+  expect(await old.json()).toEqual(saved)
 })

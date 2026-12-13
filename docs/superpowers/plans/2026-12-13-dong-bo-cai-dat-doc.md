@@ -89,7 +89,7 @@
 **Files:**
 - Create: `src/app/api/v1/me/reader-settings/route.ts`
 - Modify: `docs/superpowers/specs/2026-12-10-truyen-api-design.md`
-- Test: `tests/unit/api/authed-routes.test.ts`
+- Test: `tests/unit/api/read-routes.test.ts` (dùng phiên mock thật, nên `GET /me` đọc lại được bản đã lưu)
 
 - [ ] **Step 1: Test đỏ** — `PUT /me/reader-settings` → 200 bản đã lưu, trường lạ về mặc định; `GET /me` có `readerSettings`; PUT cũ hơn → 200 bản đang lưu; thiếu `updatedAt` → 400; khách 401.
 - [ ] **Step 2: Đỏ → cài đặt → xanh** — `pnpm vitest run tests/unit/api`.
