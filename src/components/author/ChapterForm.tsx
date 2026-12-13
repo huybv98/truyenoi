@@ -47,7 +47,8 @@ export function ChapterForm(p: ChapterFormProps) {
   const [pages, setPages] = useState<PageItem[]>((p.initial.pageKeys ?? []).map((key, i) => ({ key, src: p.pageUrls?.[i] ?? key })))
   const [audio, setAudio] = useState<AudioDraft | null>(p.chapter?.audio ? { key: p.chapter.audio.url, name: AUDIO_NAME(p.chapter.audio.n), durationSec: p.chapter.audio.durationSec, sizeBytes: p.chapter.audio.sizeBytes, existing: true } : null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState(false)
+  // Which save is in flight: a draft save must not spin or announce the publish button.
+  const [busy, setBusy] = useState<'draft' | 'publish' | null>(null)
   const [done, setDone] = useState(false)
   // After a half-failed "Đăng chương" (created, publish failed) a retry must not create a duplicate.
   const createdId = useRef<string | null>(null)
@@ -102,13 +103,15 @@ export function ChapterForm(p: ChapterFormProps) {
   }
 
   async function save(publish: boolean) {
+    // PublishButton stays clickable during a draft save, so a second save is refused here.
+    if (busy) return
     const f: Record<string, string> = {}
     if (!Number.isInteger(num) || num < 1) f.n = 'Số chương không hợp lệ'
     if (!title.trim()) f.title = 'Nhập tên chương'
     if (p.type === 'text' ? paragraphs.length === 0 : pages.length === 0) f.body = p.type === 'text' ? 'Nhập nội dung chương' : 'Thêm ít nhất một trang'
     setErrors(f)
     if (Object.keys(f).length) { setMode('edit'); return }
-    setBusy(true)
+    setBusy(publish ? 'publish' : 'draft')
     const body: ChapterInput = p.type === 'text' ? { n: num, title: title.trim(), paragraphs } : { n: num, title: title.trim(), pageKeys: pages.map((x) => x.key) }
     const json = (path: string, method: string, b?: unknown) => ({ path, method, body: b === undefined ? undefined : JSON.stringify(b) })
     const call = <T,>(c: ReturnType<typeof json>, schema: z.ZodType<T>) => apiFetch(c.path, schema, { method: c.method, body: c.body })
@@ -129,7 +132,7 @@ export function ChapterForm(p: ChapterFormProps) {
         // A new draft moves to its edit page so the next save PATCHes instead of creating another.
         if (!p.chapter) router.replace(`/tac-gia/chuong/${id}/sua`)
         else router.refresh()
-        setBusy(false)
+        setBusy(null)
         return
       }
       if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
@@ -143,7 +146,7 @@ export function ChapterForm(p: ChapterFormProps) {
       // The form shows one body field; the server names it paragraphs or pageKeys.
       const { paragraphs, pageKeys, ...rest } = e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) }
       setErrors({ ...rest, ...((paragraphs ?? pageKeys) && { body: (paragraphs ?? pageKeys)! }) })
-      setMode('edit'); setBusy(false)
+      setMode('edit'); setBusy(null)
     }
   }
 
@@ -210,8 +213,8 @@ export function ChapterForm(p: ChapterFormProps) {
         {/* Narrow phones (360px) fit Hủy, Lưu nháp and Đăng chương on one row only with tighter button padding. */}
         <Button asChild variant="outline" className="max-md:px-3"><Link href={backHref}>Hủy</Link></Button>
         <div className="ml-auto flex items-center gap-2">
-          {!published && <Button type="button" variant="outline" disabled={busy} onClick={() => void save(false)} className="max-md:px-3">Lưu nháp</Button>}
-          <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy} done={done} onClick={() => void save(true)} />
+          {!published && <Button type="button" variant="outline" disabled={busy !== null} aria-busy={busy === 'draft' || undefined} onClick={() => void save(false)} className="max-md:px-3">{busy === 'draft' ? 'Đang lưu…' : 'Lưu nháp'}</Button>}
+          <PublishButton label={published ? 'Cập nhật chương' : 'Đăng chương'} busy={busy === 'publish'} done={done} onClick={() => void save(true)} />
         </div>
       </div>
     </div>

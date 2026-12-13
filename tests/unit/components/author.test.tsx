@@ -114,6 +114,23 @@ describe('ChapterForm lưu nháp', () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
     expect(h.apiFetch.mock.calls.map((c) => [c[0], c[2].method])).toEqual([['/api/v1/author/chapters/c1', 'PATCH']])
   })
+  it('đang lưu nháp: nút Lưu nháp báo bận, nút Đăng không quay, không báo "Đang đăng", bấm Đăng không gửi thêm', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    h.apiFetch.mockImplementation(async () => { await gate; return { id: 's:7' } })
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    const draft = screen.getByRole('button', { name: 'Đang lưu…' })
+    expect(draft).toHaveAttribute('aria-busy', 'true')
+    const publish = screen.getByRole('button', { name: 'Đăng chương' })
+    expect(publish).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('status')).not.toHaveTextContent('Đang đăng')
+    fireEvent.click(publish)
+    expect(h.apiFetch).toHaveBeenCalledTimes(1)
+    await act(async () => { release() })
+    await waitFor(() => expect(router.replace).toHaveBeenCalled())
+    expect(h.apiFetch).toHaveBeenCalledTimes(1)
+  })
   it('chương đã đăng: không có nút Lưu nháp', () => {
     render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull()
