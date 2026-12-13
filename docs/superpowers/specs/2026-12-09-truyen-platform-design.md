@@ -164,7 +164,7 @@ Thứ tự các phần:
   - App: thanh dưới đáy luôn hiện, gồm nút Theo dõi (chỉ icon trái tim, tô đặc khi đã theo dõi) và nút chính "Đọc từ đầu" / "Đọc tiếp chương N" (chế độ Nghe: "Nghe từ đầu" / "Nghe tiếp chương N", có icon tai nghe). Chế độ do cách vào quyết định: vào từ mục Truyện audio thì là Nghe, còn lại là Đọc. Truyện tranh luôn là Đọc. Trang truyện không có menu dưới đáy.
   - Web: hàng nút dưới tên truyện gồm nút chính, nút "Theo dõi / Đang theo dõi" và nút icon tai nghe (chỉ khi truyện có audio) để bật/tắt chế độ Nghe; chữ trên nút chính đổi theo.
 - **2 tab: Thông tin / Chương** (tab không ghi số).
-  - Thông tin: 3 ô thống kê (Lượt đọc, Đánh giá, Chương), tác giả (bấm ra danh sách truyện của tác giả), thể loại (bấm ra danh sách thể loại), giới thiệu hiện 3 dòng với "… Xem thêm" nằm cùng dòng cuối, mở ra thì có "Thu gọn".
+  - Thông tin: 3 ô thống kê (Lượt đọc, Đánh giá, Chương), tác giả (bấm ra danh sách truyện của tác giả), thể loại (bấm ra danh sách thể loại), giới thiệu hiện 3 dòng với "… Xem thêm" nằm cùng dòng cuối, mở ra thì có "Thu gọn". Cuối tab có link nhỏ "Báo vi phạm bản quyền" mở hộp thoại: họ tên, email liên hệ, mô tả, link bằng chứng (không bắt buộc), ô "Tôi là chủ sở hữu hoặc được ủy quyền" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`).
   - Chương: ô tìm theo số chương hoặc tên chương, "Chương mới nhất" (5 chương), "Danh sách chương" mặc định cũ nhất trước với nút đổi "Mới nhất / Cũ nhất" bên phải tiêu đề, 50 chương mỗi trang, phân trang 1 2 3 … có ô nhập số trang. Chương đang đọc được đánh dấu, chương đã đọc mờ đi, chương VIP có ổ khóa và giá xu (P2). Trong chế độ Nghe, chữ "đọc" đổi thành "nghe" và bấm chương thì mở màn Nghe.
 - Dòng "Bình luận (N)" không viền, gọn, bấm sang trang bình luận. Không hiện trước nội dung bình luận.
 - Cuối trang: "Cùng tác giả, cùng thể loại", 10 truyện (cùng tác giả trước).
@@ -224,10 +224,12 @@ Thứ tự các phần:
 
 ### 6.13. Quản trị
 
-- 4 ô số liệu: Người dùng, Truyện, Chương, Tác giả.
+- 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả.
 - Khung "Dung lượng gói miễn phí": Cloudflare R2 (ghi rõ phần ảnh và audio) / 10 GB, Database (Neon) / 0,5 GB, Lượt tải ảnh và audio hôm nay (Worker) / 100.000. Thanh chuyển màu cảnh báo khi vượt 90% và có dòng báo đang chặn loại upload nào.
 - Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo; nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 50 mục đầu.
 - Bảng "Đơn đăng ký tác giả" (thêm 2026-12-13): tên, email, bút danh, giới thiệu, link tác phẩm mẫu, ngày gửi; nút Duyệt (thành tác giả, tên hiển thị không đổi) / Từ chối (bắt buộc lý do, gửi lại được sau 7 ngày). Hai bảng duyệt nằm trên bảng Người dùng; kết quả mỗi quyết định gửi thông báo hệ thống cho người liên quan.
+- Bảng "Báo cáo" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`): mỗi dòng một bình luận hoặc review bị báo cáo: loại, nội dung (200 ký tự, kèm số sao và 3 lý do mới nhất), người viết, truyện, lượt báo cáo, lần gần nhất; nhiều lượt trước. Nút Bỏ qua (xóa báo cáo) / Ẩn (hộp xác nhận vì xóa hẳn, có ô "Khóa bình luận của người viết 7 ngày").
+- Bảng "Khiếu nại bản quyền" (thêm 2026-12-13): truyện, người gửi (tên trên email), nội dung kèm link bằng chứng, ngày gửi; nút Bác bỏ / Gỡ truyện (hộp xác nhận; truyện thành bị từ chối, tác giả nhận thông báo). Hai bảng này nằm sau hai bảng duyệt.
 - Bảng Người dùng: tên, email, vai trò, hạn mức (Ảnh · Audio), nút Cấp / Thu quyền tác giả.
 - Bảng "Truyện có thể bị trùng": truyện, người đăng, trùng với, nút Gộp / Xóa.
 

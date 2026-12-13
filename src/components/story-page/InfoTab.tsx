@@ -6,6 +6,7 @@ import type { Review, StoryDetail } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { GENRE_TONE_CLASS, genreTone } from '@/lib/genre-tone'
 import { cn } from '@/lib/utils'
+import { CopyrightClaimDialog } from './CopyrightClaimDialog'
 import { ReadMore } from './ReadMore'
 
 function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
@@ -41,6 +42,7 @@ export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: 
       </div>
       <ReadMore text={story.description} />
       <ReviewSection story={story} reviews={reviews} now={now} />
+      <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} /></div>
     </div>
   )
 }
