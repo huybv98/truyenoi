@@ -72,7 +72,8 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
               <tr key={u.id} data-testid="admin-user" className="border-t border-bd">
                 <td className="px-3 py-2">{u.name}</td><td className="px-3 py-2 text-mu">{u.email}</td><td className="px-3 py-2">{ROLE[u.role]}</td>
                 <td className="px-3 py-2">
-                  <Button variant="ghost" size="sm" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
+                  {/* -mx-3 cancels the button's own padding so the value lines up with the column header; the hover fill uses the cell padding. */}
+                  <Button variant="ghost" size="sm" className="-mx-3" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
                 </td>
                 <td className="px-3 py-2">
                   {/* The server refuses a role change on your own account, so the toggle is not offered. */}

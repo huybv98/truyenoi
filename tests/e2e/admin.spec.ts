@@ -27,6 +27,15 @@ test.describe('quản trị', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Gộp' }).first()).toBeVisible()
   })
+  test('web: chữ cột hạn mức thẳng hàng với tiêu đề cột', async ({ page }, info) => {
+    test.skip(info.project.name !== 'web')
+    await page.goto('/quan-tri')
+    // The text itself, not the box: a ghost button's own padding must not push the value off the header's edge.
+    const textLeft = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().left) }
+    const head = await page.getByRole('columnheader', { name: /Hạn mức/ }).evaluate(textLeft)
+    const cell = await page.getByTestId('admin-user').first().getByRole('button', { name: /Sửa hạn mức/ }).evaluate(textLeft)
+    expect(Math.abs(cell - head)).toBeLessThanOrEqual(1)
+  })
   test('không có chân trang ở khu quản trị', async ({ page }) => { await page.goto('/quan-tri'); await expect(page.locator('footer')).toHaveCount(0) })
   // Mock state is shared by both projects running in parallel, so each project edits its own seeded reader that no other spec touches.
   // Tests in this file run serially per project (fullyParallel is off), so they may share it.
