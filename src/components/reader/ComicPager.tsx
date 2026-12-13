@@ -120,11 +120,21 @@ export function ComicPager({ slug, chapter, total, settings, shell }: {
 
 // Keyed by page index, so whatever a page did to the stage (zoom, a pending tap) ends when the page changes.
 function Stage({ rtl, go, onMenu, children }: { rtl: boolean; go: (d: Step) => void; onMenu: () => void; children: ReactNode }) {
-  const gestures = usePageGestures({
+  const { ref, zoom, ...handlers } = usePageGestures({
     // Thirds: the outer ones turn pages, the middle one toggles the bars.
     tap: (f) => { if (f < 1 / 3) go(rtl ? 1 : -1); else if (f > 2 / 3) go(rtl ? -1 : 1); else onMenu() },
     // A finger moving left pulls in the page on the right: the next one left-to-right, the previous one right-to-left.
     swipe: (dx) => go((dx < 0) !== rtl ? 1 : -1),
   })
-  return <div data-testid="comic-pager" className="h-full touch-none select-none" {...gestures}>{children}</div>
+  // touch-action: none only here, so scroll mode keeps the browser's own pinch zoom.
+  return (
+    <div ref={ref} data-testid="comic-pager" className="h-full touch-none select-none" {...handlers}>
+      <div
+        data-testid="comic-zoom" className="h-full w-full origin-top-left"
+        style={zoom.s > 1 ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})` } : undefined}
+      >
+        {children}
+      </div>
+    </div>
+  )
 }

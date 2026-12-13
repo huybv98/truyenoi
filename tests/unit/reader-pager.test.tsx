@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComicPager, pageStep } from '@/components/reader/ComicPager'
+import { clampPan, zoomAt } from '@/components/reader/usePageGestures'
 import { DEFAULT_COMIC_SETTINGS, type ComicSettings } from '@/components/reader/readerSettings'
 import type { Chapter } from '@/lib/api/types'
 
@@ -79,5 +80,68 @@ describe('ComicPager', () => {
   it('tải trước 2 trang kế tiếp', () => {
     const { container } = render(pager(ch(2, 1, 3)))
     expect([...container.querySelectorAll('img[hidden]')].map((i) => i.getAttribute('src'))).toEqual(['/c2p2.svg', '/c2p3.svg'])
+  })
+})
+
+describe('zoomAt và clampPan', () => {
+  const W = 300, H = 400
+  it('giữ điểm neo đứng yên', () => {
+    const z = zoomAt({ s: 1, x: 0, y: 0 }, 2, 100, 100, W, H)
+    expect(z).toEqual({ s: 2, x: -100, y: -100 })
+    // The content point under (100, 100) is still (100 - x) / s = 100.
+    const z2 = zoomAt(z, 3, 100, 100, W, H)
+    expect((100 - z2.x) / z2.s).toBeCloseTo(100)
+  })
+  it('kẹp trong 1–4×, về 1× thì về gốc', () => {
+    expect(zoomAt({ s: 1, x: 0, y: 0 }, 9, 0, 0, W, H).s).toBe(4)
+    const back = zoomAt({ s: 2, x: -100, y: -100 }, 0.5, 50, 50, W, H)
+    expect(back.s).toBe(1)
+    expect(Math.abs(back.x) + Math.abs(back.y)).toBe(0)
+  })
+  it('không kéo ảnh ra ngoài khung', () => {
+    expect(clampPan({ s: 2, x: 50, y: -999 }, W, H)).toEqual({ s: 2, x: 0, y: -400 })
+  })
+})
+
+describe('ComicPager zoom', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400, x: 0, y: 0, toJSON() {} })
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const zoomBox = () => screen.getByTestId('comic-zoom')
+  const ptr = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', id: number, x: number, y = 200) =>
+    fireEvent[type](screen.getByTestId('comic-pager'), { pointerId: id, isPrimary: id === 1, clientX: x, clientY: y })
+
+  it('chụm hai ngón phóng to, đang phóng thì vuốt không lật trang, đổi trang về 1×', () => {
+    render(pager(ch(2, 1, 3)))
+    ptr('pointerDown', 1, 100); ptr('pointerDown', 2, 200)
+    ptr('pointerMove', 1, 50); ptr('pointerMove', 2, 250)
+    ptr('pointerUp', 1, 50); ptr('pointerUp', 2, 250)
+    expect(zoomBox().style.transform).toMatch(/scale\(2\)/)
+    ptr('pointerDown', 1, 250); ptr('pointerMove', 1, 50); ptr('pointerUp', 1, 50)
+    expect(screen.getByRole('img', { name: 'Chương 2, trang 1' })).toBeInTheDocument()
+    key('ArrowRight')
+    expect(zoomBox().style.transform).toBe('')
+  })
+  it('chạm đúp phóng 2× rồi thu về, chạm đơn lật trang sau một nhịp', () => {
+    vi.useFakeTimers()
+    try {
+      render(pager(ch(2, 1, 3)))
+      const tap = (x: number) => { ptr('pointerDown', 1, x); ptr('pointerUp', 1, x) }
+      const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+      tap(150); wait(100); tap(150)
+      expect(zoomBox().style.transform).toMatch(/scale\(2\)/)
+      wait(1000); tap(150); wait(100); tap(150)
+      expect(zoomBox().style.transform).toBe('')
+      wait(1000); tap(280)
+      expect(screen.getByRole('img', { name: 'Chương 2, trang 1' })).toBeInTheDocument()
+      wait(300)
+      expect(screen.getByRole('img', { name: 'Chương 2, trang 2' })).toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+  it('Ctrl + con lăn phóng to', () => {
+    render(pager(ch(2, 1, 3)))
+    fireEvent.wheel(screen.getByTestId('comic-pager'), { ctrlKey: true, deltaY: -200, clientX: 150, clientY: 200 })
+    expect(zoomBox().style.transform).toMatch(/scale\(/)
   })
 })
