@@ -96,6 +96,16 @@ it('đánh dấu đã đọc: một dòng, theo chương <= N, đọc hết; id 
   expect(await repo().countUnreadNotifications('u-khac')).toBe(0)
 })
 
+it('href new_chapter không có số chương: không lỗi, dòng đó giữ chưa đọc', async () => {
+  await db().insert(notifications).values([
+    { id: 'test-href-story', userId: 'u-khac', kind: 'new_chapter', text: 'x', href: `/truyen/${SLUG}` },
+    { id: 'test-href-word', userId: 'u-khac', kind: 'new_chapter', text: 'x', href: `/truyen/${SLUG}/chuong/moi` },
+  ])
+  await expect(repo().markChapterNotificationsRead('u-khac', SLUG, 999)).resolves.toBeUndefined()
+  const rows = await db().select().from(notifications).where(inArray(notifications.id, ['test-href-story', 'test-href-word']))
+  expect(rows.map((r) => r.read)).toEqual([false, false])
+})
+
 it('đọc chương hai lần thì views tăng 2', async () => {
   const views = async () => (await repo().findStoryById(STORY))!.views
   const before = await views()

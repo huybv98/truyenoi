@@ -51,10 +51,11 @@ export const notificationMethods: NotificationMethods = {
     await db().update(notifications).set({ read: true }).where(unreadOf(userId))
   },
   // The chapter number is the 5th '/'-separated part of the href notifyNewChapter writes: /truyen/{slug}/chuong/{n}.
+  // The cast is guarded inside CASE because Postgres may evaluate it before the LIKE; a bad cast would fail saveProgress.
   async markChapterNotificationsRead(userId, slug, upToN) {
     await db().update(notifications).set({ read: true }).where(and(unreadOf(userId), eq(notifications.kind, 'new_chapter'),
       sql`${notifications.href} like ${`/truyen/${escapeLike(slug)}/chuong/%`} escape '\\'`,
-      sql`split_part(${notifications.href}, '/', 5)::int <= ${upToN}`))
+      sql`case when split_part(${notifications.href}, '/', 5) ~ '^[0-9]{1,9}$' then split_part(${notifications.href}, '/', 5)::int end <= ${upToN}`))
   },
   async deleteNotifications(before) {
     await db().delete(notifications).where(lt(notifications.createdAt, new Date(before)))
