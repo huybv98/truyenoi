@@ -14,3 +14,11 @@ export function safeSet(key: string, value: string): void {
     // ignore: preference simply won't persist
   }
 }
+
+export function safeRemove(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // ignore: the stale value stays until storage works again
+  }
+}

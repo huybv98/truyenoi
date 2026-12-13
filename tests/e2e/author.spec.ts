@@ -14,6 +14,18 @@ test.describe('khu tác giả', () => {
     await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Đăng chương' })).toBeVisible()
   })
+  test('tải lại trang: khôi phục chữ chưa lưu', async ({ page }) => {
+    const key = 'truyenoi:ban-sao:kiem-tam-id:moi'
+    await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')
+    await page.getByLabel('Tên chương').fill('Chưa lưu'); await page.getByLabel('Nội dung').fill('Đoạn chưa lưu')
+    await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toContain('Chưa lưu')
+    await page.reload()
+    await expect(page.getByText('Có bản chưa lưu')).toBeVisible()
+    await page.getByRole('button', { name: 'Khôi phục' }).click()
+    await expect(page.getByLabel('Tên chương')).toHaveValue('Chưa lưu')
+    await expect(page.getByLabel('Nội dung')).toHaveValue('Đoạn chưa lưu')
+    await page.evaluate((k) => localStorage.removeItem(k), key)
+  })
   test('web: soạn bên trái, xem trước bên phải, không cuộn ngang', async ({ page }, info) => {
     test.skip(info.project.name !== 'web')
     await page.goto('/tac-gia/truyen/kiem-tam-id/chuong/moi')

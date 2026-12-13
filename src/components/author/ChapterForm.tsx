@@ -15,11 +15,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { z } from 'zod'
 import { AudioField, type AudioDraft } from './AudioField'
-import { readChapterFile } from './chapterFile'
+import { readChapterFile, splitParagraphs } from './chapterFile'
 import { ChapterPreview } from './ChapterPreview'
 import { PageUploader, type PageItem } from './PageUploader'
 import { PublishButton } from './PublishButton'
 import { errText } from './uploadFile'
+import { backupKey, useDraftBackup } from './useDraftBackup'
 
 export type ChapterFormProps = {
   storyId: string; storyTitle: string; type: 'text' | 'comic'
@@ -31,8 +32,10 @@ export type ChapterFormProps = {
   imageRemaining: number; audioRemaining: number; startPreview?: boolean
 }
 
-const splitParagraphs = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean)
 const AUDIO_NAME = (n: number) => `chuong-${n}.mp3`
+const two = (x: number) => String(x).padStart(2, '0')
+// Built by hand: toLocaleString('vi-VN') output differs between browsers.
+const savedAtText = (iso: string) => { const d = new Date(iso); return `${two(d.getHours())}:${two(d.getMinutes())}, ngày ${two(d.getDate())}/${two(d.getMonth() + 1)}` }
 
 export function ChapterForm(p: ChapterFormProps) {
   const router = useRouter()
@@ -62,6 +65,9 @@ export function ChapterForm(p: ChapterFormProps) {
   const editing = !!p.chapter
   const published = p.chapter?.status === 'published'
   const backHref = `/tac-gia/truyen/${p.storyId}`
+  // Text only: comic pages and audio are uploads that the cleanup cron removes if never attached.
+  const backup = useDraftBackup(p.type === 'text' ? backupKey(p.storyId, p.chapter?.id) : null, { n, title, text }, { n: String(p.initial.n), title: p.initial.title, text: (p.initial.paragraphs ?? []).join('\n\n') })
+  function restoreBackup() { const d = backup.restore(); setN(d.n); setTitle(d.title); setText(d.text) }
 
   function format(open: string, close = '') {
     const el = area.current
@@ -118,6 +124,7 @@ export function ChapterForm(p: ChapterFormProps) {
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
       }
       if (!publish) {
+        backup.clear()
         toast('Đã lưu nháp')
         // A new draft moves to its edit page so the next save PATCHes instead of creating another.
         if (!p.chapter) router.replace(`/tac-gia/chuong/${id}/sua`)
@@ -126,6 +133,7 @@ export function ChapterForm(p: ChapterFormProps) {
         return
       }
       if (!editing || p.chapter?.status === 'draft') await call(json(`/api/v1/author/chapters/${id}/publish`, 'POST'), authorChapterSchema)
+      backup.clear()
       setDone(true)
       toast(editing ? 'Đã cập nhật chương' : 'Đã đăng chương')
       router.push(backHref)
@@ -149,6 +157,13 @@ export function ChapterForm(p: ChapterFormProps) {
       {/* Web shows editor and preview side by side; phones keep one of them, chosen by the tabs above. */}
       <div className="pt-3 md:grid md:grid-cols-2 md:items-start md:gap-6">
         <div data-testid="chapter-edit" className={`grid gap-2 ${mode === 'edit' ? '' : 'max-md:hidden'}`}>
+          {backup.pending && (
+            <div data-testid="draft-backup" className="flex flex-wrap items-center gap-2 rounded-xl bg-acs px-3 py-2 text-body text-ac">
+              <p className="min-w-0 flex-1">Có bản chưa lưu lúc {savedAtText(backup.pending.savedAt)}.</p>
+              <Button type="button" size="sm" onClick={restoreBackup}>Khôi phục</Button>
+              <Button type="button" size="sm" variant="outline" onClick={backup.discard}>Bỏ</Button>
+            </div>
+          )}
           <div className="flex gap-3">
             <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5" value={n} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
             <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>

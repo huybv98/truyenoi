@@ -173,6 +173,47 @@ describe('ChapterForm nhập tệp', () => {
   })
 })
 
+describe('ChapterForm sao lưu', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, initial: { n: 1, title: 'Chương', paragraphs: ['a'] }, imageRemaining: 1e9, audioRemaining: 1e9 }
+  const KEY = 'truyenoi:ban-sao:s:moi'
+  const savedAt = '2026-12-13T05:30:00.000Z'
+  beforeEach(() => localStorage.clear())
+  it('có bản chưa lưu: hiện dải báo, Khôi phục điền lại form', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ n: '9', title: 'Bản cũ', text: 'X', savedAt }))
+    render(<ChapterForm {...base} />)
+    const d = new Date(savedAt), two = (x: number) => String(x).padStart(2, '0')
+    expect(await screen.findByText(`Có bản chưa lưu lúc ${two(d.getHours())}:${two(d.getMinutes())}, ngày ${two(d.getDate())}/${two(d.getMonth() + 1)}.`)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Khôi phục' }))
+    expect(screen.getByLabelText('Tên chương')).toHaveValue('Bản cũ')
+    expect(screen.getByLabelText('Nội dung')).toHaveValue('X')
+    expect(screen.getByLabelText('Số chương')).toHaveValue('9')
+    expect(screen.queryByTestId('draft-backup')).toBeNull()
+  })
+  it('Bỏ: xóa bản sao lưu, form giữ dữ liệu server', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ n: '9', title: 'Bản cũ', text: 'X', savedAt }))
+    render(<ChapterForm {...base} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Bỏ' }))
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(screen.getByLabelText('Tên chương')).toHaveValue('Chương')
+    expect(screen.queryByTestId('draft-backup')).toBeNull()
+  })
+  it('lưu nháp thành công thì xóa bản sao lưu', async () => {
+    h.apiFetch.mockResolvedValue({ id: 's:7' })
+    render(<ChapterForm {...base} />)
+    fireEvent.change(screen.getByLabelText('Tên chương'), { target: { value: 'Mới' } })
+    await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull(), { timeout: 2000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(router.replace).toHaveBeenCalled())
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+  it('truyện tranh không sao lưu', async () => {
+    localStorage.setItem('truyenoi:ban-sao:s:moi', JSON.stringify({ n: '9', title: 'Bản cũ', text: 'X', savedAt }))
+    render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: [] }} />)
+    await act(async () => {})
+    expect(screen.queryByTestId('draft-backup')).toBeNull()
+  })
+})
+
 describe('StoryForm ảnh bìa', () => {
   const form = () => <StoryForm genres={[]} imageRemaining={1e9} />
   it('khóa nút lưu trong lúc tải bìa', async () => {
