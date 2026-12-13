@@ -48,7 +48,8 @@ export interface AuthorRef { id: string; name: string }
 export interface StorySummary {
   id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
   coverUrl: string; author: AuthorRef; genres: Genre[];
-  chapterCount: number; views: number; rating: number; followers: number;
+  chapterCount: number; views: number; followers: number;
+  rating: number; ratingCount: number; // rating = trung bình các review, 0 khi ratingCount = 0 (ratingCount thêm 2026-12-13; trước đó rating là số nạp sẵn)
   hasAudio: boolean; translated: boolean; editorPick: boolean;
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
@@ -59,7 +60,10 @@ export interface StoryDetail extends StorySummary {
   bannerUrl: string | null;   // ảnh carousel trang chủ
   commentCount: number;
   latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
-  viewer: { following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null } | null; // null khi là khách
+  viewer: {
+    following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
+    review: Review | null; canReview: boolean // thêm 2026-12-13; canReview false khi là tác giả hoặc chưa đọc/nghe chương nào
+  } | null; // null khi là khách
 }
 
 export interface ChapterListItem {
@@ -80,6 +84,7 @@ export interface Comment {
   body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
   createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
 }
+export interface Review { id: string; user: { id: string; name: string; avatarUrl: string | null }; stars: number; body: string; createdAt: string; updatedAt: string } // stars 1–5, body '' khi không nhận xét (thêm 2026-12-13)
 export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
 
 export interface HomeFeed {
@@ -137,8 +142,11 @@ export interface ApiError { error: { code: string; message: string; fields?: Rec
 | GET | `/genres` | guest | `Genre[]` | Chỉ hàm |
 | GET | `/authors?q=` | guest | `AuthorRef[]` tối đa 10, gợi ý ô Tác giả | Có |
 | GET | `/stories/{slug}/comments` | guest | `Paginated<Comment>`; query `chapter`, `sort=new|top`, `page` | Có |
+| GET | `/stories/{slug}/reviews` | guest | `Paginated<Review>`, `updatedAt` mới trước, 20 mỗi trang; query `page` (thêm 2026-12-13) | Có |
 
 Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "Kiếm Tâm"), khớp tên truyện và tên tác giả.
+
+`sort=rating`: truyện có từ 3 review xếp trước, trong nhóm theo `rating` giảm dần rồi `views`; truyện dưới 3 review xếp sau, cùng thứ tự (từ 2026-12-13).
 
 ### 4.2. Người dùng đã đăng nhập
 
@@ -152,6 +160,9 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201 | Có |
 | PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
 | POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
+| PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
+| DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
+| POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |

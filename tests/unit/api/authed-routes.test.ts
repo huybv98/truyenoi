@@ -6,6 +6,9 @@ import { PUT as readOne } from '@/app/api/v1/me/notifications/[id]/read/route'
 import { PUT as readAll } from '@/app/api/v1/me/notifications/read/route'
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
+import { GET as listReviewsRoute } from '@/app/api/v1/stories/[slug]/reviews/route'
+import { DELETE as deleteReviewRoute, PUT as putReview } from '@/app/api/v1/me/reviews/[slug]/route'
+import { POST as reportReviewRoute } from '@/app/api/v1/reviews/[id]/report/route'
 import { resetMockState } from '@/server/mock/repo'
 
 let role: 'reader' | 'author' | 'admin' = 'author'
@@ -51,4 +54,34 @@ it('đánh dấu thông báo đã đọc: một dòng 204, id lạ 404, đọc h
   expect(missing.status).toBe(404); expect((await missing.json()).error.code).toBe('NOT_FOUND')
   expect((await readAll()).status).toBe(204)
   expect(await unread()).toBe(0)
+})
+
+it('đánh giá: liệt kê, chấm, sai dữ liệu 400, chấm truyện của mình 403, xóa 204 hai lần, báo cáo 204', async () => {
+  const ctx = (slug: string) => ({ params: Promise.resolve({ slug }) })
+  const list = await listReviewsRoute(new Request('http://x?page=1'), ctx('kiem-tam-van-dao'))
+  expect(list.status).toBe(200)
+  const page = await list.json()
+  expect(page).toMatchObject({ total: 4, page: 1, hasMore: false })
+  expect((await listReviewsRoute(new Request('http://x'), ctx('khong-co'))).status).toBe(404)
+
+  const put = (body: unknown) => new Request('http://x', { method: 'PUT', body: JSON.stringify(body) })
+  const ok = await putReview(put({ stars: 4, body: 'ổn' }), ctx('tho-san-bong-dem'))
+  expect(ok.status).toBe(200)
+  expect(await ok.json()).toMatchObject({ stars: 4, body: 'ổn', user: { id: 'u1' } })
+  const bad = await putReview(put({ stars: 9 }), ctx('tho-san-bong-dem'))
+  expect(bad.status).toBe(400); expect((await bad.json()).error.fields).toHaveProperty('stars')
+  expect((await putReview(put({ stars: '5' }), ctx('tho-san-bong-dem'))).status).toBe(400)
+  const own = await putReview(put({ stars: 5 }), ctx('kiem-tam-van-dao'))
+  expect(own.status).toBe(403); expect((await own.json()).error.message).toBe('Bạn không thể chấm truyện của chính mình')
+  const unread = await putReview(put({ stars: 5 }), ctx('quan-tro-cuoi-duong'))
+  expect(unread.status).toBe(403); expect((await unread.json()).error.message).toBe('Đọc ít nhất 1 chương để chấm điểm')
+  expect((await putReview(put({ stars: 5 }), ctx('khong-co'))).status).toBe(404)
+
+  const del = () => new Request('http://x', { method: 'DELETE' })
+  expect((await deleteReviewRoute(del(), ctx('tho-san-bong-dem'))).status).toBe(204)
+  expect((await deleteReviewRoute(del(), ctx('tho-san-bong-dem'))).status).toBe(204)
+
+  const report = (id: string) => reportReviewRoute(post({ reason: 'Nội dung không phù hợp' }), { params: Promise.resolve({ id }) })
+  expect((await report(page.items[0].id)).status).toBe(204)
+  expect((await report('khong-co')).status).toBe(404)
 })

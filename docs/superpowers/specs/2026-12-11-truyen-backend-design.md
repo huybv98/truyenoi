@@ -96,13 +96,14 @@ workers/media/  ─> Cloudflare Worker đọc R2, phục vụ ảnh/audio (deplo
 |---|---|
 | `user`, `session`, `account`, `verification` | Bảng của Better Auth. `user` thêm `role` (`reader` mặc định, người dùng không tự đặt được), `image_quota_bytes`, `audio_quota_bytes` (null = mặc định trong `src/lib/admin.ts`) |
 | `genres` | `slug` (khóa), `name`, thứ tự. 13 thể loại là dữ liệu thật, nạp bằng migration |
-| `stories` | `id` uuid, `slug` duy nhất, `title`, `title_norm`, `type`, `status`, `owner_id` (null khi chủ bị xóa), `author_id`, `author_name`, `author_norm`, `translated`, `editor_pick`, `summary`, `description`, `cover_key`, `banner_key`, `chapter_count` (số chương đã đăng lớn nhất, như service hiện tại), `views`, `rating`, `followers`, `comment_count`, `has_audio`, `created_at`, `updated_at` |
+| `stories` | `id` uuid, `slug` duy nhất, `title`, `title_norm`, `type`, `status`, `owner_id` (null khi chủ bị xóa), `author_id`, `author_name`, `author_norm`, `translated`, `editor_pick`, `summary`, `description`, `cover_key`, `banner_key`, `chapter_count` (số chương đã đăng lớn nhất, như service hiện tại), `views`, `rating`, `rating_count` (trung bình và số review, gộp lại từ `reviews` mỗi lần ghi review; thêm 2026-12-13), `followers`, `comment_count`, `has_audio`, `created_at`, `updated_at` |
 | `story_genres` | `story_id`, `genre_slug` |
 | `chapters` | `id` uuid, `story_id`, `n` (duy nhất trong truyện), `title`, `title_norm`, `status`, `paragraphs` (`text[]`, chỉ truyện chữ), `updated_at`, `published_at` |
 | `chapter_pages` | `chapter_id`, thứ tự, `key`, `width`, `height` |
 | `chapter_audio` | `chapter_id` (khóa), `key`, `duration_sec`, `size_bytes`, `narrator` |
 | `uploads` | `key` (khóa), `owner_id`, `kind`, `size_bytes`, `status` (`pending`/`attached`/`orphaned`), `created_at` |
 | `comments`, `comment_likes`, `comment_reports` | như `CommentRow`, `ReportRow` hiện có; `comment_likes` khóa (`comment_id`, `user_id`) |
+| `reviews`, `review_reports` | `reviews`: `id`, `story_id`, `user_id`, `stars` (1–5), `body` (`''` khi không nhận xét), `created_at`, `updated_at`; duy nhất (`story_id`, `user_id`). `review_reports` như `comment_reports`. Thêm 2026-12-13, spec `2026-12-13-danh-gia-review-design.md` |
 | `follows` | (`user_id`, `story_id`), `created_at` |
 | `reading_progress` | (`user_id`, `story_id`), `read_n`, `listen_n`, `listen_position_sec`, `last_read_at` |
 | `notifications` | `id`, `user_id`, `kind`, `text`, `href`, `read`, `created_at` |
@@ -220,7 +221,7 @@ Mỗi mục là một nhiệm vụ, ít nhất một commit. Kế hoạch chi ti
 - Kiểm lại giới hạn gói miễn phí của Neon trên trang giá trước khi đăng ký.
 
 **Chỗ hợp đồng API còn thiếu (không làm ở giai đoạn này)**
-- Không có endpoint chấm điểm (`rating` giữ số có sẵn), đặt "BTV đề cử" (`editorPick`) hay ảnh banner trang chủ; giai đoạn này chỉ chỉnh được bằng SQL.
+- Không có endpoint đặt "BTV đề cử" (`editorPick`) hay ảnh banner trang chủ; giai đoạn này chỉ chỉnh được bằng SQL. (Chấm điểm có endpoint từ 2026-12-13: `PUT /me/reviews/{slug}`.)
 
 ## 9. Để builder tự quyết
 
@@ -238,3 +239,4 @@ Tên hàm và chữ ký chi tiết của `Repo` mới, kiểu cột và index, n
 - Endpoint sửa của tác giả trả khóa, không trả URL (theo hợp đồng); giao diện tự ghép URL xem trước lúc tích hợp.
 - Dung lượng tính cho chủ truyện, kể cả khi admin tải lên thay; truyện không có chủ thì tính cho người tải lên.
 - Google chỉ tự nối vào tài khoản đã xác nhận email; chưa xác nhận thì từ chối và hướng dẫn dùng "Quên mật khẩu".
+- Đánh giá (2026-12-13): "tác giả của truyện" là `owner_id`; trung bình tính `sum(stars)::float8 / count(*)`; `PUT /me/reviews/{slug}` 5 lần/60 giây; báo cáo review dùng chung hạn mức với báo cáo bình luận; người dùng bị xóa thì review mất theo nhưng số sao truyện chỉ tính lại ở lần ghi review sau; gộp truyện bỏ review của truyện nguồn.
