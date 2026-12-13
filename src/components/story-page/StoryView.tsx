@@ -4,7 +4,7 @@ import { ChatCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
-import type { ChapterListItem, Paginated, ReadMode, StoryDetail } from '@/lib/api/types'
+import type { ChapterListItem, Paginated, ReadMode, Review, StoryDetail } from '@/lib/api/types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChapterTab } from './ChapterTab'
 import { InfoTab } from './InfoTab'
@@ -13,7 +13,7 @@ import { StoryHeader } from './StoryHeader'
 import { useFollow } from './use-follow'
 import { useGuestRead } from './use-guest-read'
 
-export function StoryView({ story, chapters, now, children }: { story: StoryDetail; chapters: Paginated<ChapterListItem>; now: string; children: ReactNode }) {
+export function StoryView({ story, chapters, reviews, now, children }: { story: StoryDetail; chapters: Paginated<ChapterListItem>; reviews: Review[]; now: string; children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
@@ -40,7 +40,7 @@ export function StoryView({ story, chapters, now, children }: { story: StoryDeta
             <TabsTrigger key={k} value={k}>{label}</TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="info" className="text-base"><InfoTab story={story} /></TabsContent>
+        <TabsContent value="info" className="text-base"><InfoTab story={story} reviews={reviews} now={now} /></TabsContent>
         <TabsContent value="chapters" className="text-base">
           <ChapterTab slug={story.slug} initial={chapters} latest={story.latestChapters} mode={mode} current={current} now={now} />
         </TabsContent>

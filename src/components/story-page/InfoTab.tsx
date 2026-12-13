@@ -1,7 +1,8 @@
 import { Book, Eye, Star } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import type { StoryDetail } from '@/lib/api/types'
+import { ReviewSection } from '@/components/reviews/ReviewSection'
+import type { Review, StoryDetail } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { GENRE_TONE_CLASS, genreTone } from '@/lib/genre-tone'
 import { cn } from '@/lib/utils'
@@ -18,7 +19,7 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
 
 const link = 'rounded font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac'
 
-export function InfoTab({ story }: { story: StoryDetail }) {
+export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: Review[]; now: string }) {
   return (
     <div className="pt-4">
       <div className="flex gap-2.5 md:gap-3.5">
@@ -39,6 +40,7 @@ export function InfoTab({ story }: { story: StoryDetail }) {
         </span>
       </div>
       <ReadMore text={story.description} />
+      <ReviewSection story={story} reviews={reviews} now={now} />
     </div>
   )
 }

@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthorDashboard } from '@/components/author/AuthorDashboard'
+import { ReviewSection } from '@/components/reviews/ReviewSection'
 import { InfoTab } from '@/components/story-page/InfoTab'
-import type { StoryDetail } from '@/lib/api/types'
+import type { Review, StoryDetail } from '@/lib/api/types'
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav, usePathname: () => '/truyen/x', useSearchParams: () => new URLSearchParams() }))
@@ -21,10 +22,10 @@ const ratingStat = () => screen.getByText('Đánh giá', { selector: 'span' }).p
 
 describe('số sao từ review', () => {
   it('ô Đánh giá: một chữ số thập phân, chưa ai chấm thì "Chưa có"', () => {
-    const { unmount } = render(<InfoTab story={story()} />)
+    const { unmount } = render(<InfoTab story={story()} reviews={[]} now={NOW} />)
     expect(within(ratingStat()).getByText('4.3')).toBeInTheDocument()
     unmount()
-    render(<InfoTab story={story({ rating: 0, ratingCount: 0 })} />)
+    render(<InfoTab story={story({ rating: 0, ratingCount: 0 })} reviews={[]} now={NOW} />)
     expect(within(ratingStat()).getByText('Chưa có')).toBeInTheDocument()
   })
 
@@ -37,5 +38,103 @@ describe('số sao từ review', () => {
     const [first, second] = screen.getAllByTestId('author-story')
     expect(first).toHaveTextContent('★ 4.3')
     expect(second).toHaveTextContent('Chưa có đánh giá')
+  })
+})
+
+const rv = (id: string, userId: string, stars = 4, body = ''): Review => ({ id, user: { id: userId, name: `Người ${id}`, avatarUrl: null }, stars, body, createdAt: NOW, updatedAt: NOW })
+const viewer = (o: Partial<NonNullable<StoryDetail['viewer']>> = {}): StoryDetail['viewer'] =>
+  ({ following: false, readChapter: 3, listenChapter: null, listenPositionSec: null, review: null, canReview: true, ...o })
+const section = (s: StoryDetail, reviews: Review[] = []) => render(<ReviewSection story={s} reviews={reviews} now={NOW} />)
+const reply = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
+
+describe('khối đánh giá', () => {
+  let fetchFn: ReturnType<typeof vi.fn>
+  beforeEach(() => { nav.push.mockClear(); nav.refresh.mockClear(); fetchFn = vi.fn(); vi.stubGlobal('fetch', fetchFn) })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('chấm: nút gửi khóa tới khi chọn sao, gửi PUT, xong hiện review của mình với Sửa và Xóa', async () => {
+    section(story({ viewer: viewer() }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chấm điểm của bạn' }))
+    const dialog = screen.getByRole('dialog')
+    const send = within(dialog).getByRole('button', { name: 'Gửi đánh giá' })
+    expect(send).toBeDisabled()
+    fireEvent.click(within(dialog).getByRole('button', { name: '4 sao' }))
+    expect(within(dialog).getByRole('button', { name: '4 sao' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.change(within(dialog).getByLabelText(/Nhận xét/), { target: { value: 'Hay' } })
+    fetchFn.mockResolvedValueOnce(reply(200, rv('mine', 'u1', 4, 'Hay')))
+    await act(async () => { fireEvent.click(send) })
+    expect(fetchFn).toHaveBeenCalledWith('/api/v1/me/reviews/x', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ stars: 4, body: 'Hay' }) }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const mine = screen.getByTestId('my-review')
+    expect(within(mine).getByText('Hay')).toBeInTheDocument()
+    expect(within(mine).getByRole('img', { name: '4 sao' })).toBeInTheDocument()
+    expect(within(mine).getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
+    expect(within(mine).getByRole('button', { name: 'Xóa' })).toBeInTheDocument()
+    expect(nav.refresh).toHaveBeenCalled()
+  })
+
+  it('sửa mở form với số sao cũ; xóa hỏi xác nhận rồi gửi DELETE', async () => {
+    section(story({ viewer: viewer({ review: rv('mine', 'u1', 2, 'Tạm') }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: '2 sao' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Nhận xét/)).toHaveValue('Tạm')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy' }))
+    fireEvent.click(within(screen.getByTestId('my-review')).getByRole('button', { name: 'Xóa' }))
+    const confirm = screen.getByRole('alertdialog')
+    expect(fetchFn).not.toHaveBeenCalled()
+    fetchFn.mockResolvedValueOnce(reply(204))
+    await act(async () => { fireEvent.click(within(confirm).getByRole('button', { name: 'Xóa' })) })
+    expect(fetchFn).toHaveBeenCalledWith('/api/v1/me/reviews/x', expect.objectContaining({ method: 'DELETE' }))
+    expect(screen.queryByTestId('my-review')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chấm điểm của bạn' })).toBeInTheDocument()
+  })
+
+  it('lỗi từ máy chủ hiện trong form; hết phiên thì sang đăng nhập', async () => {
+    section(story({ viewer: viewer() }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chấm điểm của bạn' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '5 sao' }))
+    fetchFn.mockResolvedValueOnce(reply(403, { error: { code: 'FORBIDDEN', message: 'Đọc ít nhất 1 chương để chấm điểm' } }))
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi đánh giá' })) })
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent('Đọc ít nhất 1 chương để chấm điểm')
+    fetchFn.mockResolvedValueOnce(reply(401, { error: { code: 'UNAUTHENTICATED', message: 'Cần đăng nhập' } }))
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi đánh giá' })) })
+    expect(nav.push).toHaveBeenCalledWith('/dang-nhap?next=%2Ftruyen%2Fx')
+  })
+
+  it('khách bấm chấm điểm thì sang đăng nhập', () => {
+    section(story({ viewer: null }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chấm điểm của bạn' }))
+    expect(nav.push).toHaveBeenCalledWith('/dang-nhap?next=%2Ftruyen%2Fx')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('chưa đọc thì có gợi ý thay nút; tác giả không thấy nút cũng không thấy gợi ý', () => {
+    const { unmount } = section(story({ viewer: viewer({ readChapter: null, canReview: false }) }))
+    expect(screen.getByText('Đọc ít nhất 1 chương để chấm điểm.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chấm điểm của bạn' })).not.toBeInTheDocument()
+    unmount()
+    section(story({ viewer: viewer({ canReview: false }) }))
+    expect(screen.queryByText('Đọc ít nhất 1 chương để chấm điểm.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chấm điểm của bạn' })).not.toBeInTheDocument()
+  })
+
+  it('3 review mới nhất không lặp review của mình; link xem tất cả khi hơn 3', () => {
+    const mine = rv('mine', 'u1', 5, 'Của tôi')
+    const { unmount } = section(story({ rating: 4, ratingCount: 5, viewer: viewer({ review: mine }) }), [rv('a', 'ua'), mine, rv('b', 'ub'), rv('c', 'uc')])
+    expect(screen.getByRole('heading', { name: /Đánh giá/ })).toHaveTextContent('★ 4.0 · 5 lượt')
+    expect(screen.getAllByTestId('review')).toHaveLength(4) // 3 others + mine
+    expect(within(screen.getByTestId('my-review')).getByText('Của tôi')).toBeInTheDocument()
+    expect(screen.getAllByText('Của tôi')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Xem tất cả 5 đánh giá' })).toHaveAttribute('href', '/truyen/x/danh-gia')
+    unmount()
+    section(story({ ratingCount: 3 }), [rv('a', 'ua'), rv('b', 'ub'), rv('c', 'uc')])
+    expect(screen.queryByRole('link', { name: /Xem tất cả/ })).not.toBeInTheDocument()
+  })
+
+  it('báo cáo review của người khác gửi POST', async () => {
+    section(story({ viewer: viewer() }), [rv('a', 'ua')])
+    fetchFn.mockResolvedValueOnce(reply(204))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Báo cáo' })) })
+    expect(fetchFn).toHaveBeenCalledWith('/api/v1/reviews/a/report', expect.objectContaining({ method: 'POST' }))
   })
 })

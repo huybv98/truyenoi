@@ -5,6 +5,7 @@ import { Rail } from '@/components/story/Rail'
 import { StoryCard } from '@/components/story/StoryCard'
 import { StoryView } from '@/components/story-page/StoryView'
 import { listChapters } from '@/server/services/chapters'
+import { listReviews } from '@/server/services/reviews'
 import { getRelated, getStory } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
@@ -24,11 +25,12 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   const viewer = await getViewer()
   const story = await getStory(slug, viewer?.id ?? null)
   if (!story) notFound()
-  const [chapters, related] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug)])
+  // One more than the block shows, in case the viewer's own review is among the newest and is shown separately.
+  const [chapters, related, reviews] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug), listReviews(slug, { pageSize: 4 })])
   if (!chapters) notFound()
 
   return (
-    <StoryView story={story} chapters={chapters} now={new Date().toISOString()}>
+    <StoryView story={story} chapters={chapters} reviews={reviews?.items ?? []} now={new Date().toISOString()}>
       {related.length > 0 && (
         <section>
           <SectionHeader title="Cùng tác giả, cùng thể loại" />
