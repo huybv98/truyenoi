@@ -74,7 +74,7 @@ test.describe('đăng ký làm tác giả', () => {
   let readerId = ''
   // Leaves no pending E2E application behind, even after a failure midway.
   test.afterEach(async ({ page, context, baseURL }, info) => {
-    if (info.project.name !== 'web') return
+    if (info.project.name !== 'web-duyet') return
     await asRole(context, baseURL!, 'admin')
     const res = await page.request.get('/api/v1/admin/author-applications?status=pending&pageSize=50')
     for (const a of (await res.json()).items.filter((x: { penName: string }) => x.penName === PEN)) {
@@ -87,7 +87,7 @@ test.describe('đăng ký làm tác giả', () => {
 
   test('web: gửi đơn ở màn Tôi, admin duyệt, người gửi nhận thông báo', async ({ page, context, baseURL }, info) => {
     // One reader account for both projects, and it may hold only one pending application.
-    test.skip(info.project.name !== 'web', 'một tài khoản độc giả dùng chung')
+    test.skip(info.project.name !== 'web-duyet', 'một tài khoản độc giả dùng chung')
     readerId = (await (await page.request.get('/api/v1/me')).json()).id
     await page.goto('/toi')
     await page.getByRole('navigation', { name: 'Tài khoản' }).getByRole('link', { name: 'Đăng ký làm tác giả' }).click()

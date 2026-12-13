@@ -4,14 +4,22 @@ import { authFile, BACKEND, SITE_URL } from './tests/e2e/roles'
 // Every page needs a session, so contexts start as the reader; guest specs opt out with an empty storageState.
 const reader = BACKEND ? authFile('reader') : { cookies: [{ name: 'mock_role', value: 'reader', domain: 'localhost', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' as const }], origins: [] }
 
+const app = { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
+const web = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
+const MODERATION = /moderation\.spec\.ts$/
+
 export default defineConfig({
   testDir: 'tests/e2e',
   reporter: 'list',
   globalSetup: './tests/e2e/global-setup.ts',
   use: { baseURL: 'http://localhost:3100', storageState: reader },
   projects: [
-    { name: 'app', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } },
-    { name: 'web', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'app', use: app, testIgnore: MODERATION },
+    { name: 'web', use: web, testIgnore: MODERATION },
+    // Approving and rejecting notify the shared accounts (mock: every role is u1; backend: the seeded author and reader), which
+    // would move notifications.spec's bell count mid-test, so these run once every other spec has finished.
+    { name: 'app-duyet', use: app, testMatch: MODERATION, dependencies: ['app', 'web'] },
+    { name: 'web-duyet', use: web, testMatch: MODERATION, dependencies: ['app', 'web'] },
   ],
   webServer: {
     // Production server: a plain `next dev` elsewhere in this repo holds Next 16's per-project dev lock.

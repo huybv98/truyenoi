@@ -47,11 +47,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       />
       <ModerationQueue
         title="Đơn đăng ký tác giả" empty="Không có đơn nào chờ duyệt." base="/api/v1/admin/author-applications"
-        columns={['Tên', 'Email', 'Bút danh', 'Giới thiệu', 'Link', 'Ngày gửi']}
+        columns={['Người gửi', 'Bút danh', 'Giới thiệu', 'Link', 'Ngày gửi']}
         rows={applications.items.map((a) => ({
           id: a.id, name: `đơn của ${a.user.name}`,
           cells: [
-            a.user.name, <span key="e" className="text-mu">{a.user.email}</span>, a.penName,
+            // Name over email in one cell keeps the row short; only the users table below has an Email column.
+            <div key="u">{a.user.name}<div className="text-mu">{a.user.email}</div></div>, a.penName,
             <p key="i" className="max-w-96 min-w-64 whitespace-pre-line">{a.intro}</p>,
             a.sampleUrl ? <a key="l" href={a.sampleUrl} target="_blank" rel="noopener noreferrer nofollow" className={LINK}>Mở link</a> : <span key="l" className="text-mu">Không có</span>,
             day(a.createdAt),
