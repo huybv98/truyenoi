@@ -20,7 +20,12 @@ describe('parseComicSettings', () => {
     expect(parseComicSettings('{bad')).toEqual(DEFAULT_COMIC_SETTINGS)
   })
   it('falls back per field', () => {
-    expect(parseComicSettings('{"gap":"x","quality":"save","bg":"pink","width":"lg"}')).toEqual({ gap: false, quality: 'save', bg: 'black', width: 'lg' })
+    expect(parseComicSettings('{"gap":"x","quality":"save","bg":"pink","width":"lg"}')).toEqual({ gap: false, quality: 'save', bg: 'black', width: 'lg', mode: 'scroll', direction: 'ltr' })
+  })
+  it('kiểu đọc và hướng đọc', () => {
+    expect(DEFAULT_COMIC_SETTINGS).toMatchObject({ mode: 'scroll', direction: 'ltr' })
+    expect(parseComicSettings('{"mode":"page","direction":"rtl"}')).toMatchObject({ mode: 'page', direction: 'rtl' })
+    expect(parseComicSettings('{"mode":"x","direction":1}')).toMatchObject({ mode: 'scroll', direction: 'ltr' })
   })
 })
 

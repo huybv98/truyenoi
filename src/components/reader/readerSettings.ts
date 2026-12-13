@@ -65,9 +65,11 @@ export interface ComicSettings {
   quality: 'auto' | 'save'
   bg: 'black' | 'gray' | 'white'
   width: 'sm' | 'md' | 'lg'
+  mode: 'scroll' | 'page'
+  direction: 'ltr' | 'rtl'
 }
 
-export const DEFAULT_COMIC_SETTINGS: ComicSettings = { gap: false, quality: 'auto', bg: 'black', width: 'md' }
+export const DEFAULT_COMIC_SETTINGS: ComicSettings = { gap: false, quality: 'auto', bg: 'black', width: 'md', mode: 'scroll', direction: 'ltr' }
 export const COMIC_SETTINGS_KEY = 'truyen-reader-comic'
 
 // Comic backgrounds, spec 6.9.
@@ -89,6 +91,8 @@ export function parseComicSettings(raw: string | null): ComicSettings {
     quality: r.quality === 'auto' || r.quality === 'save' ? r.quality : d.quality,
     bg: isKey(CBG, r.bg) ? r.bg : d.bg,
     width: isKey(COMIC_WIDTHS, r.width) ? r.width : d.width,
+    mode: r.mode === 'scroll' || r.mode === 'page' ? r.mode : d.mode,
+    direction: r.direction === 'ltr' || r.direction === 'rtl' ? r.direction : d.direction,
   }
 }
 
