@@ -7,6 +7,7 @@ import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow, StoryViewer } from '@/server/repo'
 import { conflictOn, contains, selectStories, storyCols, toStoryRow } from './map'
+import { insertNotice } from './notifications'
 import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
 // Every order ends on seq so ties keep insertion order, exactly like mock mode's stable sort.
@@ -66,7 +67,7 @@ async function setGenres(tx: Db, storyId: string, slugs: string[]) {
 }
 
 type StoryMethods = Pick<Repo, 'queryStories' | 'relatedStories' | 'searchAuthors' | 'findStoryBySlug' | 'findStoryById' | 'findStoriesByIds'
-  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'mergeStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
+  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'mergeStory' | 'queryModeration' | 'decideStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
 
 export const storyMethods: StoryMethods = {
   async queryStories(f, sort, p, since) {
@@ -182,6 +183,24 @@ export const storyMethods: StoryMethods = {
       const keys = await storyKeys(tx, id)
       await tx.delete(stories).where(eq(stories.id, id))
       await releaseKeys(tx, keys)
+    })
+  },
+  async queryModeration(o) {
+    const where = eq(stories.moderation, o.moderation)
+    const [rows, [{ total }]] = await Promise.all([
+      selectStories().where(where).orderBy(asc(stories.createdAt), asc(stories.seq)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
+      db().select({ total: count() }).from(stories).where(where),
+    ])
+    return { rows: rows.map(toStoryRow), total }
+  },
+  // The pending check is in the UPDATE itself, so of two admins deciding at once only one changes the row and notifies.
+  async decideStory(id, d) {
+    return db().transaction(async (tx) => {
+      const rows = await tx.update(stories).set({ moderation: d.moderation, moderationNote: d.note })
+        .where(and(eq(stories.id, id), eq(stories.moderation, 'pending'))).returning({ id: stories.id })
+      if (!rows.length) return false
+      if (d.notice) await insertNotice(tx, d.notice)
+      return true
     })
   },
   // One statement: both counters move together, and a missing story inserts nothing instead of failing the foreign key.

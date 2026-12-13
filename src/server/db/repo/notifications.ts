@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, lt, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, notifications, stories } from '@/server/db/schema'
-import type { Repo } from '@/server/repo'
+import type { NewNotice, Repo } from '@/server/repo'
 import { escapeLike, iso } from './map'
 
 // Both run inside the caller's write transaction, so a rolled-back write sends nothing.
@@ -22,6 +23,10 @@ export async function notifyReply(tx: Db, parentId: string, replier: { id: strin
   await tx.execute(sql`insert into ${notifications} (id, user_id, kind, text, href, created_at)
     select gen_random_uuid()::text, user_id, 'reply', ${`${replier.name} đã trả lời bình luận của bạn ở ${story.title}.`}, ${`/truyen/${story.slug}/binh-luan`}, ${at}::timestamptz
     from ${comments} where id = ${parentId} and user_id <> ${replier.id}`)
+}
+
+export async function insertNotice(tx: Db, n: NewNotice): Promise<void> {
+  await tx.insert(notifications).values({ id: randomUUID(), userId: n.userId, kind: 'system', text: n.text, href: n.href, createdAt: new Date(n.now) })
 }
 
 type NotificationMethods = Pick<Repo, 'listNotificationPage' | 'countUnreadNotifications' | 'markNotificationRead' | 'markAllNotificationsRead'

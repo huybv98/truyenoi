@@ -1,8 +1,8 @@
-import type { AdminOverview, AdminUser, DuplicateCandidate, Me, Paginated, Role } from '@/lib/api/types'
+import type { AdminOverview, AdminStory, AdminUser, DuplicateCandidate, Me, Moderation, Paginated, Role } from '@/lib/api/types'
 import { norm } from '@/lib/text'
 import { AppError } from '@/server/http'
-import { getRepo } from '@/server/repo'
-import { forbidden, invalid, notFound, pageArgs, requireSession, toPaginated, toSummary } from './shared'
+import { getRepo, type StoryRow } from '@/server/repo'
+import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, toPaginated, toSummary } from './shared'
 import { storageUsage } from './usage'
 
 export async function getAdminOverview(): Promise<AdminOverview> {
@@ -51,4 +51,44 @@ export async function deleteStory(id: string, viewer: Me | null): Promise<void> 
   const repo = getRepo()
   if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
   await repo.deleteStory(id)
+}
+
+const toAdminStory = (s: StoryRow): AdminStory => ({ ...toSummary(s), moderation: s.moderation, moderationNote: s.moderationNote })
+
+export async function listModerationStories(opts: { moderation?: Moderation; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminStory>> {
+  const p = pageArgs(opts.page, opts.pageSize, 20, 50)
+  const { rows, total } = await getRepo().queryModeration({ moderation: opts.moderation ?? 'pending', ...p })
+  return toPaginated(rows.map(toAdminStory), total, p)
+}
+
+// Shared with author applications: a rejection always tells the person why.
+export function rejectNote(note: string): string {
+  const t = note.trim()
+  if (!t) throw invalid({ note: 'Nhập lý do từ chối' })
+  if (t.length > 500) throw invalid({ note: 'Lý do tối đa 500 ký tự' })
+  return t
+}
+
+export const notPending = (what: string) => new AppError('CONFLICT', 409, `${what} không còn chờ duyệt`)
+
+async function decideStory(id: string, moderation: 'approved' | 'rejected', note: string | null): Promise<void> {
+  const repo = getRepo()
+  const s = await repo.findStoryById(id)
+  if (!s) throw notFound('Không tìm thấy truyện')
+  const said = moderation === 'approved'
+    ? { text: `Truyện ${s.title} đã được duyệt và hiện công khai.`, href: `/truyen/${s.slug}` }
+    : { text: `Truyện ${s.title} bị từ chối: ${note}`, href: '/tac-gia' }
+  // A seeded story without an owner has no one to tell.
+  const notice = s.ownerId ? { userId: s.ownerId, now: nowIso(), ...said } : null
+  if (!(await repo.decideStory(s.id, { moderation, note, notice }))) throw notPending('Truyện')
+}
+
+export async function approveStory(id: string, viewer: Me | null): Promise<void> {
+  requireAdmin(viewer)
+  await decideStory(id, 'approved', null)
+}
+
+export async function rejectStory(id: string, note: string, viewer: Me | null): Promise<void> {
+  requireAdmin(viewer)
+  await decideStory(id, 'rejected', rejectNote(note))
 }

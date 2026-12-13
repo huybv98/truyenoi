@@ -2,7 +2,9 @@ import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
-import { deleteStory, getAdminOverview, listDuplicates, listUsers, mergeStory, updateUser } from '@/server/services/admin'
+import { approveStory, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, updateUser } from '@/server/services/admin'
+import { createChapter, createStory, publishChapter } from '@/server/services/author'
+import { listNotifications } from '@/server/services/notifications'
 
 beforeEach(resetMockState)
 
@@ -78,4 +80,48 @@ it('xóa truyện dọn theo dõi, tiến độ và báo cáo mồ côi', async 
   expect(await repo.getProgress('u1', s.id)).toBeNull()
   expect((await repo.listProgress('u1')).some((p) => p.storyId === s.id)).toBe(false)
   expect(await repo.listFollowing('u1')).not.toContain(s.id)
+})
+
+describe('duyệt truyện', () => {
+  const AUTHOR = viewerOf('u1', 'author')
+  async function newStory(title: string) {
+    const s = await createStory(AUTHOR, { title, type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'mô tả', coverKey: null })
+    await publishChapter((await createChapter(s.id, AUTHOR, { n: 1, title: 'Một', paragraphs: ['a'] })).id, AUTHOR)
+    return s
+  }
+  const pendingIds = async () => (await listModerationStories()).items.map((s) => s.id)
+
+  it('danh sách chờ duyệt cũ trước, chỉ có truyện chờ', async () => {
+    expect(await pendingIds()).toEqual([])
+    const a = await newStory('Zyx Một'), b = await newStory('Zyx Hai')
+    const list = await listModerationStories()
+    expect(list.items.map((s) => s.id)).toEqual([a.id, b.id])
+    expect(list.items[0]).toMatchObject({ moderation: 'pending', moderationNote: null, chapterCount: 1, title: 'Zyx Một' })
+    expect((await listModerationStories({ moderation: 'approved', pageSize: 5 })).total).toBe(72)
+  })
+  it('duyệt: truyện lên danh sách công khai, chủ nhận thông báo, duyệt lại là 409', async () => {
+    const s = await newStory('Zyx Duyệt')
+    await approveStory(s.id, ADMIN)
+    expect((await queryStories({ q: 'zyx duyet' })).total).toBe(1)
+    expect(await pendingIds()).toEqual([])
+    expect((await listNotifications('u1'))[0]).toMatchObject({ kind: 'system', text: 'Truyện Zyx Duyệt đã được duyệt và hiện công khai.', href: `/truyen/${s.slug}`, read: false })
+    await expect(approveStory(s.id, ADMIN)).rejects.toMatchObject({ status: 409, code: 'CONFLICT' })
+    await expect(rejectStory(s.id, 'x', ADMIN)).rejects.toMatchObject({ status: 409 })
+  })
+  it('từ chối: bắt buộc lý do, lý do tới tác giả, truyện vẫn ẩn', async () => {
+    const s = await newStory('Zyx Từ Chối')
+    await expect(rejectStory(s.id, '   ', ADMIN)).rejects.toMatchObject({ status: 400, fields: { note: 'Nhập lý do từ chối' } })
+    await expect(rejectStory(s.id, 'x'.repeat(501), ADMIN)).rejects.toMatchObject({ status: 400, fields: { note: 'Lý do tối đa 500 ký tự' } })
+    await rejectStory(s.id, '  Trùng truyện khác  ', ADMIN)
+    expect((await listModerationStories({ moderation: 'rejected' })).items[0]).toMatchObject({ id: s.id, moderationNote: 'Trùng truyện khác' })
+    expect((await queryStories({ q: 'zyx tu choi' })).total).toBe(0)
+    expect((await listNotifications('u1'))[0]).toMatchObject({ kind: 'system', text: 'Truyện Zyx Từ Chối bị từ chối: Trùng truyện khác', href: '/tac-gia' })
+  })
+  it('chỉ admin; truyện không có là 404', async () => {
+    const s = await newStory('Zyx Quyền')
+    await expect(approveStory(s.id, AUTHOR)).rejects.toMatchObject({ status: 403 })
+    await expect(rejectStory(s.id, 'x', viewerOf('u-khac', 'mod'))).rejects.toMatchObject({ status: 403 })
+    await expect(approveStory(s.id, null)).rejects.toMatchObject({ status: 401 })
+    await expect(approveStory('khong-co', ADMIN)).rejects.toMatchObject({ status: 404 })
+  })
 })

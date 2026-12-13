@@ -40,6 +40,7 @@ export type Role = 'reader' | 'author' | 'mod' | 'admin';
 export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
 export type Period = 'day' | 'week' | 'month'; // hôm nay, 7 ngày, 30 ngày gần nhất tính cả hôm nay, giờ Việt Nam (thêm 2026-12-13)
 export type ReadMode = 'read' | 'listen';
+export type Moderation = 'pending' | 'approved' | 'rejected'; // trạng thái duyệt truyện và đơn đăng ký tác giả (thêm 2026-12-13)
 
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
 
@@ -112,7 +113,8 @@ export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'sys
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
 
 export interface Quota { usedBytes: number; limitBytes: number }
-export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
+export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
+export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
@@ -124,6 +126,7 @@ export interface PresignResponse { uploadUrl: string; key: string; expiresAt: st
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] } // backupBytes: bản sao lưu DB dưới backups/, tính vào tổng R2 và ngưỡng chặn, không tính hạn mức tác giả
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
 export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null } // thêm 2026-12-13
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
 export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }
@@ -132,6 +135,8 @@ export interface ApiError { error: { code: string; message: string; fields?: Rec
 ## 4. Endpoint
 
 ### 4.1. Công khai
+
+Truyện chưa được duyệt (`moderation` khác `approved`, thêm 2026-12-13) không có trong danh sách nào ở đây (`/home`, `/stories`, `/stories/{slug}/related`, `/authors`), và mọi đường dẫn `/stories/{slug}…` của nó trả 404 như truyện không tồn tại, trừ khi người gọi là chủ truyện hoặc admin.
 
 | Method | Đường dẫn | Quyền | Trả về | FE |
 |---|---|---|---|---|
@@ -177,8 +182,8 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 | Method | Đường dẫn | Body / trả về | FE |
 |---|---|---|---|
 | GET | `/author/dashboard` | `AuthorDashboard` | Chỉ hàm |
-| POST | `/author/stories` | `StoryInput` → `StoryDetail` 201 | Có |
-| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail` | Có |
+| POST | `/author/stories` | `StoryInput` → `StoryDetail` 201. Truyện mới ở trạng thái `pending` (admin tạo thì `approved`) và chỉ hiện công khai sau khi admin duyệt (thêm 2026-12-13) | Có |
+| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13) | Có |
 | GET | `/author/stories/{id}/chapters?status=draft|published&page=` | `Paginated<AuthorChapter>`; nháp trước, rồi đã đăng mới trước | Chỉ hàm |
 | POST | `/author/stories/{id}/chapters` | `ChapterInput` → `AuthorChapter` 201 (trạng thái `draft`); trùng `n` → 409 | Có |
 | GET / PATCH | `/author/chapters/{chapterId}` | `ChapterInput` → `AuthorChapter` | Có |
@@ -202,6 +207,9 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/duplicates` | mod | `DuplicateCandidate[]` | Chỉ hàm |
 | POST | `/admin/stories/{id}/merge` | admin | body `{ intoId }` → 204 | Có |
 | DELETE | `/admin/stories/{id}` | admin | → 204 | Có |
+| GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/stories/{id}/approve` | admin | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
+| POST | `/admin/stories/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
 
 ## 5. Ghi chú cho backend
 

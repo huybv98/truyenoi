@@ -26,6 +26,8 @@ export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 't
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
+// A system notification written in the same transaction as the decision it reports.
+export interface NewNotice { userId: string; text: string; href: string; now: string }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
 // ownerId is who the file is billed to (the story owner, else the uploader).
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
@@ -47,6 +49,9 @@ export interface Repo {
   updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
   deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows, progress and daily reads
   mergeStory(id: string, intoId: string): Promise<void> // the source's daily reads are added to the target's
+  queryModeration(o: { moderation: Moderation } & PageArgs): Promise<Rows<StoryRow>> // oldest first, ties in insertion order
+  // Only a pending story changes; the notice goes out in the same transaction. false when the story was not pending.
+  decideStory(id: string, d: { moderation: 'approved' | 'rejected'; note: string | null; notice: NewNotice | null }): Promise<boolean>
   incrementViews(storyId: string, day: string): Promise<void> // views + 1 and that day's reads + 1, atomically
   deleteDailyViews(before: string): Promise<void> // daily reads on days before `before`
   listGenres(): Promise<Genre[]>

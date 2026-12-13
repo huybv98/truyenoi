@@ -1,8 +1,8 @@
-import type { AdminUser, AuthorRef, SortKey } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
-import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
+import type { ChapterBody, ChapterRow, CommentRow, NewNotice, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
@@ -25,6 +25,7 @@ interface State {
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
+  notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
 }
 
@@ -55,6 +56,7 @@ function initState(): State {
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
     notificationReads: new Map(),
+    notices: [],
     seq: 1000,
   }
 }
@@ -70,7 +72,9 @@ const readsOf = (userId: string): Set<string> => {
   if (!reads.has(userId)) reads.set(userId, new Set())
   return reads.get(userId)!
 }
-const noticesOf = (userId: string) => mockNotifications.map((n) => ({ ...n, read: n.read || readsOf(userId).has(n.id) }))
+const ownNotices = (userId: string): Notification[] => st().notices.filter((n) => n.userId === userId).map(({ id, kind, text, href, read, createdAt }) => ({ id, kind, text, href, read, createdAt }))
+const noticesOf = (userId: string) => [...mockNotifications, ...ownNotices(userId)].map((n) => ({ ...n, read: n.read || readsOf(userId).has(n.id) }))
+const pushNotice = (n: NewNotice) => { st().notices.push({ id: `n${++st().seq}`, userId: n.userId, kind: 'system', text: n.text, href: n.href, read: false, createdAt: new Date(n.now).toISOString() }) }
 
 export function seedChapters(story: StoryRow): ChapterRow[] {
   const end = Date.parse(story.updatedAt)
@@ -248,6 +252,17 @@ export const mockRepo: Repo = {
     }
     await mockRepo.deleteStory(id)
   },
+  async queryModeration(o) {
+    return pageOf(st().stories.filter((s) => s.moderation === o.moderation).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)), o)
+  },
+  async decideStory(id, d) {
+    const s = storyRow(id)
+    if (s?.moderation !== 'pending') return false
+    s.moderation = d.moderation
+    s.moderationNote = d.note
+    if (d.notice) pushNotice(d.notice)
+    return true
+  },
   async incrementViews(storyId, day) {
     const s = must(storyRow(storyId), `story ${storyId}`)
     s.views += 1
@@ -407,19 +422,19 @@ export const mockRepo: Repo = {
   async listNotificationPage(userId, p) { return pageOf(noticesOf(userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
   async countUnreadNotifications(userId) { return noticesOf(userId).filter((n) => !n.read).length },
   async markNotificationRead(userId, id) {
-    if (!mockNotifications.some((n) => n.id === id)) return false
+    if (!noticesOf(userId).some((n) => n.id === id)) return false
     readsOf(userId).add(id)
     return true
   },
-  async markAllNotificationsRead(userId) { for (const n of mockNotifications) readsOf(userId).add(n.id) },
+  async markAllNotificationsRead(userId) { for (const n of noticesOf(userId)) readsOf(userId).add(n.id) },
   async markChapterNotificationsRead(userId, slug, upToN) {
     for (const n of mockNotifications) {
       const m = n.kind === 'new_chapter' ? /^\/truyen\/([^/]+)\/chuong\/(\d+)$/.exec(n.href) : null
       if (m && m[1] === slug && Number(m[2]) <= upToN) readsOf(userId).add(n.id)
     }
   },
-  // The static list never grows, so there is nothing to prune.
-  async deleteNotifications() {},
+  // Only decision notices are added at runtime; the seed rows stay.
+  async deleteNotifications(before) { st().notices = st().notices.filter((n) => n.createdAt >= before) },
 
   // Mock mode never throttles (rateLimit returns before reaching here), so there is nothing to count or clean.
   async hitRateLimit() { return 0 },

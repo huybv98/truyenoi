@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import type { AdminUser, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminStory, AdminUser, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
 const storyStatus = z.enum(['ongoing', 'completed'])
 const role = z.enum(['reader', 'author', 'mod', 'admin'])
+export const moderationSchema = z.enum(['pending', 'approved', 'rejected'])
 
 export const paginated = <T>(item: z.ZodType<T>): z.ZodType<Paginated<T>> =>
   z.object({ items: z.array(item), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean() })
@@ -24,6 +25,8 @@ export const reviewSchema: z.ZodType<Review> = z.object({
 })
 
 export const storySummarySchema: z.ZodType<StorySummary> = z.object(storySummaryShape)
+
+export const adminStorySchema: z.ZodType<AdminStory> = z.object({ ...storySummaryShape, moderation: moderationSchema, moderationNote: z.string().nullable() })
 
 export const chapterListItemSchema: z.ZodType<ChapterListItem> = z.object({
   n: z.number(), title: z.string(), publishedAt: z.string(), locked: z.boolean(), priceCoins: z.number().nullable(),

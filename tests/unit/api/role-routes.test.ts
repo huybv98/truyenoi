@@ -2,6 +2,9 @@
 import { POST as createStoryRoute } from '@/app/api/v1/author/stories/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
 import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
+import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
+import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
+import { POST as rejectStoryRoute } from '@/app/api/v1/admin/stories/[id]/reject/route'
 import { PUT as putAudio } from '@/app/api/v1/author/chapters/[chapterId]/audio/route'
 import { PATCH as patchChapter } from '@/app/api/v1/author/chapters/[chapterId]/route'
 import { PATCH as patchStory } from '@/app/api/v1/author/stories/[id]/route'
@@ -136,4 +139,22 @@ it('số chương vượt kiểu integer của Postgres bị từ chối 400 tha
   expect(r.status).toBe(400)
   expect((await r.json()).error).toMatchObject({ code: 'VALIDATION_ERROR', fields: { n: 'Số chương tối đa 2147483647' } })
   expect((await createChapterRoute(req('POST', body(2_147_483_647)), idCtx('hai-tac-id'))).status).toBe(201)
+})
+
+describe('duyệt truyện qua API', () => {
+  it('tác giả bị 403 kể cả gửi body hỏng; admin: query sai 400, lý do trống 400, duyệt 204, lần hai 409', async () => {
+    cookie = 'author'
+    const { id } = await (await createStoryRoute(req('POST', storyBody))).json()
+    expect((await listModerationRoute(new Request('http://x/api/v1/admin/stories'))).status).toBe(403)
+    expect((await approveStoryRoute(req('POST'), idCtx(id))).status).toBe(403)
+    expect((await rejectStoryRoute(req('POST', { note: 5 }), idCtx(id))).status).toBe(403)
+    cookie = 'admin'
+    expect((await listModerationRoute(new Request('http://x/api/v1/admin/stories?moderation=xyz'))).status).toBe(400)
+    const list = await (await listModerationRoute(new Request('http://x/api/v1/admin/stories?moderation=pending'))).json()
+    expect(list.items.map((s: { id: string }) => s.id)).toEqual([id])
+    const bad = await rejectStoryRoute(req('POST', { note: '' }), idCtx(id))
+    expect([bad.status, (await bad.json()).error.fields]).toEqual([400, { note: 'Nhập lý do từ chối' }])
+    expect((await approveStoryRoute(req('POST'), idCtx(id))).status).toBe(204)
+    expect((await approveStoryRoute(req('POST'), idCtx(id))).status).toBe(409)
+  })
 })

@@ -91,6 +91,7 @@ export interface PresignResponse { uploadUrl: string; key: string; expiresAt: st
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] }
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
 export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null }
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
 export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }

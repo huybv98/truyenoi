@@ -109,3 +109,25 @@ it('truyện chờ duyệt: chỉ chủ và admin tìm thấy theo slug, không 
   expect(await seen(pgRepo)).toEqual(['pending', null, null, 'pending', 'pending', 0, 0, false])
   expect(await seen(mockRepo)).toEqual(await seen(pgRepo))
 })
+it('hàng đợi duyệt truyện và quyết định duyệt giống nhau', async () => {
+  const at = ['2026-12-13T02:00:00Z', '2026-12-13T01:00:00Z']
+  for (const r of [mockRepo, pgRepo]) {
+    for (const [i, now] of at.entries()) {
+      await r.insertStory({
+        slug: `zyx-${i}`, title: `Zyx ${i}`, type: 'text', status: 'ongoing', translated: false, description: '', summary: '', genres: ['kinh-di'],
+        coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now, moderation: 'pending',
+      })
+    }
+  }
+  const queue = async (r: typeof pgRepo, moderation: 'pending' | 'rejected') => (await r.queryModeration({ moderation, page: 1, pageSize: 10 })).rows.map((s) => [s.slug, s.moderationNote])
+  const decide = async (r: typeof pgRepo) => {
+    const id = (await r.findStoryBySlug('zyx-1'))!.id
+    const first = await r.decideStory(id, { moderation: 'rejected', note: 'Trùng', notice: { userId: 'u1', text: 'Truyện Zyx 1 bị từ chối: Trùng', href: '/tac-gia', now: '2026-12-13T03:00:00Z' } })
+    const again = await r.decideStory(id, { moderation: 'approved', note: null, notice: null })
+    const [n] = (await r.listNotificationPage('u1', { page: 1, pageSize: 1 })).rows
+    return [first, again, await queue(r, 'pending'), await queue(r, 'rejected'), [n.kind, n.text, n.href, n.read, n.createdAt]]
+  }
+  expect(await queue(pgRepo, 'pending')).toEqual([['zyx-1', null], ['zyx-0', null]])
+  expect(await queue(mockRepo, 'pending')).toEqual(await queue(pgRepo, 'pending'))
+  expect(await decide(mockRepo)).toEqual(await decide(pgRepo))
+})
