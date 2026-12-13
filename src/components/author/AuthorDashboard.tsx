@@ -19,8 +19,9 @@ export function AuthorDashboard({ data }: { data: Data }) {
         <h1 className="text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Khu tác giả</h1>
         <Button asChild className="max-md:w-full"><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
       </div>
+      {/* On web the quota card sets the row height; the stat cards centre their number instead of leaving a gap below it. */}
       <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:grid-cols-4 md:gap-4">
-        {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-3 shadow-3 md:p-4"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{v}</b><span className="text-xs text-mu">{l}</span></div>)}
+        {stats.map(([v, l]) => <div key={l} data-testid="author-stat" className="flex min-w-0 flex-col justify-center rounded-2xl border border-line bg-sf p-3 shadow-3 md:p-4"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{v}</b><span className="text-xs text-mu">{l}</span></div>)}
         <QuotaBars image={data.image} audio={data.audio} />
       </div>
       <h2 className="pt-5 pb-2 text-base font-bold">Truyện của tôi</h2>

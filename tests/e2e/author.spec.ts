@@ -11,6 +11,15 @@ test.describe('khu tác giả', () => {
     await page.getByRole('button', { name: 'Xem trước' }).first().click(); await expect(page.getByText('Chương chưa được đăng')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Đăng chương' })).toBeVisible()
   })
+  test('web: số liệu nằm giữa ô khi ô bị kéo cao theo ô dung lượng', async ({ page }, info) => {
+    test.skip(info.project.name !== 'web')
+    await page.goto('/tac-gia')
+    const gaps = await page.getByTestId('author-stat').first().evaluate((el) => {
+      const box = el.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect()
+      return { top: t.top - box.top, bottom: box.bottom - t.bottom }
+    })
+    expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(2)
+  })
   test('thể loại tối đa 4', async ({ page }) => {
     await page.goto('/tac-gia/truyen/moi'); const chips = page.getByTestId('genre-chip')
     for (let i = 0; i < 5; i++) await chips.nth(i).click()
