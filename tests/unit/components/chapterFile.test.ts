@@ -13,6 +13,11 @@ describe('parseChapterText', () => {
     expect([r.n, r.title]).toEqual([n, title])
     expect(r.text).toBe(n === null ? `${line}\n\nNội dung` : 'Nội dung')
   })
+  it.each([
+    ['**Chương 12: Gió nổi**', 'Gió nổi'], ['Chương 12: **Gió nổi**', 'Gió nổi'], ['*Chương 12*', null],
+  ])('tiêu đề in đậm / nghiêng %s vẫn nhận ra, tên không có dấu nhấn', (line, title) => {
+    expect(parseChapterText(`${line}\nNội dung`)).toEqual({ n: 12, title, text: 'Nội dung' })
+  })
   it('dòng cảnh "* * *" giữ nguyên', () => { expect(parseChapterText('A\n* * *\nB').text).toBe('A\n\n* * *\n\nB') })
 })
 
@@ -20,6 +25,14 @@ describe('htmlToText', () => {
   it('htmlToText: đậm, nghiêng, br, đoạn rỗng, thực thể', () => {
     expect(htmlToText('<p>Đoạn <strong>một</strong></p><p></p><p><em>hai</em> &amp; ba<br />bốn</p><p><strong></strong></p>'))
       .toBe('Đoạn **một**\n\n*hai* & ba\n\nbốn')
+  })
+  it('htmlToText: bỏ chú thích cuối trang và số tham chiếu (dạng mammoth)', () => {
+    const html = '<p>Kiếm khí<sup><a href="#footnote-1" id="footnote-ref-1">[1]</a></sup> bay</p><p>Đoạn sau<sup><a href="#endnote-1" id="endnote-ref-1">[2]</a></sup></p>'
+      + '<ol><li id="footnote-1"><p>Ghi chú một <a href="#footnote-ref-1">↑</a></p></li></ol><ol><li id="endnote-1"><p>Ghi chú cuối <a href="#endnote-ref-1">↑</a></p></li></ol>'
+    expect(htmlToText(html)).toBe('Kiếm khí bay\n\nĐoạn sau')
+  })
+  it('htmlToText: danh sách thường vẫn giữ', () => {
+    expect(htmlToText('<ol><li>Một</li><li>Hai</li></ol>')).toBe('Một\n\nHai')
   })
 })
 

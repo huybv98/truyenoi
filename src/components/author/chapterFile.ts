@@ -8,13 +8,17 @@ const HEADING = /^chương\s+(\d+)\s*(?:[:.\-–—]\s*(.*))?$/iu
 const CONTAINERS = new Set(['BODY', 'DIV', 'SECTION', 'ARTICLE', 'UL', 'OL', 'BLOCKQUOTE'])
 // Images and tables have no place in a text chapter.
 const DROPPED = new Set(['IMG', 'TABLE', 'SCRIPT', 'STYLE'])
+// mammoth appends footnotes and endnotes as list items and links to them inline as "[1]"; neither is chapter text.
+const NOTE = /^#?(?:foot|end)note-/
+const isNote = (el: Element) => (el.tagName === 'LI' && NOTE.test(el.id)) || (el.tagName === 'A' && NOTE.test(el.getAttribute('href') ?? ''))
 
 export const splitParagraphs = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean)
 
 export function parseChapterText(raw: string): ParsedChapter {
   const lines = splitParagraphs(raw.replace(/^﻿/, '').replace(/\r/g, ''))
-  // Some Vietnamese keyboards type decomposed accents; compare the heading in composed form.
-  const m = lines[0]?.normalize('NFC').match(HEADING)
+  // Some Vietnamese keyboards type decomposed accents; compare the heading in composed form. Authors often
+  // bold the heading by hand in Word, so emphasis markers are ignored on that line.
+  const m = lines[0]?.normalize('NFC').replace(/\*+/g, '').trim().match(HEADING)
   if (!m) return { n: null, title: null, text: lines.join('\n\n') }
   return { n: Number(m[1]), title: m[2]?.trim() || null, text: lines.slice(1).join('\n\n') }
 }
@@ -28,7 +32,7 @@ const mark = (s: string, m: string) => s.split('\n').map((line) => {
 
 function inline(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? '').replace(/\s+/g, ' ')
-  if (!(node instanceof Element) || DROPPED.has(node.tagName)) return ''
+  if (!(node instanceof Element) || DROPPED.has(node.tagName) || isNote(node)) return ''
   if (node.tagName === 'BR') return '\n'
   const inner = Array.from(node.childNodes, inline).join('')
   if (node.tagName === 'STRONG' || node.tagName === 'B') return mark(inner, '**')
