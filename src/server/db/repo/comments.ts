@@ -33,9 +33,9 @@ export const commentMethods: CommentMethods = {
     const [{ total }] = await db().select({ total: count() }).from(comments).where(and(eq(comments.storyId, storyId), eq(comments.chapterN, n)))
     return total
   },
-  async listRecentComments(limit) {
-    // The home page lists these publicly, so a story waiting for approval must not show through its comments.
-    const approved = sql`exists (select 1 from ${stories} where ${stories.id} = ${comments.storyId} and ${stories.moderation} = 'approved')`
+  async listRecentComments(limit, showAdult) {
+    // The home page lists these publicly, so a story waiting for approval, or an 18+ one the viewer hides, must not show through its comments.
+    const approved = sql`exists (select 1 from ${stories} where ${stories.id} = ${comments.storyId} and ${stories.moderation} = 'approved'${showAdult ? sql`` : sql` and not ${stories.adult}`})`
     return (await selectComments().where(and(isNull(comments.parentId), approved)).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
   },
   async findComment(id) {

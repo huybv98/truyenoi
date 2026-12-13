@@ -19,11 +19,12 @@ export type ReviewRow = Review & { storyId: string }
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
-export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSize'>
+// showAdult: the viewer's setting; 18+ stories are left out unless it is true.
+export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSize'> & { showAdult?: boolean }
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
-export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation }
-export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote'>> & { genres?: string[] }
+export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation; adult?: boolean } // adult defaults to false
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult'>> & { genres?: string[] }
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
@@ -38,16 +39,18 @@ export interface ClaimRow {
 }
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
+export type UserRow = AdminUser & { showAdult: boolean }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
 // ownerId is who the file is billed to (the story owner, else the uploader).
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface Repo {
-  // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only.
+  // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only; queryStories,
+  // relatedStories and listRecentComments also leave out 18+ stories unless showAdult is true.
   // chapterCount > 0 only; ties keep insertion order. With `since` (a Vietnam day, YYYY-MM-DD) `sort` is ignored:
   // reads on days >= since first, then all-time views, and every row carries periodViews.
   queryStories(f: StoryFilter, sort: SortKey, p: PageArgs, since?: string): Promise<Rows<StoryRow>>
-  relatedStories(storyId: string, limit: number): Promise<StoryRow[]>
+  relatedStories(storyId: string, limit: number, showAdult?: boolean): Promise<StoryRow[]>
   searchAuthors(nq: string, limit: number): Promise<AuthorRef[]> // nq already norm()-ed
   // visibleTo undefined: any story (author area, slug checks). null or a viewer: a story that is not approved only for its owner or an admin.
   findStoryBySlug(slug: string, visibleTo?: StoryViewer | null): Promise<StoryRow | null>
@@ -86,7 +89,7 @@ export interface Repo {
 
   listCommentPage(storyId: string, o: { chapterN?: number; sort: 'new' | 'top'; viewerId: string | null } & PageArgs): Promise<{ roots: CommentRow[]; replies: CommentRow[]; likedIds: string[]; total: number }>
   countComments(storyId: string, chapterN: number): Promise<number>
-  listRecentComments(limit: number): Promise<CommentRow[]> // top-level only, on approved stories, newest first
+  listRecentComments(limit: number, showAdult?: boolean): Promise<CommentRow[]> // top-level only, on approved stories, newest first
   findComment(id: string): Promise<CommentRow | null>
   insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
   setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state
@@ -143,10 +146,11 @@ export interface Repo {
   // the notice goes out in the same transaction. false when it was not open.
   decideClaim(id: string, d: { status: 'removed' | 'dismissed'; by: string; now: string; note: string | null; notice: NewNotice | null }): Promise<boolean>
 
-  findUser(id: string): Promise<AdminUser | null>
+  findUser(id: string): Promise<UserRow | null>
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
+  setShowAdult(userId: string, on: boolean): Promise<void>
 
   // pending: author applications and stories waiting, reported items, open copyright claims
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number; pending: number }>

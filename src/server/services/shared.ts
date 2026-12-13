@@ -15,7 +15,7 @@ export function toSummary(s: StoryRow): StorySummary {
   return {
     id: s.id, slug: s.slug, title: s.title, type: s.type, status: s.status, coverUrl: s.coverUrl, author: { ...s.author }, genres: s.genres.map((g) => ({ ...g })),
     chapterCount: s.chapterCount, views: s.views, rating: s.rating, ratingCount: s.ratingCount, followers: s.followers, hasAudio: s.hasAudio, translated: s.translated,
-    editorPick: s.editorPick, summary: s.summary, createdAt: s.createdAt, updatedAt: s.updatedAt,
+    editorPick: s.editorPick, adult: s.adult, summary: s.summary, createdAt: s.createdAt, updatedAt: s.updatedAt,
     ...(s.periodViews !== undefined && { periodViews: s.periodViews }),
   }
 }

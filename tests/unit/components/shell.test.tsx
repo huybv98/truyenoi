@@ -21,7 +21,7 @@ window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListene
 const g = (n: number) => ({ slug: `g${n}`, name: `Thể loại ${n}` })
 const story: StorySummary = {
   id: 's1', slug: 's1', title: 'Truyện thử', type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'Tác Giả' },
-  genres: [g(1)], chapterCount: 12, views: 12500, rating: 4.56, ratingCount: 3, followers: 1, hasAudio: false, translated: false, editorPick: false,
+  genres: [g(1)], chapterCount: 12, views: 12500, rating: 4.56, ratingCount: 3, followers: 1, hasAudio: false, translated: false, editorPick: false, adult: false,
   summary: 'Tóm tắt', createdAt: '2026-01-02T03:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z',
 }
 
@@ -45,7 +45,7 @@ describe('shell', () => {
   })
 
   it('lời chào có tên và nút quay lại màn phụ', () => {
-    const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const }
+    const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false }
     const { unmount } = render(<ThemeProvider><Header variant="main" viewer={me} genres={[]} path="/" /></ThemeProvider>)
     expect(screen.getByText('Xin chào, Minh An')).toBeInTheDocument()
     unmount()
@@ -118,7 +118,7 @@ describe('HeroCarousel', () => {
 })
 
 describe('Header', () => {
-  const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const }
+  const me = { id: 'u', name: 'Minh An', email: 'a@b.c', avatarUrl: null, role: 'reader' as const, showAdult: false }
   const sub = (path = '/truyen/x') => <ThemeProvider><Header variant="sub" title="Trang truyện" viewer={me} genres={[]} path={path} /></ThemeProvider>
   afterEach(() => { nav.back.mockClear(); nav.push.mockClear(); Object.defineProperty(document, 'referrer', { value: '', configurable: true }) })
 

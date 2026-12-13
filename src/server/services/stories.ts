@@ -8,18 +8,25 @@ import { findStoryRow, pageArgs, publishDue, toDetail, toPaginated, toReview, to
 // Windows end today and count today in: "week" is today and the 6 days before it.
 const PERIOD_DAYS: Record<Period, number> = { day: 1, week: 7, month: 30 }
 
-export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummary>> {
+// showAdult is the viewer's "Hiện truyện 18+" setting (Me.showAdult); guests and callers without a viewer leave 18+ stories out.
+export async function queryStories(q: StoryQuery, showAdult = false): Promise<Paginated<StorySummary>> {
   await publishDue()
   const p = pageArgs(q.page, q.pageSize, 20, 50)
   const sort = q.sort ?? 'updated'
   // A period only ranks by views; with any other sort it is ignored (spec 2026-12-13-xep-hang).
   const since = sort === 'views' && q.period ? vnDay(new Date(), PERIOD_DAYS[q.period] - 1) : undefined
-  const { rows, total } = await getRepo().queryStories(q, sort, p, since)
+  const { rows, total } = await getRepo().queryStories({ ...q, showAdult }, sort, p, since)
   return toPaginated(rows.map(toSummary), total, p)
 }
 
 export async function storyExists(slug: string): Promise<boolean> {
   return (await findStoryRow(slug)) !== null
+}
+
+// What a story's pages show: null for no such story, 'adult' for the 18+ gate (spec 2026-12-13-pwa-18), 'open' otherwise.
+export async function storyGate(slug: string, showAdult: boolean): Promise<'open' | 'adult' | null> {
+  const s = await findStoryRow(slug)
+  return !s ? null : s.adult && !showAdult ? 'adult' : 'open'
 }
 
 export async function getStory(slug: string, viewerId: string | null): Promise<StoryDetail | null> {
@@ -37,9 +44,9 @@ export async function getStory(slug: string, viewerId: string | null): Promise<S
   return toDetail(s, viewer)
 }
 
-export async function getRelated(slug: string): Promise<StorySummary[]> {
+export async function getRelated(slug: string, showAdult = false): Promise<StorySummary[]> {
   const me = await findStoryRow(slug)
-  return me ? (await getRepo().relatedStories(me.id, 10)).map(toSummary) : []
+  return me ? (await getRepo().relatedStories(me.id, 10, showAdult)).map(toSummary) : []
 }
 
 export const listGenres = (): Promise<Genre[]> => getRepo().listGenres()

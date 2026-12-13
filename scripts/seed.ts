@@ -115,7 +115,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
         authorId: s.author.id, authorName: s.author.name, authorNorm: norm(s.author.name), translated: s.translated, editorPick: s.editorPick,
         summary: s.summary, description: s.description, coverKey: seedKey('cover', s.coverUrl, s.ownerId),
         bannerKey: s.bannerUrl && seedKey('cover', s.bannerUrl, s.ownerId), chapterCount: s.chapterCount, views: s.views, rating: s.rating, ratingCount: s.ratingCount,
-        followers: s.followers, commentCount: s.commentCount, hasAudio: s.hasAudio, createdAt: new Date(s.createdAt), updatedAt: new Date(s.updatedAt),
+        followers: s.followers, commentCount: s.commentCount, hasAudio: s.hasAudio, adult: s.adult, createdAt: new Date(s.createdAt), updatedAt: new Date(s.updatedAt),
       })))
       await tx.insert(schema.storyGenres).values(mockDb.stories.flatMap((s) => s.genres.map((g) => ({ storyId: s.id, genreSlug: g.slug }))))
 

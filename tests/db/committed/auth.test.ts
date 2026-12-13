@@ -74,7 +74,7 @@ it('đăng nhập rồi getViewer trả Me { id, name, email, role: "reader" }',
   const r = await call('/sign-in/email', { email, password: 'matkhau-cu-1' })
   expect(r.status).toBe(200)
   cookieHeader = cookiesOf(r)
-  expect(await getViewer()).toEqual({ id: await userId(email), name: 'Người Thử', email, avatarUrl: null, role: 'reader' })
+  expect(await getViewer()).toEqual({ id: await userId(email), name: 'Người Thử', email, avatarUrl: null, role: 'reader', showAdult: false })
 })
 
 it('admin đổi vai trò thì request sau thấy ngay', async () => {

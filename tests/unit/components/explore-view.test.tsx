@@ -27,7 +27,7 @@ afterEach(() => vi.useRealTimers())
 
 const story = (id: string): StorySummary => ({
   id, slug: id, title: `Truyện ${id}`, type: 'comic', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [],
-  chapterCount: 1, views: 1, rating: 1, ratingCount: 1, followers: 1, hasAudio: false, translated: false, editorPick: false, summary: '',
+  chapterCount: 1, views: 1, rating: 1, ratingCount: 1, followers: 1, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '',
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const page1 = (id: string, q = true): Paginated<StorySummary> => ({ items: [story(id)], page: 1, pageSize: 20, total: 5, hasMore: q })

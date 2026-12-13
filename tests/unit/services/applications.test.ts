@@ -7,7 +7,7 @@ import { listNotifications } from '@/server/services/notifications'
 beforeEach(resetMockState)
 afterEach(() => { vi.useRealTimers() })
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
 // Kiếm Khách is a seeded reader with no application; Bảo Ngọc has the seeded pending one.
 const READER = viewerOf('u-kiem-khach', 'reader')
 const ADMIN = viewerOf('u-thu-ha', 'admin')

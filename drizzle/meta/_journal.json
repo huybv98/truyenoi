@@ -85,6 +85,13 @@
       "when": 1797160553124,
       "tag": "0011_chapter_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797175891500,
+      "tag": "0012_adult",
+      "breakpoints": true
     }
   ]
 }

@@ -12,9 +12,9 @@ const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${
 
 const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes }
 
-export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser'> = {
+export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult'> = {
   async findUser(id) {
-    const [r] = await db().select(userCols).from(user).where(eq(user.id, id))
+    const [r] = await db().select({ ...userCols, showAdult: user.showAdult }).from(user).where(eq(user.id, id))
     return r ?? null
   },
   async findUserByEmail(email) {
@@ -33,5 +33,8 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
   async updateUser(id, patch) {
     const [r] = await db().update(user).set({ ...patch, updatedAt: new Date() }).where(eq(user.id, id)).returning(userCols)
     return r ?? null
+  },
+  async setShowAdult(id, on) {
+    await db().update(user).set({ showAdult: on, updatedAt: new Date() }).where(eq(user.id, id))
   },
 }

@@ -4,10 +4,11 @@ import { getRepo } from '@/server/repo'
 import { queryStories } from './stories'
 import { toSummary } from './shared'
 
-export async function getHomeFeed(viewerId: string | null): Promise<HomeFeed & { continueReading: { story: StorySummary; readChapter: number }[] }> {
+// "Đọc tiếp" keeps 18+ stories the viewer read (their own choice); every other section follows showAdult.
+export async function getHomeFeed(viewerId: string | null, showAdult = false): Promise<HomeFeed & { continueReading: { story: StorySummary; readChapter: number }[] }> {
   const repo = getRepo()
-  const list = async (key: keyof typeof PRESETS, pageSize: number) => (await queryStories({ ...PRESETS[key].query, pageSize })).items
-  const recent = await repo.listRecentComments(10)
+  const list = async (key: keyof typeof PRESETS, pageSize: number) => (await queryStories({ ...PRESETS[key].query, pageSize }, showAdult)).items
+  const recent = await repo.listRecentComments(10, showAdult)
   const progress = viewerId ? (await repo.listProgress(viewerId)).filter((p) => p.progress.read !== null && p.progress.lastReadAt !== null) : []
   const hot = await list('hot', 5)
   // One lookup instead of a findStoryById per hero, comment and progress row.

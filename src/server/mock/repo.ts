@@ -104,18 +104,19 @@ export const mockRepo: Repo = {
         (f.maxChapters === undefined || s.chapterCount <= f.maxChapters) &&
         (!na || s.author.id === f.author || norm(s.author.name) === na) &&
         (f.translated === undefined || s.translated === f.translated) &&
-        (f.editorPick === undefined || s.editorPick === f.editorPick))
+        (f.editorPick === undefined || s.editorPick === f.editorPick) &&
+        (f.showAdult || !s.adult))
       .sort(reads ? (a, b) => of(b) - of(a) || b.views - a.views : SORTS[sort])
     const page = pageOf(all, p)
     return reads ? { ...page, rows: page.rows.map((s) => ({ ...s, periodViews: of(s) })) } : page
   },
   // Same author first, then shared genres (more overlap first), then views.
-  async relatedStories(storyId, limit) {
+  async relatedStories(storyId, limit, showAdult) {
     const me = st().stories.find((s) => s.id === storyId)
     if (!me) return []
     const overlap = (s: StoryRow) => s.genres.filter((g) => me.genres.some((x) => x.slug === g.slug)).length
     return listed()
-      .filter((s) => s.id !== me.id && (s.author.id === me.author.id || overlap(s) > 0))
+      .filter((s) => s.id !== me.id && (showAdult || !s.adult) && (s.author.id === me.author.id || overlap(s) > 0))
       .sort((a, b) => Number(b.author.id === me.author.id) - Number(a.author.id === me.author.id) || overlap(b) - overlap(a) || b.views - a.views)
       .slice(0, limit)
       .map(cp)
@@ -145,7 +146,7 @@ export const mockRepo: Repo = {
     const { now, genres, coverKey, ...rest } = cp(input)
     const id = `s${++st().seq}`
     st().stories.push({
-      ...rest, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, ratingCount: 0, followers: 0,
+      ...rest, adult: rest.adult ?? false, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, ratingCount: 0, followers: 0,
       hasAudio: false, editorPick: false, createdAt: now, updatedAt: now, commentCount: 0, moderationNote: null,
     })
     return id
@@ -156,7 +157,7 @@ export const mockRepo: Repo = {
     replaceById(st().stories, {
       ...s, title: p.title ?? s.title, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
       description: p.description ?? s.description, summary: p.summary ?? s.summary,
-      moderation: p.moderation ?? s.moderation, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
+      moderation: p.moderation ?? s.moderation, adult: p.adult ?? s.adult, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
     })
   },
@@ -307,8 +308,8 @@ export const mockRepo: Repo = {
     return { roots: page.rows, replies: replies.map(cp), likedIds, total: page.total }
   },
   async countComments(storyId, n) { return st().comments.filter((c) => c.storyId === storyId && c.chapterN === n).length },
-  async listRecentComments(limit) {
-    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
+  async listRecentComments(limit, showAdult) {
+    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId) && (showAdult || !storyRow(c.storyId)?.adult)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
   },
   async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
   async insertComment(input) {
@@ -420,7 +421,10 @@ export const mockRepo: Repo = {
     return true
   },
 
-  async findUser(id) { return cp(st().users.find((u) => u.id === id) ?? null) },
+  async findUser(id) {
+    const u = st().users.find((x) => x.id === id)
+    return u ? { ...cp(u), showAdult: st().showAdult.has(id) } : null
+  },
   async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },
   async queryUsers(o) {
     const nq = o.nq
@@ -438,6 +442,10 @@ export const mockRepo: Repo = {
     }
     replaceById(st().users, next)
     return cp(next)
+  },
+  async setShowAdult(userId, on) {
+    if (on) st().showAdult.add(userId)
+    else st().showAdult.delete(userId)
   },
 
   async adminCounts() {

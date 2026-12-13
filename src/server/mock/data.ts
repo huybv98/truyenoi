@@ -10,7 +10,7 @@ export const MOCK_USER_ID = 'u1'
 
 interface Proto {
   id: string; t: string; a: string; type: StoryType; g: string[]; st: string; ch: number; v: number; f: string
-  audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; desc: string
+  audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; adult?: boolean; desc: string
 }
 
 export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> {
@@ -67,6 +67,14 @@ for (let k = 0; k < 60; k++) {
     ch: type === 'comic' ? 20 + (k * 37) % 180 : 30 + (k * 173) % 1500, v: 20000 + (k * 48271) % 900000, f: (k % 40 + 2) + 'k',
     audio: type === 'text' && k % 2 === 0, up: 3 + (k * 53) % 5000, cr: k === 59 ? 3 : 5 + (k * 29) % 900, cm: (k * 13) % 400, tr: k % 3 === 0, desc: DESC[g[0]] })
 }
+// 18+ stories (spec 2026-12-13-pwa-18). Appended after the 72 so every index-based seed value before them stays put, and a default
+// viewer, who never sees 18+ stories, still gets exactly the 72 stories e2e counts. Same author as Thợ Săn Bóng Đêm: related-story tests.
+S.push(
+{id:'dem-trang',t:'Đêm Trắng Sài Gòn',a:'Hạ Lam',type:'text',g:['Ngôn tình','Đô thị'],st:'Đang ra',ch:48,v:95000,f:'3k',up:200,cr:40,cm:0,adult:true,
+ desc:'Một nữ nhà báo và một luật sư gặp nhau trong những đêm Sài Gòn không ngủ, giữa những mối quan hệ không ai dám gọi tên.'},
+{id:'huyet-nguyet',t:'Huyết Nguyệt Lâu',a:'Nhóm Hắc Ảnh',type:'comic',g:['Kinh dị','Hành động'],st:'Đang ra',ch:24,v:64000,f:'2k',up:900,cr:70,cm:0,adult:true,
+ desc:'Tòa lầu chỉ mở cửa vào đêm trăng máu. Ai bước vào đều phải trả giá bằng thứ quý nhất của mình.'},
+)
 
 const SCN: Record<string, string> = {'Tiên hiệp':'peaks','Huyền huyễn':'galaxy','Kiếm hiệp':'snow','Ngôn tình':'sunset','Đô thị':'city','Học đường':'lake','Hành động':'city','Phiêu lưu':'sea','Kỳ ảo':'forest','Kinh dị':'blood','Trinh thám':'city','Hài hước':'desert','Đời thường':'lake'}
 const PROG: Record<string, number> = {'kiem-tam':312,'tho-san':20,'van-gioi':455,'mua-ha':118,'hai-tac':60}
@@ -112,7 +120,7 @@ const stories: MockStory[] = S.map((p, i) => {
     coverUrl: `/mock/img/c-${scene}-${i % 2}.svg`, bannerUrl: `/mock/img/b-${scene}.svg`,
     author, genres: p.g.map(genreOf), chapterCount: p.ch, views: p.v, rating: 0, ratingCount: 0,
     followers: parseInt(p.f, 10) * 1000, hasAudio: !!p.audio, translated: !!p.tr,
-    editorPick: PICKS.some(([id]) => id === p.id), summary: p.desc, description: p.desc,
+    editorPick: PICKS.some(([id]) => id === p.id), adult: !!p.adult, summary: p.desc, description: p.desc,
     createdAt: at(p.cr * 1440), updatedAt: at(p.up), commentCount: p.cm,
     ownerId: OWNED.has(p.id) ? MOCK_USER_ID : null, moderation: 'approved', moderationNote: null,
     progress: { read: PROG[p.id] ?? null, listen: LPROG[p.id] ?? null, lastReadAt: p.id in LAST_READ ? at(LAST_READ[p.id]) : null },

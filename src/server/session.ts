@@ -15,7 +15,7 @@ export async function getViewer(): Promise<Me | null> {
   const role = COOKIE_ROLES.find((r) => r === raw)
   if (!role) return null
   const user = await getRepo().findUser(MOCK_USER_ID)
-  return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: null, role } : null
+  return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: null, role, showAdult: user.showAdult } : null
 }
 
 // Imported on demand so mock mode never loads Better Auth or reads backend env.
@@ -25,7 +25,7 @@ async function backendViewer(): Promise<Me | null> {
   const { getAuth } = await import('@/server/auth')
   const s = await getAuth().api.getSession({ headers: await headers(), query: { disableRefresh: true } })
   const user = s && (await getRepo().findUser(s.user.id))
-  return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: s.user.image ?? null, role: user.role } : null
+  return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: s.user.image ?? null, role: user.role, showAdult: user.showAdult } : null
 }
 
 // Internal paths only. Backslash and control chars are rejected because browsers treat `/\` like `//`.

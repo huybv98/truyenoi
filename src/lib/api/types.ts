@@ -17,6 +17,7 @@ export interface StorySummary {
   chapterCount: number; views: number; followers: number;
   rating: number; ratingCount: number; // rating = trung bình các review, 0 khi ratingCount = 0
   hasAudio: boolean; translated: boolean; editorPick: boolean;
+  adult: boolean;             // nội dung 18+: chỉ có trong danh sách khi người xem bật showAdult
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
   periodViews?: number;       // lượt đọc trong khoảng `period`; chỉ có khi danh sách xếp theo views và có period
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
@@ -72,7 +73,7 @@ export interface StoryQuery {
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
 }
 
-export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
+export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean } // showAdult: "Hiện truyện 18+", mặc định false
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount covers every page, for the bell
@@ -82,7 +83,7 @@ export interface AuthorStory extends StorySummary { draftCount: number; moderati
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 // scheduled and scheduledAt added 2026-12-13: scheduledAt is set only while status is scheduled.
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null }
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
 
 export type UploadKind = 'cover' | 'page' | 'audio';

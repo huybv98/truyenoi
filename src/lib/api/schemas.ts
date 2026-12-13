@@ -21,6 +21,8 @@ const storySummaryShape = {
   chapterCount: z.number(), views: z.number(), rating: z.number(), ratingCount: z.number(), followers: z.number(),
   hasAudio: z.boolean(), translated: z.boolean(), editorPick: z.boolean(), summary: z.string(), createdAt: z.string(), updatedAt: z.string(),
   periodViews: z.number().optional(),
+  // Added 2026-12-13 (spec pwa-18): a response from a server without the field reads as not 18+.
+  adult: z.boolean().default(false),
 }
 export const reviewSchema: z.ZodType<Review> = z.object({
   id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),
@@ -71,7 +73,7 @@ export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
   body: z.string(), chapterN: z.number().nullable(), likes: z.number(), likedByViewer: z.boolean(), createdAt: z.string(), replies: z.array(commentSchema),
 }))
 
-export const meSchema: z.ZodType<Me> = z.object({ id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role })
+export const meSchema: z.ZodType<Me> = z.object({ id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role, showAdult: z.boolean().default(false) })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
 })
@@ -95,7 +97,7 @@ export const MOCK_ASSET = /^\/mock\/(img|audio)\/[\w.-]+$/
 export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().refine((k) => UPLOAD_KEY[kind].test(k) || MOCK_ASSET.test(k), 'Khóa tệp không hợp lệ')
 export const storyInputSchema = z.object({
   title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
-  description: z.string(), coverKey: uploadKeySchema('cover').nullable(),
+  description: z.string(), coverKey: uploadKeySchema('cover').nullable(), adult: z.boolean().optional(),
 }) satisfies z.ZodType<StoryInput>
 // Each new page costs two storage calls at save time, so one chapter's page list is bounded.
 export const MAX_CHAPTER_PAGES = 300

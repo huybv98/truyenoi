@@ -8,7 +8,7 @@ import { getStory, queryStories } from '@/server/services/stories'
 let session: Me | null = null
 vi.mock('@/server/session', () => ({ getViewer: async () => session }))
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
 const U1 = viewerOf('u1', 'author')
 const KHAC = viewerOf('u-khac', 'author')
 const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()

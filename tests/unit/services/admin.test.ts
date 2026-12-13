@@ -8,12 +8,12 @@ import { listNotifications } from '@/server/services/notifications'
 
 beforeEach(resetMockState)
 
-const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
+const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false })
 const ADMIN = viewerOf('u-khac', 'admin')
 
 it('tổng quan', async () => {
   const o = await getAdminOverview()
-  expect(o).toMatchObject({ users: 11, stories: 72 })
+  expect(o).toMatchObject({ users: 11, stories: 74 })
   expect(o.chapters).toBeGreaterThan(1000)
   expect(o.storage.r2.audioBytes).toBeGreaterThan(0)
 })
@@ -97,7 +97,7 @@ describe('duyệt truyện', () => {
     const list = await listModerationStories()
     expect(list.items.map((s) => s.id)).toEqual([a.id, b.id])
     expect(list.items[0]).toMatchObject({ moderation: 'pending', moderationNote: null, chapterCount: 1, title: 'Zyx Một' })
-    expect((await listModerationStories({ moderation: 'approved', pageSize: 5 })).total).toBe(72)
+    expect((await listModerationStories({ moderation: 'approved', pageSize: 5 })).total).toBe(74)
   })
   it('duyệt: truyện lên danh sách công khai, chủ nhận thông báo, duyệt lại là 409', async () => {
     const s = await newStory('Zyx Duyệt')

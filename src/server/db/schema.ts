@@ -19,6 +19,8 @@ export const user = pgTable('user', {
   audioQuotaBytes: bigint({ mode: 'number' }),
   // Set when an admin hides reported content with a mute: no new comments or reviews until then.
   mutedUntil: timestamp({ withTimezone: true }),
+  // "Hiện truyện 18+" on the Tôi screen (spec 2026-12-13-pwa-18); off until the user confirms they are 18.
+  showAdult: boolean().notNull().default(false),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
 
 export const session = pgTable('session', {
@@ -101,6 +103,8 @@ export const stories = pgTable('stories', {
   // New author stories wait for an admin; the default keeps every story that existed before moderation public.
   moderation: text({ enum: ['pending', 'approved', 'rejected'] }).notNull().default('approved'),
   moderationNote: text(),
+  // 18+ content: kept out of public lists unless the viewer turned on showAdult.
+  adult: boolean().notNull().default(false),
   createdAt: createdAt(),
   updatedAt: createdAt(),
 }, (t) => [

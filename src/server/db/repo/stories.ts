@@ -48,6 +48,7 @@ function storyWhere(f: StoryFilter): SQL | undefined {
     na && f.author ? or(eq(stories.authorId, f.author), eq(stories.authorNorm, na)) : undefined,
     f.translated === undefined ? undefined : eq(stories.translated, f.translated),
     f.editorPick === undefined ? undefined : eq(stories.editorPick, f.editorPick),
+    f.showAdult ? undefined : eq(stories.adult, false),
   )
 }
 
@@ -88,12 +89,12 @@ export const storyMethods: StoryMethods = {
     return { rows: rows.map((r) => ({ ...toStoryRow(r), periodViews: r.periodViews })), total }
   },
   // Same author first, then more shared genres, then views.
-  async relatedStories(storyId, limit) {
+  async relatedStories(storyId, limit, showAdult) {
     // Inside the subqueries "stories" is the inner table, so they read the given story's author and genres.
     const sameAuthor = sql`${stories.authorId} = (select ${stories.authorId} from ${stories} where ${stories.id} = ${storyId})`
     const overlap = sql`(select count(*) from story_genres a join story_genres b on b.genre_slug = a.genre_slug and b.story_id = ${storyId} where a.story_id = ${stories.id})`
     const rows = await selectStories()
-      .where(and(listed, ne(stories.id, storyId), or(sameAuthor, sql`${overlap} > 0`)))
+      .where(and(listed, ne(stories.id, storyId), showAdult ? undefined : eq(stories.adult, false), or(sameAuthor, sql`${overlap} > 0`)))
       .orderBy(desc(sameAuthor), desc(overlap), desc(stories.views), asc(stories.seq))
       .limit(limit)
     return rows.map(toStoryRow)
@@ -133,7 +134,7 @@ export const storyMethods: StoryMethods = {
       await tx.insert(stories).values({
         id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,
         authorId: s.author.id, authorName: s.author.name, authorNorm: norm(s.author.name), translated: s.translated,
-        summary: s.summary, description: s.description, coverKey: s.coverKey, moderation: s.moderation, createdAt: new Date(s.now), updatedAt: new Date(s.now),
+        summary: s.summary, description: s.description, coverKey: s.coverKey, moderation: s.moderation, adult: s.adult ?? false, createdAt: new Date(s.now), updatedAt: new Date(s.now),
       })
       await setGenres(tx, id, s.genres)
       await attachKeys(tx, [s.coverKey])

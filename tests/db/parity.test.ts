@@ -43,6 +43,25 @@ it('lọc khác, trang 2, và dòng truyện giống hệt', async () => {
   const strip = ({ coverUrl, bannerUrl, coverKey, genres, ...rest }: NonNullable<typeof a>) => ({ ...rest, genres: genres.map((g) => g.slug).sort(), urls: [coverUrl, bannerUrl, coverKey].map(Boolean) })
   expect(strip(a!)).toMatchObject(strip(b!))
 })
+it('truyện 18+: danh sách, liên quan, bình luận gần đây và cài đặt người dùng giống nhau', async () => {
+  const slugs = (r: { rows: { slug: string; adult: boolean }[]; total: number }) => [r.rows.map((s) => [s.slug, s.adult]), r.total]
+  for (const showAdult of [undefined, false, true]) for (const sort of sorts) {
+    for (const p of [{ page: 1, pageSize: 50 }, { page: 2, pageSize: 50 }]) {
+      expect(slugs(await pgRepo.queryStories({ showAdult }, sort, p))).toEqual(slugs(await mockRepo.queryStories({ showAdult }, sort, p)))
+    }
+    expect(slugs(await pgRepo.queryStories({ showAdult, q: 'huyet' }, sort, { page: 1, pageSize: 50 }))).toEqual(slugs(await mockRepo.queryStories({ showAdult, q: 'huyet' }, sort, { page: 1, pageSize: 50 })))
+  }
+  for (const on of [false, true]) {
+    expect((await pgRepo.relatedStories('tho-san-id', 10, on)).map((s) => s.slug)).toEqual((await mockRepo.relatedStories('tho-san-id', 10, on)).map((s) => s.slug))
+  }
+  for (const r of [mockRepo, pgRepo]) {
+    await r.insertComment({ storyId: 'huyet-nguyet-id', parentId: null, user: { id: 'u1', name: 'Minh An', avatarUrl: null }, body: 'x', chapterN: null, createdAt: '2026-12-13T00:00:00.000Z' })
+    await r.setShowAdult('u-kiem-khach', true)
+  }
+  const recent = async (r: typeof pgRepo, on?: boolean) => (await r.listRecentComments(20, on)).map((c) => [c.storyId, c.body, c.createdAt])
+  for (const on of [undefined, true]) expect(await recent(pgRepo, on)).toEqual(await recent(mockRepo, on))
+  for (const id of ['u-kiem-khach', 'u1']) expect(await pgRepo.findUser(id)).toEqual(await mockRepo.findUser(id))
+})
 it('truyện liên quan, gợi ý tác giả, truyện trùng giống nhau', async () => {
   for (const id of ['kiem-tam-id', 'hai-tac-id', 'gen-7-id']) {
     expect((await pgRepo.relatedStories(id, 10)).map((s) => s.slug)).toEqual((await mockRepo.relatedStories(id, 10)).map((s) => s.slug))

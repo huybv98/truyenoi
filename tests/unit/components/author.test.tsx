@@ -414,7 +414,7 @@ describe('nhãn duyệt trên thẻ truyện khu tác giả', () => {
   const q = { usedBytes: 0, limitBytes: 1 }
   const s = (id: string, moderation: AuthorStory['moderation'], moderationNote: string | null = null) => ({
     id, slug: id, title: `Truyện ${id}`, type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [], chapterCount: 0, views: 0,
-    followers: 0, rating: 0, ratingCount: 0, hasAudio: false, translated: false, editorPick: false, summary: '', createdAt: '2026-12-13T00:00:00Z', updatedAt: '2026-12-13T00:00:00Z',
+    followers: 0, rating: 0, ratingCount: 0, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '', createdAt: '2026-12-13T00:00:00Z', updatedAt: '2026-12-13T00:00:00Z',
     draftCount: 0, moderation, moderationNote,
   }) satisfies AuthorStory
   it('chờ duyệt, bị từ chối kèm lý do, đã duyệt thì không có nhãn', () => {

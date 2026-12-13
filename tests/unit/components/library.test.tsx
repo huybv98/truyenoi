@@ -14,7 +14,7 @@ it('tủ truyện đang đọc trống', () => {
 })
 
 const item = (o: Partial<LibraryItem> = {}): LibraryItem => ({
-  story: { id: 's1', slug: 'kiem-tam', title: 'Kiếm Tâm', type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [], chapterCount: 200, views: 1, rating: 1, ratingCount: 1, followers: 1, hasAudio: false, translated: false, editorPick: false, summary: '', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+  story: { id: 's1', slug: 'kiem-tam', title: 'Kiếm Tâm', type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [], chapterCount: 200, views: 1, rating: 1, ratingCount: 1, followers: 1, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
   readChapter: 50, lastReadAt: null, newChapters: 0, ...o,
 })
 it('dòng đang đọc là một liên kết có tiến độ', () => {

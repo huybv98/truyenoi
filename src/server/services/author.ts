@@ -65,7 +65,7 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   const id = await repo.insertStory({
     slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status, translated: input.translated,
     description: input.description, summary: input.description, genres: input.genres, coverKey: input.coverKey,
-    ownerId: user.id, author: authorRefOf(user.name), now: nowIso(),
+    ownerId: user.id, author: authorRefOf(user.name), now: nowIso(), adult: input.adult ?? false,
     // Admins publish directly; anyone else's new story waits for an admin (spec 2026-12-13-dang-ky-tac-gia-duyet-truyen).
     moderation: requireSession(viewer).role === 'admin' ? 'approved' : 'pending',
   })
@@ -75,7 +75,7 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
 
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
   const s = await requireStoryAccess(storyId, viewer)
-  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey }
+  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult }
 }
 
 export async function updateStory(storyId: string, viewer: Me | null, patch: Partial<StoryInput>): Promise<StoryDetail> {
@@ -86,7 +86,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
   if (patch.coverKey && patch.coverKey !== s.coverKey) await verifyNewKeys('cover', [patch.coverKey], payerFor(s, requireSession(viewer)), 'coverKey')
   await repo.updateStory(s.id, {
     title: patch.title?.trim(), type: patch.type, status: patch.status, translated: patch.translated,
-    description: patch.description, summary: patch.description, genres: patch.genres,
+    description: patch.description, summary: patch.description, genres: patch.genres, adult: patch.adult,
     // A null cover from the form means "unchanged", not "remove".
     coverKey: patch.coverKey ?? undefined,
     // The owner fixing a rejected story sends it back to the queue; an admin's own edit does not.
