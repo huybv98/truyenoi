@@ -211,14 +211,16 @@ Thứ tự các phần:
 ### 6.12. Khu tác giả
 
 - **Tổng quan:** nút "Tạo truyện mới"; 4 ô số liệu: Truyện, Chương đã đăng, Lượt đọc, Dung lượng đã dùng (2 thanh riêng: Ảnh và Audio, dạng "đã dùng / hạn mức"). Danh sách "Truyện của tôi": bìa, tên, loại · số chương · trạng thái, lượt đọc · sao · số nháp; nút Chương mới, Sửa truyện, Các chương.
-- **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Sửa thông tin, Xem trang truyện; danh sách chương (nháp trước, rồi chương đã đăng mới nhất) với nhãn Nháp / Đã đăng, nút Sửa và Xem trước.
+- **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Nhập nhiều chương (truyện chữ), Sửa thông tin, Xem trang truyện; danh sách chương (chưa đăng trước, rồi số chương giảm dần) với nhãn Nháp / Hẹn đăng lúc HH:mm dd/MM / Đã đăng, nút Sửa và Xem trước; chương đang hẹn có thêm nút Hủy hẹn (về nháp).
+- **Nhập nhiều chương (truyện chữ, P1):** chọn một hoặc nhiều tệp .txt/.docx (mỗi tệp tối đa 20MB); mỗi dòng "Chương N: Tên" mở một chương, tệp không có tiêu đề thành một chương. Bảng xem trước: số, tên, số chữ, cảnh báo trùng chương có sẵn / trùng trong tệp / không có nội dung / phần trước chương đầu tiên (các dòng này bỏ chọn sẵn). Nút "Tạo N chương nháp" tạo lần lượt có thanh tiến độ, dòng lỗi giữ lại để bấm lại; tối đa 500 chương mỗi lần.
 - **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), Giới thiệu. Nút Hủy và Lưu.
 - **Đăng / sửa chương:** trên web, soạn bên trái và bản xem trước bên phải, đổi ngay khi gõ; điện thoại chuyển bằng 2 tab Soạn / Xem trước. Soạn gồm số chương, tên chương, rồi:
   - Truyện chữ: nút "Nhập từ tệp" (.txt UTF-8 hoặc .docx, tối đa 5MB; dòng đầu "Chương 12: Tên" điền số và tên, giữ đậm nghiêng, bỏ ảnh, bảng, chú thích), trình soạn thảo (đậm, nghiêng, trích dẫn, đếm chữ) và ô "Tệp audio (không bắt buộc)": MP3, M4A hoặc WAV, tự nén về MP3 64kbps trên máy, sau nén tối đa 30MB, hiện hạn mức audio còn lại. Chương đã có audio thì hiện tên tệp, độ dài, dung lượng và nút Đổi tệp / Xóa.
-  - Truyện tranh: kéo thả ảnh (tự chuyển WebP khoảng 150KB/ảnh trên máy), lưới ảnh kéo để sắp xếp.
+  - Truyện tranh: kéo thả ảnh (tự chuyển WebP khoảng 150KB/ảnh trên máy), lưới ảnh kéo để sắp xếp. Nút "Nhập từ zip" (tối đa 200MB): giải nén trên máy, chỉ lấy ảnh jpg/png/webp/gif, bỏ `__MACOSX` và tệp ẩn, sắp theo tên tự nhiên (2 trước 10).
   - Giá chương: Miễn phí (VIP để P2).
   - Xem trước hiện đúng như người đọc thấy, kèm ghi chú "Chương chưa được đăng".
-  - Nút dưới: Hủy, Lưu nháp (chương mới và chương nháp; lưu xong ở lại form sửa), Đăng chương / Cập nhật chương.
+  - Hẹn giờ đăng (chương mới, nháp, đang hẹn): ô chọn ngày giờ theo giờ Việt Nam, sau hiện tại ít nhất 5 phút, tối đa 90 ngày. Chương lên site ở lượt đọc đầu tiên sau giờ hẹn (cron ngày làm lưới an toàn).
+  - Nút dưới: Hủy, Lưu nháp (chương chưa đăng; lưu xong ở lại form sửa; chương đang hẹn về nháp), Đăng chương / Hẹn đăng (khi bật hẹn giờ) / Cập nhật chương.
   - Truyện chữ tự sao lưu tên, số, nội dung đang soạn trên máy (localStorage, sau 1 giây ngừng gõ). Mở lại thấy dải "Có bản chưa lưu" với Khôi phục / Bỏ; còn thay đổi chưa lưu thì trình duyệt hỏi trước khi rời trang.
 - **Hạn mức mặc định** cho tác giả mới: ảnh 2 GB, audio 1 GB. Admin chỉnh được từng người.
 

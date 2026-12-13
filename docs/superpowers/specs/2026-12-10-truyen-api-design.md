@@ -115,7 +115,7 @@ export interface NotificationPage extends Paginated<Notification> { unreadCount:
 export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
-export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
+export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null } // scheduled, scheduledAt (chỉ có khi đang hẹn) thêm 2026-12-13
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
@@ -198,10 +198,12 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 | GET | `/author/dashboard` | `AuthorDashboard` | Chỉ hàm |
 | POST | `/author/stories` | `StoryInput` → `StoryDetail` 201. Truyện mới ở trạng thái `pending` (admin tạo thì `approved`) và chỉ hiện công khai sau khi admin duyệt (thêm 2026-12-13) | Có |
 | GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13) | Có |
-| GET | `/author/stories/{id}/chapters?status=draft|published&page=` | `Paginated<AuthorChapter>`; nháp trước, rồi đã đăng mới trước | Chỉ hàm |
+| GET | `/author/stories/{id}/chapters?status=draft|published|scheduled&page=` | `Paginated<AuthorChapter>`; chương chưa đăng (nháp, hẹn giờ) trước, rồi số chương giảm dần (`scheduled` thêm 2026-12-13) | Chỉ hàm |
 | POST | `/author/stories/{id}/chapters` | `ChapterInput` → `AuthorChapter` 201 (trạng thái `draft`); trùng `n` → 409 | Có |
 | GET / PATCH | `/author/chapters/{chapterId}` | `ChapterInput` → `AuthorChapter` | Có |
-| POST | `/author/chapters/{chapterId}/publish` | → `AuthorChapter` (`published`) | Có |
+| POST | `/author/chapters/{chapterId}/publish` | → `AuthorChapter` (`published`); chương đang hẹn cũng đăng ngay được | Có |
+| POST | `/author/chapters/{chapterId}/schedule` | body `{ at }` (ISO 8601 có múi giờ) → `AuthorChapter` (`scheduled`); gọi lại để đổi giờ. Giờ không đọc được, sớm hơn hiện tại + 5 phút hoặc xa hơn 90 ngày → 400 `fields.at`; chương đã đăng → 409 (thêm 2026-12-13) | Có |
+| DELETE | `/author/chapters/{chapterId}/schedule` | → `AuthorChapter` (`draft`); chương nháp trả nguyên trạng; chương đã đăng (kể cả vừa tự đăng) → 409 (thêm 2026-12-13) | Có |
 | PUT | `/author/chapters/{chapterId}/audio` | body `{ key, durationSec, sizeBytes }` → `ChapterAudio`; chỉ chương của truyện chữ | Có |
 | DELETE | `/author/chapters/{chapterId}/audio` | → 204, trả lại dung lượng vào hạn mức | Có |
 | POST | `/uploads/presign` | `PresignRequest` → `PresignResponse` | Có (trả URL giả) |
@@ -240,3 +242,4 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 - `hasAudio` của truyện = có ít nhất một chương đã đăng có audio.
 - `coverUrl`, `pages[].url`, `ChapterAudio.url` trỏ tới Worker trên `*.workers.dev`; Worker phải hỗ trợ `Range` cho audio.
 - Mọi route có ghi phải giới hạn tốc độ (P1) và kiểm quyền ở server, không tin giao diện.
+- Chương hẹn giờ (2026-12-13): không có tác vụ chạy dày. Lượt đọc truyện công khai đầu tiên sau giờ hẹn (trang chủ, Khám phá, trang truyện, chương, `/stories*`) đăng chương, tối đa một lần kiểm mỗi 60 giây mỗi tiến trình; `cron/cleanup` hằng ngày kiểm thêm một lượt. Chương tự đăng có `publishedAt` = giờ hẹn, cập nhật `chapterCount`, `updatedAt` của truyện (không lùi) và báo người theo dõi như bấm đăng (truyện chưa duyệt không báo). Endpoint công khai chỉ thấy chương `published`.
