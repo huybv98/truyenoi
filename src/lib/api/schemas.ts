@@ -74,6 +74,7 @@ export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
 }))
 
 export const meSchema: z.ZodType<Me> = z.object({ id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role, showAdult: z.boolean().default(false) })
+export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
 })

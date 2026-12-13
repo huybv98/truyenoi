@@ -11,6 +11,9 @@ import { GET as authorChapters } from '@/app/api/v1/author/stories/[id]/chapters
 import { GET as overview } from '@/app/api/v1/admin/overview/route'
 import { GET as users } from '@/app/api/v1/admin/users/route'
 import { GET as duplicates } from '@/app/api/v1/admin/duplicates/route'
+import { GET as me } from '@/app/api/v1/me/route'
+import { PUT as settings } from '@/app/api/v1/me/settings/route'
+import { GET as stories } from '@/app/api/v1/stories/route'
 import { resetMockState } from '@/server/mock/repo'
 
 let cookie: string | undefined
@@ -112,4 +115,28 @@ it('GET /admin/duplicates reader 403, admin 200', async () => {
   const r = await duplicates()
   expect(r.status).toBe(200)
   expect(Array.isArray(await r.json())).toBe(true)
+})
+
+it('truyện 18+: ẩn mặc định; PUT /me/settings bật thì /stories, related, /home và /me theo; khách 401', async () => {
+  const put = (body: unknown) => new Request('http://x/', { method: 'PUT', body: JSON.stringify(body) })
+  const search = async (q: string) => (await (await stories(get(`api/v1/stories?q=${encodeURIComponent(q)}`))).json()) as { total: number; items: { slug: string; adult: boolean }[] }
+  const relatedSlugs = async () => ((await (await related(get(), slugCtx('tho-san-bong-dem'))).json()) as { slug: string }[]).map((s) => s.slug)
+  expect((await settings(put({ showAdult: true }))).status).toBe(401)
+  expect((await search('Đêm Trắng')).total).toBe(0)
+  cookie = 'reader'
+  expect((await (await me()).json()).showAdult).toBe(false)
+  expect((await search('Đêm Trắng')).total).toBe(0)
+  expect(await relatedSlugs()).not.toContain('huyet-nguyet-lau')
+  expect((await settings(put({}))).status).toBe(400)
+  expect((await settings(put({ showAdult: 'có' }))).status).toBe(400)
+  const r = await settings(put({ showAdult: true }))
+  expect(r.status).toBe(200)
+  expect(await r.json()).toEqual({ showAdult: true })
+  expect((await (await me()).json()).showAdult).toBe(true)
+  expect((await search('Đêm Trắng')).items).toEqual([expect.objectContaining({ slug: 'dem-trang-sai-gon', adult: true })])
+  expect(await relatedSlugs()).toContain('huyet-nguyet-lau')
+  expect((await (await home()).json()).updated.some((s: { adult: boolean }) => s.adult)).toBe(true)
+  // Story pages stay reachable through the API: the gate is the client's (spec 2026-12-13-pwa-18).
+  cookie = undefined
+  expect((await (await story(get(), slugCtx('dem-trang-sai-gon'))).json()).adult).toBe(true)
 })

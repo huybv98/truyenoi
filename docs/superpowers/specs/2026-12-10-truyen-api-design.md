@@ -56,6 +56,7 @@ export interface StorySummary {
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
   periodViews?: number;       // lượt đọc trong khoảng period; chỉ có khi danh sách xếp sort=views và có period (thêm 2026-12-13)
+  adult: boolean;             // nội dung 18+; client chắn trang truyện/chương khi người xem chưa bật showAdult (thêm 2026-12-13)
 }
 
 export interface StoryDetail extends StorySummary {
@@ -107,7 +108,7 @@ export interface StoryQuery {
   period?: Period; // chỉ có tác dụng với sort 'views'; sort khác thì bị bỏ qua (thêm 2026-12-13)
 }
 
-export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
+export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
@@ -116,7 +117,7 @@ export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null } // scheduled, scheduledAt (chỉ có khi đang hẹn) thêm 2026-12-13
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
 export type UploadKind = 'cover' | 'page' | 'audio';
@@ -149,6 +150,8 @@ export interface ApiError { error: { code: string; message: string; fields?: Rec
 
 Truyện chưa được duyệt (`moderation` khác `approved`, thêm 2026-12-13) không có trong danh sách nào ở đây (`/home`, `/stories`, `/stories/{slug}/related`, `/authors`), và mọi đường dẫn `/stories/{slug}…` của nó trả 404 như truyện không tồn tại, trừ khi người gọi là chủ truyện hoặc admin.
 
+Truyện 18+ (`adult: true`, thêm 2026-12-13) không có trong `/home` (mọi mục trừ "Đọc tiếp", kể cả bình luận gần đây), `/stories` và `/stories/{slug}/related` khi người gọi là khách hoặc chưa bật `Me.showAdult`. `/stories/{slug}…` của truyện 18+ vẫn trả dữ liệu như thường: màn chắn là việc của client (web chắn ở trang truyện, đọc, nghe). Tủ truyện (`/me/library`) không lọc.
+
 | Method | Đường dẫn | Quyền | Trả về | FE |
 |---|---|---|---|---|
 | GET | `/home` | guest | `HomeFeed` | Chỉ hàm |
@@ -172,6 +175,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | Method | Đường dẫn | Quyền | Body / trả về | FE |
 |---|---|---|---|---|
 | GET | `/me` | reader | `Me` | Có |
+| PUT | `/me/settings` | reader | body `{ showAdult: boolean }` (bắt buộc, sai → 400) → `{ showAdult: boolean }`. Lưu theo tài khoản; giao diện hỏi "Tôi đã đủ 18 tuổi" trước khi bật. Tách khỏi cài đặt đọc (thêm 2026-12-13) | Có |
 | GET | `/me/library?tab=reading|following` | reader | `LibraryItem[]`; reading xếp theo `lastReadAt` mới trước, following theo `story.updatedAt` mới trước | Chỉ hàm |
 | PUT | `/me/follows/{slug}` | reader | → `{ following: true }` | Có |
 | DELETE | `/me/follows/{slug}` | reader | → `{ following: false }` | Có |
@@ -197,7 +201,7 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 |---|---|---|---|
 | GET | `/author/dashboard` | `AuthorDashboard` | Chỉ hàm |
 | POST | `/author/stories` | `StoryInput` → `StoryDetail` 201. Truyện mới ở trạng thái `pending` (admin tạo thì `approved`) và chỉ hiện công khai sau khi admin duyệt (thêm 2026-12-13) | Có |
-| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13) | Có |
+| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13). Admin dùng PATCH này với `{ adult }` để gắn nhãn 18+ ở bảng duyệt (thêm 2026-12-13) | Có |
 | GET | `/author/stories/{id}/chapters?status=draft|published|scheduled&page=` | `Paginated<AuthorChapter>`; chương chưa đăng (nháp, hẹn giờ) trước, rồi số chương giảm dần (`scheduled` thêm 2026-12-13) | Chỉ hàm |
 | POST | `/author/stories/{id}/chapters` | `ChapterInput` → `AuthorChapter` 201 (trạng thái `draft`); trùng `n` → 409 | Có |
 | GET / PATCH | `/author/chapters/{chapterId}` | `ChapterInput` → `AuthorChapter` | Có |
