@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  type AnyPgColumn, bigint, bigserial, boolean, check, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique,
+  type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique,
 } from 'drizzle-orm/pg-core'
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -106,6 +106,14 @@ export const stories = pgTable('stories', {
   index().on(t.authorId),
   index().on(t.ownerId),
 ])
+
+// Reads per story per Vietnam calendar day, beside the all-time stories.views: rankings sum a window of days.
+// cron/cleanup keeps the last 35 days, so the table stays small on the free-tier DB.
+export const storyDailyViews = pgTable('story_daily_views', {
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  day: date({ mode: 'string' }).notNull(),
+  views: integer().notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.storyId, t.day] })])
 
 export const storyGenres = pgTable('story_genres', {
   storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),

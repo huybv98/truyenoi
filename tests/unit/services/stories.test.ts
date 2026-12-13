@@ -87,3 +87,44 @@ it('toSummary sao chép author và genres, không giữ tham chiếu tới dòng
   expect(s.author).not.toBe(row.author)
   expect(s.genres[0]).not.toBe(row.genres[0])
 })
+
+describe('xếp hạng theo khoảng', () => {
+  const top = async (period?: 'day' | 'week' | 'month') => (await queryStories({ sort: 'views', period, pageSize: 50 })).items
+  const viewsOf = async (title: string, period: 'day' | 'week' | 'month') => (await queryStories({ q: title, sort: 'views', period })).items[0]
+
+  it('ngày, tuần, tháng, tất cả có bốn truyện đứng đầu khác nhau', async () => {
+    expect((await top('day'))[0].slug).toBe('robot-va-meo')
+    expect((await top('week'))[0].slug).toBe('hiep-khach-phuong-nam')
+    expect((await top('month'))[0].slug).toBe('hoc-vien-tinh-linh')
+    expect((await top())[0].slug).toBe('mua-ha-nam-ay')
+  })
+  it('periodViews chỉ có khi xếp theo lượt đọc và có khoảng, không tăng dọc danh sách', async () => {
+    for (const period of ['day', 'week', 'month'] as const) {
+      const pv = (await top(period)).map((s) => s.periodViews)
+      expect(pv.every((n) => typeof n === 'number')).toBe(true)
+      expect(pv).toEqual([...pv].sort((a, b) => b! - a!))
+    }
+    expect((await top()).every((s) => s.periodViews === undefined)).toBe(true)
+    const rated = await queryStories({ sort: 'rating', period: 'week', pageSize: 50 })
+    expect(rated.items.every((s) => s.periodViews === undefined)).toBe(true)
+    expect(rated.items.map((s) => s.slug)).toEqual((await queryStories({ sort: 'rating', pageSize: 50 })).items.map((s) => s.slug))
+  })
+  it('truyện 0 lượt trong khoảng vẫn có, xếp sau theo tổng lượt đọc', async () => {
+    const all = [...(await queryStories({ sort: 'views', period: 'day', pageSize: 50 })).items, ...(await queryStories({ sort: 'views', period: 'day', pageSize: 50, page: 2 })).items]
+    expect(all).toHaveLength(72)
+    const zero = all.filter((s) => s.periodViews === 0)
+    expect(zero.length).toBeGreaterThan(0)
+    expect(all.slice(-zero.length)).toEqual(zero)
+    const v = zero.map((s) => s.views)
+    expect(v).toEqual([...v].sort((a, b) => b - a))
+  })
+  it('đọc một chương cộng vào lượt hôm nay và tổng lượt đọc', async () => {
+    const { getChapter } = await import('@/server/services/chapters')
+    const before = await viewsOf('Quán Trọ Cuối Đường', 'day')
+    await getChapter(before.slug, 1)
+    const after = await viewsOf('Quán Trọ Cuối Đường', 'day')
+    expect(after.periodViews).toBe(before.periodViews! + 1)
+    expect(after.views).toBe(before.views + 1)
+    expect((await viewsOf('Quán Trọ Cuối Đường', 'month')).periodViews).toBeGreaterThan(after.periodViews!)
+  })
+})

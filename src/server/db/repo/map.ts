@@ -28,7 +28,7 @@ const genresOf = sql<Genre[]>`coalesce((
   select json_agg(json_build_object('slug', g.slug, 'name', g.name) order by g.position)
   from story_genres sg join genres g on g.slug = sg.genre_slug where sg.story_id = stories.id), '[]'::json)`
 
-const storyCols = {
+export const storyCols = {
   id: stories.id, slug: stories.slug, title: stories.title, type: stories.type, status: stories.status, ownerId: stories.ownerId,
   authorId: stories.authorId, authorName: stories.authorName, translated: stories.translated, editorPick: stories.editorPick,
   summary: stories.summary, description: stories.description, coverKey: stories.coverKey, bannerKey: stories.bannerKey,

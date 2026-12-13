@@ -20,6 +20,8 @@ export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters'
 }
 export interface MockComment extends Comment { storyId: string }
 export interface MockReview extends Review { storyId: string }
+// daysAgo 0 is today (Vietnam time); turned into a date when mock state or the seed loads, so "today" is the day they run.
+export interface MockDailyViews { storyId: string; daysAgo: number; views: number }
 
 // Prototype data below is copied from docs/prototype/ban-mau-truyen.html (v: views, up: minutes since update, cr: days since created, tr: translated).
 export const GENRE_NAMES = ['Tiên hiệp','Huyền huyễn','Kiếm hiệp','Ngôn tình','Đô thị','Học đường','Hành động','Phiêu lưu','Kỳ ảo','Kinh dị','Trinh thám','Hài hước','Đời thường']
@@ -158,6 +160,18 @@ for (const s of stories) {
   s.rating = mine.length ? mine.reduce((n, r) => n + r.stars, 0) / mine.length : 0
 }
 
+// Reads for the last 30 days. Three spotlights make the day, week and month leaders three different stories, none of them
+// the all-time leader (Mùa Hạ Năm Ấy), so e2e can tell the four rankings apart; the gaps (thousands) outlast e2e's own reads.
+// Other stories get 0–190 a day, and every third gets none, to show that unread stories still list, after the rest.
+const SPOTLIGHT: Record<string, (daysAgo: number) => number> = {
+  'robot-meo': (d) => (d === 0 ? 5000 : 0),
+  'hiep-khach': (d) => (d >= 1 && d <= 6 ? 3000 : 0),
+  'hoc-vien': (d) => (d >= 7 ? 2000 : 0),
+}
+const dailyViews: MockDailyViews[] = stories.flatMap((s, i) => Array.from({ length: 30 }, (_, d) => ({
+  storyId: s.id, daysAgo: d, views: SPOTLIGHT[s.protoId]?.(d) ?? (i % 3 === 2 ? 0 : ((i * 7 + d * 13) % 20) * 10),
+})).filter((r) => r.views > 0))
+
 const users: AdminUser[] = [
   // Author who owns no stories: exercises FORBIDDEN on other people's stories.
   { id: 'u-khac', name: 'Người Khác', email: 'nguoikhac@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
@@ -170,6 +184,7 @@ export const mockDb = {
   genres: GENRE_NAMES.map(genreOf),
   comments,
   reviews,
+  dailyViews,
   users,
   // story ids followed by the mock user u1
   followed: new Set(FOLLOWED.map((id) => byProto(id).id)),

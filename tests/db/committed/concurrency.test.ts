@@ -1,13 +1,16 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { Client } from 'pg'
 import { db } from '@/server/db/client'
-import { stories } from '@/server/db/schema'
+import { stories, storyDailyViews } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 
 // Runs on real pool connections (no per-test rollback), so every test undoes its likes, follows and reviews.
 const STORY = 'long-vuong-id' // followed by neither u1 nor u-khac in the seed
 // Users with no seeded review of STORY.
 const RATERS = ['u1', 'u-khac', 'u-kiem-khach', 'u-thu-ha', 'u-bao-ngoc', 'u-tuan-kiet', 'u-mai-chi', 'u-duc-huy', 'u-phuong-linh']
+// A day far before the seed's 30 days, so its row is this test's alone and cleanup removes only it.
+const PAST_DAY = '2000-01-01'
+const PAST_DAY_AFTER = '2000-01-02'
 let comment = ''
 let views: number | undefined
 
@@ -18,6 +21,7 @@ afterEach(async () => {
   }
   for (const u of RATERS) await getRepo().deleteReview(STORY, u)
   if (views !== undefined) await db().update(stories).set({ views }).where(eq(stories.id, STORY))
+  await getRepo().deleteDailyViews(PAST_DAY_AFTER)
   views = undefined
 })
 
@@ -58,8 +62,11 @@ it('hai người theo dõi cùng lúc không mất lượt, một người bấm
 it('lượt xem tăng cùng lúc trên nhiều kết nối không mất lượt', async () => {
   views = (await getRepo().findStoryById(STORY))!.views
   // More calls than one connection, so the pool spreads them over several and a read-then-write would lose some.
-  await Promise.all(Array.from({ length: 10 }, () => getRepo().incrementViews(STORY)))
+  // The first calls race to create the day's row: the upsert must neither fail on the key nor drop a count.
+  await Promise.all(Array.from({ length: 10 }, () => getRepo().incrementViews(STORY, PAST_DAY)))
   expect((await getRepo().findStoryById(STORY))!.views).toBe(views + 10)
+  const [row] = await db().select().from(storyDailyViews).where(and(eq(storyDailyViews.storyId, STORY), eq(storyDailyViews.day, PAST_DAY)))
+  expect(row.views).toBe(10)
 })
 it('nhiều người chấm cùng lúc: số lượt và trung bình gộp đủ mọi người, chấm trùng chỉ tính một', async () => {
   const before = (await getRepo().findStoryById(STORY))!

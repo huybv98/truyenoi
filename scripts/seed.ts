@@ -7,6 +7,7 @@ import { hashPassword } from 'better-auth/crypto'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { norm } from '@/lib/text'
+import { vnDay } from '@/lib/vn-day'
 import * as schema from '@/server/db/schema'
 import { isLocalUrl } from '@/server/local-host'
 import { mockDb, MOCK_USER_ID } from '@/server/mock/data'
@@ -86,7 +87,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
   try {
     await drizzle(pool, { schema, casing: 'snake_case' }).transaction(async (tx) => {
       // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
-      await tx.execute(sql`truncate table "user", stories, story_genres, chapters, chapter_pages, chapter_audio, uploads, comments,
+      await tx.execute(sql`truncate table "user", stories, story_genres, story_daily_views, chapters, chapter_pages, chapter_audio, uploads, comments,
         comment_likes, comment_reports, reviews, review_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit
         restart identity cascade`)
 
@@ -149,6 +150,9 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       await tx.insert(schema.reviews).values(mockDb.reviews.map((r) => ({
         id: r.id, storyId: r.storyId, userId: r.user.id, stars: r.stars, body: r.body, createdAt: new Date(r.createdAt), updatedAt: new Date(r.updatedAt),
       })))
+      // Days count back from the day the seed runs, as mock state does when it loads.
+      const today = new Date()
+      await inBatches(mockDb.dailyViews, (part) => tx.insert(schema.storyDailyViews).values(part.map((r) => ({ storyId: r.storyId, day: vnDay(today, r.daysAgo), views: r.views }))))
       await tx.insert(schema.follows).values([...mockDb.followed].map((storyId) => ({ userId: MOCK_USER_ID, storyId })))
       await tx.insert(schema.readingProgress).values(mockDb.stories.filter((s) => s.progress.read !== null || s.progress.listen !== null).map((s) => ({
         userId: MOCK_USER_ID, storyId: s.id, readN: s.progress.read, listenN: s.progress.listen, listenPositionSec: s.progress.listen === null ? null : 0,

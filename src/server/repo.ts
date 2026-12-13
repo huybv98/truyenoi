@@ -16,7 +16,7 @@ export type ReviewRow = Review & { storyId: string }
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
-export type StoryFilter = Omit<StoryQuery, 'sort' | 'page' | 'pageSize'>
+export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSize'>
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
 export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string }
@@ -29,7 +29,9 @@ export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audio
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface Repo {
-  queryStories(f: StoryFilter, sort: SortKey, p: PageArgs): Promise<Rows<StoryRow>> // chapterCount > 0 only; ties keep insertion order
+  // chapterCount > 0 only; ties keep insertion order. With `since` (a Vietnam day, YYYY-MM-DD) `sort` is ignored:
+  // reads on days >= since first, then all-time views, and every row carries periodViews.
+  queryStories(f: StoryFilter, sort: SortKey, p: PageArgs, since?: string): Promise<Rows<StoryRow>>
   relatedStories(storyId: string, limit: number): Promise<StoryRow[]>
   searchAuthors(nq: string, limit: number): Promise<AuthorRef[]> // nq already norm()-ed
   findStoryBySlug(slug: string): Promise<StoryRow | null>
@@ -39,9 +41,10 @@ export interface Repo {
   duplicatePairs(): Promise<{ story: StoryRow; original: StoryRow }[]>
   insertStory(s: NewStory): Promise<string> // returns id
   updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
-  deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows and progress
-  mergeStory(id: string, intoId: string): Promise<void>
-  incrementViews(storyId: string): Promise<void>
+  deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows, progress and daily reads
+  mergeStory(id: string, intoId: string): Promise<void> // the source's daily reads are added to the target's
+  incrementViews(storyId: string, day: string): Promise<void> // views + 1 and that day's reads + 1, atomically
+  deleteDailyViews(before: string): Promise<void> // daily reads on days before `before`
   listGenres(): Promise<Genre[]>
 
   listChapterPage(storyId: string, o: { q?: string; sort: 'asc' | 'desc' } & PageArgs): Promise<Rows<ChapterRow>> // published

@@ -58,6 +58,14 @@ it('gộp và xóa truyện chỉ dành cho admin theo vai trò trong phiên', a
   await expect(deleteStory(b.id, ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 
+it('gộp truyện cộng lượt đọc theo ngày của truyện nguồn vào truyện đích', async () => {
+  const month = async (q: string) => (await queryStories({ q, sort: 'views', period: 'month' })).items[0]
+  // Both have reads on every one of the last 30 days, so same-day rows must add up, not collide.
+  const [a, b] = [await month('Kiếm Tâm Vấn Đạo'), await month('Long Vương Thức Tỉnh')]
+  await mergeStory(a.id, b.id, ADMIN)
+  expect((await month('Long Vương Thức Tỉnh')).periodViews).toBe(a.periodViews! + b.periodViews!)
+})
+
 it('xóa truyện dọn theo dõi, tiến độ và báo cáo mồ côi', async () => {
   const repo = getRepo()
   const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!

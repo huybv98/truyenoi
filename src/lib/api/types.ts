@@ -2,6 +2,7 @@ export type StoryType = 'text' | 'comic';
 export type StoryStatus = 'ongoing' | 'completed';
 export type Role = 'reader' | 'author' | 'mod' | 'admin';
 export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
+export type Period = 'day' | 'week' | 'month'; // hôm nay, 7 ngày, 30 ngày gần nhất (giờ Việt Nam, tính cả hôm nay)
 export type ReadMode = 'read' | 'listen';
 
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
@@ -16,6 +17,7 @@ export interface StorySummary {
   rating: number; ratingCount: number; // rating = trung bình các review, 0 khi ratingCount = 0
   hasAudio: boolean; translated: boolean; editorPick: boolean;
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
+  periodViews?: number;       // lượt đọc trong khoảng `period`; chỉ có khi danh sách xếp theo views và có period
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
 }
 
@@ -64,7 +66,8 @@ export interface HomeFeed {
 
 export interface StoryQuery {
   q?: string; type?: StoryType | 'audio'; status?: StoryStatus; genres?: string[]; // slug thể loại, AND
-  sort?: SortKey; minChapters?: number; maxChapters?: number; author?: string;
+  sort?: SortKey; period?: Period; // period chỉ có tác dụng với sort 'views'
+  minChapters?: number; maxChapters?: number; author?: string;
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
 }
 

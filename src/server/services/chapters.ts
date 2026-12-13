@@ -1,4 +1,5 @@
 import type { Chapter, ChapterAudio, ChapterListItem, Paginated } from '@/lib/api/types'
+import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { findStoryRow, pageArgs, toChapterItem, toPaginated } from './shared'
 
@@ -25,7 +26,7 @@ export async function getChapter(slug: string, n: number): Promise<Chapter | nul
   }
   const body = await repo.getChapterBody(story, ch)
   // Every served chapter counts, prefetch and bots included (spec 6.8: de-duplication waits for P1).
-  await repo.incrementViews(story.id)
+  await repo.incrementViews(story.id, vnDay(new Date()))
   return story.type === 'text' ? { ...base, kind: 'text', paragraphs: body.paragraphs ?? [] } : { ...base, kind: 'comic', pages: body.pages ?? [] }
 }
 

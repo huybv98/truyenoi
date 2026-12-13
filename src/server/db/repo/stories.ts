@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, gt, gte, inArray, lte, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm'
 import type { SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
-import { comments, follows, genres, stories, storyGenres } from '@/server/db/schema'
+import { comments, follows, genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow } from '@/server/repo'
-import { conflictOn, contains, selectStories, toStoryRow } from './map'
+import { conflictOn, contains, selectStories, storyCols, toStoryRow } from './map'
 import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
 // Every order ends on seq so ties keep insertion order, exactly like mock mode's stable sort.
@@ -60,16 +60,25 @@ async function setGenres(tx: Db, storyId: string, slugs: string[]) {
 }
 
 type StoryMethods = Pick<Repo, 'queryStories' | 'relatedStories' | 'searchAuthors' | 'findStoryBySlug' | 'findStoryById' | 'findStoriesByIds'
-  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'mergeStory' | 'incrementViews' | 'listGenres'>
+  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'mergeStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
 
 export const storyMethods: StoryMethods = {
-  async queryStories(f, sort, p) {
+  async queryStories(f, sort, p, since) {
     const where = storyWhere(f)
+    const offset = (p.page - 1) * p.pageSize
+    const counted = db().select({ total: count() }).from(stories).where(where)
+    if (since === undefined) {
+      const [rows, [{ total }]] = await Promise.all([selectStories().where(where).orderBy(...SORTS[sort]).limit(p.pageSize).offset(offset), counted])
+      return { rows: rows.map(toStoryRow), total }
+    }
+    // Plain "stories.id" for the outer row, as in map.ts: drizzle drops the table prefix in a single-table select list.
+    const periodViews = sql<number>`coalesce((select sum(d.views) from ${storyDailyViews} d where d.story_id = stories.id and d.day >= ${since}), 0)::int`
     const [rows, [{ total }]] = await Promise.all([
-      selectStories().where(where).orderBy(...SORTS[sort]).limit(p.pageSize).offset((p.page - 1) * p.pageSize),
-      db().select({ total: count() }).from(stories).where(where),
+      db().select({ ...storyCols, periodViews }).from(stories).where(where)
+        .orderBy(desc(periodViews), desc(stories.views), asc(stories.seq)).limit(p.pageSize).offset(offset),
+      counted,
     ])
-    return { rows: rows.map(toStoryRow), total }
+    return { rows: rows.map((r) => ({ ...toStoryRow(r), periodViews: r.periodViews })), total }
   },
   // Same author first, then more shared genres, then views.
   async relatedStories(storyId, limit) {
@@ -160,14 +169,23 @@ export const storyMethods: StoryMethods = {
         .where(eq(comments.storyId, id))
         .returning({ id: comments.id })
       await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + ${moved.length}` }).where(eq(stories.id, intoId))
+      await tx.execute(sql`insert into ${storyDailyViews} (story_id, day, views)
+        select ${intoId}, day, views from ${storyDailyViews} where story_id = ${id}
+        on conflict (story_id, day) do update set views = ${storyDailyViews}.views + excluded.views`)
       // Progress, chapters and the source's follows go with the source row by FK cascade; its files are released.
       const keys = await storyKeys(tx, id)
       await tx.delete(stories).where(eq(stories.id, id))
       await releaseKeys(tx, keys)
     })
   },
-  async incrementViews(storyId) {
-    await db().update(stories).set({ views: sql`${stories.views} + 1` }).where(eq(stories.id, storyId))
+  // One statement: both counters move together, and a missing story inserts nothing instead of failing the foreign key.
+  async incrementViews(storyId, day) {
+    await db().execute(sql`with s as (update ${stories} set views = views + 1 where id = ${storyId} returning id)
+      insert into ${storyDailyViews} (story_id, day, views) select id, ${day}, 1 from s
+      on conflict (story_id, day) do update set views = ${storyDailyViews}.views + 1`)
+  },
+  async deleteDailyViews(before) {
+    await db().delete(storyDailyViews).where(lt(storyDailyViews.day, before))
   },
   async listGenres() {
     return db().select({ slug: genres.slug, name: genres.name }).from(genres).orderBy(asc(genres.position))

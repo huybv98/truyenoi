@@ -1,6 +1,7 @@
 import type { AdminUser, AuthorRef, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
+import { vnDay } from '@/lib/vn-day'
 import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
@@ -19,6 +20,7 @@ interface State {
   reports: ReportRow[]
   reviews: ReviewRow[]
   reviewReports: ReviewReportRow[]
+  dailyViews: Map<string, number> // `${storyId}|${day}`
   users: AdminUser[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
@@ -48,6 +50,7 @@ function initState(): State {
     reports: [],
     reviews: mockDb.reviews.map((r) => cp(r)),
     reviewReports: [],
+    dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
     users: mockDb.users.map((u) => ({ ...u })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
@@ -118,6 +121,17 @@ const must = <T>(row: T | undefined, what: string): T => {
 const storyRow = (id: string) => st().stories.find((s) => s.id === id)
 const chapterRow = (id: string) => chaptersOf(id.slice(0, id.lastIndexOf(':'))).find((c) => c.id === id)
 const likeKey = (c: string, u: string) => `${c}|${u}`
+const dayKey = (storyId: string, day: string) => `${storyId}|${day}`
+const splitDayKey = (k: string) => { const i = k.lastIndexOf('|'); return { storyId: k.slice(0, i), day: k.slice(i + 1) } }
+// Reads per story on days >= since; YYYY-MM-DD strings compare like dates.
+const readsSince = (since: string) => {
+  const out = new Map<string, number>()
+  for (const [k, n] of st().dailyViews) {
+    const { storyId, day } = splitDayKey(k)
+    if (day >= since) out.set(storyId, (out.get(storyId) ?? 0) + n)
+  }
+  return out
+}
 const genresOf = (slugs: string[]) => cp(mockDb.genres.filter((g) => slugs.includes(g.slug)))
 // Uploaded keys are resolved when stored, so every reader of the row sees a URL that renders; the URL doubles as the key.
 const coverOf = (key: string | null) => {
@@ -137,7 +151,9 @@ const recount = (storyId: string) => {
 const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.audio)
 
 export const mockRepo: Repo = {
-  async queryStories(f, sort, p) {
+  async queryStories(f, sort, p, since) {
+    const reads = since === undefined ? null : readsSince(since)
+    const of = (s: StoryRow) => reads?.get(s.id) ?? 0
     const nq = f.q ? norm(f.q) : ''
     const na = f.author ? norm(f.author) : ''
     const all = listed()
@@ -151,8 +167,9 @@ export const mockRepo: Repo = {
         (!na || s.author.id === f.author || norm(s.author.name) === na) &&
         (f.translated === undefined || s.translated === f.translated) &&
         (f.editorPick === undefined || s.editorPick === f.editorPick))
-      .sort(SORTS[sort])
-    return pageOf(all, p)
+      .sort(reads ? (a, b) => of(b) - of(a) || b.views - a.views : SORTS[sort])
+    const page = pageOf(all, p)
+    return reads ? { ...page, rows: page.rows.map((s) => ({ ...s, periodViews: of(s) })) } : page
   },
   // Same author first, then shared genres (more overlap first), then views.
   async relatedStories(storyId, limit) {
@@ -217,11 +234,24 @@ export const mockRepo: Repo = {
     st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
+    for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)
   },
-  // shortcut: merge only removes the duplicate; moving its followers and comments waits for the real backend.
-  async mergeStory(id) { await mockRepo.deleteStory(id) },
-  // Seeded view counts stay fixed in mock mode.
-  async incrementViews() {},
+  // shortcut: merge only moves daily reads and removes the duplicate; moving its followers and comments waits for the real backend.
+  async mergeStory(id, intoId) {
+    for (const [k, n] of st().dailyViews) {
+      const { storyId, day } = splitDayKey(k)
+      if (storyId === id) st().dailyViews.set(dayKey(intoId, day), (st().dailyViews.get(dayKey(intoId, day)) ?? 0) + n)
+    }
+    await mockRepo.deleteStory(id)
+  },
+  async incrementViews(storyId, day) {
+    const s = must(storyRow(storyId), `story ${storyId}`)
+    s.views += 1
+    st().dailyViews.set(dayKey(storyId, day), (st().dailyViews.get(dayKey(storyId, day)) ?? 0) + 1)
+  },
+  async deleteDailyViews(before) {
+    for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).day < before) st().dailyViews.delete(k)
+  },
   async listGenres() { return cp(mockDb.genres) },
 
   async listChapterPage(storyId, o) {

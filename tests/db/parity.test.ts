@@ -1,4 +1,5 @@
 import { PRESETS } from '@/lib/story-query'
+import { vnDay } from '@/lib/vn-day'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo, resetMockState } from '@/server/mock/repo'
 
@@ -12,6 +13,15 @@ it.each(Object.keys(PRESETS))('preset %s cho cùng danh sách', async (k) => {
     const a = await mockRepo.queryStories(f, sort, { page: 1, pageSize: 50 })
     const b = await pgRepo.queryStories(f, sort, { page: 1, pageSize: 50 })
     expect(b.rows.map((s) => s.slug)).toEqual(a.rows.map((s) => s.slug)); expect(b.total).toBe(a.total)
+  }
+})
+it('xếp hạng theo khoảng ngày cho cùng danh sách và cùng số lượt', async () => {
+  const pick = (r: { rows: { slug: string; periodViews?: number }[]; total: number }) => [r.rows.map((s) => [s.slug, s.periodViews]), r.total]
+  for (const back of [0, 6, 29]) {
+    const since = vnDay(new Date(), back)
+    for (const [f, p] of [[{}, { page: 1, pageSize: 50 }], [{}, { page: 2, pageSize: 50 }], [{ type: 'comic' as const }, { page: 2, pageSize: 7 }]] as const) {
+      expect(pick(await pgRepo.queryStories(f, 'views', p, since))).toEqual(pick(await mockRepo.queryStories(f, 'views', p, since)))
+    }
   }
 })
 it('tìm chương theo số và theo tên giống nhau', async () => {

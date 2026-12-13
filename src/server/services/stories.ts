@@ -1,12 +1,19 @@
-import type { AuthorRef, Genre, Paginated, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
+import type { AuthorRef, Genre, Paginated, Period, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
 import { norm } from '@/lib/text'
+import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { canReview } from './reviews'
 import { findStoryRow, pageArgs, toDetail, toPaginated, toReview, toSummary } from './shared'
 
+// Windows end today and count today in: "week" is today and the 6 days before it.
+const PERIOD_DAYS: Record<Period, number> = { day: 1, week: 7, month: 30 }
+
 export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummary>> {
   const p = pageArgs(q.page, q.pageSize, 20, 50)
-  const { rows, total } = await getRepo().queryStories(q, q.sort ?? 'updated', p)
+  const sort = q.sort ?? 'updated'
+  // A period only ranks by views; with any other sort it is ignored (spec 2026-12-13-xep-hang).
+  const since = sort === 'views' && q.period ? vnDay(new Date(), PERIOD_DAYS[q.period] - 1) : undefined
+  const { rows, total } = await getRepo().queryStories(q, sort, p, since)
   return toPaginated(rows.map(toSummary), total, p)
 }
 

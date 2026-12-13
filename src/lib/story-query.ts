@@ -1,4 +1,4 @@
-import type { SortKey, StoryQuery, StoryStatus } from '@/lib/api/types'
+import type { Period, SortKey, StoryQuery, StoryStatus } from '@/lib/api/types'
 import { AppError } from '@/lib/errors'
 
 export type ListKey = 'all' | 'hot' | 'rank' | 'done' | 'updated' | 'dich' | 'comic' | 'audio' | 'btv' | 'novelNew' | 'comicNew' | 'audioNew'
@@ -23,6 +23,7 @@ export const PRESETS: Record<ListKey, { title: string; query: StoryQuery }> = {
 }
 
 const SORTS: SortKey[] = ['updated', 'newest', 'views', 'rating']
+const PERIODS: Period[] = ['day', 'week', 'month']
 const TYPES = ['text', 'comic', 'audio'] as const
 const STATUSES: StoryStatus[] = ['ongoing', 'completed']
 
@@ -51,7 +52,7 @@ const list = (v: string) => {
 }
 
 const FIELDS: { [K in keyof StoryQuery]-?: (v: string) => StoryQuery[K] } = {
-  q: text, type: oneOf(TYPES), status: oneOf(STATUSES), genres: list, sort: oneOf(SORTS), minChapters: int(0), maxChapters: int(0),
+  q: text, type: oneOf(TYPES), status: oneOf(STATUSES), genres: list, sort: oneOf(SORTS), period: oneOf(PERIODS), minChapters: int(0), maxChapters: int(0),
   author: text, translated: bool, editorPick: bool, page: int(1), pageSize: int(1, 50),
 }
 
