@@ -32,7 +32,7 @@ const storyCols = {
   id: stories.id, slug: stories.slug, title: stories.title, type: stories.type, status: stories.status, ownerId: stories.ownerId,
   authorId: stories.authorId, authorName: stories.authorName, translated: stories.translated, editorPick: stories.editorPick,
   summary: stories.summary, description: stories.description, coverKey: stories.coverKey, bannerKey: stories.bannerKey,
-  chapterCount: stories.chapterCount, views: stories.views, rating: stories.rating, followers: stories.followers,
+  chapterCount: stories.chapterCount, views: stories.views, rating: stories.rating, ratingCount: stories.ratingCount, followers: stories.followers,
   commentCount: stories.commentCount, hasAudio: stories.hasAudio, createdAt: stories.createdAt, updatedAt: stories.updatedAt,
   genres: genresOf,
 }

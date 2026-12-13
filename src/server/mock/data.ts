@@ -1,4 +1,4 @@
-import type { AdminUser, Comment, Genre, StoryDetail, StoryType } from '@/lib/api/types'
+import type { AdminUser, Comment, Genre, Review, StoryDetail, StoryType } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
 
 // Fixed clock so mock data and tests are stable.
@@ -8,7 +8,7 @@ export const MOCK_USER_ID = 'u1'
 
 
 interface Proto {
-  id: string; t: string; a: string; type: StoryType; g: string[]; st: string; ch: number; r: number; v: number; f: string
+  id: string; t: string; a: string; type: StoryType; g: string[]; st: string; ch: number; v: number; f: string
   audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; desc: string
 }
 
@@ -19,33 +19,34 @@ export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters'
   audioChapters: Set<number>
 }
 export interface MockComment extends Comment { storyId: string }
+export interface MockReview extends Review { storyId: string }
 
 // Prototype data below is copied from docs/prototype/ban-mau-truyen.html (v: views, up: minutes since update, cr: days since created, tr: translated).
 export const GENRE_NAMES = ['Tiên hiệp','Huyền huyễn','Kiếm hiệp','Ngôn tình','Đô thị','Học đường','Hành động','Phiêu lưu','Kỳ ảo','Kinh dị','Trinh thám','Hài hước','Đời thường']
 const S: Proto[] = [
-{id:'kiem-tam',t:'Kiếm Tâm Vấn Đạo',a:'Thanh Phong',type:'text',g:['Tiên hiệp','Hành động','Phiêu lưu'],st:'Đang ra',ch:500,r:4.8,v:1200000,f:'34k',audio:true,up:5,cr:400,cm:820,
+{id:'kiem-tam',t:'Kiếm Tâm Vấn Đạo',a:'Thanh Phong',type:'text',g:['Tiên hiệp','Hành động','Phiêu lưu'],st:'Đang ra',ch:500,v:1200000,f:'34k',audio:true,up:5,cr:400,cm:820,
  desc:'Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ "tâm".'},
-{id:'long-vuong',t:'Long Vương Thức Tỉnh',a:'Mặc Vũ',type:'text',g:['Huyền huyễn'],st:'Đang ra',ch:540,r:4.6,v:860000,f:'21k',audio:true,up:120,cr:300,cm:410,tr:true,
+{id:'long-vuong',t:'Long Vương Thức Tỉnh',a:'Mặc Vũ',type:'text',g:['Huyền huyễn'],st:'Đang ra',ch:540,v:860000,f:'21k',audio:true,up:120,cr:300,cm:410,tr:true,
  desc:'Huyết mạch rồng ngủ say ngàn năm bỗng thức tỉnh trong cơ thể một học sinh bình thường, kéo cậu vào cuộc chiến giữa các gia tộc cổ xưa.'},
-{id:'hai-tac',t:'Hải Tặc Biển Sương',a:'Nhóm Sóng Bạc',type:'comic',g:['Phiêu lưu','Hài hước'],st:'Đang ra',ch:88,r:4.7,v:540000,f:'18k',up:60,cr:200,cm:300,
+{id:'hai-tac',t:'Hải Tặc Biển Sương',a:'Nhóm Sóng Bạc',type:'comic',g:['Phiêu lưu','Hài hước'],st:'Đang ra',ch:88,v:540000,f:'18k',up:60,cr:200,cm:300,
  desc:'Băng hải tặc nhỏ nhất vùng biển phía Nam lên đường tìm hòn đảo chỉ hiện ra trong sương mù, với một con tàu thủng và một thuyền trưởng mù đường.'},
-{id:'hoc-vien',t:'Học Viện Tinh Linh',a:'Nhóm Mây Trắng',type:'comic',g:['Học đường','Kỳ ảo'],st:'Đang ra',ch:45,r:4.5,v:320000,f:'9k',up:180,cr:60,cm:150,
+{id:'hoc-vien',t:'Học Viện Tinh Linh',a:'Nhóm Mây Trắng',type:'comic',g:['Học đường','Kỳ ảo'],st:'Đang ra',ch:45,v:320000,f:'9k',up:180,cr:60,cm:150,
  desc:'Ngày đầu nhập học, cô bé không có tinh linh khế ước lại vô tình đánh thức tinh linh mạnh nhất học viện.'},
-{id:'mua-ha',t:'Mùa Hạ Năm Ấy',a:'Lam An',type:'text',g:['Ngôn tình','Học đường'],st:'Hoàn thành',ch:120,r:4.9,v:2100000,f:'56k',audio:true,up:1440,cr:500,cm:1200,
+{id:'mua-ha',t:'Mùa Hạ Năm Ấy',a:'Lam An',type:'text',g:['Ngôn tình','Học đường'],st:'Hoàn thành',ch:120,v:2100000,f:'56k',audio:true,up:1440,cr:500,cm:1200,
  desc:'Mùa hè cuối cấp, hai người bạn thân cùng hứa sẽ thi chung một trường. Mười năm sau, lời hứa ấy vẫn còn dang dở.'},
-{id:'thanh-pho',t:'Thành Phố Không Ngủ',a:'Bắc Hà',type:'text',g:['Đô thị','Trinh thám'],st:'Đang ra',ch:230,r:4.4,v:410000,f:'11k',up:240,cr:90,cm:95,
+{id:'thanh-pho',t:'Thành Phố Không Ngủ',a:'Bắc Hà',type:'text',g:['Đô thị','Trinh thám'],st:'Đang ra',ch:230,v:410000,f:'11k',up:240,cr:90,cm:95,
  desc:'Chuỗi vụ mất tích chỉ xảy ra vào lúc 3 giờ sáng. Một nữ phóng viên đêm phát hiện tất cả nạn nhân đều từng gọi cùng một số máy.'},
-{id:'tho-san',t:'Thợ Săn Bóng Đêm',a:'Nhóm Hắc Ảnh',type:'comic',g:['Hành động','Kinh dị'],st:'Đang ra',ch:132,r:4.8,v:980000,f:'40k',up:30,cr:250,cm:640,tr:true,
+{id:'tho-san',t:'Thợ Săn Bóng Đêm',a:'Nhóm Hắc Ảnh',type:'comic',g:['Hành động','Kinh dị'],st:'Đang ra',ch:132,v:980000,f:'40k',up:30,cr:250,cm:640,tr:true,
  desc:'Khi mặt trời lặn, những sinh vật bóng tối thức dậy. Chỉ có hội thợ săn bí mật đứng giữa chúng và thành phố.'},
-{id:'quan-tro',t:'Quán Trọ Cuối Đường',a:'Tiểu Mộc',type:'text',g:['Đời thường'],st:'Hoàn thành',ch:64,r:4.7,v:150000,f:'6k',audio:true,up:2880,cr:700,cm:60,
+{id:'quan-tro',t:'Quán Trọ Cuối Đường',a:'Tiểu Mộc',type:'text',g:['Đời thường'],st:'Hoàn thành',ch:64,v:150000,f:'6k',audio:true,up:2880,cr:700,cm:60,
  desc:'Quán trọ nhỏ ở cuối con đường núi, nơi mỗi vị khách mang theo một câu chuyện và để lại một món ăn.'},
-{id:'van-gioi',t:'Vạn Giới Thương Nhân',a:'Kim Tửu',type:'text',g:['Huyền huyễn','Hài hước'],st:'Đang ra',ch:880,r:4.3,v:700000,f:'15k',up:360,cr:450,cm:210,tr:true,
+{id:'van-gioi',t:'Vạn Giới Thương Nhân',a:'Kim Tửu',type:'text',g:['Huyền huyễn','Hài hước'],st:'Đang ra',ch:880,v:700000,f:'15k',up:360,cr:450,cm:210,tr:true,
  desc:'Mở một tiệm tạp hóa có thể buôn bán với vạn giới, nhân vật chính đổi mì gói lấy đan dược và bắt đầu con đường làm giàu khó đỡ.'},
-{id:'co-gai',t:'Cô Gái Đọc Sao',a:'Nhóm Ngân Hà',type:'comic',g:['Ngôn tình','Kỳ ảo'],st:'Hoàn thành',ch:60,r:4.9,v:1500000,f:'48k',up:4320,cr:380,cm:900,tr:true,
+{id:'co-gai',t:'Cô Gái Đọc Sao',a:'Nhóm Ngân Hà',type:'comic',g:['Ngôn tình','Kỳ ảo'],st:'Hoàn thành',ch:60,v:1500000,f:'48k',up:4320,cr:380,cm:900,tr:true,
  desc:'Cô có thể đọc được vận mệnh qua những vì sao, trừ vận mệnh của chàng trai mới chuyển đến nhà bên.'},
-{id:'hiep-khach',t:'Hiệp Khách Phương Nam',a:'Đông Sơn',type:'text',g:['Kiếm hiệp'],st:'Đang ra',ch:310,r:4.5,v:260000,f:'7k',audio:true,up:480,cr:30,cm:80,
+{id:'hiep-khach',t:'Hiệp Khách Phương Nam',a:'Đông Sơn',type:'text',g:['Kiếm hiệp'],st:'Đang ra',ch:310,v:260000,f:'7k',audio:true,up:480,cr:30,cm:80,
  desc:'Giang hồ phương Nam loạn lạc, một kiếm khách vô danh dùng tre làm kiếm, đi qua chín châu để trả một món nợ ân tình.'},
-{id:'robot-meo',t:'Robot Và Mèo',a:'Nhóm Bánh Quy',type:'comic',g:['Hài hước','Đời thường'],st:'Đang ra',ch:40,r:4.6,v:210000,f:'8k',up:720,cr:10,cm:120,
+{id:'robot-meo',t:'Robot Và Mèo',a:'Nhóm Bánh Quy',type:'comic',g:['Hài hước','Đời thường'],st:'Đang ra',ch:40,v:210000,f:'8k',up:720,cr:10,cm:120,
  desc:'Một robot dọn nhà vụng về và một con mèo khó tính sống chung dưới một mái nhà.'},
 ];
 const W1: string[] = ['Huyết','Thiên','Ngọc','Phong','Lạc','Bạch','Hắc','Tinh','Vân','Mộng','Kim','Thanh'];
@@ -58,7 +59,7 @@ for (let k = 0; k < 60; k++) {
   for (let j = 0; g.length < 1 + (k % 4); j++) { const x = GENRE_NAMES[(k * 3 + j * 5) % 13]; if (!g.includes(x)) g.push(x) }
   // k=59 is a deliberate duplicate of 'Mùa Hạ Năm Ấy' (newer, other uploader) for the admin duplicates list.
   S.push({ id: 'gen-' + k, t: k === 59 ? 'Mùa Hạ Năm Ấy' : W1[a] + ' ' + W2[b], a: AU[k % 10], type, g, st: k % 4 === 0 ? 'Hoàn thành' : 'Đang ra',
-    ch: type === 'comic' ? 20 + (k * 37) % 180 : 30 + (k * 173) % 1500, r: +(4 + (k * 7 % 10) / 10).toFixed(1), v: 20000 + (k * 48271) % 900000, f: (k % 40 + 2) + 'k',
+    ch: type === 'comic' ? 20 + (k * 37) % 180 : 30 + (k * 173) % 1500, v: 20000 + (k * 48271) % 900000, f: (k % 40 + 2) + 'k',
     audio: type === 'text' && k % 2 === 0, up: 3 + (k * 53) % 5000, cr: k === 59 ? 3 : 5 + (k * 29) % 900, cm: (k * 13) % 400, tr: k % 3 === 0, desc: DESC[g[0]] })
 }
 
@@ -104,7 +105,7 @@ const stories: MockStory[] = S.map((p, i) => {
     id: p.id + '-id', protoId: p.id, slug: uniqueSlug(p.t), title: p.t, type: p.type,
     status: p.st === 'Hoàn thành' ? 'completed' : 'ongoing',
     coverUrl: `/mock/img/c-${scene}-${i % 2}.svg`, bannerUrl: `/mock/img/b-${scene}.svg`,
-    author, genres: p.g.map(genreOf), chapterCount: p.ch, views: p.v, rating: p.r,
+    author, genres: p.g.map(genreOf), chapterCount: p.ch, views: p.v, rating: 0, ratingCount: 0,
     followers: parseInt(p.f, 10) * 1000, hasAudio: !!p.audio, translated: !!p.tr,
     editorPick: PICKS.some(([id]) => id === p.id), summary: p.desc, description: p.desc,
     createdAt: at(p.cr * 1440), updatedAt: at(p.up), commentCount: p.cm,
@@ -141,6 +142,22 @@ const comments: MockComment[] = [
   }),
 ]
 
+// Reviewers leave out u1 (every role's viewer in mock mode) and Kiếm Khách (the e2e reader on the backend), so neither starts with a review.
+const REVIEWERS = ['Thu Hà', 'Lam Nhi', 'Hoàng Long', 'Bảo Ngọc', 'Tuấn Kiệt', 'Mai Chi', 'Đức Huy', 'Phương Linh']
+const RVX: string[] = ['Truyện hay, nhịp nhanh, đọc không dứt ra được.', '', 'Mở đầu hơi chậm nhưng càng về sau càng cuốn.', 'Nhân vật có chiều sâu, đáng đọc.', 'Văn mượt, cốt truyện chặt chẽ.', '', 'Đoạn giữa hơi lan man, phần cuối gỡ lại được.']
+// Story i gets (i*5+4) % 7 reviews (0–6): some above and some below the 3 that "Đánh giá cao" needs, Kiếm Tâm (i = 0) gets 4.
+// Times are distinct within a story, so newest-first has no ties for the two repos to break differently.
+let rid = 0
+const reviews: MockReview[] = stories.flatMap((s, i) => Array.from({ length: (i * 5 + 4) % 7 }, (_, j): MockReview => {
+  const t = at(30 + ((i * 131) % 5000) + j * 1440)
+  return { id: 'r' + ++rid, storyId: s.id, user: user(REVIEWERS[(i + j) % REVIEWERS.length]), stars: 5 - ((i * 3 + j * 2) % 4), body: RVX[(i + j * 3) % RVX.length], createdAt: t, updatedAt: t }
+}))
+for (const s of stories) {
+  const mine = reviews.filter((r) => r.storyId === s.id)
+  s.ratingCount = mine.length
+  s.rating = mine.length ? mine.reduce((n, r) => n + r.stars, 0) / mine.length : 0
+}
+
 const users: AdminUser[] = [
   // Author who owns no stories: exercises FORBIDDEN on other people's stories.
   { id: 'u-khac', name: 'Người Khác', email: 'nguoikhac@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
@@ -152,6 +169,7 @@ export const mockDb = {
   stories,
   genres: GENRE_NAMES.map(genreOf),
   comments,
+  reviews,
   users,
   // story ids followed by the mock user u1
   followed: new Set(FOLLOWED.map((id) => byProto(id).id)),

@@ -1,7 +1,7 @@
 import { cache } from 'react'
-import type { AdminUser, ChapterListItem, Me, Paginated, StoryDetail, StorySummary } from '@/lib/api/types'
+import type { AdminUser, ChapterListItem, Me, Paginated, Review, StoryDetail, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
-import { getRepo, type ChapterRow, type PageArgs, type StoryRow } from '@/server/repo'
+import { getRepo, type ChapterRow, type PageArgs, type ReviewRow, type StoryRow } from '@/server/repo'
 
 export const nowIso = () => new Date().toISOString()
 
@@ -12,7 +12,7 @@ export const invalid = (fields: Record<string, string>) => new AppError('VALIDAT
 export function toSummary(s: StoryRow): StorySummary {
   return {
     id: s.id, slug: s.slug, title: s.title, type: s.type, status: s.status, coverUrl: s.coverUrl, author: { ...s.author }, genres: s.genres.map((g) => ({ ...g })),
-    chapterCount: s.chapterCount, views: s.views, rating: s.rating, followers: s.followers, hasAudio: s.hasAudio, translated: s.translated,
+    chapterCount: s.chapterCount, views: s.views, rating: s.rating, ratingCount: s.ratingCount, followers: s.followers, hasAudio: s.hasAudio, translated: s.translated,
     editorPick: s.editorPick, summary: s.summary, createdAt: s.createdAt, updatedAt: s.updatedAt,
   }
 }
@@ -30,6 +30,8 @@ export const toChapterItem = (c: ChapterRow): ChapterListItem => ({
   n: c.n, title: c.title, publishedAt: c.publishedAt ?? c.updatedAt, locked: false, priceCoins: null,
   hasAudio: c.audio !== null, audioDurationSec: c.audio?.durationSec ?? null,
 })
+
+export const toReview = (r: ReviewRow): Review => ({ id: r.id, user: { ...r.user }, stars: r.stars, body: r.body, createdAt: r.createdAt, updatedAt: r.updatedAt })
 
 export function pageArgs(page: number | undefined, pageSize: number | undefined, def: number, max: number): PageArgs {
   return { page: Math.max(1, Math.floor(page ?? 1)), pageSize: Math.min(max, Math.max(1, Math.floor(pageSize ?? def))) }

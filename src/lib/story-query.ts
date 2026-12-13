@@ -3,6 +3,9 @@ import { AppError } from '@/lib/errors'
 
 export type ListKey = 'all' | 'hot' | 'rank' | 'done' | 'updated' | 'dich' | 'comic' | 'audio' | 'btv' | 'novelNew' | 'comicNew' | 'audioNew'
 
+// Under sort 'rating', stories with fewer reviews than this come after the rest, so one 5-star review cannot top the list.
+export const MIN_RATINGS = 3
+
 // Each list is a preset filter; the default sort ('updated') applies when none is given.
 export const PRESETS: Record<ListKey, { title: string; query: StoryQuery }> = {
   all: { title: 'Khám phá', query: {} },

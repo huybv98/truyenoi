@@ -34,8 +34,15 @@ it('liên quan: cùng tác giả trước, tối đa 10', async () => {
 })
 
 it('sắp xếp đánh giá cao và mới nhất', async () => {
-  const r = (await queryStories({ sort: 'rating', pageSize: 50 })).items.map(s => s.rating)
-  expect(r).toEqual([...r].sort((a, b) => b - a))
+  // Stories with 3+ ratings come first, so a single 5-star review cannot top the list; each group by rating.
+  const all = [...(await queryStories({ sort: 'rating', pageSize: 50 })).items, ...(await queryStories({ sort: 'rating', pageSize: 50, page: 2 })).items]
+  const enough = all.map(s => s.ratingCount >= 3)
+  expect(enough).toEqual([...enough].sort((a, b) => Number(b) - Number(a)))
+  expect(enough).toContain(true); expect(enough).toContain(false)
+  for (const group of [all.filter(s => s.ratingCount >= 3), all.filter(s => s.ratingCount < 3)]) {
+    const r = group.map(s => s.rating)
+    expect(r).toEqual([...r].sort((a, b) => b - a))
+  }
   const c = (await queryStories({ sort: 'newest', pageSize: 50 })).items.map(s => s.createdAt)
   expect(c).toEqual([...c].sort().reverse())
 })

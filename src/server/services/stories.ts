@@ -1,7 +1,8 @@
 import type { AuthorRef, Genre, Paginated, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
 import { norm } from '@/lib/text'
 import { getRepo } from '@/server/repo'
-import { findStoryRow, pageArgs, toDetail, toPaginated, toSummary } from './shared'
+import { canReview } from './reviews'
+import { findStoryRow, pageArgs, toDetail, toPaginated, toReview, toSummary } from './shared'
 
 export async function queryStories(q: StoryQuery): Promise<Paginated<StorySummary>> {
   const p = pageArgs(q.page, q.pageSize, 20, 50)
@@ -19,8 +20,11 @@ export async function getStory(slug: string, viewerId: string | null): Promise<S
   if (!s) return null
   let viewer: StoryDetail['viewer'] = null
   if (viewerId) {
-    const p = await repo.getProgress(viewerId, s.id)
-    viewer = { following: await repo.isFollowing(viewerId, s.id), readChapter: p?.read ?? null, listenChapter: p?.listen ?? null, listenPositionSec: p?.listenPositionSec ?? null }
+    const [p, following, review] = await Promise.all([repo.getProgress(viewerId, s.id), repo.isFollowing(viewerId, s.id), repo.findReview(s.id, viewerId)])
+    viewer = {
+      following, readChapter: p?.read ?? null, listenChapter: p?.listen ?? null, listenPositionSec: p?.listenPositionSec ?? null,
+      review: review && toReview(review), canReview: canReview(s, viewerId, p),
+    }
   }
   return toDetail(s, viewer)
 }

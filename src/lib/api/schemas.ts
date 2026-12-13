@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { AdminUser, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminUser, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -14,9 +14,14 @@ export const authorRefSchema: z.ZodType<AuthorRef> = z.object({ id: z.string(), 
 const storySummaryShape = {
   id: z.string(), slug: z.string(), title: z.string(), type: storyType, status: storyStatus, coverUrl: z.string(),
   author: authorRefSchema, genres: z.array(z.object({ slug: z.string(), name: z.string() })),
-  chapterCount: z.number(), views: z.number(), rating: z.number(), followers: z.number(),
+  chapterCount: z.number(), views: z.number(), rating: z.number(), ratingCount: z.number(), followers: z.number(),
   hasAudio: z.boolean(), translated: z.boolean(), editorPick: z.boolean(), summary: z.string(), createdAt: z.string(), updatedAt: z.string(),
 }
+export const reviewSchema: z.ZodType<Review> = z.object({
+  id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),
+  stars: z.number(), body: z.string(), createdAt: z.string(), updatedAt: z.string(),
+})
+
 export const storySummarySchema: z.ZodType<StorySummary> = z.object(storySummaryShape)
 
 export const chapterListItemSchema: z.ZodType<ChapterListItem> = z.object({
@@ -28,7 +33,10 @@ export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
   ...storySummaryShape,
   description: z.string(), bannerUrl: z.string().nullable(), commentCount: z.number(), latestChapters: z.array(chapterListItemSchema),
   firstAudioN: z.number().nullable(),
-  viewer: z.object({ following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable() }).nullable(),
+  viewer: z.object({
+    following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable(),
+    review: reviewSchema.nullable(), canReview: z.boolean(),
+  }).nullable(),
 })
 
 const chapterBase = {

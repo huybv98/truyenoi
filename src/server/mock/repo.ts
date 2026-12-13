@@ -1,6 +1,7 @@
 import type { AdminUser, AuthorRef, SortKey } from '@/lib/api/types'
+import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
-import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, Rows, StoryRow } from '@/server/repo'
+import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
@@ -16,6 +17,8 @@ interface State {
   comments: CommentRow[]
   likes: Set<string> // `${commentId}|${userId}`
   reports: ReportRow[]
+  reviews: ReviewRow[]
+  reviewReports: ReviewReportRow[]
   users: AdminUser[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
@@ -43,6 +46,8 @@ function initState(): State {
     comments,
     likes: new Set(),
     reports: [],
+    reviews: mockDb.reviews.map((r) => cp(r)),
+    reviewReports: [],
     users: mockDb.users.map((u) => ({ ...u })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
@@ -99,7 +104,7 @@ const SORTS: Record<SortKey, (a: StoryRow, b: StoryRow) => number> = {
   updated: (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
   newest: (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
   views: (a, b) => b.views - a.views,
-  rating: (a, b) => b.rating - a.rating || b.views - a.views,
+  rating: (a, b) => Number(b.ratingCount >= MIN_RATINGS) - Number(a.ratingCount >= MIN_RATINGS) || b.rating - a.rating || b.views - a.views,
 }
 const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   const i = list.findIndex((x) => x.id === row.id)
@@ -121,6 +126,14 @@ const coverOf = (key: string | null) => {
 }
 const resolvePages = (pages?: PageRef[]) => pages?.map((p) => ({ ...p, key: resolveUploadKey('page', p.key) }))
 const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
+const reviewsOf = (storyId: string) => st().reviews.filter((r) => r.storyId === storyId)
+// Same aggregate as the Postgres repo: sum / count as a double, 0 without reviews.
+const recount = (storyId: string) => {
+  const s = must(storyRow(storyId), `story ${storyId}`)
+  const list = reviewsOf(storyId)
+  s.ratingCount = list.length
+  s.rating = list.length ? list.reduce((n, r) => n + r.stars, 0) / list.length : 0
+}
 const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.audio)
 
 export const mockRepo: Repo = {
@@ -177,7 +190,7 @@ export const mockRepo: Repo = {
     const { now, genres, coverKey, ...rest } = cp(input)
     const id = `s${++st().seq}`
     st().stories.push({
-      ...rest, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, followers: 0,
+      ...rest, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, ratingCount: 0, followers: 0,
       hasAudio: false, editorPick: false, createdAt: now, updatedAt: now, commentCount: 0,
     })
     return id
@@ -199,6 +212,9 @@ export const mockRepo: Repo = {
     // Drop rows that point at the deleted story or its comments so nothing dangles.
     st().reports = st().reports.filter((r) => !gone.has(r.commentId))
     for (const l of [...st().likes]) if (gone.has(l.slice(0, l.indexOf('|')))) st().likes.delete(l)
+    const goneReviews = new Set(st().reviews.filter((r) => r.storyId === id).map((r) => r.id))
+    st().reviews = st().reviews.filter((r) => r.storyId !== id)
+    st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
   },
@@ -314,6 +330,28 @@ export const mockRepo: Repo = {
   },
 
   async insertReport(row) { st().reports.push(cp(row)) },
+
+  // Stable sort: equal times keep insertion order (seeded times never tie within a story).
+  async listReviewPage(storyId, p) { return pageOf(reviewsOf(storyId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p) },
+  async findReview(storyId, userId) { return cp(st().reviews.find((r) => r.storyId === storyId && r.user.id === userId) ?? null) },
+  async findReviewById(id) { return cp(st().reviews.find((r) => r.id === id) ?? null) },
+  async saveReview(input) {
+    const old = st().reviews.find((r) => r.storyId === input.storyId && r.user.id === input.user.id)
+    const row: ReviewRow = old
+      ? { ...old, stars: input.stars, body: input.body, updatedAt: input.now }
+      : { id: `r${++st().seq}`, storyId: input.storyId, user: cp(input.user), stars: input.stars, body: input.body, createdAt: input.now, updatedAt: input.now }
+    if (old) replaceById(st().reviews, row); else st().reviews.push(row)
+    recount(input.storyId)
+    return cp(row)
+  },
+  async deleteReview(storyId, userId) {
+    const before = st().reviews.length
+    st().reviews = st().reviews.filter((r) => !(r.storyId === storyId && r.user.id === userId))
+    if (st().reviews.length !== before) recount(storyId)
+  },
+  async insertReviewReport(row) {
+    if (!st().reviewReports.some((r) => r.reviewId === row.reviewId && r.userId === row.userId)) st().reviewReports.push(cp(row))
+  },
 
   async isFollowing(u, s) { return st().follows.get(u)?.has(s) ?? false },
   async setFollowing(u, storyId, on) {

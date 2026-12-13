@@ -1,4 +1,4 @@
-import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -12,6 +12,8 @@ export interface ChapterRow {
 }
 export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId: string; parentId: string | null }
 export interface ReportRow { commentId: string; userId: string; reason: string; createdAt: string }
+export type ReviewRow = Review & { storyId: string }
+export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
 export type StoryFilter = Omit<StoryQuery, 'sort' | 'page' | 'pageSize'>
@@ -37,7 +39,7 @@ export interface Repo {
   duplicatePairs(): Promise<{ story: StoryRow; original: StoryRow }[]>
   insertStory(s: NewStory): Promise<string> // returns id
   updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
-  deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, follows and progress
+  deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows and progress
   mergeStory(id: string, intoId: string): Promise<void>
   incrementViews(storyId: string): Promise<void>
   listGenres(): Promise<Genre[]>
@@ -61,6 +63,14 @@ export interface Repo {
   insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
   setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state
   insertReport(r: ReportRow): Promise<void>
+
+  listReviewPage(storyId: string, p: PageArgs): Promise<Rows<ReviewRow>> // updatedAt newest first
+  findReview(storyId: string, userId: string): Promise<ReviewRow | null>
+  findReviewById(id: string): Promise<ReviewRow | null>
+  // Creates or updates this user's review; story.rating and ratingCount are recomputed from all its reviews in the same transaction.
+  saveReview(r: { storyId: string; user: Review['user']; stars: number; body: string; now: string }): Promise<ReviewRow>
+  deleteReview(storyId: string, userId: string): Promise<void> // recomputes like saveReview; no review is not an error
+  insertReviewReport(r: ReviewReportRow): Promise<void> // one per user per review; reporting again is not an error
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
   setFollowing(userId: string, storyId: string, on: boolean): Promise<void> // followers ± 1 only when state changes

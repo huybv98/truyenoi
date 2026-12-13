@@ -12,7 +12,8 @@ export interface AuthorRef { id: string; name: string }
 export interface StorySummary {
   id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
   coverUrl: string; author: AuthorRef; genres: Genre[];
-  chapterCount: number; views: number; rating: number; followers: number;
+  chapterCount: number; views: number; followers: number;
+  rating: number; ratingCount: number; // rating = trung bình các review, 0 khi ratingCount = 0
   hasAudio: boolean; translated: boolean; editorPick: boolean;
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
@@ -24,7 +25,10 @@ export interface StoryDetail extends StorySummary {
   commentCount: number;
   latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
   firstAudioN: number | null; // chương đã đăng có audio đầu tiên, null khi không có
-  viewer: { following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null } | null; // null khi là khách
+  viewer: {
+    following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
+    review: Review | null; canReview: boolean // canReview: false khi là tác giả hoặc chưa đọc/nghe chương nào
+  } | null; // null khi là khách
 }
 
 export interface ChapterListItem {
@@ -45,6 +49,7 @@ export interface Comment {
   body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
   createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
 }
+export interface Review { id: string; user: { id: string; name: string; avatarUrl: string | null }; stars: number; body: string; createdAt: string; updatedAt: string } // stars 1–5, body '' khi không nhận xét
 export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
 
 export interface HomeFeed {

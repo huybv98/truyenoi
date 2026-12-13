@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, gte, inArray, lte, ne, or, sql, type SQL } from 'drizzle-orm'
 import type { SortKey } from '@/lib/api/types'
+import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyGenres } from '@/server/db/schema'
@@ -13,7 +14,7 @@ const SORTS: Record<SortKey, SQL[]> = {
   updated: [desc(stories.updatedAt), asc(stories.seq)],
   newest: [desc(stories.createdAt), asc(stories.seq)],
   views: [desc(stories.views), asc(stories.seq)],
-  rating: [desc(stories.rating), desc(stories.views), asc(stories.seq)],
+  rating: [desc(sql`${stories.ratingCount} >= ${MIN_RATINGS}`), desc(stories.rating), desc(stories.views), asc(stories.seq)],
 }
 
 // Serializes writers that recompute a story's derived fields; held until the caller's transaction ends.

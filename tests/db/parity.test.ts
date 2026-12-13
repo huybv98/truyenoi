@@ -70,3 +70,12 @@ it('người dùng, tiến độ, theo dõi, đếm quản trị giống nhau', 
   expect((await pgRepo.listFollowing('u1')).sort()).toEqual((await mockRepo.listFollowing('u1')).sort())
   expect(await pgRepo.adminCounts()).toEqual(await mockRepo.adminCounts())
 })
+it('đánh giá theo trang và đánh giá của một người giống nhau', async () => {
+  for (const p of [{ page: 1, pageSize: 3 }, { page: 2, pageSize: 3 }]) {
+    expect(await pgRepo.listReviewPage('kiem-tam-id', p)).toEqual(await mockRepo.listReviewPage('kiem-tam-id', p))
+  }
+  const [first] = (await mockRepo.listReviewPage('kiem-tam-id', { page: 1, pageSize: 1 })).rows
+  expect(await pgRepo.findReview('kiem-tam-id', first.user.id)).toEqual(first)
+  expect(await pgRepo.findReviewById(first.id)).toEqual(first)
+  expect(await pgRepo.findReview('kiem-tam-id', 'u1')).toBeNull()
+})

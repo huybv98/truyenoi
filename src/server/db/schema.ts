@@ -90,7 +90,9 @@ export const stories = pgTable('stories', {
   bannerKey: text(),
   chapterCount: integer().notNull().default(0),
   views: bigint({ mode: 'number' }).notNull().default(0),
+  // Average and count of reviews, recomputed from the reviews table on every review write.
   rating: doublePrecision().notNull().default(0),
+  ratingCount: integer().notNull().default(0),
   followers: integer().notNull().default(0),
   commentCount: integer().notNull().default(0),
   hasAudio: boolean().notNull().default(false),
@@ -180,6 +182,28 @@ export const commentReports = pgTable('comment_reports', {
   reason: text().notNull(),
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.commentId, t.userId] })])
+
+// One review per user per story; body is '' when the reader only gave stars.
+export const reviews = pgTable('reviews', {
+  id: text().primaryKey(),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  stars: integer().notNull(),
+  body: text().notNull().default(''),
+  createdAt: createdAt(),
+  updatedAt: createdAt(),
+}, (t) => [
+  unique().on(t.storyId, t.userId),
+  index().on(t.storyId, t.updatedAt),
+  check('reviews_stars_check', sql`${t.stars} between 1 and 5`),
+])
+
+export const reviewReports = pgTable('review_reports', {
+  reviewId: text().notNull().references(() => reviews.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reason: text().notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.reviewId, t.userId] })])
 
 export const follows = pgTable('follows', {
   userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),

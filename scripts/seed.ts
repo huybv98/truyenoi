@@ -87,7 +87,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
     await drizzle(pool, { schema, casing: 'snake_case' }).transaction(async (tx) => {
       // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
       await tx.execute(sql`truncate table "user", stories, story_genres, chapters, chapter_pages, chapter_audio, uploads, comments,
-        comment_likes, comment_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit
+        comment_likes, comment_reports, reviews, review_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit
         restart identity cascade`)
 
       // Shared seed files belong to the owner of the first story that uses them.
@@ -112,7 +112,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
         id: s.id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,
         authorId: s.author.id, authorName: s.author.name, authorNorm: norm(s.author.name), translated: s.translated, editorPick: s.editorPick,
         summary: s.summary, description: s.description, coverKey: seedKey('cover', s.coverUrl, s.ownerId),
-        bannerKey: s.bannerUrl && seedKey('cover', s.bannerUrl, s.ownerId), chapterCount: s.chapterCount, views: s.views, rating: s.rating,
+        bannerKey: s.bannerUrl && seedKey('cover', s.bannerUrl, s.ownerId), chapterCount: s.chapterCount, views: s.views, rating: s.rating, ratingCount: s.ratingCount,
         followers: s.followers, commentCount: s.commentCount, hasAudio: s.hasAudio, createdAt: new Date(s.createdAt), updatedAt: new Date(s.updatedAt),
       })))
       await tx.insert(schema.storyGenres).values(mockDb.stories.flatMap((s) => s.genres.map((g) => ({ storyId: s.id, genreSlug: g.slug }))))
@@ -145,6 +145,10 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
         id: x.id, storyId: c.storyId, parentId: x === c ? null : c.id, userId: x.user.id, body: x.body, chapterN: x.chapterN, likes: x.likes,
         createdAt: new Date(x.createdAt),
       }))))
+      // rating and ratingCount above were computed from these same rows in mock data.
+      await tx.insert(schema.reviews).values(mockDb.reviews.map((r) => ({
+        id: r.id, storyId: r.storyId, userId: r.user.id, stars: r.stars, body: r.body, createdAt: new Date(r.createdAt), updatedAt: new Date(r.updatedAt),
+      })))
       await tx.insert(schema.follows).values([...mockDb.followed].map((storyId) => ({ userId: MOCK_USER_ID, storyId })))
       await tx.insert(schema.readingProgress).values(mockDb.stories.filter((s) => s.progress.read !== null || s.progress.listen !== null).map((s) => ({
         userId: MOCK_USER_ID, storyId: s.id, readN: s.progress.read, listenN: s.progress.listen, listenPositionSec: s.progress.listen === null ? null : 0,
