@@ -8,6 +8,7 @@ import { Rail } from '@/components/story/Rail'
 import { Chip } from '@/components/common/Chip'
 import { StoryCard } from '@/components/story/StoryCard'
 import { screenTitle } from '@/components/shell/SiteChrome'
+import { UnreadProvider } from '@/components/shell/unread'
 import { GenreTags } from '@/components/story/GenreTags'
 import { HeroCarousel } from '@/components/story/HeroCarousel'
 import { StoryListItem } from '@/components/story/StoryListItem'
@@ -264,5 +265,23 @@ describe('HeroCarousel focus', () => {
       act(() => { vi.advanceTimersByTime(4600) })
       expect(x()).toBe('translateX(-100%)')
     } finally { vi.useRealTimers() }
+  })
+})
+
+describe('số thông báo chưa đọc trên chuông', () => {
+  const bell = (count: number) => render(<ThemeProvider><UnreadProvider count={count}><Header variant="main" viewer={null} genres={[]} path="/" /></UnreadProvider></ThemeProvider>)
+  it.each([[3, '3'], [9, '9'], [10, '9+'], [42, '9+']])('%i chưa đọc hiện %s, tên chuông có số', (count, shown) => {
+    bell(count)
+    expect(screen.getByRole('link', { name: `Thông báo, ${count} chưa đọc` })).toBeInTheDocument()
+    expect(screen.getByTestId('bell-count')).toHaveTextContent(shown)
+  })
+  it('0 chưa đọc: không có số, tên chuông chỉ là Thông báo', () => {
+    bell(0)
+    expect(screen.getByRole('link', { name: 'Thông báo' })).toBeInTheDocument()
+    expect(screen.queryByTestId('bell-count')).toBeNull()
+  })
+  it('ngoài provider coi như 0', () => {
+    render(<ThemeProvider><Header variant="main" viewer={null} genres={[]} path="/" /></ThemeProvider>)
+    expect(screen.queryByTestId('bell-count')).toBeNull()
   })
 })

@@ -10,6 +10,7 @@ import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
 import { MegaMenu } from './MegaMenu'
+import { useUnread } from './unread'
 
 const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf2 focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
 const navLink = 'rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
@@ -18,6 +19,7 @@ export function Header({ variant, title, viewer, genres, path }: {
   variant: 'main' | 'sub'; title?: string; viewer: Me | null; genres: Genre[]; path: string
 }) {
   const { theme, toggle } = useTheme()
+  const { count: unread } = useUnread()
   const router = useRouter()
   // history.length also counts pages from other sites, so track in-site navigation ourselves:
   // a push (any link, query-only ones included) grows history.length, a router.replace or back/forward does not.
@@ -66,7 +68,10 @@ export function Header({ variant, title, viewer, genres, path }: {
           <button type="button" aria-label="Đổi sáng / tối" aria-pressed={theme === 'dark'} onClick={toggle} className={ibtn}>
             <Moon size={22} aria-hidden className="dark:hidden" /><Sun size={22} aria-hidden className="hidden dark:block" />
           </button>
-          <Link href="/thong-bao" aria-label="Thông báo" className={ibtn}><Bell size={22} /></Link>
+          <Link href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} className={cn(ibtn, 'relative')}>
+            <Bell size={22} aria-hidden />
+            {unread > 0 && <span aria-hidden data-testid="bell-count" className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-acb px-1 text-2xs leading-none font-bold text-white md:top-0 md:right-0">{unread > 9 ? '9+' : unread}</span>}
+          </Link>
           {viewer ? (
             <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-body font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
           ) : (
