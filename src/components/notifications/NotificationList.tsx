@@ -3,7 +3,7 @@
 import { Bell, BookOpen, ChatCircle, Info } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { EmptyState } from '@/components/common/EmptyState'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
@@ -16,6 +16,9 @@ import { cn } from '@/lib/utils'
 
 const ICON = { new_chapter: BookOpen, reply: ChatCircle, system: Info } as const
 
+// Rows read in this tab. Module scope survives remounts: browser back restores the cached page with the old props.
+const readHere = new Set<string>()
+
 // now comes from the server render so "x trước" matches between server and client.
 export function NotificationList({ items, now }: { items: Notification[]; now: string }) {
   const router = useRouter()
@@ -23,13 +26,20 @@ export function NotificationList({ items, now }: { items: Notification[]; now: s
   const { count, setCount } = useUnread()
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState(false)
-  const isRead = (n: Notification) => n.read || readIds.has(n.id)
+  const isRead = (n: Notification) => n.read || readIds.has(n.id) || readHere.has(n.id)
   const at = new Date(now)
+
+  // Stale props (a back navigation) still say unread for a row read here: fetch fresh page and layout once,
+  // so the bell count is the server's again.
+  useEffect(() => {
+    if (items.some((n) => !n.read && readHere.has(n.id))) router.refresh()
+  }, [items, router])
 
   // The link still navigates; keepalive lets the PUT finish after the page is left. A failed PUT only means the row
   // shows unread again on the next load.
   const open = (n: Notification) => {
     if (isRead(n)) return
+    readHere.add(n.id)
     setReadIds((s) => new Set(s).add(n.id))
     setCount((c) => Math.max(0, c - 1))
     apiFetch(`/api/v1/me/notifications/${n.id}/read`, z.undefined(), { method: 'PUT', keepalive: true }).catch(() => {})

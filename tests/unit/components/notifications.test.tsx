@@ -66,10 +66,21 @@ describe('NotificationList', () => {
   })
   it('đọc hết lỗi: báo lỗi, các dòng giữ "Chưa đọc"', async () => {
     apiFetch.mockRejectedValue(new Error('down'))
-    setup()
+    // Fresh ids: rows clicked in earlier tests stay read for the whole module, as in a browser tab.
+    setup(items.map((n) => ({ ...n, id: `e-${n.id}` })))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đã đọc hết' })) })
     expect(assertive()).toHaveTextContent('Không thực hiện được')
     expect(screen.getAllByText('Chưa đọc')).toHaveLength(2)
+  })
+  it('dựng lại với props cũ (nút back): dòng đã bấm vẫn đã đọc và trang được làm mới', () => {
+    const list = items.map((n) => ({ ...n, id: `b-${n.id}` }))
+    const { unmount } = setup(list)
+    click(row('Mùa Hạ Năm Ấy'))
+    unmount()
+    router.refresh.mockReset()
+    setup(list)
+    expect(row('Mùa Hạ Năm Ấy')).not.toHaveTextContent('Chưa đọc')
+    expect(router.refresh).toHaveBeenCalled()
   })
   it('không còn dòng chưa đọc và số 0: không có nút', () => {
     setup(items.map((n) => ({ ...n, read: true })), 0)

@@ -26,9 +26,15 @@ test('web: bấm dòng thì dòng đó đã đọc và chuông trừ 1; đọc h
   const text = (await row.locator('div div').first().textContent())!
   await row.click()
   await expect(page).toHaveURL(href)
-  await page.goto('/thong-bao')
-  await expect(page.getByRole('link').filter({ hasText: text })).not.toContainText('Chưa đọc')
-  if (before > 1) await expect(badge).toHaveText(String(before - 1)); else await expect(badge).toHaveCount(0)
+  // Browser back restores the cached page: it must not show the row or the bell as before the click.
+  await page.goBack()
+  const after = async () => {
+    await expect(page.getByRole('link').filter({ hasText: text })).not.toContainText('Chưa đọc')
+    if (before > 1) await expect(badge).toHaveText(String(before - 1)); else await expect(badge).toHaveCount(0)
+  }
+  await after()
+  await page.reload()
+  await after()
   await page.getByRole('button', { name: 'Đánh dấu đã đọc hết' }).click()
   await expect(unread).toHaveCount(0)
   await expect(badge).toHaveCount(0)
