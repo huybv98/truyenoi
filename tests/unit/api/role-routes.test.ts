@@ -12,7 +12,8 @@ import { POST as rejectApplicationRoute } from '@/app/api/v1/admin/author-applic
 import { PUT as putAudio } from '@/app/api/v1/author/chapters/[chapterId]/audio/route'
 import { PATCH as patchChapter } from '@/app/api/v1/author/chapters/[chapterId]/route'
 import { PATCH as patchStory } from '@/app/api/v1/author/stories/[id]/route'
-import { POST as createChapterRoute } from '@/app/api/v1/author/stories/[id]/chapters/route'
+import { GET as listChaptersRoute, POST as createChapterRoute } from '@/app/api/v1/author/stories/[id]/chapters/route'
+import { DELETE as unscheduleRoute, POST as scheduleRoute } from '@/app/api/v1/author/chapters/[chapterId]/schedule/route'
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { POST as postReport } from '@/app/api/v1/comments/[id]/report/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
@@ -239,5 +240,27 @@ describe('khiếu nại bản quyền qua API', () => {
     expect(list.items.map((c: { id: string }) => c.id)).toContain(id)
     expect((await dismissClaimRoute(req('POST'), idCtx(id))).status).toBe(204)
     expect((await removeClaimRoute(req('POST'), idCtx(id))).status).toBe(409)
+  })
+})
+
+describe('hẹn giờ đăng qua API', () => {
+  it('reader 403; thiếu at 400; hẹn rồi hủy hẹn; lọc status=scheduled', async () => {
+    cookie = 'author'
+    const created = await (await createChapterRoute(req('POST', { n: 901, title: 'Hẹn', paragraphs: ['a'] }), idCtx('kiem-tam-id'))).json()
+    const ch = { params: Promise.resolve({ chapterId: created.id }) }
+    const at = new Date(Date.now() + 3_600_000).toISOString()
+    cookie = 'reader'
+    expect((await scheduleRoute(req('POST', { at }), ch)).status).toBe(403)
+    expect((await unscheduleRoute(req('DELETE'), ch)).status).toBe(403)
+    cookie = 'author'
+    expect((await scheduleRoute(req('POST', {}), ch)).status).toBe(400)
+    const r = await scheduleRoute(req('POST', { at }), ch)
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ status: 'scheduled', scheduledAt: at })
+    const list = await (await listChaptersRoute(new Request('http://x/api/v1/author/stories/kiem-tam-id/chapters?status=scheduled'), idCtx('kiem-tam-id'))).json()
+    expect(list.items.map((c: { id: string }) => c.id)).toEqual([created.id])
+    const d = await unscheduleRoute(req('DELETE'), ch)
+    expect(d.status).toBe(200)
+    expect(await d.json()).toMatchObject({ status: 'draft', scheduledAt: null })
   })
 })

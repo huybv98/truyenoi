@@ -7,9 +7,10 @@ export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAud
 // Who looks at a story page: a story that is not approved is visible only to its owner and admins.
 export interface StoryViewer { id: string; role: Role }
 export interface PageRef { key: string; width: number; height: number }
+export type ChapterStatus = 'draft' | 'published' | 'scheduled'
 export interface ChapterRow {
-  id: string; storyId: string; n: number; title: string; status: 'draft' | 'published'
-  updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null; audioKey: string | null
+  id: string; storyId: string; n: number; title: string; status: ChapterStatus
+  updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null; audioKey: string | null
   paragraphs?: string[]; pages?: PageRef[] // absent on seeded mock chapters, whose body is generated
 }
 export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId: string; parentId: string | null }
@@ -66,7 +67,7 @@ export interface Repo {
   listGenres(): Promise<Genre[]>
 
   listChapterPage(storyId: string, o: { q?: string; sort: 'asc' | 'desc' } & PageArgs): Promise<Rows<ChapterRow>> // published
-  listAuthorChapterPage(storyId: string, o: { status?: 'draft' | 'published' } & PageArgs): Promise<Rows<ChapterRow>> // drafts first, then n desc
+  listAuthorChapterPage(storyId: string, o: { status?: ChapterStatus } & PageArgs): Promise<Rows<ChapterRow>> // unpublished (draft, scheduled) first, then n desc
   latestChapters(storyId: string, limit: number): Promise<ChapterRow[]> // published, n desc
   chapterNeighbours(storyId: string, n: number, audioOnly: boolean): Promise<{ prevN: number | null; nextN: number | null }>
   findChapter(storyId: string, n: number): Promise<ChapterRow | null>
@@ -74,6 +75,9 @@ export interface Repo {
   insertChapter(c: NewChapter): Promise<ChapterRow> // status draft
   updateChapter(id: string, patch: ChapterPatch): Promise<ChapterRow>
   publishChapter(id: string, now: string): Promise<ChapterRow> // story: chapterCount = max published n, updatedAt = now, hasAudio
+  // at sets status scheduled, null returns the chapter to draft. Only a draft or scheduled row changes, so a chapter that
+  // was published meanwhile (publishDueChapters) is never pulled back.
+  scheduleChapter(id: string, at: string | null, now: string): Promise<ChapterRow>
   setChapterAudio(id: string, audio: AudioInput | null, now: string): Promise<ChapterRow> // story.hasAudio
   getChapterBody(story: StoryRow, chapter: ChapterRow): Promise<ChapterBody>
 

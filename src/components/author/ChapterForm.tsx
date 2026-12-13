@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
-import type { ChapterAudio, ChapterInput } from '@/lib/api/types'
+import type { AuthorChapter, ChapterAudio, ChapterInput } from '@/lib/api/types'
 import { Segmented } from '@/components/common/Segmented'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ import { backupKey, sameDraft, useDraftBackup, useLeaveWarning } from './useDraf
 export type ChapterFormProps = {
   storyId: string; storyTitle: string; type: 'text' | 'comic'
   // Present when editing an existing chapter.
-  chapter?: { id: string; status: 'draft' | 'published'; audio: ChapterAudio | null }
+  chapter?: { id: string; status: AuthorChapter['status']; audio: ChapterAudio | null }
   initial: ChapterInput
   // URLs of initial.pageKeys, same order: the form submits keys but previews URLs.
   pageUrls?: string[]

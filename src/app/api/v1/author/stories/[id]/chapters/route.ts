@@ -5,7 +5,7 @@ import { optInt, readBody, readQuery, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'
 import { createChapter, listAuthorChapters } from '@/server/services/author'
 
-const listQuery = z.object({ status: z.enum(['draft', 'published']).optional(), page: optInt() })
+const listQuery = z.object({ status: z.enum(['draft', 'published', 'scheduled']).optional(), page: optInt() })
 
 export const GET = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const me = await requireAuthorRole()

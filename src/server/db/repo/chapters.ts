@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schema'
@@ -49,7 +49,7 @@ async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; 
 }
 
 type ChapterMethods = Pick<Repo, 'listChapterPage' | 'listAuthorChapterPage' | 'latestChapters' | 'chapterNeighbours' | 'findChapter' | 'findChapterById'
-  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'setChapterAudio' | 'getChapterBody'>
+  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'scheduleChapter' | 'setChapterAudio' | 'getChapterBody'>
 
 export const chapterMethods: ChapterMethods = {
   async listChapterPage(storyId, o) {
@@ -65,7 +65,7 @@ export const chapterMethods: ChapterMethods = {
   async listAuthorChapterPage(storyId, o) {
     const where = and(eq(chapters.storyId, storyId), o.status ? eq(chapters.status, o.status) : undefined)
     const [rows, [{ total }]] = await Promise.all([
-      selectChapters().where(where).orderBy(sql`${chapters.status} = 'draft' desc`, desc(chapters.n)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
+      selectChapters().where(where).orderBy(sql`${chapters.status} <> 'published' desc`, desc(chapters.n)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
       db().select({ total: count() }).from(chapters).where(where),
     ])
     return { rows: rows.map(toChapterRow), total }
@@ -113,10 +113,17 @@ export const chapterMethods: ChapterMethods = {
       const at = new Date(now)
       // Row lock: of two concurrent publishes only the first sees a draft, so followers are notified once.
       const [prev] = await tx.select({ status: chapters.status }).from(chapters).where(eq(chapters.id, id)).for('update')
-      const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId, n: chapters.n })
+      const [c] = await tx.update(chapters).set({ status: 'published', publishedAt: at, updatedAt: at, scheduledAt: null }).where(eq(chapters.id, id)).returning({ storyId: chapters.storyId, n: chapters.n })
       await refreshStory(tx, c.storyId, { updatedAt: at, chapterCount: maxPublishedN(c.storyId) })
-      if (prev.status === 'draft') await notifyNewChapter(tx, c.storyId, c.n, at)
+      // A scheduled chapter published early notifies like a draft.
+      if (prev.status !== 'published') await notifyNewChapter(tx, c.storyId, c.n, at)
     })
+    return mustFind(id)
+  },
+  async scheduleChapter(id, at, now) {
+    await db().update(chapters)
+      .set({ status: at ? 'scheduled' : 'draft', scheduledAt: at ? new Date(at) : null, updatedAt: new Date(now) })
+      .where(and(eq(chapters.id, id), inArray(chapters.status, ['draft', 'scheduled'])))
     return mustFind(id)
   },
   async setChapterAudio(id, audio, now) {

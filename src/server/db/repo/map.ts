@@ -48,7 +48,7 @@ export function toStoryRow({ authorId, authorName, bannerKey, coverKey, createdA
 
 const chapterCols = {
   id: chapters.id, storyId: chapters.storyId, n: chapters.n, title: chapters.title, status: chapters.status,
-  updatedAt: chapters.updatedAt, publishedAt: chapters.publishedAt,
+  updatedAt: chapters.updatedAt, publishedAt: chapters.publishedAt, scheduledAt: chapters.scheduledAt,
   audioKey: chapterAudio.key, durationSec: chapterAudio.durationSec, sizeBytes: chapterAudio.sizeBytes, narrator: chapterAudio.narrator,
 }
 // List rows leave the body out; detail rows (findChapter*) also carry paragraphs and page keys.
@@ -69,7 +69,7 @@ export function toChapterRow(r: ChapterSel): ChapterRow {
   const audio = audioKey !== null && durationSec !== null && sizeBytes !== null && narrator !== null
     ? { n: r.n, url: mediaUrl(audioKey), durationSec, sizeBytes, narrator } : null
   return {
-    id: r.id, storyId: r.storyId, n: r.n, title: r.title, status: r.status, updatedAt: iso(r.updatedAt), publishedAt: r.publishedAt && iso(r.publishedAt),
+    id: r.id, storyId: r.storyId, n: r.n, title: r.title, status: r.status, updatedAt: iso(r.updatedAt), publishedAt: r.publishedAt && iso(r.publishedAt), scheduledAt: r.scheduledAt && iso(r.scheduledAt),
     audio, audioKey: audio && audioKey,
     ...(r.paragraphs && { paragraphs: r.paragraphs }),
     ...(r.pages && { pages: r.pages }),

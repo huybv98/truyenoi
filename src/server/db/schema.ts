@@ -132,14 +132,17 @@ export const chapters = pgTable('chapters', {
   n: integer().notNull(),
   title: text().notNull(),
   titleNorm: text().notNull(),
-  status: text({ enum: ['draft', 'published'] }).notNull(),
+  status: text({ enum: ['draft', 'published', 'scheduled'] }).notNull(),
   paragraphs: text().array(),
   updatedAt: createdAt(),
   publishedAt: timestamp({ withTimezone: true }),
+  // Set only while status is scheduled; publishDueChapters publishes the row once this time has passed.
+  scheduledAt: timestamp({ withTimezone: true }),
 }, (t) => [
   unique().on(t.storyId, t.n),
   index().on(t.storyId, t.status, t.n),
-  check('chapters_status_check', sql`${t.status} in ('draft','published')`),
+  index().on(t.status, t.scheduledAt),
+  check('chapters_status_check', sql`${t.status} in ('draft','published','scheduled')`),
   index().using('gin', t.titleNorm.op('gin_trgm_ops')),
 ])
 

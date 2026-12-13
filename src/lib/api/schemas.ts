@@ -77,8 +77,11 @@ export const adminUserSchema: z.ZodType<AdminUser> = z.object({
 })
 
 export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({
-  id: z.string(), n: z.number(), title: z.string(), status: z.enum(['draft', 'published']), updatedAt: z.string(), publishedAt: z.string().nullable(), audio: chapterAudioSchema.nullable(),
+  id: z.string(), n: z.number(), title: z.string(), status: z.enum(['draft', 'published', 'scheduled']), updatedAt: z.string(), publishedAt: z.string().nullable(),
+  scheduledAt: z.string().nullable(), audio: chapterAudioSchema.nullable(),
 })
+// The service checks the time itself, so a bad value gets the same Vietnamese message as the form.
+export const scheduleInputSchema = z.object({ at: z.string() })
 
 export const followResultSchema = z.object({ following: z.boolean() })
 export const likeResultSchema = z.object({ likes: z.number(), likedByViewer: z.boolean() })

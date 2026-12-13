@@ -1,12 +1,13 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@/lib/api/types'
+import { scheduleError } from '@/lib/schedule'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
-import { getRepo, isMockMode, type ChapterRow, type PageRef, type StoryRow } from '@/server/repo'
+import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 import { payerFor, verifyNewKeys } from './uploads'
 import { authorQuotas, isDbBlocked } from './usage'
 
-const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, audio: c.audio })
+const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, scheduledAt: c.scheduledAt, audio: c.audio })
 
 // Role comes from the session; the stored user is only the source of name and quota limits.
 async function requireAuthor(viewer: Me | null) {
@@ -94,7 +95,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
   return toDetail((await repo.findStoryById(s.id))!)
 }
 
-export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: 'draft' | 'published'; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
+export async function listAuthorChapters(storyId: string, viewer: Me | null, opts: { status?: ChapterStatus; page?: number; pageSize?: number } = {}): Promise<Paginated<AuthorChapter>> {
   await requireStoryAccess(storyId, viewer)
   const p = pageArgs(opts.page, opts.pageSize, 50, 100)
   const { rows, total } = await getRepo().listAuthorChapterPage(storyId, { status: opts.status, ...p })
@@ -165,6 +166,29 @@ export async function publishChapter(chapterId: string, viewer: Me | null): Prom
   const { chapter } = await requireChapter(chapterId, viewer)
   if (chapter.status === 'published') return toAuthorChapter(chapter)
   return toAuthorChapter(await getRepo().publishChapter(chapter.id, nowIso()))
+}
+
+const alreadyPublished = () => new AppError('CONFLICT', 409, 'Chương đã đăng')
+
+export async function scheduleChapter(chapterId: string, viewer: Me | null, at: string): Promise<AuthorChapter> {
+  const { chapter } = await requireChapter(chapterId, viewer)
+  if (chapter.status === 'published') throw alreadyPublished()
+  const error = scheduleError(at, Date.now())
+  if (error) throw invalid({ at: error })
+  const row = await getRepo().scheduleChapter(chapter.id, new Date(at).toISOString(), nowIso())
+  // The repo leaves a chapter that went live in the meantime as it is.
+  if (row.status === 'published') throw alreadyPublished()
+  return toAuthorChapter(row)
+}
+
+// A draft is returned as it is, so cancelling twice is not an error; a published chapter can no longer go back.
+export async function unscheduleChapter(chapterId: string, viewer: Me | null): Promise<AuthorChapter> {
+  const { chapter } = await requireChapter(chapterId, viewer)
+  if (chapter.status === 'draft') return toAuthorChapter(chapter)
+  if (chapter.status === 'published') throw alreadyPublished()
+  const row = await getRepo().scheduleChapter(chapter.id, null, nowIso())
+  if (row.status === 'published') throw alreadyPublished()
+  return toAuthorChapter(row)
 }
 
 export async function setChapterAudio(chapterId: string, viewer: Me | null, input: { key: string; durationSec: number; sizeBytes: number }): Promise<ChapterAudio> {

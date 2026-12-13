@@ -33,7 +33,7 @@ export function seedChapters(story: StoryRow): ChapterRow[] {
     // Audio stories narrate chapters whose n % 3 is not 1 (gaps exercise prev/next skipping; e2e opens ch 305).
     // Stories under 3 chapters are narrated throughout so a short audio story is never silent.
     const audio = story.hasAudio && (story.chapterCount < 3 || n % 3 !== 1) ? { n, ...SAMPLE_AUDIO, narrator: story.author.name } : null
-    return { id: `${story.id}:${n}`, storyId: story.id, n, title: chapterTitle(n), status: 'published' as const, updatedAt: at, publishedAt: at, audio, audioKey: audio?.url ?? null }
+    return { id: `${story.id}:${n}`, storyId: story.id, n, title: chapterTitle(n), status: 'published' as const, updatedAt: at, publishedAt: at, scheduledAt: null, audio, audioKey: audio?.url ?? null }
   })
 }
 
@@ -214,7 +214,7 @@ export const mockRepo: Repo = {
   },
   async listAuthorChapterPage(storyId, o) {
     const all = chaptersOf(storyId).filter((c) => !o.status || c.status === o.status)
-    all.sort((a, b) => Number(b.status === 'draft') - Number(a.status === 'draft') || b.n - a.n)
+    all.sort((a, b) => Number(b.status !== 'published') - Number(a.status !== 'published') || b.n - a.n)
     return pageOf(all, o)
   },
   async latestChapters(storyId, limit) { return published(storyId).reverse().slice(0, limit).map(cp) },
@@ -227,7 +227,7 @@ export const mockRepo: Repo = {
   async insertChapter(input) {
     const { now, pages, ...rest } = cp(input)
     const row: ChapterRow = {
-      id: `${input.storyId}:new${++st().seq}`, ...rest, status: 'draft', updatedAt: now, publishedAt: null, audio: null, audioKey: null,
+      id: `${input.storyId}:new${++st().seq}`, ...rest, status: 'draft', updatedAt: now, publishedAt: null, scheduledAt: null, audio: null, audioKey: null,
       ...(pages && { pages: resolvePages(pages) }),
     }
     const list = chaptersOf(input.storyId)
@@ -256,10 +256,16 @@ export const mockRepo: Repo = {
     c.status = 'published'
     c.publishedAt = now
     c.updatedAt = now
+    c.scheduledAt = null
     const s = must(storyRow(c.storyId), `story ${c.storyId}`)
     s.chapterCount = maxPublishedN(s.id)
     s.updatedAt = now
     s.hasAudio = hasPublishedAudio(s.id)
+    return cp(c)
+  },
+  async scheduleChapter(id, at, now) {
+    const c = must(chapterRow(id), `chapter ${id}`)
+    if (c.status !== 'published') Object.assign(c, { status: at ? 'scheduled' : 'draft', scheduledAt: at, updatedAt: now })
     return cp(c)
   },
   async setChapterAudio(id, input, now) {
