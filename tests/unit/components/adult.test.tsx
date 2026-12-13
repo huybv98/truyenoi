@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { AdultSetting } from '@/components/me/AdultSetting'
 import { AdultGate } from '@/components/story/AdultGate'
 import { Cover } from '@/components/story/Cover'
 
@@ -45,4 +46,37 @@ it('màn chắn: quay lại trang trước, không có lịch sử thì về tra
   fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
   expect(push).toHaveBeenCalledWith('/')
   length.mockRestore()
+})
+
+describe('công tắc Hiện truyện 18+', () => {
+  const sw = () => screen.getByRole('switch', { name: /Hiện truyện 18\+/ })
+  it('bật phải xác nhận; Hủy thì không gọi API', () => {
+    render(<AdultSetting initial={false} />)
+    expect(sw()).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(sw())
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }))
+    expect(apiFetch).not.toHaveBeenCalled()
+    expect(sw()).toHaveAttribute('aria-checked', 'false')
+  })
+  it('xác nhận đủ 18 tuổi thì lưu và bật', async () => {
+    render(<AdultSetting initial={false} />)
+    fireEvent.click(sw())
+    fireEvent.click(screen.getByRole('button', { name: 'Tôi đã đủ 18 tuổi' }))
+    await waitFor(() => expect(sw()).toHaveAttribute('aria-checked', 'true'))
+    expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/me/settings')
+    expect(apiFetch.mock.calls[0][2]).toMatchObject({ method: 'PUT', body: JSON.stringify({ showAdult: true }) })
+    expect(refresh).toHaveBeenCalled()
+  })
+  it('tắt lưu ngay, không hỏi; lỗi thì giữ trạng thái cũ', async () => {
+    render(<AdultSetting initial />)
+    apiFetch.mockRejectedValueOnce(new Error('Không kết nối được máy chủ'))
+    fireEvent.click(sw())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+    expect(sw()).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(sw())
+    await waitFor(() => expect(sw()).toHaveAttribute('aria-checked', 'false'))
+    expect(apiFetch.mock.calls[1][2]).toMatchObject({ body: JSON.stringify({ showAdult: false }) })
+  })
 })

@@ -1,6 +1,7 @@
 import { Bell, BookBookmark, PenNib, PencilLine, ShieldCheck } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { AdultSetting } from '@/components/me/AdultSetting'
 import { RoleSwitcher } from '@/components/me/RoleSwitcher'
 import { SignOutButton } from '@/components/me/SignOutButton'
 import { ThemePanel } from '@/components/me/ThemePanel'
@@ -50,6 +51,7 @@ export default async function Page() {
             <SignOutButton backend={!isMockMode()} />
           </nav>
         )}
+        {viewer && <AdultSetting initial={viewer.showAdult} />}
       </div>
     </div>
   )
