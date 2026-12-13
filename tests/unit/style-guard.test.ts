@@ -10,7 +10,7 @@ const RULES: [string, RegExp][] = [
   ['mã màu viết tay', /#[0-9a-fA-F]{6}\b/g],
 ]
 // The accent palette (lib/theme.ts) is data for the picker swatches; reader backgrounds are their own palette (spec 6.7).
-const ALLOW_HEX = /(reader[\\/]readerSettings|lib[\\/]theme)\.ts$/
+const ALLOW_HEX = /lib[\\/](reader-settings|theme)\.ts$/
 
 it('không còn bo góc, cỡ chữ, mã màu viết tay trong src', () => {
   const bad: string[] = []

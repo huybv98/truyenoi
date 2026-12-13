@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComicSettingsPanel } from '@/components/reader/ComicSettingsPanel'
-import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@/components/reader/readerSettings'
+import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@/lib/reader-settings'
 import { TextSettingsPanel } from '@/components/reader/TextSettingsPanel'
 import { TocPanel } from '@/components/reader/TocPanel'
 

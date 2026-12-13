@@ -73,6 +73,9 @@ export interface StoryQuery {
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
 }
 
+// Reader settings (spec 2026-12-13-dong-bo-cai-dat-doc). Checked field by field: an unknown value falls back to its default.
+export interface TextSettings { fontSize: number; font: 'serif' | 'sans'; lineHeight: 1.5 | 1.8 | 2.1; bg: 'white' | 'paper' | 'green' | 'gray' | 'black'; width: 'sm' | 'md' | 'lg' | 'full' } // fontSize 14–28
+export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'black' | 'gray' | 'white'; width: 'sm' | 'md' | 'lg'; mode: 'scroll' | 'page'; direction: 'ltr' | 'rtl' }
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean } // showAdult: "Hiện truyện 18+", mặc định false
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }

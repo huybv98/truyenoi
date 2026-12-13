@@ -2,7 +2,8 @@
 
 import { Segmented } from '@/components/common/Segmented'
 import { cn } from '@/lib/utils'
-import { CBG, type ComicSettings } from './readerSettings'
+import type { ComicSettings } from '@/lib/api/types'
+import { CBG } from '@/lib/reader-settings'
 
 const Row = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
   <div className={cn('flex items-center justify-between gap-3 py-2', className)}><span className="text-sm">{label}</span>{children}</div>

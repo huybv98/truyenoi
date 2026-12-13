@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampFontSize, DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS, parseComicSettings, parseSettings } from '@/components/reader/readerSettings'
+import { clampFontSize, DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS, parseComicSettings, parseSettings, toComicSettings, toTextSettings } from '@/lib/reader-settings'
 import { isDoubleTap } from '@/components/reader/useDoubleTap'
 import { shouldPrefetch } from '@/components/reader/useNextPrefetch'
 
@@ -13,6 +13,15 @@ describe('reader', () => {
   })
 })
 
+describe('toTextSettings / toComicSettings', () => {
+  // The same checks run on localStorage, API responses and request bodies, which arrive already parsed.
+  it('nhận object, trường lạ về mặc định', () => {
+    expect(toTextSettings({ fontSize: 99, bg: 'nope', font: 'sans', updatedAt: 'x' })).toEqual({ ...DEFAULT_TEXT_SETTINGS, fontSize: 28, font: 'sans' })
+    expect(toTextSettings(null)).toEqual(DEFAULT_TEXT_SETTINGS)
+    expect(toComicSettings('x')).toEqual(DEFAULT_COMIC_SETTINGS)
+    expect(toComicSettings({ mode: 'page', gap: 1 })).toEqual({ ...DEFAULT_COMIC_SETTINGS, mode: 'page' })
+  })
+})
 
 describe('parseComicSettings', () => {
   it('defaults on null or bad JSON', () => {
