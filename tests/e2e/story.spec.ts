@@ -47,7 +47,11 @@ test('app: theo dõi hiện toast và không tràn ngang', async ({ page, contex
   const btn = page.getByRole('button', { name: /Theo dõi|Đang theo dõi|Bỏ theo dõi/ }).first()
   const toggle = () => Promise.all([page.waitForResponse((r) => r.url().includes('/me/follows/')), btn.click()])
   const wasFollowing = (await btn.getAttribute('aria-pressed')) === 'true'
-  if (wasFollowing) await toggle()
+  if (wasFollowing) {
+    await toggle()
+    // The response arrives before useFollow finishes its loop; a tap before its toast lands is merged and cancels out.
+    await expect(page.getByRole('status').filter({ hasText: 'Đã bỏ theo dõi truyện' })).toBeVisible()
+  }
   await toggle()
   await expect(page.getByRole('status').filter({ hasText: 'Đã theo dõi truyện' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Thông báo' }).getByText('Đã theo dõi truyện')).toBeVisible()
