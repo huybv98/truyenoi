@@ -33,8 +33,8 @@ export const storyCols = {
   authorId: stories.authorId, authorName: stories.authorName, translated: stories.translated, editorPick: stories.editorPick,
   summary: stories.summary, description: stories.description, coverKey: stories.coverKey, bannerKey: stories.bannerKey,
   chapterCount: stories.chapterCount, views: stories.views, rating: stories.rating, ratingCount: stories.ratingCount, followers: stories.followers,
-  commentCount: stories.commentCount, hasAudio: stories.hasAudio, createdAt: stories.createdAt, updatedAt: stories.updatedAt,
-  genres: genresOf,
+  commentCount: stories.commentCount, hasAudio: stories.hasAudio, moderation: stories.moderation, moderationNote: stories.moderationNote,
+  createdAt: stories.createdAt, updatedAt: stories.updatedAt, genres: genresOf,
 }
 export const selectStories = () => db().select(storyCols).from(stories)
 type StorySel = Awaited<ReturnType<typeof selectStories>>[number]

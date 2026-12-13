@@ -5,7 +5,7 @@ import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
-import type { Repo, StoryFilter, StoryRow } from '@/server/repo'
+import type { Repo, StoryFilter, StoryRow, StoryViewer } from '@/server/repo'
 import { conflictOn, contains, selectStories, storyCols, toStoryRow } from './map'
 import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
@@ -22,8 +22,14 @@ export async function lockStory(tx: Db, storyId: string): Promise<void> {
   await tx.select({ id: stories.id }).from(stories).where(eq(stories.id, storyId)).for('update')
 }
 
-// Stories with nothing published yet stay visible only in the author area.
-const listed = gt(stories.chapterCount, 0)
+// Stories with nothing published yet, or not approved, stay visible only in the author area.
+const listed = and(gt(stories.chapterCount, 0), eq(stories.moderation, 'approved'))
+
+// Same rule as mock mode's findStoryBySlug: owners and admins also see a story that is not approved.
+const visibleTo = (v: StoryViewer | null | undefined): SQL | undefined => {
+  if (v === undefined || v?.role === 'admin') return undefined
+  return v ? or(eq(stories.moderation, 'approved'), eq(stories.ownerId, v.id)) : eq(stories.moderation, 'approved')
+}
 
 function storyWhere(f: StoryFilter): SQL | undefined {
   // An input that normalizes to nothing filters nothing, as in mock mode.
@@ -101,7 +107,7 @@ export const storyMethods: StoryMethods = {
       .orderBy(sql`min(${stories.seq})`)
       .limit(limit)
   },
-  findStoryBySlug: (slug) => findStoryBy(eq(stories.slug, slug)),
+  findStoryBySlug: (slug, v) => findStoryBy(and(eq(stories.slug, slug), visibleTo(v))!),
   findStoryById: (id) => findStoryBy(eq(stories.id, id)),
   findStoriesByIds,
   async listStoriesByOwner(ownerId) {
@@ -126,7 +132,7 @@ export const storyMethods: StoryMethods = {
       await tx.insert(stories).values({
         id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,
         authorId: s.author.id, authorName: s.author.name, authorNorm: norm(s.author.name), translated: s.translated,
-        summary: s.summary, description: s.description, coverKey: s.coverKey, createdAt: new Date(s.now), updatedAt: new Date(s.now),
+        summary: s.summary, description: s.description, coverKey: s.coverKey, moderation: s.moderation, createdAt: new Date(s.now), updatedAt: new Date(s.now),
       })
       await setGenres(tx, id, s.genres)
       await attachKeys(tx, [s.coverKey])

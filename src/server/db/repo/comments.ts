@@ -34,7 +34,9 @@ export const commentMethods: CommentMethods = {
     return total
   },
   async listRecentComments(limit) {
-    return (await selectComments().where(isNull(comments.parentId)).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
+    // The home page lists these publicly, so a story waiting for approval must not show through its comments.
+    const approved = sql`exists (select 1 from ${stories} where ${stories.id} = ${comments.storyId} and ${stories.moderation} = 'approved')`
+    return (await selectComments().where(and(isNull(comments.parentId), approved)).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
   },
   async findComment(id) {
     const [r] = await selectComments().where(eq(comments.id, id)).limit(1)

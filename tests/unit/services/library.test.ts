@@ -37,7 +37,7 @@ it('bỏ theo dõi thật giảm followers đúng 1 và không xuống dưới 0
   expect((await repo.findStoryBySlug('kiem-tam-van-dao'))!.followers).toBe(before - 1)
   const id = await repo.insertStory({
     slug: 'moi-tinh', title: 'Mới Tinh', type: 'text', status: 'ongoing', translated: false, description: 'x', summary: 'x',
-    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z', moderation: 'approved',
   })
   await repo.setFollowing('u1', id, true)
   await repo.setFollowing('u1', id, false)
@@ -67,7 +67,7 @@ it('truyện chưa có chương đã đăng bị ẩn ở cả hai tab', async (
   const repo = getRepo()
   const id = await repo.insertStory({
     slug: 'chua-dang', title: 'Chưa Đăng', type: 'text', status: 'ongoing', translated: false, description: 'x', summary: 'x',
-    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z', moderation: 'approved',
   })
   await repo.setFollowing('u1', id, true)
   await repo.setProgress('u1', id, { read: 1, listen: null, listenPositionSec: null, lastReadAt: '2026-12-10T07:59:00Z' })

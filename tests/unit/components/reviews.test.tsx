@@ -34,7 +34,7 @@ describe('số sao từ review', () => {
     const q = { usedBytes: 0, limitBytes: 1 }
     const s = story()
     render(<AuthorDashboard data={{ storyCount: 2, publishedChapters: 1, totalViews: 1, image: q, audio: q, stories: [
-      { ...s, id: 'a1', title: 'Có sao', draftCount: 0 }, { ...s, id: 'a2', title: 'Chưa sao', rating: 0, ratingCount: 0, draftCount: 0 },
+      { ...s, id: 'a1', title: 'Có sao', draftCount: 0, moderation: 'approved' as const, moderationNote: null }, { ...s, id: 'a2', title: 'Chưa sao', rating: 0, ratingCount: 0, draftCount: 0, moderation: 'approved' as const, moderationNote: null },
     ] }} />)
     const [first, second] = screen.getAllByTestId('author-story')
     expect(first).toHaveTextContent('★ 4.3')

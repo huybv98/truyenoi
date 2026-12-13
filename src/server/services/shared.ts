@@ -2,6 +2,7 @@ import { cache } from 'react'
 import type { AdminUser, ChapterListItem, Me, Paginated, Review, StoryDetail, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageArgs, type ReviewRow, type StoryRow } from '@/server/repo'
+import { getViewer } from '@/server/session'
 
 export const nowIso = () => new Date().toISOString()
 
@@ -18,8 +19,15 @@ export function toSummary(s: StoryRow): StorySummary {
   }
 }
 
-// One repo lookup per request: layout existence checks, pages and services share it.
-export const findStoryRow = cache((slug: string) => getRepo().findStoryBySlug(slug))
+// One repo lookup per request: layout existence checks, pages and services share it. Every public story, chapter, comment,
+// review, follow and progress call comes through here. A story waiting for approval is asked for again with the session,
+// so the Repo can show it to its owner and admins only; approved stories, nearly every lookup, never read the session.
+export const findStoryRow = cache(async (slug: string): Promise<StoryRow | null> => {
+  const repo = getRepo()
+  const s = await repo.findStoryBySlug(slug)
+  if (!s || s.moderation === 'approved') return s
+  return repo.findStoryBySlug(slug, await getViewer())
+})
 
 export async function toDetail(s: StoryRow, viewer: StoryDetail['viewer'] = null): Promise<StoryDetail> {
   // Audio is optional per chapter, so "Nghe từ đầu" needs the first narrated chapter, not chapter 1.

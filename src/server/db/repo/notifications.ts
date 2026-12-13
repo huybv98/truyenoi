@@ -7,9 +7,11 @@ import { escapeLike, iso } from './map'
 // Both run inside the caller's write transaction, so a rolled-back write sends nothing.
 // gen_random_uuid() rather than randomUUID(): one INSERT … SELECT gives every recipient a row without a round trip each.
 
-// Every follower except the owner, who published the chapter themselves.
+// Every follower except the owner, who published the chapter themselves. A story that is not approved has no public
+// page to open, so it sends nothing, and approval later does not send the missed chapters either (spec).
 export async function notifyNewChapter(tx: Db, storyId: string, n: number, at: Date): Promise<void> {
-  const [s] = await tx.select({ title: stories.title, slug: stories.slug, ownerId: stories.ownerId }).from(stories).where(eq(stories.id, storyId))
+  const [s] = await tx.select({ title: stories.title, slug: stories.slug, ownerId: stories.ownerId, moderation: stories.moderation }).from(stories).where(eq(stories.id, storyId))
+  if (s.moderation !== 'approved') return
   await tx.execute(sql`insert into ${notifications} (id, user_id, kind, text, href, created_at)
     select gen_random_uuid()::text, user_id, 'new_chapter', ${`${s.title} vừa có chương ${n}.`}, ${`/truyen/${s.slug}/chuong/${n}`}, ${at}::timestamptz
     from ${follows} where story_id = ${storyId} and user_id is distinct from ${s.ownerId}`)

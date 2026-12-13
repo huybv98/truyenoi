@@ -2,7 +2,7 @@ import type { AdminUser, AuthorRef, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
-import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
+import type { ChapterBody, ChapterRow, CommentRow, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
@@ -98,8 +98,11 @@ function chaptersOf(storyId: string): ChapterRow[] {
 // Copy at the repo boundary so callers can never mutate stored state.
 const cp = <T>(x: T): T => structuredClone(x)
 const pageOf = <T>(all: T[], p: PageArgs): Rows<T> => ({ rows: all.slice((p.page - 1) * p.pageSize, p.page * p.pageSize).map(cp), total: all.length })
-// Stories with nothing published yet stay visible only in the author area.
-const listed = () => st().stories.filter((s) => s.chapterCount > 0)
+// Stories with nothing published yet, or not approved, stay visible only in the author area.
+const isApproved = (storyId: string) => storyRow(storyId)?.moderation === 'approved'
+const listed = () => st().stories.filter((s) => s.chapterCount > 0 && s.moderation === 'approved')
+// Owners and admins also see a story that is not approved; undefined means no viewer check at all.
+const canSee = (s: StoryRow, v: StoryViewer | null | undefined) => v === undefined || s.moderation === 'approved' || v?.role === 'admin' || (!!v && s.ownerId === v.id)
 const published = (storyId: string) => chaptersOf(storyId).filter((c) => c.status === 'published')
 // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
 const maxPublishedN = (storyId: string) => Math.max(0, ...published(storyId).map((x) => x.n))
@@ -187,7 +190,7 @@ export const mockRepo: Repo = {
     for (const s of listed()) if (norm(s.author.name).includes(nq)) seen.set(s.author.id, s.author)
     return cp([...seen.values()].slice(0, limit))
   },
-  async findStoryBySlug(slug) { return cp(st().stories.find((s) => s.slug === slug) ?? null) },
+  async findStoryBySlug(slug, v) { return cp(st().stories.find((s) => s.slug === slug && canSee(s, v)) ?? null) },
   async findStoryById(id) { return cp(st().stories.find((s) => s.id === id) ?? null) },
   async findStoriesByIds(ids) { const want = new Set(ids); return st().stories.filter((s) => want.has(s.id)).map(cp) },
   async listStoriesByOwner(ownerId) { return st().stories.filter((s) => s.ownerId === ownerId).map(cp) },
@@ -208,7 +211,7 @@ export const mockRepo: Repo = {
     const id = `s${++st().seq}`
     st().stories.push({
       ...rest, id, ...coverOf(coverKey), bannerUrl: null, genres: genresOf(genres), chapterCount: 0, views: 0, rating: 0, ratingCount: 0, followers: 0,
-      hasAudio: false, editorPick: false, createdAt: now, updatedAt: now, commentCount: 0,
+      hasAudio: false, editorPick: false, createdAt: now, updatedAt: now, commentCount: 0, moderationNote: null,
     })
     return id
   },
@@ -218,6 +221,7 @@ export const mockRepo: Repo = {
     replaceById(st().stories, {
       ...s, title: p.title ?? s.title, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
       description: p.description ?? s.description, summary: p.summary ?? s.summary,
+      moderation: p.moderation ?? s.moderation, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
     })
   },
@@ -340,7 +344,7 @@ export const mockRepo: Repo = {
   },
   async countComments(storyId, n) { return st().comments.filter((c) => c.storyId === storyId && c.chapterN === n).length },
   async listRecentComments(limit) {
-    return st().comments.filter((c) => c.parentId === null).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
+    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
   },
   async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
   async insertComment(input) {

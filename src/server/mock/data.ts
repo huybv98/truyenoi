@@ -1,4 +1,4 @@
-import type { AdminUser, Comment, Genre, Review, StoryDetail, StoryType } from '@/lib/api/types'
+import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
 
 // Fixed clock so mock data and tests are stable.
@@ -15,6 +15,8 @@ interface Proto {
 export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> {
   protoId: string
   ownerId: string | null
+  moderation: Moderation
+  moderationNote: string | null
   progress: { read: number | null; listen: number | null; lastReadAt: string | null }
   audioChapters: Set<number>
 }
@@ -111,7 +113,7 @@ const stories: MockStory[] = S.map((p, i) => {
     followers: parseInt(p.f, 10) * 1000, hasAudio: !!p.audio, translated: !!p.tr,
     editorPick: PICKS.some(([id]) => id === p.id), summary: p.desc, description: p.desc,
     createdAt: at(p.cr * 1440), updatedAt: at(p.up), commentCount: p.cm,
-    ownerId: OWNED.has(p.id) ? MOCK_USER_ID : null,
+    ownerId: OWNED.has(p.id) ? MOCK_USER_ID : null, moderation: 'approved', moderationNote: null,
     progress: { read: PROG[p.id] ?? null, listen: LPROG[p.id] ?? null, lastReadAt: p.id in LAST_READ ? at(LAST_READ[p.id]) : null },
     audioChapters: new Set(p.audio ? Array.from({ length: p.ch }, (_, n) => n + 1) : []),
   }

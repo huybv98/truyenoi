@@ -34,7 +34,7 @@ export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashb
   const stories = []
   for (const s of owned) {
     published += await count(s.id, 'published')
-    stories.push({ ...toSummary(s), draftCount: await count(s.id, 'draft') })
+    stories.push({ ...toSummary(s), draftCount: await count(s.id, 'draft'), moderation: s.moderation, moderationNote: s.moderationNote })
   }
   const q = await authorQuotas(user.id)
   return { storyCount: owned.length, publishedChapters: published, totalViews: owned.reduce((n, s) => n + s.views, 0), ...q, stories }
@@ -65,6 +65,8 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
     slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status, translated: input.translated,
     description: input.description, summary: input.description, genres: input.genres, coverKey: input.coverKey,
     ownerId: user.id, author: authorRefOf(user.name), now: nowIso(),
+    // Admins publish directly; anyone else's new story waits for an admin (spec 2026-12-13-dang-ky-tac-gia-duyet-truyen).
+    moderation: requireSession(viewer).role === 'admin' ? 'approved' : 'pending',
   })
   // Re-read: the repo fills defaults and turns the upload key into a displayable URL.
   return toDetail((await repo.findStoryById(id))!)
@@ -86,6 +88,8 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
     description: patch.description, summary: patch.description, genres: patch.genres,
     // A null cover from the form means "unchanged", not "remove".
     coverKey: patch.coverKey ?? undefined,
+    // The owner fixing a rejected story sends it back to the queue; an admin's own edit does not.
+    ...(s.moderation === 'rejected' && requireSession(viewer).role !== 'admin' && { moderation: 'pending' as const, moderationNote: null }),
   })
   return toDetail((await repo.findStoryById(s.id))!)
 }

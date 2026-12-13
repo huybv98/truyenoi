@@ -96,11 +96,15 @@ export const stories = pgTable('stories', {
   followers: integer().notNull().default(0),
   commentCount: integer().notNull().default(0),
   hasAudio: boolean().notNull().default(false),
+  // New author stories wait for an admin; the default keeps every story that existed before moderation public.
+  moderation: text({ enum: ['pending', 'approved', 'rejected'] }).notNull().default('approved'),
+  moderationNote: text(),
   createdAt: createdAt(),
   updatedAt: createdAt(),
 }, (t) => [
   check('stories_type_check', sql`${t.type} in ('text','comic')`),
   check('stories_status_check', sql`${t.status} in ('ongoing','completed')`),
+  check('stories_moderation_check', sql`${t.moderation} in ('pending','approved','rejected')`),
   index().using('gin', t.titleNorm.op('gin_trgm_ops')),
   index().using('gin', t.authorNorm.op('gin_trgm_ops')),
   index().on(t.authorId),

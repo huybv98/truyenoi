@@ -1,9 +1,11 @@
-import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Notification, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Moderation, Notification, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
-export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> & { ownerId: string | null; coverKey: string | null }
+export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> & { ownerId: string | null; coverKey: string | null; moderation: Moderation; moderationNote: string | null }
+// Who looks at a story page: a story that is not approved is visible only to its owner and admins.
+export interface StoryViewer { id: string; role: Role }
 export interface PageRef { key: string; width: number; height: number }
 export interface ChapterRow {
   id: string; storyId: string; n: number; title: string; status: 'draft' | 'published'
@@ -19,8 +21,8 @@ export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; wid
 export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSize'>
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
-export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string }
-export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey'>> & { genres?: string[] }
+export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation }
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote'>> & { genres?: string[] }
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
@@ -29,12 +31,14 @@ export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audio
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface Repo {
+  // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only.
   // chapterCount > 0 only; ties keep insertion order. With `since` (a Vietnam day, YYYY-MM-DD) `sort` is ignored:
   // reads on days >= since first, then all-time views, and every row carries periodViews.
   queryStories(f: StoryFilter, sort: SortKey, p: PageArgs, since?: string): Promise<Rows<StoryRow>>
   relatedStories(storyId: string, limit: number): Promise<StoryRow[]>
   searchAuthors(nq: string, limit: number): Promise<AuthorRef[]> // nq already norm()-ed
-  findStoryBySlug(slug: string): Promise<StoryRow | null>
+  // visibleTo undefined: any story (author area, slug checks). null or a viewer: a story that is not approved only for its owner or an admin.
+  findStoryBySlug(slug: string, visibleTo?: StoryViewer | null): Promise<StoryRow | null>
   findStoryById(id: string): Promise<StoryRow | null>
   findStoriesByIds(ids: string[]): Promise<StoryRow[]>
   listStoriesByOwner(ownerId: string): Promise<StoryRow[]> // includes unpublished
@@ -61,7 +65,7 @@ export interface Repo {
 
   listCommentPage(storyId: string, o: { chapterN?: number; sort: 'new' | 'top'; viewerId: string | null } & PageArgs): Promise<{ roots: CommentRow[]; replies: CommentRow[]; likedIds: string[]; total: number }>
   countComments(storyId: string, chapterN: number): Promise<number>
-  listRecentComments(limit: number): Promise<CommentRow[]> // top-level only, newest first
+  listRecentComments(limit: number): Promise<CommentRow[]> // top-level only, on approved stories, newest first
   findComment(id: string): Promise<CommentRow | null>
   insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
   setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state

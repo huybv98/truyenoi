@@ -4,6 +4,7 @@ export type Role = 'reader' | 'author' | 'mod' | 'admin';
 export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
 export type Period = 'day' | 'week' | 'month'; // hôm nay, 7 ngày, 30 ngày gần nhất (giờ Việt Nam, tính cả hôm nay)
 export type ReadMode = 'read' | 'listen';
+export type Moderation = 'pending' | 'approved' | 'rejected'; // truyện tác giả tạo chờ admin duyệt mới hiện công khai
 
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
 
@@ -77,7 +78,8 @@ export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'sys
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount covers every page, for the bell
 
 export interface Quota { usedBytes: number; limitBytes: number }
-export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
+export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderationNote: lý do từ chối
+export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null; audio: ChapterAudio | null }
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null } // genres 1–4
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự

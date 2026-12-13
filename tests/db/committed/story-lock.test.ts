@@ -60,7 +60,7 @@ it('gộp truyện cùng lúc với một lượt theo dõi truyện đích: fol
   const repo = getRepo()
   const src = await repo.insertStory({
     slug: 'nguon-gop-dua', title: 'Nguồn Gộp Đua', type: 'text', status: 'ongoing', translated: false, description: '', summary: '',
-    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: new Date().toISOString(),
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: new Date().toISOString(), moderation: 'approved',
   })
   await repo.setFollowing('u-khac', src, true)
   await holdStory()

@@ -80,7 +80,7 @@ it('URL ghép từ khóa, khóa giữ nguyên; truyện không bìa dùng ảnh 
   expect(body.pages![0]).toEqual({ url: mediaUrl(comic.pages![0].key), width: 360, height: 480 })
   const id = await repo.insertStory({
     slug: 'khong-bia', title: 'Không Bìa', type: 'text', status: 'ongoing', translated: false, description: '', summary: '',
-    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00.000Z',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00.000Z', moderation: 'approved',
   })
   expect((await repo.findStoryById(id))!).toMatchObject({ coverKey: null, coverUrl: '/cover-placeholder.svg', bannerUrl: null })
 })
@@ -115,7 +115,7 @@ it('trùng khóa duy nhất do ghi đồng thời (đã qua kiểm trước củ
   await expect(repo.insertChapter({ storyId: 'kiem-tam-id', n: 1, title: 'x', paragraphs: ['a'], now })).rejects.toMatchObject({ ...conflict, message: 'Số chương đã tồn tại' })
   const c = await repo.insertChapter({ storyId: 'kiem-tam-id', n: 900, title: 'x', paragraphs: ['a'], now })
   await expect(repo.updateChapter(c.id, { n: 1, now })).rejects.toMatchObject({ ...conflict, message: 'Số chương đã tồn tại' })
-  const story = { slug: 'kiem-tam-van-dao', title: 'x', type: 'text' as const, status: 'ongoing' as const, translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a', name: 'A' }, now }
+  const story = { slug: 'kiem-tam-van-dao', title: 'x', type: 'text' as const, status: 'ongoing' as const, translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a', name: 'A' }, now, moderation: 'approved' as const }
   await expect(repo.insertStory(story)).rejects.toMatchObject(conflict)
 })
 

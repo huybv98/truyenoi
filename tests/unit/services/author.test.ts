@@ -6,9 +6,13 @@ import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, 
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
 import { getHomeFeed } from '@/server/services/home'
-import { getStory, queryStories } from '@/server/services/stories'
+import { getRelated, getStory, queryStories, searchAuthors } from '@/server/services/stories'
 
-beforeEach(resetMockState)
+// findStoryRow reads the session only for a story that is not approved; most tests act as its owner u1.
+let session: Me | null = null
+vi.mock('@/server/session', () => ({ getViewer: async () => session }))
+
+beforeEach(() => { resetMockState(); session = U1 })
 
 // Authorization reads the session role, so each viewer carries its own role.
 const viewerOf = (id: string, role: Role): Me => ({ id, name: 'x', email: 'x@x', avatarUrl: null, role })
@@ -170,7 +174,68 @@ it('truyện chưa có chương đã đăng bị ẩn khỏi danh sách công kh
   expect((await getAuthorDashboard(U1)).stories.some((x) => x.id === s.id)).toBe(true)
   const c = await createChapter(s.id, U1, { n: 1, title: 'a', paragraphs: ['a'] })
   await publishChapter(c.id, U1)
+  // A new author story also waits for approval (spec 2026-12-13-dang-ky-tac-gia-duyet-truyen).
+  expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(0)
+  await getRepo().updateStory(s.id, { moderation: 'approved' })
   expect((await queryStories({ q: 'Truyện Mới' })).items).toHaveLength(1)
+})
+
+describe('duyệt truyện', () => {
+  const dashRow = async (v: Me, id: string) => (await getAuthorDashboard(v)).stories.find((x) => x.id === id)
+  async function publishedStory(title: string, genres = ['tien-hiep']) {
+    const s = await createStory(U1, { ...storyInput, title, genres })
+    const c = await createChapter(s.id, U1, { n: 1, title: 'Một', paragraphs: ['a'] })
+    await publishChapter(c.id, U1)
+    return s
+  }
+
+  it('truyện tác giả tạo chờ duyệt, truyện admin tạo được duyệt ngay', async () => {
+    const s = await createStory(U1, storyInput)
+    expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'pending', moderationNote: null })
+    const a = await createStory(ADMIN, { ...storyInput, title: 'Truyện Của Admin' })
+    expect(await dashRow(ADMIN, a.id)).toMatchObject({ moderation: 'approved', moderationNote: null })
+    expect((await dashRow(U1, 'kiem-tam-id'))!.moderation).toBe('approved')
+  })
+
+  it('truyện chờ duyệt có chương đã đăng vẫn không vào danh sách, liên quan, gợi ý tác giả', async () => {
+    const genres = ['kinh-di', 'trinh-tham', 'hai-huoc', 'doi-thuong']
+    const s = await publishedStory('Zyx Chờ Duyệt', genres)
+    const other = await createStory(ADMIN, { ...storyInput, title: 'Zyx Đã Duyệt', genres })
+    const seen = async () => [
+      (await queryStories({ q: 'zyx cho' })).total,
+      (await queryStories({ sort: 'newest', pageSize: 50 })).items.some((x) => x.id === s.id),
+      (await getRelated(other.slug)).some((x) => x.id === s.id),
+      (await searchAuthors('minh an')).length,
+    ]
+    expect(await seen()).toEqual([0, false, false, 0])
+    // The same story once approved shows everywhere, so moderation alone was hiding it.
+    await getRepo().updateStory(s.id, { moderation: 'approved' })
+    expect(await seen()).toEqual([1, true, true, 1])
+  })
+
+  it('trang truyện, chương: khách và tác giả khác không thấy, chủ và admin thấy', async () => {
+    const s = await publishedStory('Truyện Riêng')
+    for (const v of [null, KHAC]) {
+      session = v
+      expect(await getStory(s.slug, v?.id ?? null)).toBeNull()
+      expect(await getChapter(s.slug, 1)).toBeNull()
+      expect(await listChapters(s.slug)).toBeNull()
+    }
+    for (const v of [U1, ADMIN]) {
+      session = v
+      expect((await getStory(s.slug, v.id))!.id).toBe(s.id)
+      expect((await getChapter(s.slug, 1))!.n).toBe(1)
+    }
+  })
+
+  it('truyện bị từ chối: admin sửa giữ nguyên, chủ sửa thì quay về chờ duyệt', async () => {
+    const s = await createStory(U1, storyInput)
+    await getRepo().updateStory(s.id, { moderation: 'rejected', moderationNote: 'Trùng truyện khác' })
+    await updateStory(s.id, ADMIN, { title: 'Admin sửa' })
+    expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'rejected', moderationNote: 'Trùng truyện khác' })
+    await updateStory(s.id, U1, { title: 'Tên mới' })
+    expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'pending', moderationNote: null })
+  })
 })
 
 it('vai trò mod không được vào khu tác giả (allowlist)', async () => {
