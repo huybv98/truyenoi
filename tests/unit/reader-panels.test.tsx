@@ -98,10 +98,21 @@ describe('TextSettingsPanel', () => {
 })
 
 describe('ComicSettingsPanel', () => {
-  it('Lật trang bị khóa, Cuộn dọc đang chọn', () => {
-    render(<ComicSettingsPanel settings={DEFAULT_COMIC_SETTINGS} onChange={() => {}} />)
-    expect((screen.getByRole('button', { name: /Lật trang/ }) as HTMLButtonElement).disabled).toBe(true)
+  it('Cuộn dọc đang chọn, bấm Lật trang được', () => {
+    const onChange = vi.fn()
+    render(<ComicSettingsPanel settings={DEFAULT_COMIC_SETTINGS} onChange={onChange} />)
     expect(screen.getByRole('button', { name: 'Cuộn dọc' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('group', { name: 'Hướng đọc' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Lật trang' }))
+    expect(onChange).toHaveBeenLastCalledWith({ mode: 'page' })
+  })
+  it('Lật trang: có Hướng đọc, không có Khoảng cách và Khung ảnh', () => {
+    const onChange = vi.fn()
+    render(<ComicSettingsPanel settings={{ ...DEFAULT_COMIC_SETTINGS, mode: 'page' }} onChange={onChange} />)
+    expect(screen.queryByRole('group', { name: 'Khoảng cách' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Khung ảnh' })).toBeNull()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Hướng đọc' })).getByRole('button', { name: 'Phải → trái' }))
+    expect(onChange).toHaveBeenLastCalledWith({ direction: 'rtl' })
   })
   it('đổi khoảng cách, chất lượng và màu nền', () => {
     const onChange = vi.fn()

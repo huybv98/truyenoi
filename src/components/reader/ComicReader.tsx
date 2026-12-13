@@ -8,6 +8,7 @@ import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { ChapterEndNav } from './ChapterEndNav'
+import { ComicPager } from './ComicPager'
 import { ComicSettingsPanel } from './ComicSettingsPanel'
 import { CBG, COMIC_WIDTHS, useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
@@ -26,12 +27,16 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   const hydrated = useHydrated()
   const [settings, update] = useComicSettings()
   const [panel, setPanel] = useState<Panel>(null)
-  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry, reset } = useChapterChain(slug, first, total, hydrated && !isWeb)
+  const paged = settings.mode === 'page'
+  // Bumped by a TOC jump to the chapter already open, so page mode goes back to its first page.
+  const [epoch, setEpoch] = useState(0)
+  const { chapters, currentN, atEnd, sentinelRef, loading, error, retry, reset } = useChapterChain(slug, first, total, hydrated && !isWeb && !paged)
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is ComicChapter => c.kind === 'comic')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
   useReadProgress(slug, current, isLoggedIn)
-  const { urls: prefetch, ref: prefetchRef } = useNextPrefetch(slug, shown, settings.quality)
+  // Page mode prefetches on its own. 'save' stops the list's observer, and switching back re-attaches it to the remounted list.
+  const { urls: prefetch, ref: prefetchRef } = useNextPrefetch(slug, shown, paged ? 'save' : settings.quality)
 
   useChapterUrlSync(slug, currentN, hydrated && !isWeb)
 
@@ -45,10 +50,12 @@ export function ComicReader({ slug, first, total, isLoggedIn }: { slug: string; 
   const close = () => setPanel(null)
   const panels = panel && (
     <ReaderPanel title={panel === 'toc' ? 'Mục lục' : 'Cài đặt đọc'} onClose={close}>
-      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) reset() }} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
+      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) { reset(); setEpoch((e) => e + 1) } }} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
     </ReaderPanel>
   )
 
+  // On the app the chain may have moved on: page mode opens the chapter in view.
+  if (paged) return <ComicPager key={`${cur.n}-${epoch}`} slug={slug} chapter={cur} total={total} settings={settings} shell={{ backHref: `/truyen/${slug}`, tools, panels, bg, fg }} />
   return (
     <ReaderShell
       title={`Chương ${cur.n}: ${cur.title}`} progressText={`Chương ${current}/${total} · ${Math.round((current / total) * 100)}%`}
