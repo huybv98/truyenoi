@@ -6,6 +6,7 @@ import { PUT as putFollow } from '@/app/api/v1/me/follows/[slug]/route'
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { PUT as mockUpload } from '@/app/api/v1/mock-upload/[...key]/route'
 import { GET } from '@/app/api/v1/stories/route'
+import { paginated, storySummarySchema } from '@/lib/api/schemas'
 import { GET as getChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]/route'
 import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
 import { withRoute } from '@/server/http'
@@ -16,7 +17,21 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined })
 const ctx = <T extends object>(p: T) => ({ params: Promise.resolve(p) })
 const post = (body: unknown) => new Request('http://x', { method: 'POST', body: JSON.stringify(body) })
 
+const storyPage = paginated(storySummarySchema)
 it('GET /stories 400 khi sort sai', async () => { const r = await GET(new Request('http://x/api/v1/stories?sort=abc')); expect(r.status).toBe(400); expect((await r.json()).error.code).toBe('VALIDATION_ERROR') })
+it('GET /stories period: lượt theo khoảng khi xếp theo lượt đọc, giá trị lạ 400', async () => {
+  const r = await GET(new Request('http://x/api/v1/stories?sort=views&period=week&pageSize=5'))
+  expect(r.status).toBe(200)
+  const body = storyPage.parse(await r.json())
+  const pv = body.items.map((s) => s.periodViews)
+  expect(pv.every((n) => typeof n === 'number')).toBe(true)
+  expect(pv).toEqual([...pv].sort((a, b) => b! - a!))
+  const bad = await GET(new Request('http://x/api/v1/stories?sort=views&period=year'))
+  expect(bad.status).toBe(400)
+  expect((await bad.json()).error.fields.period).toBeTruthy()
+  // Without a period the field is absent, and older clients' schema still accepts the response.
+  expect(storyPage.parse(await (await GET(new Request('http://x/api/v1/stories?sort=views'))).json()).items[0].periodViews).toBeUndefined()
+})
 it('GET /stories trả trang', async () => { const r = await GET(new Request('http://x/api/v1/stories?type=comic&pageSize=3')); expect(r.status).toBe(200); expect((await r.json()).items).toHaveLength(3) })
 it('GET chương không tồn tại 404', async () => { const r = await getChapterRoute(new Request('http://x'), ctx({ slug: 'kiem-tam-van-dao', n: '9999' })); expect(r.status).toBe(404) })
 it('n không phải số nguyên dương 404', async () => { const r = await getChapterRoute(new Request('http://x'), ctx({ slug: 'kiem-tam-van-dao', n: 'abc' })); expect(r.status).toBe(404) })

@@ -98,6 +98,7 @@ workers/media/  ─> Cloudflare Worker đọc R2, phục vụ ảnh/audio (deplo
 | `genres` | `slug` (khóa), `name`, thứ tự. 13 thể loại là dữ liệu thật, nạp bằng migration |
 | `stories` | `id` uuid, `slug` duy nhất, `title`, `title_norm`, `type`, `status`, `owner_id` (null khi chủ bị xóa), `author_id`, `author_name`, `author_norm`, `translated`, `editor_pick`, `summary`, `description`, `cover_key`, `banner_key`, `chapter_count` (số chương đã đăng lớn nhất, như service hiện tại), `views`, `rating`, `rating_count` (trung bình và số review, gộp lại từ `reviews` mỗi lần ghi review; thêm 2026-12-13), `followers`, `comment_count`, `has_audio`, `created_at`, `updated_at` |
 | `story_genres` | `story_id`, `genre_slug` |
+| `story_daily_views` | (`story_id`, `day` date giờ Việt Nam), `views`; cascade theo truyện, giữ 35 ngày. Thêm 2026-12-13, spec `2026-12-13-xep-hang-design.md` |
 | `chapters` | `id` uuid, `story_id`, `n` (duy nhất trong truyện), `title`, `title_norm`, `status`, `paragraphs` (`text[]`, chỉ truyện chữ), `updated_at`, `published_at` |
 | `chapter_pages` | `chapter_id`, thứ tự, `key`, `width`, `height` |
 | `chapter_audio` | `chapter_id` (khóa), `key`, `duration_sec`, `size_bytes`, `narrator` |
@@ -159,7 +160,7 @@ Các route này chạy được cả ở `MOCK=1` (cùng service), nên test b�
 ### 6.8. Bình luận, thông báo, lượt xem, giới hạn tốc độ, gộp truyện
 
 - **Thông báo:** đăng chương tạo `new_chapter` cho mọi người theo dõi truyện, bằng một câu `INSERT … SELECT` trong transaction đăng chương. Trả lời bình luận tạo `reply` cho tác giả bình luận gốc, trừ khi tự trả lời mình. Chữ thông báo là tiếng Việt, `href` trỏ tới chương hoặc trang bình luận. `GET /me/notifications` trả `Paginated<Notification>` theo hợp đồng.
-- **Lượt xem:** mỗi lần service trả nội dung một chương, `views` của truyện tăng 1. Chấp nhận đếm cả bot và lần tải trước; lọc trùng để P1.
+- **Lượt xem:** mỗi lần service trả nội dung một chương, `views` của truyện tăng 1. Chấp nhận đếm cả bot và lần tải trước; lọc trùng để P1. Từ 2026-12-13 cùng câu SQL đó cộng 1 vào dòng `story_daily_views` của hôm nay (giờ Việt Nam) cho bảng xếp hạng ngày/tuần/tháng; `cron/cleanup` xóa dòng cũ hơn 35 ngày.
 - **Giới hạn tốc độ (429 `RATE_LIMITED`):** cửa sổ cố định lưu trong bảng `rate_limits`, theo người dùng. Áp cho gửi bình luận, báo cáo, presign. Ngưỡng là lựa chọn của builder, ghi thành hằng số. Endpoint đăng nhập dùng giới hạn có sẵn của Better Auth, lưu trong DB (instance serverless không chia sẻ bộ nhớ).
 - **Gộp truyện** (`POST /admin/stories/{id}/merge`), thay `shortcut:` hiện có: chuyển người theo dõi sang truyện đích (bỏ trùng, cập nhật `followers`), chuyển bình luận sang truyện đích (bình luận gắn chương lớn hơn số chương của truyện đích thì bỏ gắn chương), bỏ tiến độ đọc của truyện nguồn, rồi xóa truyện nguồn. Tất cả trong một transaction.
 - **Xóa truyện:** xóa dòng (cascade) và chuyển mọi tệp của truyện sang `orphaned`.
@@ -239,4 +240,5 @@ Tên hàm và chữ ký chi tiết của `Repo` mới, kiểu cột và index, n
 - Endpoint sửa của tác giả trả khóa, không trả URL (theo hợp đồng); giao diện tự ghép URL xem trước lúc tích hợp.
 - Dung lượng tính cho chủ truyện, kể cả khi admin tải lên thay; truyện không có chủ thì tính cho người tải lên.
 - Google chỉ tự nối vào tài khoản đã xác nhận email; chưa xác nhận thì từ chối và hướng dẫn dùng "Quên mật khẩu".
+- Xếp hạng (2026-12-13): "hôm nay" tính ở Node (UTC+7) rồi truyền xuống repo, không dùng `now()` của Postgres, để mock và Postgres cùng một quy tắc; gộp truyện cộng lượt theo ngày của nguồn vào đích, `views` tổng của đích không đổi.
 - Đánh giá (2026-12-13): "tác giả của truyện" là `owner_id`; trung bình tính `sum(stars)::float8 / count(*)`; `PUT /me/reviews/{slug}` 5 lần/60 giây; báo cáo review dùng chung hạn mức với báo cáo bình luận; người dùng bị xóa thì review mất theo nhưng số sao truyện chỉ tính lại ở lần ghi review sau; gộp truyện bỏ review của truyện nguồn.

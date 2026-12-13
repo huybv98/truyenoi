@@ -38,6 +38,7 @@ export type StoryType = 'text' | 'comic';
 export type StoryStatus = 'ongoing' | 'completed';
 export type Role = 'reader' | 'author' | 'mod' | 'admin';
 export type SortKey = 'updated' | 'newest' | 'views' | 'rating';
+export type Period = 'day' | 'week' | 'month'; // hôm nay, 7 ngày, 30 ngày gần nhất tính cả hôm nay, giờ Việt Nam (thêm 2026-12-13)
 export type ReadMode = 'read' | 'listen';
 
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
@@ -53,6 +54,7 @@ export interface StorySummary {
   hasAudio: boolean; translated: boolean; editorPick: boolean;
   summary: string;            // giới thiệu ngắn, giao diện tự cắt dòng
   createdAt: string; updatedAt: string; // updatedAt = lúc đăng chương mới nhất
+  periodViews?: number;       // lượt đọc trong khoảng period; chỉ có khi danh sách xếp sort=views và có period (thêm 2026-12-13)
 }
 
 export interface StoryDetail extends StorySummary {
@@ -101,6 +103,7 @@ export interface StoryQuery {
   q?: string; type?: StoryType | 'audio'; status?: StoryStatus; genres?: string[]; // slug thể loại, AND
   sort?: SortKey; minChapters?: number; maxChapters?: number; author?: string;
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
+  period?: Period; // chỉ có tác dụng với sort 'views'; sort khác thì bị bỏ qua (thêm 2026-12-13)
 }
 
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
@@ -133,7 +136,7 @@ export interface ApiError { error: { code: string; message: string; fields?: Rec
 | Method | Đường dẫn | Quyền | Trả về | FE |
 |---|---|---|---|---|
 | GET | `/home` | guest | `HomeFeed` | Chỉ hàm |
-| GET | `/stories` | guest | `Paginated<StorySummary>`; query theo `StoryQuery`, `genres` là chuỗi cách nhau bằng dấu phẩy | Có (cuộn tải thêm) |
+| GET | `/stories` | guest | `Paginated<StorySummary>`; query theo `StoryQuery`, `genres` là chuỗi cách nhau bằng dấu phẩy. `sort=views&period=day|week|month`: xếp theo lượt đọc trong khoảng, bằng nhau thì theo `views`; truyện 0 lượt trong khoảng vẫn có, xếp sau; mỗi item có `periodViews`. `period` sai giá trị → 400 (thêm 2026-12-13) | Có (cuộn tải thêm) |
 | GET | `/stories/{slug}` | guest | `StoryDetail` (`viewer` có khi đã đăng nhập) | Chỉ hàm |
 | GET | `/stories/{slug}/related` | guest | `StorySummary[]` tối đa 10, cùng tác giả trước rồi cùng thể loại | Chỉ hàm |
 | GET | `/stories/{slug}/chapters` | guest | `Paginated<ChapterListItem>`; query `q` (số hoặc tên, không dấu), `sort=asc|desc` (mặc định asc), `page`, `pageSize` (mặc định 50) | Có |

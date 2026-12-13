@@ -16,6 +16,7 @@ const storySummaryShape = {
   author: authorRefSchema, genres: z.array(z.object({ slug: z.string(), name: z.string() })),
   chapterCount: z.number(), views: z.number(), rating: z.number(), ratingCount: z.number(), followers: z.number(),
   hasAudio: z.boolean(), translated: z.boolean(), editorPick: z.boolean(), summary: z.string(), createdAt: z.string(), updatedAt: z.string(),
+  periodViews: z.number().optional(),
 }
 export const reviewSchema: z.ZodType<Review> = z.object({
   id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),
