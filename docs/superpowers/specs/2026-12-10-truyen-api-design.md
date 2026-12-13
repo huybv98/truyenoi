@@ -130,6 +130,9 @@ export interface AuthorApplicationInput { penName: string; intro: string; sample
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối (thêm 2026-12-13)
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } } // thêm 2026-12-13
 export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null } // thêm 2026-12-13
+export type ReportKind = 'comment' | 'review'; // thêm 2026-12-13
+// Một dòng cho mỗi nội dung bị báo cáo: body cắt 200 ký tự, stars chỉ có ở review, reasons tối đa 3 lý do mới nhất (thêm 2026-12-13)
+export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
 export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }
@@ -168,10 +171,10 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | PUT | `/me/follows/{slug}` | reader | → `{ following: true }` | Có |
 | DELETE | `/me/follows/{slug}` | reader | → `{ following: false }` | Có |
 | PUT | `/me/progress/{slug}` | reader | body `{ mode: ReadMode, n: number, positionSec?: number }` → 204. Chỉ ghi khi `n` lớn hơn hoặc bằng giá trị cũ, trừ khi body có `force: true` | Có |
-| POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201 | Có |
+| POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201. Người đang bị khóa bình luận → 403 `FORBIDDEN` `Bạn tạm thời không bình luận được tới {giờ}` (thêm 2026-12-13) | Có |
 | PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
 | POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
-| PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
+| PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút; người đang bị khóa bình luận → 403 như khi gửi bình luận (thêm 2026-12-13) | Có |
 | DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
 | POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
@@ -218,6 +221,9 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/stories/{id}/approve` | admin | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
 | POST | `/admin/stories/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
+| GET | `/admin/reports?page=&pageSize=` | admin | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/reports/{kind}/{id}/hide` | admin | `kind` = `comment|review`; body `{ mute?: boolean }` (gửi `{}` khi không khóa) → 204. Xóa hẳn nội dung (bình luận gốc kéo theo trả lời) và các báo cáo của nó; `commentCount`, `rating`, `ratingCount` của truyện tính lại. `mute: true` khóa người viết gửi bình luận và review 7 ngày (khóa dài hơn đang có thì giữ). Nội dung không có hoặc `kind` lạ → 404; không còn báo cáo nào → 409 `CONFLICT` (thêm 2026-12-13) | Có |
+| POST | `/admin/reports/{kind}/{id}/dismiss` | admin | → 204; xóa các báo cáo, nội dung giữ nguyên. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
 
 ## 5. Ghi chú cho backend
 

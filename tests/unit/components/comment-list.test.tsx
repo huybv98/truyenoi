@@ -48,3 +48,14 @@ describe('CommentList.report', () => {
     expect(fetchFn).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('CommentList.submit', () => {
+  it('bị khóa bình luận (403) thì hiện đúng lời của máy chủ', async () => {
+    const message = 'Bạn tạm thời không bình luận được tới 17:00 20/12/2026'
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message } }), { status: 403 })))
+    render(view(page([c('a1', 'một')], false), 'new'))
+    fireEvent.change(screen.getByLabelText('Viết bình luận'), { target: { value: 'Xin chào' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Gửi' })) })
+    expect(screen.getByText(message)).toBeInTheDocument()
+  })
+})

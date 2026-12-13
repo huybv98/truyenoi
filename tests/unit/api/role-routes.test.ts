@@ -16,7 +16,11 @@ import { POST as createChapterRoute } from '@/app/api/v1/author/stories/[id]/cha
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { POST as postReport } from '@/app/api/v1/comments/[id]/report/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
+import { GET as listReportsRoute } from '@/app/api/v1/admin/reports/route'
+import { POST as hideRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/hide/route'
+import { POST as dismissRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/dismiss/route'
 import { resetMockState } from '@/server/mock/repo'
+import { getRepo } from '@/server/repo'
 import { getViewer } from '@/server/session'
 import { listDuplicates, updateUser } from '@/server/services/admin'
 
@@ -189,5 +193,25 @@ describe('đơn đăng ký tác giả qua API', () => {
     expect([bad.status, (await bad.json()).error.fields]).toEqual([400, { note: 'Nhập lý do từ chối' }])
     expect((await approveApplicationRoute(req('POST'), idCtx(list.items[0].id))).status).toBe(204)
     expect((await approveApplicationRoute(req('POST'), idCtx(list.items[0].id))).status).toBe(409)
+  })
+})
+
+describe('xử lý báo cáo qua API', () => {
+  const itemCtx = (kind: string, id: string) => ({ params: Promise.resolve({ kind, id }) })
+  it('chỉ admin; kind lạ 404; ẩn kèm khóa thì người viết bị khóa', async () => {
+    cookie = 'reader'
+    expect((await listReportsRoute(new Request('http://x/api/v1/admin/reports'))).status).toBe(403)
+    expect((await hideRoute(req('POST', {}), itemCtx('comment', 'c5'))).status).toBe(403)
+    expect((await dismissRoute(req('POST'), itemCtx('comment', 'c5'))).status).toBe(403)
+    cookie = 'admin'
+    const list = await (await listReportsRoute(new Request('http://x/api/v1/admin/reports?pageSize=1'))).json()
+    expect(list).toMatchObject({ total: 2, items: [{ kind: 'comment', id: 'c5', reportCount: 2 }] })
+    expect((await hideRoute(req('POST', {}), itemCtx('abc', 'c5'))).status).toBe(404)
+    expect((await hideRoute(req('POST', { mute: 'yes' }), itemCtx('comment', 'c5'))).status).toBe(400)
+    expect((await hideRoute(req('POST', { mute: true }), itemCtx('comment', 'c5'))).status).toBe(204)
+    expect(await getRepo().findMutedUntil('u-hoang-long')).not.toBeNull()
+    const review = (await (await listReportsRoute(new Request('http://x/api/v1/admin/reports'))).json()).items[0]
+    expect((await dismissRoute(req('POST'), itemCtx('review', review.id))).status).toBe(204)
+    expect((await dismissRoute(req('POST'), itemCtx('review', review.id))).status).toBe(409)
   })
 })

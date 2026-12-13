@@ -6,6 +6,7 @@ const storyType = z.enum(['text', 'comic'])
 const storyStatus = z.enum(['ongoing', 'completed'])
 const role = z.enum(['reader', 'author', 'mod', 'admin'])
 export const moderationSchema = z.enum(['pending', 'approved', 'rejected'])
+export const reportKindSchema = z.enum(['comment', 'review'])
 
 export const paginated = <T>(item: z.ZodType<T>): z.ZodType<Paginated<T>> =>
   z.object({ items: z.array(item), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean() })
