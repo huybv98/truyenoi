@@ -6,7 +6,7 @@ const reader = BACKEND ? authFile('reader') : { cookies: [{ name: 'mock_role', v
 
 const app = { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 const web = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
-const MODERATION = /moderation\.spec\.ts$/
+const MODERATION = /(moderation|reports)\.spec\.ts$/
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -16,7 +16,7 @@ export default defineConfig({
   projects: [
     { name: 'app', use: app, testIgnore: MODERATION },
     { name: 'web', use: web, testIgnore: MODERATION },
-    // Approving and rejecting notify the shared accounts (mock: every role is u1; backend: the seeded author and reader), which
+    // Approving, rejecting and taking a story down notify the shared accounts (mock: every role is u1; backend: the seeded author and reader), which
     // would move notifications.spec's bell count mid-test, so these run once every other spec has finished.
     { name: 'app-duyet', use: app, testMatch: MODERATION, dependencies: ['app', 'web'] },
     { name: 'web-duyet', use: web, testMatch: MODERATION, dependencies: ['app', 'web'] },

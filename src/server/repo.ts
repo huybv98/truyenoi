@@ -141,7 +141,8 @@ export interface Repo {
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
 
-  adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number }>
+  // pending: author applications and stories waiting, reported items, open copyright claims
+  adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number; pending: number }>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system, orphaned included; an owner excludes orphaned
   dbSizeBytes(): Promise<number>
   // Usage alerts currently raised ('r2' | 'db' | 'worker'), so a crossing is reported once.

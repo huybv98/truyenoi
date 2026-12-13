@@ -125,3 +125,9 @@ describe('duyệt truyện', () => {
     await expect(approveStory('khong-co', ADMIN)).rejects.toMatchObject({ status: 404 })
   })
 })
+it('tổng quan: chờ xử lý gộp đơn tác giả, truyện chờ duyệt, nội dung bị báo cáo và khiếu nại mở', async () => {
+  // Seed: one pending application, Hoàng Long's comment and Đức Huy's review reported, one open claim.
+  expect((await getAdminOverview()).pending).toBe(4)
+  await createStory(viewerOf('u1', 'author'), { title: 'Zyx Chờ', type: 'text', translated: false, genres: ['kinh-di'], status: 'ongoing', description: 'mô tả', coverKey: null })
+  expect((await getAdminOverview()).pending).toBe(5)
+})

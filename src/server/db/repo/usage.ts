@@ -7,9 +7,12 @@ import type { Repo } from '@/server/repo'
 export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeBytes' | 'listAlerts' | 'raiseAlert' | 'clearAlert'> = {
   // Every chapter row counts, drafts included, as in mock mode.
   async adminCounts() {
-    const { rows: [r] } = await db().execute<{ users: number; stories: number; chapters: number; authors: number }>(sql`select
+    const { rows: [r] } = await db().execute<{ users: number; stories: number; chapters: number; authors: number; pending: number }>(sql`select
       (select count(*)::int from "user") as users, (select count(*)::int from stories) as stories,
-      (select count(*)::int from chapters) as chapters, (select count(distinct author_id)::int from stories) as authors`)
+      (select count(*)::int from chapters) as chapters, (select count(distinct author_id)::int from stories) as authors,
+      ((select count(*) from stories where moderation = 'pending') + (select count(*) from author_applications where status = 'pending')
+        + (select count(distinct comment_id) from comment_reports) + (select count(distinct review_id) from review_reports)
+        + (select count(*) from copyright_claims where status = 'open'))::int as pending`)
     return r
   },
   // An author is not billed for orphaned files, which are about to be deleted. The system total keeps them: they stay on R2

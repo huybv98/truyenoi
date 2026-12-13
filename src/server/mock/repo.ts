@@ -427,7 +427,10 @@ export const mockRepo: Repo = {
     const stories = st().stories
     // Every chapter row counts, drafts included.
     const chapters = stories.reduce((n, s) => n + chaptersOf(s.id).length, 0)
-    return { users: st().users.length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size }
+    const pending = stories.filter((s) => s.moderation === 'pending').length + st().applications.filter((a) => a.status === 'pending').length
+      + new Set(st().reports.map((r) => r.commentId)).size + new Set(st().reviewReports.map((r) => r.reviewId)).size
+      + st().claims.filter((c) => c.status === 'open').length
+    return { users: st().users.length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size, pending }
   },
   // shortcut: sizes are estimates (no file store in mock mode); real numbers come from the uploads table.
   async storageUsed(ownerId) {
