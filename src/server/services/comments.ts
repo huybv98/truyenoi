@@ -1,6 +1,6 @@
 import type { Comment, Paginated } from '@/lib/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireUser, toPaginated } from './shared'
+import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated } from './shared'
 
 const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment => ({
   id: c.id, user: c.user, body: c.body, chapterN: c.chapterN, likes: c.likes, likedByViewer: liked, createdAt: c.createdAt, replies,
@@ -21,6 +21,7 @@ export async function listComments(slug: string, opts: ListOpts = {}): Promise<P
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {
   const repo = getRepo()
   const user = await requireUser(viewerId)
+  await requireNotMuted(user.id)
   const story = await findStoryRow(slug)
   if (!story) throw notFound('Không tìm thấy truyện')
   const body = input.body.trim()

@@ -19,6 +19,7 @@ export interface State {
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
+  mutes: Map<string, string> // userId -> muted until (ISO)
   notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
 }
@@ -42,15 +43,16 @@ function initState(): State {
     chapters: new Map(),
     comments,
     likes: new Set(),
-    reports: [],
+    reports: mockDb.commentReports.map((r) => ({ ...r })),
     reviews: mockDb.reviews.map((r) => cp(r)),
-    reviewReports: [],
+    reviewReports: mockDb.reviewReports.map((r) => ({ ...r })),
     dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
     users: mockDb.users.map((u) => ({ ...u })),
     applications: mockDb.authorApplications.map((a) => ({ ...a })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
     notificationReads: new Map(),
+    mutes: new Map(),
     notices: [],
     seq: 1000,
   }

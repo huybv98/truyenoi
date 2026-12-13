@@ -151,6 +151,8 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       await tx.insert(schema.reviews).values(mockDb.reviews.map((r) => ({
         id: r.id, storyId: r.storyId, userId: r.user.id, stars: r.stars, body: r.body, createdAt: new Date(r.createdAt), updatedAt: new Date(r.updatedAt),
       })))
+      await tx.insert(schema.commentReports).values(mockDb.commentReports.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })))
+      await tx.insert(schema.reviewReports).values(mockDb.reviewReports.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })))
       // Days count back from the day the seed runs, as mock state does when it loads.
       const today = new Date()
       await inBatches(mockDb.dailyViews, (part) => tx.insert(schema.storyDailyViews).values(part.map((r) => ({ storyId: r.storyId, day: vnDay(today, r.daysAgo), views: r.views }))))

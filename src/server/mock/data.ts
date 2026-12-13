@@ -1,6 +1,6 @@
 import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
-import type { ApplicationRow } from '@/server/repo'
+import type { ApplicationRow, ReportRow, ReviewReportRow } from '@/server/repo'
 
 // Fixed clock so mock data and tests are stable.
 export const MOCK_NOW = '2026-12-10T08:00:00Z'
@@ -175,6 +175,15 @@ const dailyViews: MockDailyViews[] = stories.flatMap((s, i) => Array.from({ leng
   storyId: s.id, daysAgo: d, views: SPOTLIGHT[s.protoId]?.(d) ?? (i % 3 === 2 ? 0 : ((i * 7 + d * 13) % 20) * 10),
 })).filter((r) => r.views > 0))
 
+// Reports for the admin table: two on Hoàng Long's comment, one on a review by Đức Huy. None by or about the e2e accounts.
+const reportedComment = comments.find((c) => c.user.name === 'Hoàng Long')!
+const reportedReview = reviews.find((r) => r.user.name === 'Đức Huy')!
+const commentReports: ReportRow[] = [
+  { commentId: reportedComment.id, userId: 'u-lam-nhi', reason: 'Spam, lặp lại nhiều lần', createdAt: at(90) },
+  { commentId: reportedComment.id, userId: 'u-mai-chi', reason: 'Không liên quan tới truyện', createdAt: at(45) },
+]
+const reviewReports: ReviewReportRow[] = [{ reviewId: reportedReview.id, userId: 'u-phuong-linh', reason: 'Nội dung xúc phạm tác giả', createdAt: at(30) }]
+
 const users: AdminUser[] = [
   // Author who owns no stories: exercises FORBIDDEN on other people's stories.
   { id: 'u-khac', name: 'Người Khác', email: 'nguoikhac@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
@@ -191,6 +200,8 @@ const authorApplications: ApplicationRow[] = [{
 export const mockDb = {
   stories,
   authorApplications,
+  commentReports,
+  reviewReports,
   genres: GENRE_NAMES.map(genreOf),
   comments,
   reviews,

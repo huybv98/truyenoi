@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { vnDateTime } from '@/lib/author-application'
 import type { AdminUser, ChapterListItem, Me, Paginated, Review, StoryDetail, StorySummary } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageArgs, type ReviewRow, type StoryRow } from '@/server/repo'
@@ -54,6 +55,12 @@ export async function requireUser(viewerId: string | null): Promise<AdminUser> {
   const user = viewerId ? await getRepo().findUser(viewerId) : null
   if (!user) throw new AppError('UNAUTHENTICATED', 401, 'Cần đăng nhập')
   return user
+}
+
+// An admin who hid this user's reported content may have muted them; comments and reviews wait until the mute ends.
+export async function requireNotMuted(userId: string): Promise<void> {
+  const until = await getRepo().findMutedUntil(userId)
+  if (until && Date.parse(until) > Date.now()) throw new AppError('FORBIDDEN', 403, `Bạn tạm thời không bình luận được tới ${vnDateTime(until)}`)
 }
 
 export function requireSession(viewer: Me | null): Me {

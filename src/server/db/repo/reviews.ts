@@ -29,7 +29,7 @@ const byUser = (storyId: string, userId: string) => and(eq(reviews.storyId, stor
 // Re-aggregated rather than adjusted by the change, so the numbers cannot drift from the rows. The caller holds the story lock,
 // so this statement's snapshot already sees every review committed by an earlier writer.
 // Float division, like mock mode's sum / count, so both give the same double.
-async function recount(tx: Db, storyId: string) {
+export async function recount(tx: Db, storyId: string) {
   await tx.update(stories).set({
     rating: sql`coalesce((select sum(r.stars)::float8 / count(*) from reviews r where r.story_id = ${storyId}), 0)`,
     ratingCount: sql`(select count(*) from reviews r where r.story_id = ${storyId})`,

@@ -1,7 +1,7 @@
 import type { Paginated, Review } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ProgressRow, type StoryRow } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireUser, toPaginated, toReview } from './shared'
+import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated, toReview } from './shared'
 
 // The story's owner is its author; author.id is a pen-name key, not a user id. Reading or listening to any chapter counts.
 export const canReview = (s: StoryRow, userId: string, p: ProgressRow | null): boolean =>
@@ -18,6 +18,7 @@ export async function listReviews(slug: string, opts: { page?: number; pageSize?
 export async function saveReview(slug: string, viewerId: string | null, input: { stars: number; body?: string }): Promise<Review> {
   const repo = getRepo()
   const user = await requireUser(viewerId)
+  await requireNotMuted(user.id)
   const story = await findStoryRow(slug)
   if (!story) throw notFound('Không tìm thấy truyện')
   if (!Number.isInteger(input.stars) || input.stars < 1 || input.stars > 5) throw invalid({ stars: 'Chọn từ 1 đến 5 sao' })

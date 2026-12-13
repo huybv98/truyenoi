@@ -5,6 +5,7 @@ import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, PageRef, Repo
 import { AppError } from '@/lib/errors'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
+import { moderationMethods } from './moderation'
 import { chapterTitle, mockDb, TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
@@ -87,6 +88,7 @@ const sorted = (list: ChapterRow[]) => list.sort((a, b) => a.n - b.n)
 const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.audio)
 
 export const mockRepo: Repo = {
+  ...moderationMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0

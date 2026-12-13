@@ -146,3 +146,22 @@ it('đơn đăng ký tác giả: hàng đợi và quyết định giống nhau',
   }
   expect(await run(mockRepo)).toEqual(await run(pgRepo))
 })
+it('báo cáo gộp theo nội dung, ẩn kèm khóa và bỏ qua giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    await r.insertReport({ commentId: 'c1', userId: 'u-kiem-khach', reason: 'Spam', createdAt: '2026-12-13T01:00:00.000Z' })
+    const first = [await r.queryReports({ page: 1, pageSize: 50 }), await r.queryReports({ page: 2, pageSize: 2 })]
+    const story = async () => { const s = (await r.findStoryById('kiem-tam-id'))!; return [s.commentCount, s.rating, s.ratingCount] }
+    const before = await story()
+    const review = first[0].rows.find((x) => x.kind === 'review')!
+    const done = [
+      await r.hideReported('comment', 'c1', '2026-12-20T01:00:00.000Z'), await r.hideReported('comment', 'c1', null),
+      await r.dismissReports('review', review.id), await r.dismissReports('review', review.id),
+    ]
+    return [first, before, await story(), done, await r.queryReports({ page: 1, pageSize: 50 }), await r.findMutedUntil('u1'), await r.findMutedUntil('u-kiem-khach')]
+  }
+  const pg = await run(pgRepo)
+  expect(await run(mockRepo)).toEqual(pg)
+  // c1 has one reply, so hiding it takes two comments off the count.
+  expect(pg[2]).toEqual([(pg[1] as number[])[0] - 2, (pg[1] as number[])[1], (pg[1] as number[])[2]])
+  expect(pg[3]).toEqual([true, false, true, false])
+})

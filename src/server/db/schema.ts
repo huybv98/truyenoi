@@ -17,6 +17,8 @@ export const user = pgTable('user', {
   role: text({ enum: ['reader', 'author', 'mod', 'admin'] }).notNull().default('reader'),
   imageQuotaBytes: bigint({ mode: 'number' }),
   audioQuotaBytes: bigint({ mode: 'number' }),
+  // Set when an admin hides reported content with a mute: no new comments or reviews until then.
+  mutedUntil: timestamp({ withTimezone: true }),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
 
 export const session = pgTable('session', {

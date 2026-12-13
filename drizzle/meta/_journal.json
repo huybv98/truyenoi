@@ -64,6 +64,13 @@
       "when": 1797156047304,
       "tag": "0008_author_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797158468490,
+      "tag": "0009_user_muted_until",
+      "breakpoints": true
     }
   ]
 }

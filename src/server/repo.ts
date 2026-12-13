@@ -1,4 +1,4 @@
-import type { AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Moderation, Notification, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Moderation, Notification, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -88,6 +88,15 @@ export interface Repo {
   saveReview(r: { storyId: string; user: Review['user']; stars: number; body: string; now: string }): Promise<ReviewRow>
   deleteReview(storyId: string, userId: string): Promise<void> // recomputes like saveReview; no review is not an error
   insertReviewReport(r: ReviewReportRow): Promise<void> // one per user per review; reporting again is not an error
+
+  // One row per reported comment or review, body in full: most reports first, then the latest report; ties by kind, then id.
+  queryReports(p: PageArgs): Promise<Rows<AdminReport>>
+  // Deletes the item (a comment with its replies) and so its reports, under the story lock: commentCount drops by the comments
+  // removed, rating is recomputed. muteUntil keeps the writer from commenting and reviewing until then; a longer mute stays.
+  // false when the item is gone or has no reports left (already handled).
+  hideReported(kind: ReportKind, id: string, muteUntil: string | null): Promise<boolean>
+  dismissReports(kind: ReportKind, id: string): Promise<boolean> // drops the item's reports; false when there were none
+  findMutedUntil(userId: string): Promise<string | null>
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
   setFollowing(userId: string, storyId: string, on: boolean): Promise<void> // followers ± 1 only when state changes
