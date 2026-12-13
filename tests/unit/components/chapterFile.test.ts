@@ -42,6 +42,11 @@ describe('readChapterFile', () => {
     const r = await readChapterFile(new File([buf], 'chuong-12.docx'))
     expect(r).toEqual({ n: 12, title: 'Gió nổi', text: 'Đoạn **một** có chữ đậm\n\nĐoạn *hai* nghiêng\n\nDòng ba\n\ndòng bốn' })
   })
+  it('trình duyệt không đọc được tệp: báo lỗi tiếng Việt', async () => {
+    const f = new File(['x'], 'a.txt')
+    Object.defineProperty(f, 'arrayBuffer', { value: () => Promise.reject(new DOMException('The requested file could not be read', 'NotReadableError')) })
+    await expect(readChapterFile(f)).rejects.toThrow('Không đọc được tệp này')
+  })
   it.each([
     [new File(['x'], 'a.doc'), 'Chỉ nhận tệp .txt hoặc .docx'],
     [new File([new Uint8Array(CHAPTER_FILE_MAX + 1)], 'a.txt'), 'Tệp lớn hơn 5MB'],

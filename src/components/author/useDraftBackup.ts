@@ -30,6 +30,8 @@ export function useDraftBackup(key: string | null, current: DraftFields, base: D
   // Writes wait until the stored copy has been read, or the first render would delete it as "same as server".
   const [loaded, setLoaded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The write the debounce is holding; flushed if the form unmounts first (Hủy, or a link out, within the delay).
+  const queued = useRef<(() => void) | null>(null)
   const dirty = key !== null && !sameDraft(current, base)
 
   // Read after mount: localStorage does not exist during server rendering. A copy equal to the server's data
@@ -47,18 +49,17 @@ export function useDraftBackup(key: string | null, current: DraftFields, base: D
   const { n, title, text } = current
   useEffect(() => {
     // While the author has not answered the "unsaved copy" banner, keep that copy untouched.
+    queued.current = null
     if (key === null || !loaded || pending) return
     if (!dirty) { safeRemove(key); return }
-    timer.current = setTimeout(() => safeSet(key, JSON.stringify({ n, title, text, savedAt: new Date().toISOString() })), DELAY_MS)
+    const write = () => { queued.current = null; safeSet(key, JSON.stringify({ n, title, text, savedAt: new Date().toISOString() })) }
+    queued.current = write
+    timer.current = setTimeout(write, DELAY_MS)
     return () => clearTimeout(timer.current)
   }, [key, loaded, pending, dirty, n, title, text])
+  useEffect(() => () => queued.current?.(), [])
 
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  useLeaveWarning(dirty)
 
   const restore = useCallback((): DraftFields => {
     const d = pending
@@ -66,7 +67,21 @@ export function useDraftBackup(key: string | null, current: DraftFields, base: D
     return d ? { n: d.n, title: d.title, text: d.text } : current
   }, [pending, current])
   const discard = useCallback(() => { if (key !== null) safeRemove(key); setPending(null) }, [key])
-  const clear = useCallback(() => { clearTimeout(timer.current); if (key !== null) safeRemove(key) }, [key])
+  const clear = useCallback(() => { clearTimeout(timer.current); queued.current = null; if (key !== null) safeRemove(key) }, [key])
 
   return { pending, restore, discard, clear, dirty }
+}
+
+// Asks the browser to confirm leaving while there are changes the server does not have yet.
+export function useLeaveWarning(when: boolean): void {
+  useEffect(() => {
+    if (!when) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      // Older Chromium and Android WebViews show the dialog only when returnValue is set.
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [when])
 }

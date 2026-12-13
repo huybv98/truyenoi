@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { backupKey, useDraftBackup, type DraftFields } from '@/components/author/useDraftBackup'
+import { backupKey, useDraftBackup, useLeaveWarning, type DraftFields } from '@/components/author/useDraftBackup'
 
 const KEY = backupKey('s')
 const base: DraftFields = { n: '1', title: 'Chương', text: 'A\n\nB' }
@@ -74,14 +74,34 @@ describe('useDraftBackup', () => {
     act(() => { vi.advanceTimersByTime(2000) })
     expect(stored()).toBeNull()
   })
-  it('dirty thì chặn beforeunload', () => {
+  it('gỡ form trước khi đủ 1 giây (bấm Hủy) vẫn ghi bản sao lưu', () => {
     const r = hook()
-    const fire = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented }
+    r.rerender({ current: { ...base, title: 'Vừa gõ' } })
+    act(() => { vi.advanceTimersByTime(300) })
+    r.unmount()
+    expect(stored()?.title).toBe('Vừa gõ')
+  })
+  it('clear rồi gỡ form: không ghi lại', () => {
+    const r = hook()
+    r.rerender({ current: { ...base, title: 'Đã lưu' } })
+    act(() => { r.result.current.clear() })
+    r.unmount()
+    expect(stored()).toBeNull()
+  })
+  it('dirty phản ánh thay đổi so với server', () => {
+    const r = hook()
     expect(r.result.current.dirty).toBe(false)
-    expect(fire()).toBe(false)
     r.rerender({ current: { ...base, text: 'khác' } })
     expect(r.result.current.dirty).toBe(true)
+  })
+  it('useLeaveWarning: chỉ chặn beforeunload khi có thay đổi', () => {
+    const fire = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented }
+    const r = renderHook(({ on }) => useLeaveWarning(on), { initialProps: { on: false } })
+    expect(fire()).toBe(false)
+    r.rerender({ on: true })
     expect(fire()).toBe(true)
+    r.unmount()
+    expect(fire()).toBe(false)
   })
   it('key null: không đụng localStorage', () => {
     const get = vi.spyOn(Storage.prototype, 'getItem'), set = vi.spyOn(Storage.prototype, 'setItem')

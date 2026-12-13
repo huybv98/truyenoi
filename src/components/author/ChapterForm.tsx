@@ -3,7 +3,7 @@
 import { FileArrowUp } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { authorChapterSchema, chapterAudioSchema } from '@/lib/api/schemas'
 import type { ChapterAudio, ChapterInput } from '@/lib/api/types'
@@ -20,7 +20,7 @@ import { ChapterPreview } from './ChapterPreview'
 import { PageUploader, type PageItem } from './PageUploader'
 import { PublishButton } from './PublishButton'
 import { errText } from './uploadFile'
-import { backupKey, useDraftBackup } from './useDraftBackup'
+import { backupKey, sameDraft, useDraftBackup, useLeaveWarning } from './useDraftBackup'
 
 export type ChapterFormProps = {
   storyId: string; storyTitle: string; type: 'text' | 'comic'
@@ -59,15 +59,24 @@ export function ChapterForm(p: ChapterFormProps) {
   const area = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState('')
+  const [importing, setImporting] = useState(false)
 
   const num = Number(n)
   const paragraphs = splitParagraphs(text)
+  // The preview may lag a keystroke behind; on phones it re-renders while hidden behind the Soạn tab.
+  const previewParagraphs = splitParagraphs(useDeferredValue(text))
   const words = text.trim() ? text.trim().split(/\s+/).length : 0
   const editing = !!p.chapter
   const published = p.chapter?.status === 'published'
   const backHref = `/tac-gia/truyen/${p.storyId}`
   // Text only: comic pages and audio are uploads that the cleanup cron removes if never attached.
   const backup = useDraftBackup(p.type === 'text' ? backupKey(p.storyId, p.chapter?.id) : null, { n, title, text }, { n: String(p.initial.n), title: p.initial.title, text: (p.initial.paragraphs ?? []).join('\n\n') })
+  // Text fields are covered by the backup's own check; comic fields, pages and audio have no backup at all.
+  const uploadsChanged = pages.map((x) => x.key).join('\n') !== (p.initial.pageKeys ?? []).join('\n') || (audio ? !audio.existing : !!p.chapter?.audio)
+  const comicFieldsChanged = p.type === 'comic' && !sameDraft({ n, title, text: '' }, { n: String(p.initial.n), title: p.initial.title, text: '' })
+  useLeaveWarning(uploadsChanged || comicFieldsChanged)
+  // While saving or reading a file the fields are frozen, so what is sent, backed up or replaced is what the author sees.
+  const locked = busy !== null || importing
   function restoreBackup() { const d = backup.restore(); setN(d.n); setTitle(d.title); setText(d.text) }
 
   function format(open: string, close = '') {
@@ -90,6 +99,7 @@ export function ChapterForm(p: ChapterFormProps) {
     input.value = ''
     if (!f) return
     setImportError('')
+    setImporting(true)
     try {
       const got = await readChapterFile(f)
       if (text.trim() && !window.confirm('Thay nội dung hiện tại bằng nội dung tệp?')) return
@@ -99,6 +109,8 @@ export function ChapterForm(p: ChapterFormProps) {
       if (!p.chapter && got.n !== null) setN(String(got.n))
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Không đọc được tệp này')
+    } finally {
+      setImporting(false)
     }
   }
 
@@ -168,26 +180,26 @@ export function ChapterForm(p: ChapterFormProps) {
             </div>
           )}
           <div className="flex gap-3">
-            <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5" value={n} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
-            <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>
+            <div className="w-24 flex-none"><Label htmlFor="cf-n">Số chương</Label><Input id="cf-n" inputMode="numeric" className="mt-1.5" value={n} readOnly={locked} onChange={(e) => setN(e.target.value)} aria-invalid={!!errors.n} />{err('n')}</div>
+            <div className="min-w-0 flex-1"><Label htmlFor="cf-t">Tên chương</Label><Input id="cf-t" className="mt-1.5" value={title} readOnly={locked} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Gió nổi" aria-invalid={!!errors.title} />{err('title')}</div>
           </div>
           {p.type === 'text' ? (
             <>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Label htmlFor="cf-body">Nội dung</Label>
                 <span className="ml-auto text-xs text-mu">TXT hoặc DOCX, tối đa 5MB</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}><FileArrowUp aria-hidden />Nhập từ tệp</Button>
+                <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => fileInput.current?.click()}><FileArrowUp aria-hidden />Nhập từ tệp</Button>
                 <input ref={fileInput} type="file" hidden aria-label="Chọn tệp chương" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => void importFile(e.currentTarget)} />
               </div>
               {importError && <p role="alert" className="text-body text-destructive">{importError}</p>}
               <div className="overflow-hidden rounded-xl border border-line bg-sf shadow-1">
                 <div className="flex items-center gap-1 border-b border-bd bg-sf2 px-1">
-                  <Button type="button" variant="ghost" size="icon" className="font-bold" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
-                  <Button type="button" variant="ghost" size="icon" className="italic" aria-label="In nghiêng" onClick={() => format('*', '*')}>I</Button>
-                  <Button type="button" variant="ghost" size="icon" aria-label="Trích dẫn" onClick={() => format('> ')}>“”</Button>
+                  <Button type="button" variant="ghost" size="icon" className="font-bold" aria-label="In đậm" disabled={locked} onClick={() => format('**', '**')}>B</Button>
+                  <Button type="button" variant="ghost" size="icon" className="italic" aria-label="In nghiêng" disabled={locked} onClick={() => format('*', '*')}>I</Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Trích dẫn" disabled={locked} onClick={() => format('> ')}>“”</Button>
                   <span className="ml-auto pr-2 text-xs text-mu tabular-nums">{words.toLocaleString('vi-VN')} chữ</span>
                 </div>
-                <Textarea id="cf-body" ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
+                <Textarea id="cf-body" ref={area} rows={12} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
               </div>
               {err('body')}
               <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} />
@@ -205,8 +217,8 @@ export function ChapterForm(p: ChapterFormProps) {
           </div>
           {err('form')}
         </div>
-        <div data-testid="chapter-preview" className={`md:sticky md:top-20 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto ${mode === 'preview' ? '' : 'max-md:hidden'}`}>
-          <ChapterPreview type={p.type} storyTitle={p.storyTitle} n={num || p.initial.n} title={title} paragraphs={paragraphs} pages={pages} />
+        <div data-testid="chapter-preview" role="region" aria-label="Bản xem trước" tabIndex={0} className={`rounded-2xl focus-visible:outline-2 focus-visible:outline-ac md:sticky md:top-20 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto ${mode === 'preview' ? '' : 'max-md:hidden'}`}>
+          <ChapterPreview type={p.type} storyTitle={p.storyTitle} n={num || p.initial.n} title={title} paragraphs={previewParagraphs} pages={pages} />
         </div>
       </div>
       <div className="bleed sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-bd bg-sf py-3">

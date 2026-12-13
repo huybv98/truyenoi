@@ -131,6 +131,18 @@ describe('ChapterForm lưu nháp', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalled())
     expect(h.apiFetch).toHaveBeenCalledTimes(1)
   })
+  it('đang lưu: khóa số, tên, nội dung, nút định dạng và nhập tệp; lưu xong mở lại', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    h.apiFetch.mockImplementation(async () => { await gate; throw new ApiClientError(500, 'X', 'x') })
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    for (const l of ['Số chương', 'Tên chương', 'Nội dung']) expect(screen.getByLabelText(l)).toHaveAttribute('readonly')
+    for (const l of ['In đậm', 'In nghiêng', 'Trích dẫn']) expect(screen.getByRole('button', { name: l })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Nhập từ tệp/ })).toBeDisabled()
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.getByLabelText('Nội dung')).not.toHaveAttribute('readonly'))
+  })
   it('chương đã đăng: không có nút Lưu nháp', () => {
     render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} />)
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull()
@@ -175,6 +187,17 @@ describe('ChapterForm nhập tệp', () => {
     expect(screen.getByLabelText('Nội dung')).toHaveValue('x')
     expect(screen.getByLabelText('Tên chương')).toHaveValue('')
     expect(screen.getByLabelText('Số chương')).toHaveValue('3')
+  })
+  it('đang đọc tệp: khóa ô soạn để chữ gõ thêm không bị thay mà không hỏi', async () => {
+    let done!: (v: unknown) => void
+    h.readChapterFile.mockReturnValue(new Promise((r) => { done = r }))
+    render(<ChapterForm {...base} initial={{ n: 5, title: '', paragraphs: [] }} />)
+    pick(screen.getByLabelText('Chọn tệp chương'), docx)
+    expect(screen.getByLabelText('Nội dung')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Tên chương')).toHaveAttribute('readonly')
+    await act(async () => { done({ n: 12, title: 'Gió nổi', text: 'A' }) })
+    expect(screen.getByLabelText('Nội dung')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Nội dung')).toHaveValue('A')
   })
   it('tệp lỗi: báo dưới nút, form giữ nguyên', async () => {
     h.readChapterFile.mockRejectedValue(new Error('Tệp lớn hơn 5MB'))
@@ -222,6 +245,22 @@ describe('ChapterForm sao lưu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(router.replace).toHaveBeenCalled())
     expect(localStorage.getItem(KEY)).toBeNull()
+  })
+  it('rời trang khi còn thay đổi: truyện tranh đổi tên, chương chữ xóa audio đều bị hỏi', () => {
+    const leave = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented }
+    const comic = render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['k'] }} pageUrls={['u']} />)
+    expect(leave()).toBe(false)
+    fireEvent.change(screen.getByLabelText('Tên chương'), { target: { value: 'Khác' } })
+    expect(leave()).toBe(true)
+    comic.unmount()
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'draft', audio: { n: 1, url: 'a.mp3', durationSec: 60, sizeBytes: 1000, narrator: 'x' } }} />)
+    expect(leave()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa' }))
+    expect(leave()).toBe(true)
+  })
+  it('cột xem trước là vùng có tên, dùng phím tới được để cuộn', () => {
+    render(<ChapterForm {...base} />)
+    expect(screen.getByRole('region', { name: 'Bản xem trước' })).toHaveAttribute('tabindex', '0')
   })
   it('truyện tranh không sao lưu', async () => {
     localStorage.setItem('truyenoi:ban-sao:s:moi', JSON.stringify({ n: '9', title: 'Bản cũ', text: 'X', savedAt }))

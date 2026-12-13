@@ -57,7 +57,8 @@ export async function readChapterFile(file: File): Promise<ParsedChapter> {
   const ext = file.name.toLowerCase().match(/\.(txt|docx)$/)?.[1]
   if (!ext) throw new Error('Chỉ nhận tệp .txt hoặc .docx')
   if (file.size > CHAPTER_FILE_MAX) throw new Error('Tệp lớn hơn 5MB')
-  const buf = await file.arrayBuffer()
+  // The browser's own read error is English and says nothing an author can act on.
+  const buf = await file.arrayBuffer().catch(() => { throw new Error('Không đọc được tệp này') })
   let parsed: ParsedChapter
   if (ext === 'txt') {
     let raw: string
