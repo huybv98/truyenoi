@@ -1,4 +1,5 @@
 import { expect, test, type Request } from '@playwright/test'
+import { zipSync } from 'fflate'
 import { asRole } from './roles'
 
 // Mock uploads go to /api/v1/mock-upload, backend ones to a presigned S3 URL.
@@ -87,6 +88,24 @@ test.describe('khu tác giả', () => {
     // An MP3 starts with a frame sync (0xFF) or an ID3 tag; the original WAV starts with "RIFF".
     expect(bytes[0] === 0xff || String.fromCharCode(...bytes) === 'ID3').toBe(true)
     await expect(page.getByText('giong-doc.mp3')).toBeVisible()
+  })
+  test('nhập zip ảnh trang: bỏ tệp rác, sắp theo tên', async ({ page }) => {
+    await page.goto('/tac-gia/truyen/hai-tac-id/chuong/moi')
+    // Real PNGs drawn by the browser: page 2 is portrait, page 10 landscape, so the order shows in the previews.
+    const png = (w: number, h: number) => page.evaluate(([cw, ch]) => {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch
+      const g = c.getContext('2d')!; g.fillStyle = '#36c'; g.fillRect(0, 0, cw, ch)
+      return c.toDataURL('image/png').split(',')[1]
+    }, [w, h])
+    const zip = zipSync({
+      'chuong/10.png': Buffer.from(await png(300, 200), 'base64'), 'chuong/2.png': Buffer.from(await png(200, 300), 'base64'),
+      '__MACOSX/chuong/._2.png': new Uint8Array([1]), 'chuong/.DS_Store': new Uint8Array([1]), 'chuong/ghi-chu.txt': new Uint8Array([1]),
+    })
+    await page.getByLabel('Chọn tệp zip').setInputFiles({ name: 'chuong.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) })
+    const items = page.getByTestId('page-item')
+    await expect(items).toHaveCount(2)
+    const first = items.first().locator('img')
+    await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.naturalHeight > img.naturalWidth)).toBe(true)
   })
   test('khung dung lượng có Ảnh và Audio', async ({ page }) => { await page.goto('/tac-gia'); await expect(page.getByText('Ảnh')).toBeVisible(); await expect(page.getByText('Audio')).toBeVisible() })
 })

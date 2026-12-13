@@ -1,17 +1,19 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, Trash, UploadSimple } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, FileZip, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { MAX_CHAPTER_PAGES } from '@/lib/api/schemas'
 import { Button } from '@/components/ui/button'
 import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'
+import { readZipPages } from './zipPages'
 
 export type PageItem = { key: string; src: string }
 
 // disabled: the parent is saving, so the page list must not change under the request.
 export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false }: { pages: PageItem[]; onChange: (p: PageItem[]) => void; remainingBytes: number; storyId: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
+  const zipRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
@@ -40,6 +42,14 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
     setWaiting(false)
   }
 
+  // The zip's images take the same compress-and-upload path as picked files, page limit and quota included.
+  async function addZip(f: File | undefined) {
+    if (!f) return
+    setBusy(true)
+    setError('')
+    try { await add(await readZipPages(f)) } catch (e) { setError(errText(e)); setBusy(false) }
+  }
+
   const move = (from: number, to: number) => {
     if (to < 0 || to >= pages.length || from === to) return
     const next = [...pages]
@@ -51,6 +61,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
     <div className="grid gap-2">
       <span className="text-sm font-medium">Ảnh trang truyện</span>
       <input ref={ref} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh trang" onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+      <input ref={zipRef} type="file" accept=".zip,application/zip" hidden aria-label="Chọn tệp zip" onChange={(e) => { void addZip(e.target.files?.[0]); e.target.value = '' }} />
       <div
         onDragOver={(e) => { if (dragFrom === null && !disabled) e.preventDefault() }}
         onDrop={(e) => { if (dragFrom === null && !disabled) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
@@ -61,6 +72,8 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
           <button type="button" disabled={busy || disabled} onClick={() => ref.current?.click()} className="min-h-11 px-1 font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{busy ? (waiting ? 'Đang chờ máy chủ…' : 'Đang tải lên…') : 'chọn tệp'}</button>
         </div>
         <div className="text-xs">Mỗi ảnh tối đa 1MB sau khi chuyển WebP.</div>
+        <Button type="button" variant="outline" size="sm" className="mt-2" disabled={busy || disabled} onClick={() => zipRef.current?.click()}><FileZip aria-hidden />Nhập từ zip</Button>
+        <div className="mt-1 text-xs">Một tệp zip mỗi chương, tối đa 200MB; ảnh sắp theo tên tệp.</div>
       </div>
       {error && <p role="alert" className="text-body text-destructive">{error}</p>}
       {pages.length > 0 && (
