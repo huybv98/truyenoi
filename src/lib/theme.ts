@@ -2,6 +2,8 @@ export type ThemePref = 'light' | 'dark' | 'system'
 export type Accent = 'indigo' | 'emerald' | 'amber'
 
 export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'system']
+// Light theme page background (--bg in globals.css :root), for places CSS variables cannot reach: the web app manifest.
+export const LIGHT_BG = '#f5f6fb'
 export const THEME_KEY = 'truyen-theme'
 export const ACCENT_KEY = 'truyen-accent'
 
