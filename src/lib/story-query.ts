@@ -10,7 +10,7 @@ export const MIN_RATINGS = 3
 export const PRESETS: Record<ListKey, { title: string; query: StoryQuery }> = {
   all: { title: 'Khám phá', query: {} },
   hot: { title: 'Truyện hot', query: { sort: 'views' } },
-  rank: { title: 'Bảng xếp hạng', query: { sort: 'views' } },
+  rank: { title: 'Bảng xếp hạng', query: { sort: 'views', period: 'week' } },
   done: { title: 'Truyện hoàn thành', query: { status: 'completed' } },
   updated: { title: 'Mới cập nhật', query: {} },
   dich: { title: 'Truyện dịch', query: { translated: true } },

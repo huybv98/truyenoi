@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { CaretDown, FunnelSimple, MagnifyingGlass, Rows, SquaresFour } from '@phosphor-icons/react/dist/ssr'
 import { BottomSheet } from '@/components/common/BottomSheet'
+import { Segmented } from '@/components/common/Segmented'
 import { StoryCardSkeleton, StoryRowSkeleton } from '@/components/common/Skeleton'
 import { StoryGridItem } from '@/components/story/StoryGridItem'
 import { StoryListItem } from '@/components/story/StoryListItem'
 import { Button } from '@/components/ui/button'
 import { apiFetch } from '@/lib/api/client'
 import { paginated, storySummarySchema } from '@/lib/api/schemas'
-import type { Genre, Paginated, StoryQuery, StorySummary } from '@/lib/api/types'
+import type { Genre, Paginated, Period, StoryQuery, StorySummary } from '@/lib/api/types'
 import { PRESETS, toSearchParams, type ListKey } from '@/lib/story-query'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -40,6 +41,10 @@ function buildUrl(q: StoryQuery, list: ListKey | undefined, view: View): string 
   const s = sp.toString()
   return s ? `/kham-pha?${s}` : '/kham-pha'
 }
+
+const PERIODS: { value: Period | 'all'; label: string }[] = [
+  { value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'all', label: 'Tất cả' },
+]
 
 const iconBtn = 'inline-flex size-11 items-center justify-center rounded-lg text-mu focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
 
@@ -186,6 +191,9 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   }, [loadMore, failed, more.hasMore, loading, scrolled])
 
   const items = [...src.items, ...extra]
+  const sort = q.sort ?? 'updated'
+  // A period only applies to the views sort; the server ignores it otherwise, so the rows must not claim it either.
+  const period = sort === 'views' ? q.period : undefined
   const count = activeFilterCount(q)
   const reset = () => { setPanelKey((k) => k + 1); apply((cur) => ({ q: cur.q })) }
   const change = (update: (q: StoryQuery) => StoryQuery) => { setPanelKey((k) => k + 1); apply(update) }
@@ -244,8 +252,13 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
 
       <ActiveChips query={q} genres={genres} onChange={change} onReset={reset} />
       <div className="pt-2.5 pb-1 text-xs text-mu">
-        {src.total} truyện · Sắp xếp: {SORTS.find((s) => s.value === (q.sort ?? 'updated'))?.label}
+        {src.total} truyện · Sắp xếp: {SORTS.find((s) => s.value === sort)?.label}
       </div>
+      {sort === 'views' && (
+        <div className="pb-1 md:max-w-sm">
+          <Segmented label="Xếp theo lượt đọc" options={PERIODS} value={period ?? 'all'} onChange={(v) => { apply((cur) => ({ ...cur, period: v === 'all' ? undefined : v })) }} />
+        </div>
+      )}
 
       <div aria-busy={pending} className={cn('transition-opacity', pending && 'opacity-60')}>
         {view === 'grid' ? (
@@ -255,7 +268,7 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
           </div>
         ) : (
           <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
-            {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={q.sort ?? 'updated'} now={now} /></div>)}
+            {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={sort} period={period} now={now} /></div>)}
             {loading && Array.from({ length: 2 }, (_, i) => <StoryRowSkeleton key={`sk${i}`} />)}
           </div>
         )}

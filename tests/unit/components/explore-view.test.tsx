@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExploreView } from '@/components/explore/ExploreView'
 import type { Paginated, StorySummary } from '@/lib/api/types'
+import { listHref } from '@/lib/story-query'
 
 const replace = vi.fn()
 const apiFetch = vi.fn()
@@ -195,6 +196,28 @@ describe('ExploreView bộ lọc và tìm kiếm', () => {
     apiFetch.mockClear()
     sentinelHit()
     expect(apiFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ExploreView xếp hạng theo khoảng', () => {
+  const group = () => screen.queryByRole('group', { name: 'Xếp theo lượt đọc' })
+
+  it('xếp theo lượt đọc thì có Ngày, Tuần, Tháng, Tất cả; chọn khoảng giữ bộ lọc khác', () => {
+    render(<ExploreView {...props(page1('a'), { type: 'comic', sort: 'views', period: 'week' })} />)
+    const g = group()!
+    expect(['Ngày', 'Tuần', 'Tháng', 'Tất cả'].map((n) => within(g).getByRole('button', { name: n }).getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
+    fireEvent.click(within(g).getByRole('button', { name: 'Ngày' }))
+    expect(replace).toHaveBeenLastCalledWith('/kham-pha?type=comic&sort=views&period=day', { scroll: false })
+    fireEvent.click(within(g).getByRole('button', { name: 'Tất cả' }))
+    expect(replace).toHaveBeenLastCalledWith('/kham-pha?type=comic&sort=views', { scroll: false })
+  })
+  it('bảng xếp hạng mặc định Tuần; sắp xếp khác thì không có lựa chọn khoảng', () => {
+    expect(listHref('rank')).toBe('/kham-pha?list=rank&sort=views&period=week')
+    const { unmount } = render(<ExploreView {...props(page1('a'), { sort: 'rating' })} />)
+    expect(group()).toBeNull()
+    unmount()
+    render(<ExploreView {...props(page1('a'))} />)
+    expect(group()).toBeNull()
   })
 })
 

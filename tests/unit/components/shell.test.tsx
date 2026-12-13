@@ -64,6 +64,19 @@ describe('shell', () => {
     rerender(<StoryListItem story={story} metaKind="updated" now={now} />)
     expect(screen.getByText(/60 phút|1 giờ/)).toBeInTheDocument()
   })
+
+  it('StoryListItem xếp theo lượt đọc có khoảng thì hiện lượt của khoảng', () => {
+    const now = new Date('2026-12-10T01:00:00.000Z')
+    const ranked = { ...story, periodViews: 2400 }
+    const { rerender } = render(<StoryListItem story={ranked} metaKind="views" period="day" now={now} />)
+    expect(screen.getByText(/2k lượt đọc hôm nay/)).toBeInTheDocument()
+    rerender(<StoryListItem story={ranked} metaKind="views" period="week" now={now} />)
+    expect(screen.getByText(/2k lượt đọc 7 ngày qua/)).toBeInTheDocument()
+    rerender(<StoryListItem story={ranked} metaKind="views" period="month" now={now} />)
+    expect(screen.getByText(/2k lượt đọc 30 ngày qua/)).toBeInTheDocument()
+    rerender(<StoryListItem story={story} metaKind="views" now={now} />)
+    expect(screen.getByText(/13k lượt đọc$/)).toBeInTheDocument()
+  })
 })
 
 describe('HeroCarousel', () => {
