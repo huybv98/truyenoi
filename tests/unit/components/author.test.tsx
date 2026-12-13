@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AudioField } from '@/components/author/AudioField'
+import { AuthorDashboard } from '@/components/author/AuthorDashboard'
 import { ChapterForm } from '@/components/author/ChapterForm'
 import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
+import type { AuthorStory } from '@/lib/api/types'
 
 const h = vi.hoisted(() => ({ apiFetch: vi.fn(), readChapterFile: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
@@ -404,5 +406,21 @@ describe('AudioField', () => {
     pick(screen.getByLabelText('Chọn tệp audio'), file('a.ogg', 'audio/ogg'))
     expect(await screen.findByRole('alert')).toHaveTextContent('MP3, M4A hoặc WAV')
     expect(h.uploadFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('nhãn duyệt trên thẻ truyện khu tác giả', () => {
+  const q = { usedBytes: 0, limitBytes: 1 }
+  const s = (id: string, moderation: AuthorStory['moderation'], moderationNote: string | null = null) => ({
+    id, slug: id, title: `Truyện ${id}`, type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [], chapterCount: 0, views: 0,
+    followers: 0, rating: 0, ratingCount: 0, hasAudio: false, translated: false, editorPick: false, summary: '', createdAt: '2026-12-13T00:00:00Z', updatedAt: '2026-12-13T00:00:00Z',
+    draftCount: 0, moderation, moderationNote,
+  }) satisfies AuthorStory
+  it('chờ duyệt, bị từ chối kèm lý do, đã duyệt thì không có nhãn', () => {
+    render(<AuthorDashboard data={{ storyCount: 3, publishedChapters: 0, totalViews: 0, image: q, audio: q, stories: [s('a', 'pending'), s('b', 'rejected', 'Trùng truyện khác'), s('c', 'approved')] }} />)
+    const [a, b, c] = screen.getAllByTestId('author-story')
+    expect(a).toHaveTextContent('Chờ duyệt')
+    expect(b).toHaveTextContent('Bị từ chối: Trùng truyện khác')
+    expect(c).not.toHaveTextContent(/Chờ duyệt|Bị từ chối/)
   })
 })

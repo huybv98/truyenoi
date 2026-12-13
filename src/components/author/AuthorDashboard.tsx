@@ -36,6 +36,9 @@ export function AuthorDashboard({ data }: { data: Data }) {
                 <Link href={`/tac-gia/truyen/${s.id}`} className="-my-2.5 block truncate py-2.5 text-base font-bold focus-visible:outline-2 focus-visible:outline-ac">{s.title}</Link>
                 <div className="mt-0.5 text-xs text-mu">{TYPE[s.type]} · {s.chapterCount} chương · {STATUS[s.status]}</div>
                 <div className="mt-0.5 text-xs text-mu">{formatCount(s.views)} lượt đọc · {s.ratingCount ? `★ ${s.rating.toFixed(1)}` : 'Chưa có đánh giá'}{s.draftCount > 0 && <> · <span className="rounded-sm bg-acs px-2 py-px font-semibold text-ac">{s.draftCount} nháp</span></>}</div>
+                {/* Readers cannot see the story until an admin approves it, so the author is told why it is missing. */}
+                {s.moderation === 'pending' && <div className="mt-1 text-xs"><span className="rounded-sm bg-sf2 px-2 py-px font-semibold">Chờ duyệt</span></div>}
+                {s.moderation === 'rejected' && <p className="mt-1 text-xs text-destructive">Bị từ chối: {s.moderationNote}</p>}
               </div>
               <div className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1">
                 <Button asChild size="sm"><Link href={`/tac-gia/truyen/${s.id}/chuong/moi`}><Plus size={14} aria-hidden />Chương mới</Link></Button>

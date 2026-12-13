@@ -42,6 +42,31 @@ test.describe('duyệt truyện', () => {
     await expect(row).toHaveCount(0)
     expect((await guest!.get(`/api/v1/stories/${s.slug}`)).status()).toBe(200)
   })
+
+  test('từ chối cần lý do; tác giả thấy lý do, sửa truyện thì quay về chờ duyệt', async ({ page, context, baseURL }, info) => {
+    const s = await createAsAuthor(page, context, baseURL!, `${info.project.name} tc`)
+    created = s.id
+    await asRole(context, baseURL!, 'admin')
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('moderation-row').filter({ hasText: s.title })
+    await row.getByRole('button', { name: 'Từ chối' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Từ chối' }).click()
+    await expect(dialog.getByRole('alert')).toHaveText('Nhập lý do từ chối')
+    await dialog.getByLabel('Lý do từ chối').fill('Trùng truyện khác')
+    await dialog.getByRole('button', { name: 'Từ chối' }).click()
+    await expect(row).toHaveCount(0)
+    expect((await guest!.get(`/api/v1/stories/${s.slug}`)).status()).toBe(404)
+
+    await asRole(context, baseURL!, 'author')
+    await page.goto('/tac-gia')
+    const card = page.getByTestId('author-story').filter({ hasText: s.title })
+    await expect(card).toContainText('Bị từ chối: Trùng truyện khác')
+    expect((await page.request.patch(`/api/v1/author/stories/${s.id}`, { data: { description: 'Đã viết lại.' } })).ok()).toBe(true)
+    await page.reload()
+    await expect(card).toContainText('Chờ duyệt')
+    await expect(card).not.toContainText('Bị từ chối')
+  })
 })
 
 test.describe('đăng ký làm tác giả', () => {
