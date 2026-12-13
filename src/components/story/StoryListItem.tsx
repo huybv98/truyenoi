@@ -24,7 +24,7 @@ export function StoryListItem({ story, metaKind, period, now }: { story: StorySu
       href={`/truyen/${story.slug}`}
       className="group flex gap-3 rounded-2xl border border-line bg-sf p-3 shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
     >
-      <Cover src={story.coverUrl} className="h-32 w-24 flex-none rounded-md" />
+      <Cover src={story.coverUrl} adult={story.adult} className="h-32 w-24 flex-none rounded-md" />
       {/* Fixed to the cover height (h-32); the summary shrinks and clips so text never grows the row */}
       <div className="flex h-32 min-w-0 flex-1 flex-col justify-between gap-1 overflow-hidden">
         <div className="truncate text-base leading-snug font-bold">{story.title}</div>

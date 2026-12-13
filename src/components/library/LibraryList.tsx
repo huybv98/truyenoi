@@ -19,7 +19,7 @@ export function LibraryRow({ item: { story, readChapter, newChapters }, kind }: 
       href={`/truyen/${story.slug}`}
       className="group flex min-h-11 gap-3 rounded-2xl border border-line bg-sf p-3 shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
     >
-      <Cover src={story.coverUrl} className="h-24 w-[72px] flex-none rounded-md" />
+      <Cover src={story.coverUrl} adult={story.adult} className="h-24 w-[72px] flex-none rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         <div className="truncate text-base leading-snug font-bold">{story.title}</div>
         <div className="truncate text-xs text-mu">{TYPE[story.type]} · {STATUS[story.status]}</div>

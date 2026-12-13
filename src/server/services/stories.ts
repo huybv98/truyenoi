@@ -19,10 +19,6 @@ export async function queryStories(q: StoryQuery, showAdult = false): Promise<Pa
   return toPaginated(rows.map(toSummary), total, p)
 }
 
-export async function storyExists(slug: string): Promise<boolean> {
-  return (await findStoryRow(slug)) !== null
-}
-
 // What a story's pages show: null for no such story, 'adult' for the 18+ gate (spec 2026-12-13-pwa-18), 'open' otherwise.
 export async function storyGate(slug: string, showAdult: boolean): Promise<'open' | 'adult' | null> {
   const s = await findStoryRow(slug)

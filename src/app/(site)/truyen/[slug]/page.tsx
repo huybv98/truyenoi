@@ -26,7 +26,7 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   const story = await getStory(slug, viewer?.id ?? null)
   if (!story) notFound()
   // One more than the block shows, in case the viewer's own review is among the newest and is shown separately.
-  const [chapters, related, reviews] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug), listReviews(slug, { pageSize: 4 })])
+  const [chapters, related, reviews] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug, viewer?.showAdult ?? false), listReviews(slug, { pageSize: 4 })])
   if (!chapters) notFound()
 
   return (

@@ -73,10 +73,10 @@ it('sửa đối tượng trả về không đổi dữ liệu', async () => {
   expect([again.title, again.genres.length, again.author.name]).toEqual(['Kiếm Tâm Vấn Đạo', 3, 'Thanh Phong'])
 })
 
-it('storyExists đúng/sai theo slug', async () => {
-  const { storyExists } = await import('@/server/services/stories')
-  expect(await storyExists('kiem-tam-van-dao')).toBe(true)
-  expect(await storyExists('khong-co-truyen-nay')).toBe(false)
+it('storyGate: truyện có thì mở, slug lạ thì null', async () => {
+  const { storyGate } = await import('@/server/services/stories')
+  expect(await storyGate('kiem-tam-van-dao', false)).toBe('open')
+  expect(await storyGate('khong-co-truyen-nay', false)).toBeNull()
 })
 
 it('toSummary sao chép author và genres, không giữ tham chiếu tới dòng gốc', async () => {

@@ -4,6 +4,7 @@ import { ExploreView } from '@/components/explore/ExploreView'
 import type { StoryQuery } from '@/lib/api/types'
 import { PRESETS, exploreCanonical, parseStoryQuery, type ListKey } from '@/lib/story-query'
 import { listGenres, queryStories } from '@/server/services/stories'
+import { getViewer } from '@/server/session'
 
 type Params = Record<string, string | string[] | undefined>
 
@@ -25,7 +26,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const view: View = sp.get('view') === 'grid' ? 'grid' : 'list'
   // Explicit URL params override the preset; page and pageSize are decided here, not by the URL.
   const query: StoryQuery = { ...(list ? PRESETS[list].query : {}), ...parseStoryQuery(sp, 'lenient'), page: undefined, pageSize: undefined }
-  const [genres, initial] = await Promise.all([listGenres(), queryStories({ ...query, page: 1, pageSize: PAGE_SIZE[view] })])
+  const showAdult = (await getViewer())?.showAdult ?? false
+  const [genres, initial] = await Promise.all([listGenres(), queryStories({ ...query, page: 1, pageSize: PAGE_SIZE[view] }, showAdult)])
 
   let title = 'Khám phá'
   const only = (k: keyof StoryQuery) => Object.entries(query).every(([key, v]) => key === k || v === undefined)

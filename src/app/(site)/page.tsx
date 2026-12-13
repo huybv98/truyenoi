@@ -49,7 +49,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const viewer = await getViewer()
-  const [feed, genres] = await Promise.all([getHomeFeed(viewer?.id ?? null), listGenres()])
+  const [feed, genres] = await Promise.all([getHomeFeed(viewer?.id ?? null, viewer?.showAdult ?? false), listGenres()])
   const now = new Date()
 
   return (
