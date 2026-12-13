@@ -135,7 +135,7 @@ Không có. Đã rà `tests/e2e/*.spec.ts`: không test nào tạo truyện bằ
 ### Task 4: Bảng duyệt ở trang Quản trị
 
 **Files:**
-- Create: `src/components/admin/RejectDialog.tsx`, `src/components/admin/PendingStoriesTable.tsx`, `src/components/admin/AuthorApplicationsTable.tsx`
+- Create: `src/components/admin/ModerationQueue.tsx` (một bảng dùng cho cả hai hàng đợi: trang server dựng ô, bảng lo Duyệt/Từ chối qua `POST {base}/{id}/approve|reject`)
 - Modify: `src/app/(site)/quan-tri/page.tsx`, `docs/superpowers/specs/2026-12-09-truyen-platform-design.md` (6.13)
 - Test: `tests/unit/components/admin.test.tsx`, `tests/unit/admin-page.test.tsx` (mock hai service mới), Create `tests/e2e/moderation.spec.ts` (phần admin)
 

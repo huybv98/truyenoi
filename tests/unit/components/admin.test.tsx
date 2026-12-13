@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { formatQuota } from '@/components/author/QuotaBars'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
+import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { UsersTable } from '@/components/admin/UsersTable'
 import { StorageUsage } from '@/components/admin/StorageUsage'
 import type { AdminUser, DuplicateCandidate, StorageUsage as Usage, StorySummary } from '@/lib/api/types'
@@ -112,4 +113,43 @@ it('formatQuota dùng formatGb', () => {
 it('liên kết tên truyện trùng đủ 44px trên app', () => {
   render(<DuplicatesTable items={[dup]} />)
   expect(screen.getByRole('link', { name: 'Bản hai' }).className).toContain('min-h-11')
+})
+
+describe('hàng đợi duyệt', () => {
+  const rows = [{ id: 's 1', name: 'Truyện Một', cells: ['Truyện Một', 'Tác giả A'] }, { id: 's2', name: 'Truyện Hai', cells: ['Truyện Hai', 'Tác giả B'] }]
+  const queue = (r = rows) => <ModerationQueue title="Truyện chờ duyệt" empty="Không có truyện nào chờ duyệt." base="/api/v1/admin/stories" columns={['Truyện', 'Tác giả']} rows={r} />
+  it('rỗng thì hiện câu báo, không có bảng', () => {
+    render(queue([]))
+    expect(screen.getByText('Không có truyện nào chờ duyệt.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+  it('duyệt: POST approve, dòng biến mất, làm mới trang', async () => {
+    render(queue())
+    fireEvent.click(within(screen.getAllByTestId('moderation-row')[0]).getByRole('button', { name: 'Duyệt' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/stories/s%201/approve')
+    expect(apiFetch.mock.calls[0][2]).toMatchObject({ method: 'POST' })
+    expect(screen.getAllByTestId('moderation-row')).toHaveLength(1)
+  })
+  it('từ chối: lý do trống báo lỗi và không gửi; có lý do thì gửi note', async () => {
+    render(queue())
+    fireEvent.click(within(screen.getAllByTestId('moderation-row')[1]).getByRole('button', { name: 'Từ chối' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Truyện Hai')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Từ chối' }))
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('Nhập lý do từ chối')
+    expect(apiFetch).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: 'Trùng truyện khác' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Từ chối' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/stories/s2/reject')
+    expect(apiFetch.mock.calls[0][2]).toMatchObject({ method: 'POST', body: JSON.stringify({ note: 'Trùng truyện khác' }) })
+  })
+  it('lỗi từ máy chủ hiện ra, dòng còn nguyên', async () => {
+    apiFetch.mockRejectedValue(new Error('Truyện không còn chờ duyệt'))
+    render(queue())
+    fireEvent.click(within(screen.getAllByTestId('moderation-row')[0]).getByRole('button', { name: 'Duyệt' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Truyện không còn chờ duyệt')
+    expect(screen.getAllByTestId('moderation-row')).toHaveLength(2)
+    expect(refresh).not.toHaveBeenCalled()
+  })
 })

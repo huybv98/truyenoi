@@ -4,7 +4,10 @@ vi.mock('@/server/services/admin', () => ({
   getAdminOverview: async () => ({ users: 25, stories: 1, chapters: 1, authors: 1, storage: { r2: { imageBytes: 1, audioBytes: 1, limitBytes: 10 }, db: { usedBytes: 1, limitBytes: 10 }, workerRequestsToday: { used: 1, limit: 10 }, blocked: [] } }),
   listDuplicates: async () => [],
   listUsers: h.listUsers,
+  listModerationStories: async () => ({ items: [], page: 1, pageSize: 50, total: 0, hasMore: false }),
 }))
+vi.mock('@/server/services/applications', () => ({ listAuthorApplications: async () => ({ items: [], page: 1, pageSize: 50, total: 0, hasMore: false }) }))
+vi.mock('@/components/admin/ModerationQueue', () => ({ ModerationQueue: () => null }))
 vi.mock('@/components/admin/UsersTable', () => ({ UsersTable: () => null }))
 vi.mock('@/components/admin/DuplicatesTable', () => ({ DuplicatesTable: () => null }))
 vi.mock('@/components/admin/StorageUsage', () => ({ StorageUsage: () => null }))

@@ -226,6 +226,8 @@ Thứ tự các phần:
 
 - 4 ô số liệu: Người dùng, Truyện, Chương, Tác giả.
 - Khung "Dung lượng gói miễn phí": Cloudflare R2 (ghi rõ phần ảnh và audio) / 10 GB, Database (Neon) / 0,5 GB, Lượt tải ảnh và audio hôm nay (Worker) / 100.000. Thanh chuyển màu cảnh báo khi vượt 90% và có dòng báo đang chặn loại upload nào.
+- Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo; nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 50 mục đầu.
+- Bảng "Đơn đăng ký tác giả" (thêm 2026-12-13): tên, email, bút danh, giới thiệu, link tác phẩm mẫu, ngày gửi; nút Duyệt (thành tác giả, tên hiển thị không đổi) / Từ chối (bắt buộc lý do, gửi lại được sau 7 ngày). Hai bảng duyệt nằm trên bảng Người dùng; kết quả mỗi quyết định gửi thông báo hệ thống cho người liên quan.
 - Bảng Người dùng: tên, email, vai trò, hạn mức (Ảnh · Audio), nút Cấp / Thu quyền tác giả.
 - Bảng "Truyện có thể bị trùng": truyện, người đăng, trùng với, nút Gộp / Xóa.
 
