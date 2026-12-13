@@ -131,3 +131,18 @@ it('hàng đợi duyệt truyện và quyết định duyệt giống nhau', asy
   expect(await queue(mockRepo, 'pending')).toEqual(await queue(pgRepo, 'pending'))
   expect(await decide(mockRepo)).toEqual(await decide(pgRepo))
 })
+it('đơn đăng ký tác giả: hàng đợi và quyết định giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const a = await r.insertApplication({ userId: 'u-kiem-khach', penName: 'Bút', intro: 'Giới thiệu dài', sampleUrl: null, now: '2026-12-13T01:00:00Z' })
+    const queue = (await r.queryApplications({ status: 'pending', page: 1, pageSize: 10 })).rows.map(({ id, ...x }) => ({ ...x, own: id === a.id }))
+    const notice = { userId: 'u-kiem-khach', text: 'Duyệt', href: '/tac-gia', now: '2026-12-13T02:00:00Z' }
+    const decided = [await r.decideApplication(a.id, { status: 'approved', note: null, by: 'u-thu-ha', now: notice.now, notice }),
+      await r.decideApplication(a.id, { status: 'rejected', note: 'x', by: 'u-thu-ha', now: notice.now, notice })]
+    const latest = (await r.findLatestApplication('u-kiem-khach'))!
+    // A second pending insert is covered on real connections (committed/applications.test.ts): here it would abort the test transaction.
+    return [queue, decided, { ...latest, id: latest.id === a.id }, (await r.findUser('u-kiem-khach'))!.role,
+      // Mock seed notices are shared by every user, so compare the newest row rather than counts.
+      (await r.listNotificationPage('u-kiem-khach', { page: 1, pageSize: 1 })).rows.map(({ kind, text, href, read, createdAt }) => [kind, text, href, read, createdAt])]
+  }
+  expect(await run(mockRepo)).toEqual(await run(pgRepo))
+})

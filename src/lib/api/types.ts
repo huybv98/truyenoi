@@ -91,6 +91,9 @@ export interface PresignResponse { uploadUrl: string; key: string; expiresAt: st
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] }
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
 export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // bút danh 2–50, giới thiệu 10–1000 ký tự, link http(s) không bắt buộc
+export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối
+export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } }
 export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null }
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 

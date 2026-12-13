@@ -5,6 +5,10 @@ import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
 import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
 import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
 import { POST as rejectStoryRoute } from '@/app/api/v1/admin/stories/[id]/reject/route'
+import { GET as getApplicationRoute, POST as postApplicationRoute } from '@/app/api/v1/me/author-application/route'
+import { GET as listApplicationsRoute } from '@/app/api/v1/admin/author-applications/route'
+import { POST as approveApplicationRoute } from '@/app/api/v1/admin/author-applications/[id]/approve/route'
+import { POST as rejectApplicationRoute } from '@/app/api/v1/admin/author-applications/[id]/reject/route'
 import { PUT as putAudio } from '@/app/api/v1/author/chapters/[chapterId]/audio/route'
 import { PATCH as patchChapter } from '@/app/api/v1/author/chapters/[chapterId]/route'
 import { PATCH as patchStory } from '@/app/api/v1/author/stories/[id]/route'
@@ -156,5 +160,34 @@ describe('duyệt truyện qua API', () => {
     expect([bad.status, (await bad.json()).error.fields]).toEqual([400, { note: 'Nhập lý do từ chối' }])
     expect((await approveStoryRoute(req('POST'), idCtx(id))).status).toBe(204)
     expect((await approveStoryRoute(req('POST'), idCtx(id))).status).toBe(409)
+  })
+})
+
+describe('đơn đăng ký tác giả qua API', () => {
+  const app = { penName: 'Minh An Bút', intro: 'Tôi muốn đăng truyện.', sampleUrl: null }
+  it('khách 401; độc giả gửi 201, gửi lại 409, xem đơn của mình; body sai kiểu 400', async () => {
+    expect((await postApplicationRoute(req('POST', app))).status).toBe(401)
+    expect((await getApplicationRoute()).status).toBe(401)
+    cookie = 'reader'
+    expect(await (await getApplicationRoute()).json()).toBeNull()
+    expect((await postApplicationRoute(req('POST', { penName: 5 }))).status).toBe(400)
+    const r = await postApplicationRoute(req('POST', app))
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ penName: 'Minh An Bút', status: 'pending' })
+    expect((await postApplicationRoute(req('POST', app))).status).toBe(409)
+    expect(await (await getApplicationRoute()).json()).toMatchObject({ status: 'pending' })
+  })
+  it('chỉ admin liệt kê và quyết định; trạng thái lạ 400', async () => {
+    cookie = 'author'
+    expect((await listApplicationsRoute(new Request('http://x/api/v1/admin/author-applications'))).status).toBe(403)
+    expect((await approveApplicationRoute(req('POST'), idCtx('a1'))).status).toBe(403)
+    cookie = 'admin'
+    expect((await listApplicationsRoute(new Request('http://x/api/v1/admin/author-applications?status=xyz'))).status).toBe(400)
+    const list = await (await listApplicationsRoute(new Request('http://x/api/v1/admin/author-applications?status=pending'))).json()
+    expect(list.items.map((a: { penName: string }) => a.penName)).toEqual(['Ngọc Bảo'])
+    const bad = await rejectApplicationRoute(req('POST', { note: '' }), idCtx(list.items[0].id))
+    expect([bad.status, (await bad.json()).error.fields]).toEqual([400, { note: 'Nhập lý do từ chối' }])
+    expect((await approveApplicationRoute(req('POST'), idCtx(list.items[0].id))).status).toBe(204)
+    expect((await approveApplicationRoute(req('POST'), idCtx(list.items[0].id))).status).toBe(409)
   })
 })

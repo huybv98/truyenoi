@@ -57,6 +57,13 @@
       "when": 1797155424627,
       "tag": "0007_story_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797156047304,
+      "tag": "0008_author_applications",
+      "breakpoints": true
     }
   ]
 }

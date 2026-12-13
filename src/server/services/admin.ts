@@ -33,8 +33,10 @@ export async function listDuplicates(): Promise<DuplicateCandidate[]> {
   return out
 }
 
-function requireAdmin(viewer: Me | null) {
-  if (requireSession(viewer).role !== 'admin') throw forbidden()
+export function requireAdmin(viewer: Me | null): Me {
+  const me = requireSession(viewer)
+  if (me.role !== 'admin') throw forbidden()
+  return me
 }
 
 export async function mergeStory(id: string, intoId: string, viewer: Me | null): Promise<void> {

@@ -1,0 +1,57 @@
+import type { AdminAuthorApplication, AuthorApplication, AuthorApplicationInput, Me, Moderation, Paginated } from '@/lib/api/types'
+import { applicationErrors, normalizeApplication, reapplyAt } from '@/lib/author-application'
+import { AppError } from '@/server/http'
+import { getRepo, type ApplicationRow } from '@/server/repo'
+import { notPending, rejectNote, requireAdmin } from './admin'
+import { invalid, notFound, nowIso, pageArgs, requireSession, toPaginated } from './shared'
+
+const toApplication = (a: ApplicationRow): AuthorApplication => ({
+  id: a.id, penName: a.penName, intro: a.intro, sampleUrl: a.sampleUrl, status: a.status, note: a.note, createdAt: a.createdAt, decidedAt: a.decidedAt,
+})
+const conflict = (message: string) => new AppError('CONFLICT', 409, message)
+const vnTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+
+export async function getMyApplication(viewer: Me | null): Promise<AuthorApplication | null> {
+  const a = await getRepo().findLatestApplication(requireSession(viewer).id)
+  return a && toApplication(a)
+}
+
+// The session role decides, like the author area: a stored role the session does not carry yet changes nothing.
+export async function submitApplication(viewer: Me | null, input: AuthorApplicationInput): Promise<AuthorApplication> {
+  const repo = getRepo()
+  const me = requireSession(viewer)
+  if (me.role === 'author' || me.role === 'admin') throw conflict('Bạn đã có quyền đăng truyện')
+  const fields = applicationErrors(input)
+  if (Object.keys(fields).length) throw invalid(fields)
+  const last = await repo.findLatestApplication(me.id)
+  if (last?.status === 'pending') throw conflict('Bạn đã có một đơn đang chờ duyệt')
+  if (last?.status === 'rejected' && last.decidedAt && Date.now() < Date.parse(reapplyAt(last.decidedAt))) {
+    throw conflict(`Bạn có thể gửi lại đơn từ ${vnTime(reapplyAt(last.decidedAt))}`)
+  }
+  return toApplication(await repo.insertApplication({ userId: me.id, ...normalizeApplication(input), now: nowIso() }))
+}
+
+export async function listAuthorApplications(opts: { status?: Moderation; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminAuthorApplication>> {
+  const p = pageArgs(opts.page, opts.pageSize, 20, 50)
+  const { rows, total } = await getRepo().queryApplications({ status: opts.status ?? 'pending', ...p })
+  return toPaginated(rows.map((a) => ({ ...toApplication(a), user: { id: a.userId, ...a.user } })), total, p)
+}
+
+async function decide(id: string, viewer: Me, status: 'approved' | 'rejected', note: string | null): Promise<void> {
+  const repo = getRepo()
+  const a = await repo.findApplication(id)
+  if (!a) throw notFound('Không tìm thấy đơn đăng ký')
+  const notice = status === 'approved'
+    ? { userId: a.userId, text: 'Đơn đăng ký tác giả của bạn đã được duyệt. Bạn có thể đăng truyện ngay.', href: '/tac-gia', now: nowIso() }
+    : { userId: a.userId, text: `Đơn đăng ký tác giả của bạn bị từ chối: ${note}`, href: '/toi/dang-ky-tac-gia', now: nowIso() }
+  if (!(await repo.decideApplication(a.id, { status, note, by: viewer.id, now: notice.now, notice }))) throw notPending('Đơn đăng ký')
+}
+
+export async function approveApplication(id: string, viewer: Me | null): Promise<void> {
+  await decide(id, requireAdmin(viewer), 'approved', null)
+}
+
+export async function rejectApplication(id: string, note: string, viewer: Me | null): Promise<void> {
+  const me = requireAdmin(viewer)
+  await decide(id, me, 'rejected', rejectNote(note))
+}

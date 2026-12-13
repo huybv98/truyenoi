@@ -2,7 +2,8 @@ import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/type
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
-import type { ChapterBody, ChapterRow, CommentRow, NewNotice, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
+import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, NewNotice, PageArgs, PageRef, ProgressRow, ReportRow, Repo, ReviewReportRow, ReviewRow, Rows, StoryRow, StoryViewer } from '@/server/repo'
+import { AppError } from '@/lib/errors'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { chapterTitle, mockDb, type MockComment, MOCK_USER_ID, TXT } from './data'
@@ -22,6 +23,7 @@ interface State {
   reviewReports: ReviewReportRow[]
   dailyViews: Map<string, number> // `${storyId}|${day}`
   users: AdminUser[]
+  applications: ApplicationRow[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
@@ -53,6 +55,7 @@ function initState(): State {
     reviewReports: [],
     dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
     users: mockDb.users.map((u) => ({ ...u })),
+    applications: mockDb.authorApplications.map((a) => ({ ...a })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
     notificationReads: new Map(),
@@ -439,6 +442,37 @@ export const mockRepo: Repo = {
   // Mock mode never throttles (rateLimit returns before reaching here), so there is nothing to count or clean.
   async hitRateLimit() { return 0 },
   async deleteRateLimits() {},
+
+  async findLatestApplication(userId) {
+    return cp(st().applications.filter((a) => a.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null)
+  },
+  async findApplication(id) { return cp(st().applications.find((a) => a.id === id) ?? null) },
+  async insertApplication(a) {
+    if (st().applications.some((x) => x.userId === a.userId && x.status === 'pending')) throw new AppError('CONFLICT', 409, 'Bạn đã có một đơn đang chờ duyệt')
+    const row: ApplicationRow = {
+      id: `a${++st().seq}`, userId: a.userId, penName: a.penName, intro: a.intro, sampleUrl: a.sampleUrl, status: 'pending', note: null,
+      createdAt: new Date(a.now).toISOString(), decidedAt: null, decidedBy: null,
+    }
+    st().applications.push(row)
+    return cp(row)
+  },
+  async queryApplications(o) {
+    const users = new Map(st().users.map((u) => [u.id, u]))
+    const all = st().applications
+      .filter((a) => (!o.status || a.status === o.status) && users.has(a.userId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((a) => ({ ...a, user: { name: users.get(a.userId)!.name, email: users.get(a.userId)!.email } }))
+    return pageOf(all, o)
+  },
+  async decideApplication(id, d) {
+    const a = st().applications.find((x) => x.id === id)
+    if (a?.status !== 'pending') return false
+    Object.assign(a, { status: d.status, note: d.note, decidedAt: new Date(d.now).toISOString(), decidedBy: d.by })
+    const u = st().users.find((x) => x.id === a.userId)
+    if (d.status === 'approved' && u && u.role !== 'admin') u.role = 'author'
+    pushNotice(d.notice)
+    return true
+  },
 
   async findUser(id) { return cp(st().users.find((u) => u.id === id) ?? null) },
   async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },

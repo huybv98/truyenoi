@@ -26,6 +26,11 @@ export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 't
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
+export interface ApplicationRow {
+  id: string; userId: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null
+  createdAt: string; decidedAt: string | null; decidedBy: string | null
+}
+export type ApplicationWithUser = ApplicationRow & { user: { name: string; email: string } }
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
@@ -101,6 +106,15 @@ export interface Repo {
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   hitRateLimit(key: string, windowSec: number, now: string): Promise<number>
   deleteRateLimits(before: string): Promise<void> // windows that started before `before`
+
+  findLatestApplication(userId: string): Promise<ApplicationRow | null> // newest by createdAt
+  findApplication(id: string): Promise<ApplicationRow | null>
+  // status pending; a second pending application of the same user is a 409, also when two requests race
+  insertApplication(a: { userId: string; penName: string; intro: string; sampleUrl: string | null; now: string }): Promise<ApplicationRow>
+  queryApplications(o: { status?: Moderation } & PageArgs): Promise<Rows<ApplicationWithUser>> // oldest first
+  // Only a pending application changes. Approval also makes the user an author (an admin keeps admin); the notice goes out
+  // in the same transaction. false when it was not pending.
+  decideApplication(id: string, d: { status: 'approved' | 'rejected'; note: string | null; by: string; now: string; notice: NewNotice }): Promise<boolean>
 
   findUser(id: string): Promise<AdminUser | null>
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased

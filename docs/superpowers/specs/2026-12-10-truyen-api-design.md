@@ -126,6 +126,9 @@ export interface PresignResponse { uploadUrl: string; key: string; expiresAt: st
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] } // backupBytes: bản sao lưu DB dưới backups/, tính vào tổng R2 và ngưỡng chặn, không tính hạn mức tác giả
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
 export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // thêm 2026-12-13
+export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối (thêm 2026-12-13)
+export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } } // thêm 2026-12-13
 export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null } // thêm 2026-12-13
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
@@ -174,6 +177,8 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
+| GET | `/me/author-application` | reader | `AuthorApplication` gần nhất của mình, hoặc `null` (thêm 2026-12-13) | Có |
+| POST | `/me/author-application` | reader | body `AuthorApplicationInput` → `AuthorApplication` 201 (`pending`). Bút danh 2–50, giới thiệu 10–1000 ký tự sau trim, `sampleUrl` rỗng là không có, khác thì phải là URL `http`/`https` tối đa 500 ký tự; sai → 400 với `fields.penName` / `fields.intro` / `fields.sampleUrl`. 409 `CONFLICT` khi đã là tác giả hoặc admin (theo phiên), khi có đơn đang chờ, khi đơn gần nhất bị từ chối chưa đủ 7 ngày. 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
 
 ### 4.3. Tác giả
 
@@ -207,6 +212,9 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/duplicates` | mod | `DuplicateCandidate[]` | Chỉ hàm |
 | POST | `/admin/stories/{id}/merge` | admin | body `{ intoId }` → 204 | Có |
 | DELETE | `/admin/stories/{id}` | admin | → 204 | Có |
+| GET | `/admin/author-applications?status=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminAuthorApplication>`, cũ trước; mặc định `pending` (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/author-applications/{id}/approve` | admin | → 204; người gửi thành `author` (tên hiển thị không đổi) và nhận thông báo `system`. Đơn không còn `pending` → 409 (thêm 2026-12-13) | Có |
+| POST | `/admin/author-applications/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim) → 204; người gửi nhận thông báo `system` kèm lý do, gửi lại được sau 7 ngày. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
 | GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/stories/{id}/approve` | admin | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
 | POST | `/admin/stories/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |

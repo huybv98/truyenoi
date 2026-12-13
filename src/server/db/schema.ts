@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique,
+  type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -255,3 +255,22 @@ export const usageAlerts = pgTable('usage_alerts', {
   kind: text().primaryKey(),
   raisedAt: timestamp({ withTimezone: true }).notNull(),
 })
+
+// A reader's request to become an author; admins decide. One pending request per user, enforced here so two
+// concurrent submissions cannot both pass the service check.
+export const authorApplications = pgTable('author_applications', {
+  id: text().primaryKey(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  penName: text().notNull(),
+  intro: text().notNull(),
+  sampleUrl: text(),
+  status: text({ enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
+  note: text(),
+  createdAt: createdAt(),
+  decidedAt: timestamp({ withTimezone: true }),
+  decidedBy: text().references(() => user.id, { onDelete: 'set null' }),
+}, (t) => [
+  check('author_applications_status_check', sql`${t.status} in ('pending','approved','rejected')`),
+  uniqueIndex('author_applications_one_pending').on(t.userId).where(sql`status = 'pending'`),
+  index().on(t.userId, t.createdAt),
+])

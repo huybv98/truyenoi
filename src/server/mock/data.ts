@@ -1,5 +1,6 @@
 import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
+import type { ApplicationRow } from '@/server/repo'
 
 // Fixed clock so mock data and tests are stable.
 export const MOCK_NOW = '2026-12-10T08:00:00Z'
@@ -181,8 +182,15 @@ const users: AdminUser[] = [
   ...RU.slice(1).map((n, i): AdminUser => ({ id: 'u-' + slugify(n), name: n, email: `${slugify(n)}@example.com`, role: i === 0 ? 'admin' : 'reader', imageQuotaBytes: null, audioQuotaBytes: null })),
 ]
 
+// One pending author application so the admin queue has something to show; e2e leaves it alone.
+const authorApplications: ApplicationRow[] = [{
+  id: 'a1', userId: 'u-bao-ngoc', penName: 'Ngọc Bảo', intro: 'Mình viết truyện ngắn đời thường đã hai năm, muốn đăng truyện dài ở đây.',
+  sampleUrl: 'https://example.com/ngoc-bao', status: 'pending', note: null, createdAt: at(600), decidedAt: null, decidedBy: null,
+}]
+
 export const mockDb = {
   stories,
+  authorApplications,
   genres: GENRE_NAMES.map(genreOf),
   comments,
   reviews,
