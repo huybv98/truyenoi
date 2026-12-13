@@ -11,3 +11,28 @@ test('số trên chuông bằng số dòng chưa đọc trong danh sách', async
   const shown = (await badge.count()) ? Number(await badge.textContent()) : 0
   await expect(page.getByText('Chưa đọc', { exact: true })).toHaveCount(shown)
 })
+
+test('web: bấm dòng thì dòng đó đã đọc và chuông trừ 1; đọc hết thì sạch', async ({ page }, info) => {
+  // Mutates the shared read state, so one project only; the backend run needs a freshly seeded DB.
+  test.skip(info.project.name !== 'web')
+  const unread = page.getByText('Chưa đọc', { exact: true })
+  const badge = page.getByTestId('bell-count')
+  await page.goto('/thong-bao')
+  const before = Number(await badge.textContent())
+  expect(before).toBeGreaterThan(0)
+  // A reply row: opening a chapter marks new-chapter rows by itself, so only a reply proves the click does it.
+  const row = page.locator('a[href$="/binh-luan"]').filter({ has: unread }).first()
+  const href = (await row.getAttribute('href'))!
+  const text = (await row.locator('div div').first().textContent())!
+  await row.click()
+  await expect(page).toHaveURL(href)
+  await page.goto('/thong-bao')
+  await expect(page.getByRole('link').filter({ hasText: text })).not.toContainText('Chưa đọc')
+  if (before > 1) await expect(badge).toHaveText(String(before - 1)); else await expect(badge).toHaveCount(0)
+  await page.getByRole('button', { name: 'Đánh dấu đã đọc hết' }).click()
+  await expect(unread).toHaveCount(0)
+  await expect(badge).toHaveCount(0)
+  await page.reload()
+  await expect(unread).toHaveCount(0)
+  await expect(badge).toHaveCount(0)
+})
