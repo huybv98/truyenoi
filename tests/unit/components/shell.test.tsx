@@ -30,7 +30,7 @@ describe('shell', () => {
     'activeNavKey(%s?%s) = %s', (p, q, k) => { expect(activeNavKey(p, new URLSearchParams(q))).toBe(k) })
 
   it.each([['/', null], ['/kham-pha', null], ['/truyen/x', 'Trang truyện'], ['/truyen/x/binh-luan', 'Bình luận'], ['/truyen/x/danh-gia', 'Đánh giá'], ['/dang-nhap', 'Đăng nhập'],
-    ['/dang-ky', 'Đăng ký'], ['/quen-mat-khau', 'Quên mật khẩu'], ['/tac-gia/truyen', 'Khu tác giả'], ['/quan-tri', 'Quản trị'], ['/thong-bao', 'Thông báo']])(
+    ['/dang-ky', 'Đăng ký'], ['/quen-mat-khau', 'Quên mật khẩu'], ['/tac-gia/truyen', 'Khu tác giả'], ['/quan-tri', 'Quản trị'], ['/thong-bao', 'Thông báo'], ['/toi/dang-ky-tac-gia', 'Đăng ký tác giả']])(
     'screenTitle(%s) = %s', (p, t) => { expect(screenTitle(p)).toBe(t) })
 
   it('GenreTags hiện +N: app 2 chip, web 3 chip', () => {

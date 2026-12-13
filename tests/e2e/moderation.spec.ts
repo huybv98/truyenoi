@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
-import { asRole } from './roles'
+import { asRole, BACKEND } from './roles'
 
 // A story made here has no chapters, so even once approved it is in no list (explore.spec counts 72); afterEach deletes it,
 // so the admin duplicates list and counts stay as seeded. Titles carry the project and the clock: both projects share mock state.
@@ -41,5 +41,50 @@ test.describe('duyệt truyện', () => {
     await row.getByRole('button', { name: 'Duyệt' }).click()
     await expect(row).toHaveCount(0)
     expect((await guest!.get(`/api/v1/stories/${s.slug}`)).status()).toBe(200)
+  })
+})
+
+test.describe('đăng ký làm tác giả', () => {
+  const PEN = 'E2E Bút Danh'
+  let readerId = ''
+  // Leaves no pending E2E application behind, even after a failure midway.
+  test.afterEach(async ({ page, context, baseURL }, info) => {
+    if (info.project.name !== 'web') return
+    await asRole(context, baseURL!, 'admin')
+    const res = await page.request.get('/api/v1/admin/author-applications?status=pending&pageSize=50')
+    for (const a of (await res.json()).items.filter((x: { penName: string }) => x.penName === PEN)) {
+      expect((await page.request.post(`/api/v1/admin/author-applications/${a.id}/approve`)).status()).toBe(204)
+    }
+    // Backend: approval really made the seeded reader an author, and every other spec expects a reader. Mock mode's reader is
+    // u1, already stored as an author, and is also the mock admin, who may not change their own role.
+    if (BACKEND && readerId) expect((await page.request.patch(`/api/v1/admin/users/${readerId}`, { data: { role: 'reader' } })).ok(), 'cleanup PATCH must succeed').toBe(true)
+  })
+
+  test('web: gửi đơn ở màn Tôi, admin duyệt, người gửi nhận thông báo', async ({ page, context, baseURL }, info) => {
+    // One reader account for both projects, and it may hold only one pending application.
+    test.skip(info.project.name !== 'web', 'một tài khoản độc giả dùng chung')
+    readerId = (await (await page.request.get('/api/v1/me')).json()).id
+    await page.goto('/toi')
+    await page.getByRole('navigation', { name: 'Tài khoản' }).getByRole('link', { name: 'Đăng ký làm tác giả' }).click()
+    await expect(page).toHaveURL('/toi/dang-ky-tac-gia')
+    await page.getByLabel('Bút danh').fill(PEN)
+    await page.getByLabel('Giới thiệu ngắn').fill('Tôi viết truyện ngắn đã ba năm.')
+    await page.getByLabel('Link tác phẩm mẫu (không bắt buộc)').fill('https://example.com/e2e')
+    await page.getByRole('button', { name: 'Gửi đơn' }).click()
+    const waiting = page.getByRole('heading', { name: 'Đang chờ duyệt' })
+    await expect(waiting).toBeVisible()
+    await page.reload()
+    await expect(waiting).toBeVisible()
+
+    await asRole(context, baseURL!, 'admin')
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('moderation-row').filter({ hasText: PEN })
+    await expect(row.getByRole('link', { name: 'Mở link' })).toHaveAttribute('href', 'https://example.com/e2e')
+    await row.getByRole('button', { name: 'Duyệt' }).click()
+    await expect(row).toHaveCount(0)
+
+    await asRole(context, baseURL!, 'reader')
+    await page.goto('/thong-bao')
+    await expect(page.getByRole('link', { name: /Đơn đăng ký tác giả của bạn đã được duyệt/ }).first()).toBeVisible()
   })
 })

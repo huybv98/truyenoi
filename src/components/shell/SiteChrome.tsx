@@ -18,6 +18,7 @@ export function screenTitle(pathname: string): string | null {
   if (pathname.startsWith('/tac-gia')) return 'Khu tác giả'
   if (pathname.startsWith('/quan-tri')) return 'Quản trị'
   if (pathname === '/thong-bao') return 'Thông báo'
+  if (pathname === '/toi/dang-ky-tac-gia') return 'Đăng ký tác giả'
   return null
 }
 

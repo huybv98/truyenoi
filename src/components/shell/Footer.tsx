@@ -5,7 +5,7 @@ import { PRESETS } from '@/lib/story-query'
 // Pages behind "#" do not exist yet.
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: 'Khám phá', links: (['hot', 'done', 'updated', 'dich'] as const).map((k) => [PRESETS[k].title, `/kham-pha?list=${k}`]) },
-  { title: 'Hỗ trợ', links: [['Hướng dẫn sử dụng', '#'], ['Câu hỏi thường gặp', '#'], ['Đăng ký làm tác giả', '#'], ['Liên hệ', '#']] },
+  { title: 'Hỗ trợ', links: [['Hướng dẫn sử dụng', '#'], ['Câu hỏi thường gặp', '#'], ['Đăng ký làm tác giả', '/toi/dang-ky-tac-gia'], ['Liên hệ', '#']] },
   { title: 'Chính sách', links: [['Điều khoản sử dụng', '#'], ['Chính sách bảo mật', '#'], ['Bản quyền và khiếu nại', '#'], ['Quy định nội dung', '#']] },
 ]
 

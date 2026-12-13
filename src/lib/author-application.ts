@@ -3,6 +3,9 @@ import type { AuthorApplicationInput } from '@/lib/api/types'
 // A rejected applicant may apply again this many days after the decision.
 export const REAPPLY_DAYS = 7
 export const reapplyAt = (decidedAt: string) => new Date(Date.parse(decidedAt) + REAPPLY_DAYS * 86_400_000).toISOString()
+// "17:00 20/12/2026" in Vietnam time, for the 409 message and the form, so both name the same moment.
+export const vnDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
 export function normalizeApplication(i: AuthorApplicationInput): { penName: string; intro: string; sampleUrl: string | null } {
   return { penName: i.penName.trim(), intro: i.intro.trim(), sampleUrl: i.sampleUrl?.trim() || null }

@@ -1,4 +1,4 @@
-import { Bell, BookBookmark, PencilLine, ShieldCheck } from '@phosphor-icons/react/dist/ssr'
+import { Bell, BookBookmark, PenNib, PencilLine, ShieldCheck } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { RoleSwitcher } from '@/components/me/RoleSwitcher'
@@ -44,7 +44,8 @@ export default async function Page() {
           <nav aria-label="Tài khoản" className="mt-4 divide-y divide-bd overflow-hidden rounded-2xl border border-line bg-sf shadow-3">
             <Item href="/tu-truyen" icon={<BookBookmark size={20} aria-hidden />}>Tủ truyện</Item>
             <Item href="/thong-bao" icon={<Bell size={20} aria-hidden />}>Thông báo</Item>
-            {(viewer.role === 'author' || viewer.role === 'admin') && <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>}
+            {viewer.role === 'author' || viewer.role === 'admin' ? <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>
+              : <Item href="/toi/dang-ky-tac-gia" icon={<PenNib size={20} aria-hidden />}>Đăng ký làm tác giả</Item>}
             {viewer.role === 'admin' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Quản trị</Item>}
             <SignOutButton backend={!isMockMode()} />
           </nav>
