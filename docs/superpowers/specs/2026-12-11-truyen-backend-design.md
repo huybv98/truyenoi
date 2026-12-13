@@ -220,7 +220,6 @@ Mỗi mục là một nhiệm vụ, ít nhất một commit. Kế hoạch chi ti
 - Kiểm lại giới hạn gói miễn phí của Neon trên trang giá trước khi đăng ký.
 
 **Chỗ hợp đồng API còn thiếu (không làm ở giai đoạn này)**
-- Không có endpoint đánh dấu thông báo đã đọc.
 - Không có endpoint chấm điểm (`rating` giữ số có sẵn), đặt "BTV đề cử" (`editorPick`) hay ảnh banner trang chủ; giai đoạn này chỉ chỉnh được bằng SQL.
 
 ## 9. Để builder tự quyết

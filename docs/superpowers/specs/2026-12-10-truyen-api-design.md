@@ -101,6 +101,7 @@ export interface StoryQuery {
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
+export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
 
 export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: (StorySummary & { draftCount: number })[] }
@@ -151,7 +152,9 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201 | Có |
 | PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
 | POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
-| GET | `/me/notifications` | reader | `Paginated<Notification>` (P1) | Chỉ hàm |
+| GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
+| PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
+| PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
 
 ### 4.3. Tác giả
 

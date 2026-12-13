@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
 import { PUT as putProgress } from '@/app/api/v1/me/progress/[slug]/route'
+import { GET as getNotifications } from '@/app/api/v1/me/notifications/route'
+import { PUT as readOne } from '@/app/api/v1/me/notifications/[id]/read/route'
+import { PUT as readAll } from '@/app/api/v1/me/notifications/read/route'
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
 import { resetMockState } from '@/server/mock/repo'
@@ -36,4 +39,16 @@ it('đã đăng nhập gửi body hỏng 400', async () => {
 })
 it('route admin trả 403 cho tác giả', async () => {
   expect((await deleteStoryRoute(new Request('http://x', { method: 'DELETE' }), { params: Promise.resolve({ id: 's1' }) })).status).toBe(403)
+})
+
+it('đánh dấu thông báo đã đọc: một dòng 204, id lạ 404, đọc hết 204; GET có unreadCount', async () => {
+  const put = () => new Request('http://x', { method: 'PUT' })
+  const unread = async () => (await (await getNotifications(new Request('http://x'))).json()).unreadCount
+  expect(await unread()).toBe(2)
+  expect((await readOne(put(), { params: Promise.resolve({ id: 'n1' }) })).status).toBe(204)
+  expect(await unread()).toBe(1)
+  const missing = await readOne(put(), { params: Promise.resolve({ id: 'khong-co' }) })
+  expect(missing.status).toBe(404); expect((await missing.json()).error.code).toBe('NOT_FOUND')
+  expect((await readAll()).status).toBe(204)
+  expect(await unread()).toBe(0)
 })
