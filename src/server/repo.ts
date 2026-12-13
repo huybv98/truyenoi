@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, Comment, Genre, Moderation, Notification, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -31,6 +31,10 @@ export interface ApplicationRow {
   createdAt: string; decidedAt: string | null; decidedBy: string | null
 }
 export type ApplicationWithUser = ApplicationRow & { user: { name: string; email: string } }
+export interface ClaimRow {
+  id: string; storyId: string; userId: string | null; name: string; email: string; description: string; evidenceUrl: string | null; status: ClaimStatus
+  createdAt: string; decidedAt: string | null; decidedBy: string | null
+}
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
@@ -124,6 +128,13 @@ export interface Repo {
   // Only a pending application changes. Approval also makes the user an author (an admin keeps admin); the notice goes out
   // in the same transaction. false when it was not pending.
   decideApplication(id: string, d: { status: 'approved' | 'rejected'; note: string | null; by: string; now: string; notice: NewNotice }): Promise<boolean>
+
+  insertClaim(c: { storyId: string; userId: string; name: string; email: string; description: string; evidenceUrl: string | null; now: string }): Promise<ClaimRow> // open
+  findClaim(id: string): Promise<ClaimRow | null>
+  queryClaims(o: { status: ClaimStatus } & PageArgs): Promise<Rows<ClaimRow & { story: { slug: string; title: string } }>> // oldest first
+  // Only an open claim changes. Removing also rejects the story with `note` and closes every other open claim of it as removed;
+  // the notice goes out in the same transaction. false when it was not open.
+  decideClaim(id: string, d: { status: 'removed' | 'dismissed'; by: string; now: string; note: string | null; notice: NewNotice | null }): Promise<boolean>
 
   findUser(id: string): Promise<AdminUser | null>
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased

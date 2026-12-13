@@ -98,6 +98,11 @@ export interface AdminStory extends StorySummary { moderation: Moderation; moder
 export type ReportKind = 'comment' | 'review';
 // Một dòng cho mỗi nội dung bị báo cáo. body cắt 200 ký tự; stars chỉ có ở review; reasons: tối đa 3 lý do mới nhất.
 export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
+export type ClaimStatus = 'open' | 'removed' | 'dismissed'; // removed: truyện đã bị gỡ
+// họ tên 2–100, email, mô tả 10–2000 ký tự, link bằng chứng http(s) không bắt buộc, confirm phải true
+export interface CopyrightClaimInput { name: string; email: string; description: string; evidenceUrl?: string | null; confirm: boolean }
+export interface CopyrightClaim { id: string; status: ClaimStatus; createdAt: string }
+export interface AdminCopyrightClaim extends CopyrightClaim { story: { id: string; slug: string; title: string }; userId: string | null; name: string; email: string; description: string; evidenceUrl: string | null; decidedAt: string | null }
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
 export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }

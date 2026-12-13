@@ -165,3 +165,20 @@ it('báo cáo gộp theo nội dung, ẩn kèm khóa và bỏ qua giống nhau',
   expect(pg[2]).toEqual([(pg[1] as number[])[0] - 2, (pg[1] as number[])[1], (pg[1] as number[])[2]])
   expect(pg[3]).toEqual([true, false, true, false])
 })
+it('khiếu nại bản quyền: hàng đợi và gỡ truyện giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const claim = { storyId: 'kiem-tam-id', userId: 'u-kiem-khach', name: 'Bản', email: 'ban@example.com', description: 'Tôi là tác giả gốc.', evidenceUrl: null }
+    const a = await r.insertClaim({ ...claim, now: '2026-12-13T01:00:00Z' })
+    const b = await r.insertClaim({ ...claim, now: '2026-12-13T02:00:00Z' })
+    const strip = (rows: Awaited<ReturnType<typeof r.queryClaims>>['rows']) => rows.map(({ id, ...x }) => ({ ...x, own: [a.id, b.id].indexOf(id) }))
+    const open = strip((await r.queryClaims({ status: 'open', page: 1, pageSize: 10 })).rows)
+    const notice = { userId: 'u1', text: 'Gỡ', href: '/tac-gia', now: '2026-12-13T03:00:00Z' }
+    const decided = [await r.decideClaim(a.id, { status: 'removed', by: 'u-thu-ha', now: notice.now, note: 'Gỡ do khiếu nại bản quyền', notice }),
+      await r.decideClaim(b.id, { status: 'dismissed', by: 'u-thu-ha', now: notice.now, note: null, notice: null })]
+    const s = (await r.findStoryById('kiem-tam-id'))!
+    const [n] = (await r.listNotificationPage('u1', { page: 1, pageSize: 1 })).rows
+    return [open, decided, strip((await r.queryClaims({ status: 'removed', page: 1, pageSize: 10 })).rows), [s.moderation, s.moderationNote], [n.text, n.createdAt],
+      (await r.findClaim(b.id))!.status]
+  }
+  expect(await run(mockRepo)).toEqual(await run(pgRepo))
+})

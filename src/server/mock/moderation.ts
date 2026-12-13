@@ -1,6 +1,6 @@
 import type { AdminReport, ReportKind } from '@/lib/api/types'
-import type { Repo } from '@/server/repo'
-import { must, pageOf, recount, st, storyRow } from './state'
+import type { ClaimRow, Repo } from '@/server/repo'
+import { cp, must, pageOf, pushNotice, recount, st, storyRow } from './state'
 
 interface Report { userId: string; reason: string; createdAt: string }
 
@@ -56,7 +56,7 @@ function hide(kind: ReportKind, id: string): string | null {
   return r.user.id
 }
 
-export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'findMutedUntil'> = {
+export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'findMutedUntil' | 'insertClaim' | 'findClaim' | 'queryClaims' | 'decideClaim'> = {
   async queryReports(p) { return pageOf(reported(), p) },
   async hideReported(kind, id, muteUntil) {
     const writer = hide(kind, id)
@@ -72,4 +72,28 @@ export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'di
     return st().reports.length + st().reviewReports.length < before
   },
   async findMutedUntil(userId) { return st().mutes.get(userId) ?? null },
+
+  async insertClaim({ now, ...c }) {
+    const row: ClaimRow = { id: `k${++st().seq}`, ...c, status: 'open', createdAt: new Date(now).toISOString(), decidedAt: null, decidedBy: null }
+    st().claims.push(row)
+    return cp(row)
+  },
+  async findClaim(id) { return cp(st().claims.find((c) => c.id === id) ?? null) },
+  async queryClaims(o) {
+    const all = st().claims.filter((c) => c.status === o.status).sort((a, b) => cmp(a.createdAt, b.createdAt) || cmp(a.id, b.id))
+      .map((c) => { const s = must(storyRow(c.storyId), `story ${c.storyId}`); return { ...c, story: { slug: s.slug, title: s.title } } })
+    return pageOf(all, o)
+  },
+  async decideClaim(id, d) {
+    const c = st().claims.find((x) => x.id === id)
+    if (c?.status !== 'open') return false
+    const decided = { status: d.status, decidedAt: new Date(d.now).toISOString(), decidedBy: d.by }
+    Object.assign(c, decided)
+    if (d.status === 'removed') {
+      Object.assign(must(storyRow(c.storyId), `story ${c.storyId}`), { moderation: 'rejected', moderationNote: d.note })
+      for (const x of st().claims) if (x.storyId === c.storyId && x.status === 'open') Object.assign(x, decided)
+    }
+    if (d.notice) pushNotice(d.notice)
+    return true
+  },
 }

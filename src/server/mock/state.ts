@@ -1,6 +1,6 @@
 import type { AdminUser, Notification } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
-import type { ApplicationRow, ChapterRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
+import type { ApplicationRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'
 
 // In-memory store behind the mock Repo, shared by its method modules.
@@ -20,6 +20,7 @@ export interface State {
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   mutes: Map<string, string> // userId -> muted until (ISO)
+  claims: ClaimRow[]
   notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
 }
@@ -53,6 +54,7 @@ function initState(): State {
     progress,
     notificationReads: new Map(),
     mutes: new Map(),
+    claims: mockDb.copyrightClaims.map((c) => ({ ...c })),
     notices: [],
     seq: 1000,
   }

@@ -71,6 +71,13 @@
       "when": 1797158468490,
       "tag": "0009_user_muted_until",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797158911954,
+      "tag": "0010_copyright_claims",
+      "breakpoints": true
     }
   ]
 }

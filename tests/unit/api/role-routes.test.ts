@@ -19,6 +19,10 @@ import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
 import { GET as listReportsRoute } from '@/app/api/v1/admin/reports/route'
 import { POST as hideRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/hide/route'
 import { POST as dismissRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/dismiss/route'
+import { POST as postClaimRoute } from '@/app/api/v1/stories/[slug]/copyright-claims/route'
+import { GET as listClaimsRoute } from '@/app/api/v1/admin/copyright-claims/route'
+import { POST as removeClaimRoute } from '@/app/api/v1/admin/copyright-claims/[id]/remove/route'
+import { POST as dismissClaimRoute } from '@/app/api/v1/admin/copyright-claims/[id]/dismiss/route'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { getViewer } from '@/server/session'
@@ -213,5 +217,27 @@ describe('xử lý báo cáo qua API', () => {
     const review = (await (await listReportsRoute(new Request('http://x/api/v1/admin/reports'))).json()).items[0]
     expect((await dismissRoute(req('POST'), itemCtx('review', review.id))).status).toBe(204)
     expect((await dismissRoute(req('POST'), itemCtx('review', review.id))).status).toBe(409)
+  })
+})
+
+describe('khiếu nại bản quyền qua API', () => {
+  const claim = { name: 'Trần Văn Bản', email: 'ban@example.com', description: 'Tôi là tác giả gốc của truyện này.', evidenceUrl: null, confirm: true }
+  const slugCtx = (slug: string) => ({ params: Promise.resolve({ slug }) })
+  it('khách 401; độc giả gửi 201; body sai kiểu 400; chỉ admin liệt kê và quyết định', async () => {
+    expect((await postClaimRoute(req('POST', claim), slugCtx('kiem-tam-van-dao'))).status).toBe(401)
+    cookie = 'reader'
+    expect((await postClaimRoute(req('POST', { ...claim, confirm: 'có' }), slugCtx('kiem-tam-van-dao'))).status).toBe(400)
+    const r = await postClaimRoute(req('POST', claim), slugCtx('kiem-tam-van-dao'))
+    expect(r.status).toBe(201)
+    const { id } = await r.json()
+    expect((await listClaimsRoute(new Request('http://x/api/v1/admin/copyright-claims'))).status).toBe(403)
+    expect((await removeClaimRoute(req('POST'), idCtx(id))).status).toBe(403)
+    expect((await dismissClaimRoute(req('POST'), idCtx(id))).status).toBe(403)
+    cookie = 'admin'
+    expect((await listClaimsRoute(new Request('http://x/api/v1/admin/copyright-claims?status=xyz'))).status).toBe(400)
+    const list = await (await listClaimsRoute(new Request('http://x/api/v1/admin/copyright-claims?status=open'))).json()
+    expect(list.items.map((c: { id: string }) => c.id)).toContain(id)
+    expect((await dismissClaimRoute(req('POST'), idCtx(id))).status).toBe(204)
+    expect((await removeClaimRoute(req('POST'), idCtx(id))).status).toBe(409)
   })
 })

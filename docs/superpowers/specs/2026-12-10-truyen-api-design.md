@@ -133,6 +133,11 @@ export interface AdminStory extends StorySummary { moderation: Moderation; moder
 export type ReportKind = 'comment' | 'review'; // thêm 2026-12-13
 // Một dòng cho mỗi nội dung bị báo cáo: body cắt 200 ký tự, stars chỉ có ở review, reasons tối đa 3 lý do mới nhất (thêm 2026-12-13)
 export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
+export type ClaimStatus = 'open' | 'removed' | 'dismissed'; // thêm 2026-12-13
+// họ tên 2–100, email, mô tả 10–2000 ký tự (sau trim), evidenceUrl http(s) tối đa 500, rỗng là không có; confirm phải true (thêm 2026-12-13)
+export interface CopyrightClaimInput { name: string; email: string; description: string; evidenceUrl?: string | null; confirm: boolean }
+export interface CopyrightClaim { id: string; status: ClaimStatus; createdAt: string } // thêm 2026-12-13
+export interface AdminCopyrightClaim extends CopyrightClaim { story: { id: string; slug: string; title: string }; userId: string | null; name: string; email: string; description: string; evidenceUrl: string | null; decidedAt: string | null } // thêm 2026-12-13
 export interface DuplicateCandidate { story: StorySummary; uploader: string; duplicateOf: StorySummary }
 
 export interface ApiError { error: { code: string; message: string; fields?: Record<string, string> } }
@@ -177,6 +182,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút; người đang bị khóa bình luận → 403 như khi gửi bình luận (thêm 2026-12-13) | Có |
 | DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
 | POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
+| POST | `/stories/{slug}/copyright-claims` | reader | body `CopyrightClaimInput` → `CopyrightClaim` 201 (`open`). Sai → 400 với `fields.name` / `fields.email` / `fields.description` / `fields.evidenceUrl` / `fields.confirm`; truyện không mở được → 404; 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
@@ -223,6 +229,9 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | POST | `/admin/stories/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
 | GET | `/admin/reports?page=&pageSize=` | admin | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/reports/{kind}/{id}/hide` | admin | `kind` = `comment|review`; body `{ mute?: boolean }` (gửi `{}` khi không khóa) → 204. Xóa hẳn nội dung (bình luận gốc kéo theo trả lời) và các báo cáo của nó; `commentCount`, `rating`, `ratingCount` của truyện tính lại. `mute: true` khóa người viết gửi bình luận và review 7 ngày (khóa dài hơn đang có thì giữ). Nội dung không có hoặc `kind` lạ → 404; không còn báo cáo nào → 409 `CONFLICT` (thêm 2026-12-13) | Có |
+| GET | `/admin/copyright-claims?status=open|removed|dismissed&page=&pageSize=` | admin | `Paginated<AdminCopyrightClaim>`, cũ trước; mặc định `open` (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/copyright-claims/{id}/remove` | admin | → 204; truyện thành `rejected` với lý do `Gỡ do khiếu nại bản quyền` (biến mất khỏi site như truyện bị từ chối), mọi khiếu nại mở khác của truyện cũng thành `removed`, chủ truyện nhận thông báo `system`. Khiếu nại không còn `open` → 409 (thêm 2026-12-13) | Có |
+| POST | `/admin/copyright-claims/{id}/dismiss` | admin | → 204; truyện giữ nguyên. Không còn `open` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/reports/{kind}/{id}/dismiss` | admin | → 204; xóa các báo cáo, nội dung giữ nguyên. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
 
 ## 5. Ghi chú cho backend

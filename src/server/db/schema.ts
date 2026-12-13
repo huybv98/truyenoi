@@ -258,6 +258,21 @@ export const usageAlerts = pgTable('usage_alerts', {
   raisedAt: timestamp({ withTimezone: true }).notNull(),
 })
 
+// A rights holder's request to take a story down. Admins decide; removing sets the story to rejected.
+export const copyrightClaims = pgTable('copyright_claims', {
+  id: text().primaryKey(),
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  userId: text().references(() => user.id, { onDelete: 'set null' }),
+  name: text().notNull(),
+  email: text().notNull(),
+  description: text().notNull(),
+  evidenceUrl: text(),
+  status: text({ enum: ['open', 'removed', 'dismissed'] }).notNull().default('open'),
+  createdAt: createdAt(),
+  decidedAt: timestamp({ withTimezone: true }),
+  decidedBy: text().references(() => user.id, { onDelete: 'set null' }),
+}, (t) => [check('copyright_claims_status_check', sql`${t.status} in ('open','removed','dismissed')`)])
+
 // A reader's request to become an author; admins decide. One pending request per user, enforced here so two
 // concurrent submissions cannot both pass the service check.
 export const authorApplications = pgTable('author_applications', {

@@ -171,6 +171,7 @@ export const mockRepo: Repo = {
     const goneReviews = new Set(st().reviews.filter((r) => r.storyId === id).map((r) => r.id))
     st().reviews = st().reviews.filter((r) => r.storyId !== id)
     st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
+    st().claims = st().claims.filter((c) => c.storyId !== id)
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
     for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)

@@ -89,7 +89,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
       await tx.execute(sql`truncate table "user", stories, story_genres, story_daily_views, chapters, chapter_pages, chapter_audio, uploads, comments,
         comment_likes, comment_reports, reviews, review_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit,
-        author_applications
+        author_applications, copyright_claims
         restart identity cascade`)
 
       // Shared seed files belong to the owner of the first story that uses them.
@@ -163,6 +163,9 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       })))
       await tx.insert(schema.authorApplications).values(mockDb.authorApplications.map((a) => ({
         ...a, createdAt: new Date(a.createdAt), decidedAt: a.decidedAt === null ? null : new Date(a.decidedAt),
+      })))
+      await tx.insert(schema.copyrightClaims).values(mockDb.copyrightClaims.map((c) => ({
+        ...c, createdAt: new Date(c.createdAt), decidedAt: c.decidedAt === null ? null : new Date(c.decidedAt),
       })))
       // Mock mode shows these to everyone; here they belong to the mock user.
       await tx.insert(schema.notifications).values(mockNotifications.map((n) => ({ ...n, userId: MOCK_USER_ID, createdAt: new Date(n.createdAt) })))

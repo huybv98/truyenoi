@@ -11,7 +11,7 @@ export function normalizeApplication(i: AuthorApplicationInput): { penName: stri
   return { penName: i.penName.trim(), intro: i.intro.trim(), sampleUrl: i.sampleUrl?.trim() || null }
 }
 
-const isWebUrl = (s: string) => {
+export const isWebUrl = (s: string) => {
   try {
     const u = new URL(s)
     return u.protocol === 'http:' || u.protocol === 'https:'

@@ -1,6 +1,6 @@
 import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
 import { authorRefOf, slugify } from '@/lib/text'
-import type { ApplicationRow, ReportRow, ReviewReportRow } from '@/server/repo'
+import type { ApplicationRow, ClaimRow, ReportRow, ReviewReportRow } from '@/server/repo'
 
 // Fixed clock so mock data and tests are stable.
 export const MOCK_NOW = '2026-12-10T08:00:00Z'
@@ -197,11 +197,19 @@ const authorApplications: ApplicationRow[] = [{
   sampleUrl: 'https://example.com/ngoc-bao', status: 'pending', note: null, createdAt: at(600), decidedAt: null, decidedBy: null,
 }]
 
+// One open copyright claim so the admin table has something to show; e2e leaves it alone.
+const copyrightClaims: ClaimRow[] = [{
+  id: 'k1', storyId: byProto('mua-ha').id, userId: 'u-duc-huy', name: 'Nguyễn Đức Huy', email: 'duchuy.lienhe@example.com',
+  description: 'Truyện này là bản tôi viết và đăng trên blog cá nhân từ năm 2024. Tài khoản này đăng lại khi chưa xin phép.',
+  evidenceUrl: 'https://example.com/blog/mua-ha', status: 'open', createdAt: at(300), decidedAt: null, decidedBy: null,
+}]
+
 export const mockDb = {
   stories,
   authorApplications,
   commentReports,
   reviewReports,
+  copyrightClaims,
   genres: GENRE_NAMES.map(genreOf),
   comments,
   reviews,
