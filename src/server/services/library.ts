@@ -46,6 +46,9 @@ export async function saveProgress(slug: string, viewerId: string | null, input:
   const s = await findStoryRow(slug)
   if (!s) throw notFound('Không tìm thấy truyện')
   if (!Number.isInteger(input.n) || input.n < 1 || input.n > s.chapterCount) throw invalid({ n: 'Chương không tồn tại' })
+  // Before the no-backwards check: re-reading an older chapter still clears its notice, and progress is sent at most every 2 s,
+  // so a fast scroll may skip chapters: everything up to n counts as read.
+  await repo.markChapterNotificationsRead(user.id, s.slug, input.n)
   const cur = (await repo.getProgress(user.id, s.id)) ?? { read: null, listen: null, listenPositionSec: null, lastReadAt: null }
   const old = input.mode === 'read' ? cur.read : cur.listen
   if (!input.force && old !== null && input.n < old) return

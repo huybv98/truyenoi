@@ -1,5 +1,5 @@
 import { resetMockState } from '@/server/mock/repo'
-import { listNotifications, pageNotifications } from '@/server/services/notifications'
+import { listNotifications, markAllNotificationsRead, markNotificationRead, pageNotifications, unreadCount } from '@/server/services/notifications'
 
 beforeEach(resetMockState)
 
@@ -19,4 +19,22 @@ it('phân trang thông báo: 20 mục mỗi trang, mới nhất trước', async
   expect(p.items).toEqual(await listNotifications('u1'))
   expect((await pageNotifications('u1', 2)).items).toEqual([])
   await expect(pageNotifications(null)).rejects.toMatchObject({ status: 401 })
+})
+it('pageNotifications có unreadCount đếm mọi dòng chưa đọc', async () => {
+  expect((await pageNotifications('u1')).unreadCount).toBe(2) // n1, n2
+})
+it('đánh dấu một dòng: chỉ dòng đó, gọi lại vẫn được, id lạ thì 404', async () => {
+  await markNotificationRead('u1', 'n2')
+  await markNotificationRead('u1', 'n2')
+  const p = await pageNotifications('u1')
+  expect(p.items.find((n) => n.id === 'n2')!.read).toBe(true)
+  expect(p.items.find((n) => n.id === 'n1')!.read).toBe(false)
+  expect(p.unreadCount).toBe(1)
+  await expect(markNotificationRead('u1', 'khong-co')).rejects.toMatchObject({ status: 404 })
+  await expect(markNotificationRead(null, 'n1')).rejects.toMatchObject({ status: 401 })
+})
+it('đọc hết: unreadCount về 0', async () => {
+  await markAllNotificationsRead('u1')
+  expect((await pageNotifications('u1')).unreadCount).toBe(0)
+  expect(await unreadCount('u1')).toBe(0)
 })

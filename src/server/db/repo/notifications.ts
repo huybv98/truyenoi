@@ -1,8 +1,8 @@
-import { asc, count, desc, eq, lt, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, lt, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, notifications, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
-import { iso } from './map'
+import { escapeLike, iso } from './map'
 
 // Both run inside the caller's write transaction, so a rolled-back write sends nothing.
 // gen_random_uuid() rather than randomUUID(): one INSERT … SELECT gives every recipient a row without a round trip each.
@@ -22,7 +22,12 @@ export async function notifyReply(tx: Db, parentId: string, replier: { id: strin
     from ${comments} where id = ${parentId} and user_id <> ${replier.id}`)
 }
 
-export const notificationMethods: Pick<Repo, 'listNotificationPage' | 'deleteNotifications'> = {
+type NotificationMethods = Pick<Repo, 'listNotificationPage' | 'countUnreadNotifications' | 'markNotificationRead' | 'markAllNotificationsRead'
+  | 'markChapterNotificationsRead' | 'deleteNotifications'>
+
+const unreadOf = (userId: string) => and(eq(notifications.userId, userId), eq(notifications.read, false))
+
+export const notificationMethods: NotificationMethods = {
   async listNotificationPage(userId, p) {
     const where = eq(notifications.userId, userId)
     const [rows, [{ total }]] = await Promise.all([
@@ -32,6 +37,24 @@ export const notificationMethods: Pick<Repo, 'listNotificationPage' | 'deleteNot
       db().select({ total: count() }).from(notifications).where(where),
     ])
     return { rows: rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) })), total }
+  },
+  async countUnreadNotifications(userId) {
+    const [{ total }] = await db().select({ total: count() }).from(notifications).where(unreadOf(userId))
+    return total
+  },
+  async markNotificationRead(userId, id) {
+    const rows = await db().update(notifications).set({ read: true })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId))).returning({ id: notifications.id })
+    return rows.length > 0
+  },
+  async markAllNotificationsRead(userId) {
+    await db().update(notifications).set({ read: true }).where(unreadOf(userId))
+  },
+  // The chapter number is the 5th '/'-separated part of the href notifyNewChapter writes: /truyen/{slug}/chuong/{n}.
+  async markChapterNotificationsRead(userId, slug, upToN) {
+    await db().update(notifications).set({ read: true }).where(and(unreadOf(userId), eq(notifications.kind, 'new_chapter'),
+      sql`${notifications.href} like ${`/truyen/${escapeLike(slug)}/chuong/%`} escape '\\'`,
+      sql`split_part(${notifications.href}, '/', 5)::int <= ${upToN}`))
   },
   async deleteNotifications(before) {
     await db().delete(notifications).where(lt(notifications.createdAt, new Date(before)))

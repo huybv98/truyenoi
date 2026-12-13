@@ -2,6 +2,7 @@ import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
 import { getHomeFeed } from '@/server/services/home'
 import { getLibrary, saveProgress, setFollow } from '@/server/services/library'
+import { pageNotifications } from '@/server/services/notifications'
 import { getStory } from '@/server/services/stories'
 
 beforeEach(resetMockState)
@@ -72,4 +73,18 @@ it('truyện chưa có chương đã đăng bị ẩn ở cả hai tab', async (
   await repo.setProgress('u1', id, { read: 1, listen: null, listenPositionSec: null, lastReadAt: '2026-12-10T07:59:00Z' })
   expect((await getLibrary('u1', 'reading')).some((x) => x.story.id === id)).toBe(false)
   expect((await getLibrary('u1', 'following')).some((x) => x.story.id === id)).toBe(false)
+})
+
+it('lưu tiến độ chương N đánh dấu thông báo chương mới <= N của truyện đó, cả khi tiến độ không lùi', async () => {
+  await saveProgress('mua-ha-nam-ay', 'u1', { mode: 'read', n: 119 })
+  expect((await pageNotifications('u1')).items.find((n) => n.id === 'n1')!.read).toBe(false)
+  await saveProgress('mua-ha-nam-ay', 'u1', { mode: 'read', n: 120 })
+  await saveProgress('mua-ha-nam-ay', 'u1', { mode: 'read', n: 3 }) // lower than stored: progress stays, marking still runs
+  const p = await pageNotifications('u1')
+  expect(p.items.find((n) => n.id === 'n1')!.read).toBe(true)
+  expect(p.items.find((n) => n.id === 'n2')!.read).toBe(false) // reply rows are never touched by reading
+})
+it('nghe chương cũng đánh dấu', async () => {
+  await saveProgress('mua-ha-nam-ay', 'u1', { mode: 'listen', n: 120, positionSec: 5 })
+  expect((await pageNotifications('u1')).items.find((n) => n.id === 'n1')!.read).toBe(true)
 })

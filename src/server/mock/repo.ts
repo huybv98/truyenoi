@@ -19,6 +19,7 @@ interface State {
   users: AdminUser[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
+  notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   seq: number
 }
 
@@ -45,6 +46,7 @@ function initState(): State {
     users: mockDb.users.map((u) => ({ ...u })),
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
+    notificationReads: new Map(),
     seq: 1000,
   }
 }
@@ -54,6 +56,13 @@ const g = globalThis as { __mockState?: State }
 // Always read through the global (no local alias) so a reset from any bundle is seen by all of them.
 const st = () => (g.__mockState ??= initState())
 export const resetMockState = () => { g.__mockState = initState() }
+
+const readsOf = (userId: string): Set<string> => {
+  const reads = st().notificationReads
+  if (!reads.has(userId)) reads.set(userId, new Set())
+  return reads.get(userId)!
+}
+const noticesOf = (userId: string) => mockNotifications.map((n) => ({ ...n, read: n.read || readsOf(userId).has(n.id) }))
 
 export function seedChapters(story: StoryRow): ChapterRow[] {
   const end = Date.parse(story.updatedAt)
@@ -322,8 +331,21 @@ export const mockRepo: Repo = {
     return [...st().progress].filter(([k]) => k.startsWith(`${u}|`)).map(([k, progress]) => ({ storyId: k.slice(u.length + 1), progress: cp(progress) }))
   },
 
-  // P1 notifications are a static list shared by every user.
-  async listNotificationPage(userId, p) { return pageOf([...mockNotifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
+  // The seed list is shared by every user; read state is kept per user.
+  async listNotificationPage(userId, p) { return pageOf(noticesOf(userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), p) },
+  async countUnreadNotifications(userId) { return noticesOf(userId).filter((n) => !n.read).length },
+  async markNotificationRead(userId, id) {
+    if (!mockNotifications.some((n) => n.id === id)) return false
+    readsOf(userId).add(id)
+    return true
+  },
+  async markAllNotificationsRead(userId) { for (const n of mockNotifications) readsOf(userId).add(n.id) },
+  async markChapterNotificationsRead(userId, slug, upToN) {
+    for (const n of mockNotifications) {
+      const m = n.kind === 'new_chapter' ? /^\/truyen\/([^/]+)\/chuong\/(\d+)$/.exec(n.href) : null
+      if (m && m[1] === slug && Number(m[2]) <= upToN) readsOf(userId).add(n.id)
+    }
+  },
   // The static list never grows, so there is nothing to prune.
   async deleteNotifications() {},
 

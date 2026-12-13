@@ -70,6 +70,10 @@ export interface Repo {
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>
 
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first
+  countUnreadNotifications(userId: string): Promise<number>
+  markNotificationRead(userId: string, id: string): Promise<boolean> // false when the id is not this user's; an already read row is true
+  markAllNotificationsRead(userId: string): Promise<void>
+  markChapterNotificationsRead(userId: string, slug: string, upToN: number): Promise<void> // new_chapter rows for /truyen/{slug}/chuong/{n}, n <= upToN
   deleteNotifications(before: string): Promise<void> // created before `before`
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.

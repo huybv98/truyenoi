@@ -82,6 +82,20 @@ it('pageNotifications mới nhất trước, có total', async () => {
   expect(p.items.slice(0, 2).map((n) => n.href)).toEqual([`/truyen/${SLUG}/chuong/903`, `/truyen/${SLUG}/chuong/902`])
 })
 
+it('đánh dấu đã đọc: một dòng, theo chương <= N, đọc hết; id của người khác thì không đổi', async () => {
+  await repo().setFollowing('u-khac', STORY, true)
+  for (const n of [904, 905, 906]) await repo().publishChapter((await draft(n)).id, '2030-01-03T00:00:00.000Z')
+  const mine = (await notices('u-khac')).filter((x) => x.createdAt === '2030-01-03T00:00:00.000Z')
+  expect(await repo().markNotificationRead('u1', mine[0].id)).toBe(false)
+  await repo().markChapterNotificationsRead('u-khac', SLUG, 905)
+  const after = await notices('u-khac')
+  const readOf = (n: number) => after.find((x) => x.href === `/truyen/${SLUG}/chuong/${n}`)!.read
+  expect([readOf(904), readOf(905), readOf(906)]).toEqual([true, true, false])
+  expect(await repo().markNotificationRead('u-khac', mine[0].id)).toBe(true)
+  await repo().markAllNotificationsRead('u-khac')
+  expect(await repo().countUnreadNotifications('u-khac')).toBe(0)
+})
+
 it('đọc chương hai lần thì views tăng 2', async () => {
   const views = async () => (await repo().findStoryById(STORY))!.views
   const before = await views()
