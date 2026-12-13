@@ -194,8 +194,9 @@ Thứ tự các phần:
 - Cùng khung với màn đọc chữ. Nền đen mặc định, ảnh tràn chiều ngang.
 - App: cuộn hết chương thì chương sau tự nối tiếp. Chạm 2 lần để hiện/ẩn thanh công cụ. Thanh dưới: tiến độ, Mục lục, Cài đặt đọc, Bình luận.
 - Web: từng chương, nút công cụ tròn ở giữa mép phải. Cuối chương: Chương trước / Chương sau, bình luận chương.
-- Bảng "Cài đặt đọc": Kiểu đọc (Cuộn dọc; Lật trang để P1), Khoảng cách (Liền ảnh / Cách nhỏ), Chất lượng (Tự động / Tiết kiệm), Màu nền (đen `#000000`, xám `#1f1f23`, trắng `#f4f4f5`). Riêng web có "Khung ảnh": Hẹp 600px / Vừa 760px (mặc định) / Rộng 960px.
+- Bảng "Cài đặt đọc": Kiểu đọc (Cuộn dọc / Lật trang), Khoảng cách (Liền ảnh / Cách nhỏ), Chất lượng (Tự động / Tiết kiệm), Màu nền (đen `#000000`, xám `#1f1f23`, trắng `#f4f4f5`). Riêng web có "Khung ảnh": Hẹp 600px / Vừa 760px (mặc định) / Rộng 960px. Ở Lật trang: thêm Hướng đọc (Trái → phải / Phải → trái), ẩn Khoảng cách và Khung ảnh.
 - Ảnh chỉ tải khi cuộn tới, tự tải trước chương sau.
+- **Lật trang (đổi ngày 2026-12-13, spec `2026-12-13-doc-tranh-lat-trang-design.md`):** mỗi lần một ảnh vừa màn hình. Chạm một phần ba trái/phải, vuốt ngang, phím ← → (theo hướng đọc), PageUp/PageDown/Space để lật; chạm giữa bật/tắt thanh công cụ. Thanh dưới có "Trang i / N · Chương c/t" và thanh trượt chọn trang (web: thanh cố định cuối màn). Qua trang cuối sang chương sau; lùi khỏi trang đầu về trang cuối chương trước. Tải trước 2 trang kế tiếp. Zoom chỉ ở Lật trang: chụm hai ngón, chạm đúp 2×, Ctrl + con lăn; đang phóng thì kéo để xem, vuốt không lật; đổi trang về 1×.
 
 ### 6.10. Tủ truyện
 
@@ -254,7 +255,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 
 **C. Đọc truyện tranh**
 - P0: cuộn dọc, tải ảnh khi cuộn tới, tải trước chương sau, nén WebP 1 cỡ.
-- P1: lật trang, zoom, đọc phải→trái.
+- P1: lật trang, zoom, đọc phải→trái (đã làm 2026-12-13, xem 6.9).
 - P2: server ảnh dự phòng.
 
 **D. Audio**
