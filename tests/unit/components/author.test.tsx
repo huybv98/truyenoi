@@ -7,10 +7,11 @@ import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
 import { ApiClientError } from '@/lib/api/client'
 
-const h = vi.hoisted(() => ({ apiFetch: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
+const h = vi.hoisted(() => ({ apiFetch: vi.fn(), readChapterFile: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
+vi.mock('@/components/author/chapterFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/chapterFile')>()), readChapterFile: (...a: unknown[]) => h.readChapterFile(...a) }))
 vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
 vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a), compressAudio: (...a: unknown[]) => h.compressAudio(...a), readDuration: (...a: unknown[]) => h.readDuration(...a) }))
 
@@ -21,6 +22,7 @@ beforeEach(() => {
   revoke.mockReset()
   router.push.mockReset(); router.refresh.mockReset(); router.replace.mockReset()
   h.apiFetch.mockReset()
+  h.readChapterFile.mockReset()
   h.uploadFile.mockReset()
   h.compressImage.mockReset().mockImplementation(async (f: Blob) => f)
   h.compressAudio.mockReset()
@@ -28,7 +30,7 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => `blob:t${n++}`)
   URL.revokeObjectURL = revoke
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 const file = (name: string, type: string) => new File(['x'], name, { type })
 const pick = (el: HTMLElement, f: File) => fireEvent.change(el, { target: { files: [f] } })
@@ -121,6 +123,53 @@ describe('ChapterForm lưu nháp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     expect(screen.getByText('Nhập tên chương')).toBeInTheDocument()
     expect(h.apiFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('ChapterForm nhập tệp', () => {
+  const base = { storyId: 's', storyTitle: 'T', type: 'text' as const, imageRemaining: 1e9, audioRemaining: 1e9 }
+  const docx = file('c.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  it('chương mới: điền số, tên trống thì điền tên, thay nội dung', async () => {
+    h.readChapterFile.mockResolvedValue({ n: 12, title: 'Gió nổi', text: 'A\n\nB' })
+    const confirm = vi.spyOn(window, 'confirm')
+    render(<ChapterForm {...base} initial={{ n: 5, title: '', paragraphs: [] }} />)
+    pick(screen.getByLabelText('Chọn tệp chương'), docx)
+    await waitFor(() => expect(screen.getByLabelText('Nội dung')).toHaveValue('A\n\nB'))
+    expect(screen.getByLabelText('Số chương')).toHaveValue('12')
+    expect(screen.getByLabelText('Tên chương')).toHaveValue('Gió nổi')
+    expect(confirm).not.toHaveBeenCalled()
+  })
+  it('sửa chương có sẵn: không đổi số, tên có sẵn giữ nguyên, hỏi trước khi thay', async () => {
+    h.readChapterFile.mockResolvedValue({ n: 12, title: 'Gió nổi', text: 'A\n\nB' })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<ChapterForm {...base} chapter={{ id: 'c1', status: 'published', audio: null }} initial={{ n: 3, title: 'Cũ', paragraphs: ['x'] }} />)
+    pick(screen.getByLabelText('Chọn tệp chương'), docx)
+    await waitFor(() => expect(screen.getByLabelText('Nội dung')).toHaveValue('A\n\nB'))
+    expect(screen.getByLabelText('Số chương')).toHaveValue('3')
+    expect(screen.getByLabelText('Tên chương')).toHaveValue('Cũ')
+    expect(confirm).toHaveBeenCalledWith('Thay nội dung hiện tại bằng nội dung tệp?')
+  })
+  it('bấm Hủy ở hộp hỏi: không đổi gì', async () => {
+    h.readChapterFile.mockResolvedValue({ n: 12, title: 'Gió nổi', text: 'A\n\nB' })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<ChapterForm {...base} initial={{ n: 3, title: '', paragraphs: ['x'] }} />)
+    pick(screen.getByLabelText('Chọn tệp chương'), docx)
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(screen.getByLabelText('Nội dung')).toHaveValue('x')
+    expect(screen.getByLabelText('Tên chương')).toHaveValue('')
+    expect(screen.getByLabelText('Số chương')).toHaveValue('3')
+  })
+  it('tệp lỗi: báo dưới nút, form giữ nguyên', async () => {
+    h.readChapterFile.mockRejectedValue(new Error('Tệp lớn hơn 5MB'))
+    render(<ChapterForm {...base} initial={{ n: 3, title: 'Cũ', paragraphs: ['x'] }} />)
+    pick(screen.getByLabelText('Chọn tệp chương'), docx)
+    expect(await screen.findByText('Tệp lớn hơn 5MB')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nội dung')).toHaveValue('x')
+  })
+  it('truyện tranh không có nút nhập tệp', () => {
+    render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: [] }} />)
+    expect(screen.queryByLabelText('Chọn tệp chương')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Nhập từ tệp/ })).toBeNull()
   })
 })
 

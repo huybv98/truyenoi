@@ -1,5 +1,6 @@
 'use client'
 
+import { FileArrowUp } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -14,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { z } from 'zod'
 import { AudioField, type AudioDraft } from './AudioField'
+import { readChapterFile } from './chapterFile'
 import { ChapterPreview } from './ChapterPreview'
 import { PageUploader, type PageItem } from './PageUploader'
 import { PublishButton } from './PublishButton'
@@ -51,6 +53,8 @@ export function ChapterForm(p: ChapterFormProps) {
   useEffect(() => { pagesRef.current = pages }, [pages])
   useEffect(() => () => { for (const x of pagesRef.current) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src) }, [])
   const area = useRef<HTMLTextAreaElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [importError, setImportError] = useState('')
 
   const num = Number(n)
   const paragraphs = splitParagraphs(text)
@@ -71,6 +75,24 @@ export function ChapterForm(p: ChapterFormProps) {
     } else next = text.slice(0, s) + open + text.slice(s, e) + close + text.slice(e)
     setText(next)
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + open.length, e + open.length) })
+  }
+
+  async function importFile(input: HTMLInputElement) {
+    const f = input.files?.[0]
+    // Reset so picking the same file again still fires change.
+    input.value = ''
+    if (!f) return
+    setImportError('')
+    try {
+      const got = await readChapterFile(f)
+      if (text.trim() && !window.confirm('Thay nội dung hiện tại bằng nội dung tệp?')) return
+      setText(got.text)
+      if (!title.trim() && got.title) setTitle(got.title)
+      // An existing chapter keeps its number: changing it is a separate, deliberate edit.
+      if (!p.chapter && got.n !== null) setN(String(got.n))
+    } catch (e) {
+      setImportError(e instanceof Error ? e.message : 'Không đọc được tệp này')
+    }
   }
 
   async function save(publish: boolean) {
@@ -133,7 +155,13 @@ export function ChapterForm(p: ChapterFormProps) {
           </div>
           {p.type === 'text' ? (
             <>
-              <Label htmlFor="cf-body" className="mt-2">Nội dung</Label>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Label htmlFor="cf-body">Nội dung</Label>
+                <span className="ml-auto text-xs text-mu">TXT hoặc DOCX, tối đa 5MB</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}><FileArrowUp aria-hidden />Nhập từ tệp</Button>
+                <input ref={fileInput} type="file" hidden aria-label="Chọn tệp chương" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => void importFile(e.currentTarget)} />
+              </div>
+              {importError && <p role="alert" className="text-body text-destructive">{importError}</p>}
               <div className="overflow-hidden rounded-xl border border-line bg-sf shadow-1">
                 <div className="flex items-center gap-1 border-b border-bd bg-sf2 px-1">
                   <Button type="button" variant="ghost" size="icon" className="font-bold" aria-label="In đậm" onClick={() => format('**', '**')}>B</Button>
