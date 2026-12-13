@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { vnDay } from '@/lib/vn-day'
 import { serverEnv } from '@/server/env'
 import { AppError, json, noContent, withRoute } from '@/server/http'
 import { getRepo, isMockMode } from '@/server/repo'
@@ -10,6 +11,8 @@ const digest = (s: string) => createHash('sha256').update(s).digest()
 const RATE_LIMIT_RETENTION_MS = 25 * 3600_000
 // Each publish writes one row per follower; old notices go so the free-tier DB does not fill up with them.
 const NOTIFICATION_RETENTION_MS = 90 * 86_400_000
+// Rankings look back at most 30 days; a few spare days keep the window whole if the cron skips a run.
+const DAILY_VIEWS_RETENTION_DAYS = 35
 // listCleanup returns at most this many keys (Repo); a full batch means more may be waiting.
 const CLEANUP_BATCH = 1000
 // Leaves room in the function's time limit for the steps after the file cleanup.
@@ -47,6 +50,7 @@ export const GET = withRoute(async (req: Request) => {
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
   await repo.deleteNotifications(new Date(Date.parse(now) - NOTIFICATION_RETENTION_MS).toISOString())
+  await repo.deleteDailyViews(vnDay(new Date(now), DAILY_VIEWS_RETENTION_DAYS))
   // Last, so a failure here never strands rows already deleted above with their objects still stored.
   await checkUsageAlerts(now)
   return json({ deleted })

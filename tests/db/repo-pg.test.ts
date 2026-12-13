@@ -1,4 +1,5 @@
 import type { Me } from '@/lib/api/types'
+import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { deleteStory, listUsers, mergeStory } from '@/server/services/admin'
 import { listChapters } from '@/server/services/chapters'
@@ -116,4 +117,10 @@ it('trùng khóa duy nhất do ghi đồng thời (đã qua kiểm trước củ
   await expect(repo.updateChapter(c.id, { n: 1, now })).rejects.toMatchObject({ ...conflict, message: 'Số chương đã tồn tại' })
   const story = { slug: 'kiem-tam-van-dao', title: 'x', type: 'text' as const, status: 'ongoing' as const, translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a', name: 'A' }, now }
   await expect(repo.insertStory(story)).rejects.toMatchObject(conflict)
+})
+
+it('dọn lượt đọc theo ngày chỉ xóa các ngày trước mốc', async () => {
+  // Học Viện Tinh Linh is seeded with 2000 reads on each of days 7–29 back; keeping days 0–9 leaves days 7, 8 and 9.
+  await getRepo().deleteDailyViews(vnDay(new Date(), 9))
+  expect((await queryStories({ q: 'Học Viện Tinh Linh', sort: 'views', period: 'month' })).items[0].periodViews).toBe(6000)
 })

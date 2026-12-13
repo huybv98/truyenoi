@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.spyOn(pgRepo, 'deleteUploads').mockImplementation(async (ks) => ks.map(row))
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
+  vi.spyOn(pgRepo, 'deleteDailyViews').mockResolvedValue()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -57,4 +58,13 @@ it('kho xóa hỏng một số tệp: ghi lại chúng thành orphaned để l�
   expect(orphans).toHaveBeenCalledWith([row('page/a-1.webp')])
   // The re-inserted rows would be listed again at once, so the run stops instead of hammering a failing store.
   expect(list).toHaveBeenCalledTimes(1)
+})
+
+it('xóa lượt đọc theo ngày cũ hơn 35 ngày, tính theo ngày giờ Việt Nam', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  // 20:00 UTC on Dec 13 is already Dec 14 in Vietnam, so the cut-off is 35 days before Dec 14.
+  vi.setSystemTime(new Date('2026-12-13T20:00:00Z'))
+  vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
+  await run()
+  expect(pgRepo.deleteDailyViews).toHaveBeenCalledWith('2026-11-09')
 })
