@@ -75,8 +75,8 @@ it('nghe một chương cũng được chấm', async () => {
 })
 
 it('viewer có review và canReview', async () => {
-  expect((await getStory(READ, 'u1'))!.viewer).toMatchObject({ review: null, canReview: true })
-  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer).toMatchObject({ review: null, canReview: false })
+  expect((await getStory(READ, 'u1'))!.viewer).toMatchObject({ review: null, canReview: true, isOwner: false })
+  expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer).toMatchObject({ review: null, canReview: false, isOwner: true })
   expect((await getStory('quan-tro-cuoi-duong', 'u1'))!.viewer).toMatchObject({ review: null, canReview: false })
   const r = await saveReview(READ, 'u1', { stars: 4, body: 'ổn' })
   expect((await getStory(READ, 'u1'))!.viewer!.review).toEqual(r)

@@ -9,7 +9,7 @@ import { pageList } from '@/components/story-page/Pager'
 import { isListen, primaryAction } from '@/components/story-page/StoryActionBar'
 import type { StoryDetail } from '@/lib/api/types'
 
-const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false }
+const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false, isOwner: false }
 function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; firstAudioN?: number | null; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {
   return { slug: 'kt', type: o.type ?? 'text', hasAudio: o.hasAudio ?? true, firstAudioN: o.firstAudioN ?? 1, viewer: o.viewer === null ? null : { ...viewer, ...o.viewer } } as StoryDetail
 }

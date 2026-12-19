@@ -32,6 +32,7 @@ export interface StoryDetail extends StorySummary {
   viewer: {
     following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
     review: Review | null; canReview: boolean // canReview: false khi là tác giả hoặc chưa đọc/nghe chương nào
+    isOwner: boolean // người xem là chủ truyện (tác giả không tự chấm điểm)
   } | null; // null khi là khách
 }
 

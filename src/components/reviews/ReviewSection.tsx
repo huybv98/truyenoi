@@ -70,7 +70,8 @@ export function ReviewSection({ story, reviews, now }: { story: StoryDetail; rev
 
   // src as well as mine: right after a delete the page's list may still hold the old review until the refresh lands.
   const others = reviews.filter((r) => r.id !== mine?.id && r.id !== src?.id).slice(0, SHOWN)
-  const unread = viewer !== null && viewer.readChapter === null && viewer.listenChapter === null
+  // The owner can never rate their own story, so reading a chapter would not help them.
+  const unread = viewer !== null && !viewer.isOwner && viewer.readChapter === null && viewer.listenChapter === null
 
   return (
     <section aria-labelledby="reviews-title" className="mt-6">

@@ -17,7 +17,7 @@ const story = (o: Partial<StoryDetail> = {}): StoryDetail => ({
   id: 's1', slug: 'x', title: 'Truyện thử', type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'Tác Giả' }, genres: [],
   chapterCount: 12, views: 1, rating: 4.25, ratingCount: 2, followers: 1, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '',
   createdAt: NOW, updatedAt: NOW, description: 'Giới thiệu', bannerUrl: null, commentCount: 0, latestChapters: [], firstAudioN: null,
-  viewer: { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false }, ...o,
+  viewer: { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false, isOwner: false }, ...o,
 })
 const ratingStat = () => screen.getByText('Đánh giá', { selector: 'span' }).parentElement!
 
@@ -44,7 +44,7 @@ describe('số sao từ review', () => {
 
 const rv = (id: string, userId: string, stars = 4, body = ''): Review => ({ id, user: { id: userId, name: `Người ${id}`, avatarUrl: null }, stars, body, createdAt: NOW, updatedAt: NOW })
 const viewer = (o: Partial<NonNullable<StoryDetail['viewer']>> = {}): StoryDetail['viewer'] =>
-  ({ following: false, readChapter: 3, listenChapter: null, listenPositionSec: null, review: null, canReview: true, ...o })
+  ({ following: false, readChapter: 3, listenChapter: null, listenPositionSec: null, review: null, canReview: true, isOwner: false, ...o })
 const section = (s: StoryDetail, reviews: Review[] = []) => render(<ReviewSection story={s} reviews={reviews} now={NOW} />)
 const reply = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
 
@@ -115,6 +115,12 @@ describe('khối đánh giá', () => {
     expect(screen.queryByRole('button', { name: 'Chấm điểm của bạn' })).not.toBeInTheDocument()
     unmount()
     section(story({ viewer: viewer({ canReview: false }) }))
+    expect(screen.queryByText('Đọc ít nhất 1 chương để chấm điểm.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chấm điểm của bạn' })).not.toBeInTheDocument()
+  })
+
+  it('chủ truyện chưa đọc chương nào cũng không thấy gợi ý đọc để chấm điểm', () => {
+    section(story({ viewer: viewer({ readChapter: null, canReview: false, isOwner: true }) }))
     expect(screen.queryByText('Đọc ít nhất 1 chương để chấm điểm.')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Chấm điểm của bạn' })).not.toBeInTheDocument()
   })

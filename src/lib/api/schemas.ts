@@ -54,7 +54,7 @@ export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
   firstAudioN: z.number().nullable(),
   viewer: z.object({
     following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable(),
-    review: reviewSchema.nullable(), canReview: z.boolean(),
+    review: reviewSchema.nullable(), canReview: z.boolean(), isOwner: z.boolean(),
   }).nullable(),
 })
 
