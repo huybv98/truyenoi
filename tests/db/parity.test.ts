@@ -310,6 +310,31 @@ it('xóa chương: số chương, audio và danh sách tác giả giống nhau',
   const ns = async (r: typeof mockRepo) => (await r.listAuthorChapterPage('hai-tac-id', { page: 1, pageSize: 5 })).rows.map((c) => c.n)
   expect(await ns(pgRepo)).toEqual(await ns(mockRepo))
 })
+it('xoá chương cuối kéo tiến độ đọc và nghe về chương cuối còn lại, hết chương thì về null', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const now = '2026-12-13T00:00:00Z'
+    const id = await r.insertStory({
+      slug: 'zyx-xoa-chuong', title: 'Zyx Xoá Chương', type: 'text', status: 'ongoing', translated: false, description: '', summary: '', genres: ['kinh-di'],
+      coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now, moderation: 'approved',
+    })
+    const [c1, c2] = [await r.insertChapter({ storyId: id, n: 1, title: 'Một', paragraphs: ['a'], now }), await r.insertChapter({ storyId: id, n: 2, title: 'Hai', paragraphs: ['b'], now })]
+    for (const c of [c1, c2]) await r.publishChapter(c.id, now)
+    const lastReadAt = '2026-12-13T01:00:00.000Z'
+    await r.setProgress('u1', id, { read: 2, readOffset: 0.5, readPage: 3, listen: 2, listenPositionSec: 40, lastReadAt })
+    await r.setProgress('u-kiem-khach', id, { read: 1, readOffset: 0.3, readPage: null, listen: 1, listenPositionSec: 10, lastReadAt })
+    await r.deleteChapter(c2.id)
+    const afterLast = [await r.getProgress('u1', id), await r.getProgress('u-kiem-khach', id)]
+    await r.deleteChapter(c1.id)
+    return [afterLast, await r.getProgress('u1', id)]
+  }
+  const pg = await run(pgRepo)
+  expect(pg).toEqual([
+    [{ read: 1, readOffset: null, readPage: null, listen: 1, listenPositionSec: null, lastReadAt: '2026-12-13T01:00:00.000Z' },
+      { read: 1, readOffset: 0.3, readPage: null, listen: 1, listenPositionSec: 10, lastReadAt: '2026-12-13T01:00:00.000Z' }],
+    { read: null, readOffset: null, readPage: null, listen: null, listenPositionSec: null, lastReadAt: '2026-12-13T01:00:00.000Z' },
+  ])
+  expect(await run(mockRepo)).toEqual(pg)
+})
 it('tag: trang truyện, gợi ý, lọc và ghi giống nhau', async () => {
   for (const r of [mockRepo, pgRepo]) await r.setStoryTags('van-gioi-id', [{ slug: 'nhiet-huyet', name: 'nhiệt huyết' }, { slug: 'moi', name: 'mới' }])
   for (const id of ['kiem-tam-id', 'van-gioi-id', 'robot-meo-id']) expect(await pgRepo.storyTags(id)).toEqual(await mockRepo.storyTags(id))

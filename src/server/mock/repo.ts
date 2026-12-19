@@ -290,6 +290,13 @@ export const mockRepo: Repo = {
     list.splice(list.indexOf(c), 1)
     const s = must(storyRow(c.storyId), `story ${c.storyId}`)
     Object.assign(s, { chapterCount: maxPublishedN(s.id), hasAudio: hasPublishedAudio(s.id) })
+    // As in Postgres: progress past the new last chapter moves to it (null when none is left), its place inside dropped.
+    const top = s.chapterCount || null
+    for (const [k, p] of st().progress) {
+      if (!k.endsWith(`|${s.id}`)) continue
+      if (p.read !== null && p.read > s.chapterCount) Object.assign(p, { read: top, readOffset: null, readPage: null })
+      if (p.listen !== null && p.listen > s.chapterCount) Object.assign(p, { listen: top, listenPositionSec: null })
+    }
     st().notices = st().notices.filter((x) => !(x.kind === 'new_chapter' && x.href === `/truyen/${s.slug}/chuong/${c.n}`))
     st().chapterReports = st().chapterReports.filter((r) => r.chapterId !== id)
   },

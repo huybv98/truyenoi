@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, inArray, lte, sql, type SQL } from 'drizzle-orm'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
-import { chapterAudio, chapterPages, chapters, notifications, stories } from '@/server/db/schema'
+import { chapterAudio, chapterPages, chapters, notifications, readingProgress, stories } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { conflictOn, contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
@@ -171,6 +171,12 @@ export const chapterMethods: ChapterMethods = {
       const audio = await tx.select({ key: chapterAudio.key }).from(chapterAudio).where(eq(chapterAudio.chapterId, id))
       await tx.delete(chapters).where(eq(chapters.id, id))
       await refreshStory(tx, c.storyId, { chapterCount: maxPublishedN(c.storyId) })
+      // Progress past the new last chapter would make "Đọc tiếp"/"Nghe tiếp" a 404 that saving never fixes (saves cannot go
+      // backwards): move it to the last chapter left, or null when none is, and drop the place inside the deleted chapter.
+      const top = sql`nullif(${maxPublishedN(c.storyId)}, 0)`
+      const ofStory = eq(readingProgress.storyId, c.storyId)
+      await tx.update(readingProgress).set({ readN: top, readOffset: null, readPage: null }).where(and(ofStory, gt(readingProgress.readN, maxPublishedN(c.storyId))))
+      await tx.update(readingProgress).set({ listenN: top, listenPositionSec: null }).where(and(ofStory, gt(readingProgress.listenN, maxPublishedN(c.storyId))))
       const [s] = await tx.select({ slug: stories.slug }).from(stories).where(eq(stories.id, c.storyId))
       await tx.delete(notifications).where(and(eq(notifications.kind, 'new_chapter'), eq(notifications.href, `/truyen/${s.slug}/chuong/${c.n}`)))
       await releaseKeys(tx, [...pages, ...audio].map((r) => r.key))
