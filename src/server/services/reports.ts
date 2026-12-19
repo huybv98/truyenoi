@@ -1,7 +1,7 @@
 import type { AdminReport, Me, Paginated, ReportKind } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
-import { requireAdmin } from './admin'
+import { requireModerator } from './admin'
 import { notFound, pageArgs, toPaginated } from './shared'
 
 // How long "Khóa bình luận của người viết" keeps the writer from commenting and reviewing.
@@ -25,14 +25,14 @@ async function requireItem(kind: ReportKind, id: string): Promise<void> {
 
 // Hiding deletes for good (spec: no hidden flag on every read), so only an item someone reported can be hidden here.
 export async function hideReported(kind: ReportKind, id: string, mute: boolean, viewer: Me | null): Promise<void> {
-  requireAdmin(viewer)
+  requireModerator(viewer)
   await requireItem(kind, id)
   const until = mute ? new Date(Date.now() + MUTE_DAYS * 86_400_000).toISOString() : null
   if (!(await getRepo().hideReported(kind, id, until))) throw handled()
 }
 
 export async function dismissReports(kind: ReportKind, id: string, viewer: Me | null): Promise<void> {
-  requireAdmin(viewer)
+  requireModerator(viewer)
   await requireItem(kind, id)
   if (!(await getRepo().dismissReports(kind, id))) throw handled()
 }

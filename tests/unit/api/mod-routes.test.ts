@@ -1,0 +1,61 @@
+// @vitest-environment node
+import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
+import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
+import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
+import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
+import { POST as rejectStoryRoute } from '@/app/api/v1/admin/stories/[id]/reject/route'
+import { GET as listApplicationsRoute } from '@/app/api/v1/admin/author-applications/route'
+import { POST as approveApplicationRoute } from '@/app/api/v1/admin/author-applications/[id]/approve/route'
+import { GET as listUsersRoute } from '@/app/api/v1/admin/users/route'
+import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
+import { DELETE as unmuteRoute } from '@/app/api/v1/admin/users/[id]/mute/route'
+import { GET as listReportsRoute } from '@/app/api/v1/admin/reports/route'
+import { POST as hideRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/hide/route'
+import { POST as dismissRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/dismiss/route'
+import { GET as listClaimsRoute } from '@/app/api/v1/admin/copyright-claims/route'
+import { POST as removeClaimRoute } from '@/app/api/v1/admin/copyright-claims/[id]/remove/route'
+import { GET as overviewRoute } from '@/app/api/v1/admin/overview/route'
+import { PATCH as patchAuthorStory } from '@/app/api/v1/author/stories/[id]/route'
+import { resetMockState } from '@/server/mock/repo'
+import { getRepo } from '@/server/repo'
+
+// A mod session: the mock cookie login has no mod role, so the viewer itself is faked.
+vi.mock('@/server/session', () => ({ getViewer: async () => ({ id: 'u-mai-chi', name: 'Mai Chi', email: 'mai-chi@example.com', avatarUrl: null, role: 'mod', showAdult: false, readerSettings: null }) }))
+
+beforeEach(resetMockState)
+
+const req = (method: string, body?: unknown) => new Request('http://x', { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const idCtx = (id: string) => ({ params: Promise.resolve({ id }) })
+const itemCtx = (kind: string, id: string) => ({ params: Promise.resolve({ kind, id }) })
+const reported = async (kind: 'comment' | 'review') => (await getRepo().queryReports({ page: 1, pageSize: 10 })).rows.find((r) => r.kind === kind)!.id
+
+it('mod xử lý được hàng đợi báo cáo: xem, ẩn kèm khóa, bỏ qua, gỡ khóa', async () => {
+  expect((await listReportsRoute(req('GET'))).status).toBe(200)
+  const comment = await reported('comment')
+  const writer = (await getRepo().findComment(comment))!.user.id
+  expect((await hideRoute(req('POST', { mute: true }), itemCtx('comment', comment))).status).toBe(204)
+  expect((await dismissRoute(req('POST'), itemCtx('review', await reported('review')))).status).toBe(204)
+  expect((await listUsersRoute(new Request('http://x/?q=a'))).status).toBe(200)
+  expect((await unmuteRoute(req('DELETE'), idCtx(writer))).status).toBe(204)
+  expect(await getRepo().findMutedUntil(writer)).toBeNull()
+})
+it('mod duyệt và từ chối truyện', async () => {
+  const id = (n: string) => getRepo().insertStory({ slug: n, title: n, type: 'text', status: 'ongoing', translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'minh-an', name: 'Minh An' }, now: new Date().toISOString(), moderation: 'pending' })
+  expect((await listModerationRoute(new Request('http://x/'))).status).toBe(200)
+  expect((await approveStoryRoute(req('POST'), idCtx(await id('mod-duyet')))).status).toBe(204)
+  expect((await rejectStoryRoute(req('POST', { note: 'Sai thể loại' }), idCtx(await id('mod-tu-choi')))).status).toBe(204)
+})
+it('mod không được các việc của admin', async () => {
+  const forbidden = [
+    await patchUser(req('PATCH', { role: 'author' }), idCtx('u-duc-huy')),
+    await listApplicationsRoute(new Request('http://x/')),
+    await approveApplicationRoute(req('POST'), idCtx((await getRepo().queryApplications({ status: 'pending', page: 1, pageSize: 1 })).rows[0].id)),
+    await listClaimsRoute(new Request('http://x/')),
+    await removeClaimRoute(req('POST'), idCtx((await getRepo().queryClaims({ status: 'open', page: 1, pageSize: 1 })).rows[0].id)),
+    await deleteStoryRoute(req('DELETE'), idCtx('kiem-tam-id')),
+    await mergeRoute(req('POST', { intoId: 'hai-tac-id' }), idCtx('kiem-tam-id')),
+    await overviewRoute(),
+    await patchAuthorStory(req('PATCH', { adult: true }), idCtx('kiem-tam-id')),
+  ]
+  expect(forbidden.map((r) => r.status)).toEqual(forbidden.map(() => 403))
+})

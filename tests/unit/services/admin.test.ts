@@ -135,10 +135,10 @@ describe('duyệt truyện', () => {
     expect((await queryStories({ q: 'zyx tu choi' })).total).toBe(0)
     expect((await listNotifications('u1'))[0]).toMatchObject({ kind: 'system', text: 'Truyện Zyx Từ Chối bị từ chối: Trùng truyện khác', href: '/tac-gia' })
   })
-  it('chỉ admin; truyện không có là 404', async () => {
+  it('chỉ admin hoặc mod; truyện không có là 404', async () => {
     const s = await newStory('Zyx Quyền')
     await expect(approveStory(s.id, AUTHOR)).rejects.toMatchObject({ status: 403 })
-    await expect(rejectStory(s.id, 'x', viewerOf('u-khac', 'mod'))).rejects.toMatchObject({ status: 403 })
+    await expect(rejectStory(s.id, 'x', viewerOf('u-kiem-khach', 'reader'))).rejects.toMatchObject({ status: 403 })
     await expect(approveStory(s.id, null)).rejects.toMatchObject({ status: 401 })
     await expect(approveStory('khong-co', ADMIN)).rejects.toMatchObject({ status: 404 })
   })
@@ -148,4 +148,13 @@ it('tổng quan: chờ xử lý gộp đơn tác giả, truyện chờ duyệt, 
   expect((await getAdminOverview()).pending).toBe(4)
   await createStory(viewerOf('u1', 'author'), { title: 'Zyx Chờ', type: 'text', translated: false, genres: ['kinh-di'], status: 'ongoing', description: 'mô tả', coverKey: null })
   expect((await getAdminOverview()).pending).toBe(5)
+})
+it('mod duyệt được truyện nhưng không xóa, gộp được truyện', async () => {
+  const MOD = viewerOf('u-mai-chi', 'mod')
+  const s = await createStory(viewerOf('u1', 'author'), { title: 'Truyện Cho Mod', type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'x', coverKey: null })
+  await approveStory(s.id, MOD)
+  expect((await getRepo().findStoryById(s.id))!.moderation).toBe('approved')
+  await expect(deleteStory(s.id, MOD)).rejects.toMatchObject({ status: 403 })
+  await expect(mergeStory(s.id, 'kiem-tam-id', MOD)).rejects.toMatchObject({ status: 403 })
+  await expect(approveStory(s.id, viewerOf('u-kiem-khach', 'reader'))).rejects.toMatchObject({ status: 403 })
 })

@@ -48,6 +48,7 @@ export default async function Page() {
             {viewer.role === 'author' || viewer.role === 'admin' ? <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>
               : <Item href="/toi/dang-ky-tac-gia" icon={<PenNib size={20} aria-hidden />}>Đăng ký làm tác giả</Item>}
             {viewer.role === 'admin' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Quản trị</Item>}
+            {viewer.role === 'mod' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Kiểm duyệt</Item>}
             <SignOutButton backend={!isMockMode()} />
           </nav>
         )}

@@ -7,7 +7,7 @@ import { rejectStory } from '@/server/services/admin'
 const body = z.object({ note: z.string() })
 
 export const POST = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-  const me = await requireRole('admin')
+  const me = await requireRole('admin', 'mod')
   const { note } = await readBody(req, body)
   await rejectStory((await params).id, note, me)
   return noContent()

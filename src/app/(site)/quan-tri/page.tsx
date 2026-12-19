@@ -34,41 +34,47 @@ async function paged<T>(load: (o: { page: number; pageSize: number }) => Promise
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
-  const viewer = await requireViewer('/quan-tri', 'admin')
+  // Mods get the report queue, pending stories and the users table (to lift mutes); the rest is admin-only.
+  const viewer = await requireViewer('/quan-tri', 'mod')
+  const isAdmin = viewer.role === 'admin'
   const sp = await searchParams
   // Every table's page parameter, kept by the other tables' pagers.
   const params: Record<string, string> = {}
   for (const [k, v] of Object.entries(sp)) { const x = one(v); if (x !== undefined) params[k] = x }
   const [overview, users, duplicates, stories, applications, reports, claims] = await Promise.all([
-    getAdminOverview(), paged((o) => listUsers({ ...o, ...(params.q && { q: params.q }) }), params.trang, USERS_SIZE), listDuplicates(),
-    paged(listModerationStories, params.duyet, QUEUE_SIZE), paged(listAuthorApplications, params.don, QUEUE_SIZE),
-    paged(listReports, params.baocao, QUEUE_SIZE), paged(listClaims, params.khieunai, QUEUE_SIZE),
+    isAdmin ? getAdminOverview() : null, paged((o) => listUsers({ ...o, ...(params.q && { q: params.q }) }), params.trang, USERS_SIZE), isAdmin ? listDuplicates() : null,
+    paged(listModerationStories, params.duyet, QUEUE_SIZE), isAdmin ? paged(listAuthorApplications, params.don, QUEUE_SIZE) : null,
+    paged(listReports, params.baocao, QUEUE_SIZE), isAdmin ? paged(listClaims, params.khieunai, QUEUE_SIZE) : null,
   ])
   const pager = (p: Paginated<unknown>, param: string, label: string) => <QueuePager label={label} param={param} page={p.page} total={p.total} pageSize={p.pageSize} params={params} />
   const page = users.page
-  const stats = [[overview.pending, 'Chờ xử lý'], [overview.users, 'Người dùng'], [overview.stories, 'Truyện'], [overview.chapters, 'Chương'], [overview.authors, 'Tác giả']] as const
+  const stats = overview && [[overview.pending, 'Chờ xử lý'], [overview.users, 'Người dùng'], [overview.stories, 'Truyện'], [overview.chapters, 'Chương'], [overview.authors, 'Tác giả']] as const
   return (
     <div className="container-page pb-6">
       {/* The app header already says "Quản trị". */}
-      <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Quản trị</h1>
-      <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
-        {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
-      </div>
-      <StorageUsage usage={overview.storage} />
-      {/* Queues that need an admin come before the reference tables. */}
+      <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">{isAdmin ? 'Quản trị' : 'Kiểm duyệt'}</h1>
+      {overview && stats && (
+        <>
+          <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
+            {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
+          </div>
+          <StorageUsage usage={overview.storage} />
+        </>
+      )}
+      {/* Queues that need an admin come before the reference tables. The 18+ box saves through the author-area PATCH, which a mod may not call. */}
       <ModerationQueue
         title="Truyện chờ duyệt" empty="Không có truyện nào chờ duyệt." base="/api/v1/admin/stories"
-        columns={['Truyện', 'Tác giả', 'Thể loại', 'Số chương', 'Ngày tạo', '18+']}
+        columns={['Truyện', 'Tác giả', 'Thể loại', 'Số chương', 'Ngày tạo', ...(isAdmin ? ['18+'] : [])]}
         pager={pager(stories, 'duyet', 'Phân trang truyện chờ duyệt')}
         rows={stories.items.map((s) => ({
           id: s.id, name: s.title,
           cells: [
             <Link key="t" href={`/truyen/${s.slug}`} className={LINK}>{s.title}</Link>, s.author.name, s.genres.map((g) => g.name).join(', '), s.chapterCount, day(s.createdAt),
-            <AdultToggle key="a" id={s.id} title={s.title} initial={s.adult} />,
+            ...(isAdmin ? [<AdultToggle key="a" id={s.id} title={s.title} initial={s.adult} />] : []),
           ],
         }))}
       />
-      <ModerationQueue
+      {applications && <ModerationQueue
         title="Đơn đăng ký tác giả" empty="Không có đơn nào chờ duyệt." base="/api/v1/admin/author-applications"
         columns={['Người gửi', 'Bút danh', 'Giới thiệu', 'Link', 'Ngày gửi']}
         pager={pager(applications, 'don', 'Phân trang đơn đăng ký tác giả')}
@@ -82,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             day(a.createdAt),
           ],
         }))}
-      />
+      />}
       <ActionQueue
         title="Báo cáo" empty="Không có báo cáo nào cần xử lý." base="/api/v1/admin/reports" testId="report-row"
         columns={['Loại', 'Nội dung', 'Người viết', 'Truyện', 'Lượt báo cáo', 'Báo cáo gần nhất']}
@@ -104,7 +110,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           ],
         }))}
       />
-      <ActionQueue
+      {claims && <ActionQueue
         title="Khiếu nại bản quyền" empty="Không có khiếu nại nào đang mở." base="/api/v1/admin/copyright-claims" testId="claim-row"
         columns={['Truyện', 'Người gửi', 'Nội dung', 'Ngày gửi']}
         quick={{ action: 'dismiss', label: 'Bác bỏ' }}
@@ -122,12 +128,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             day(c.createdAt),
           ],
         }))}
-      />
+      />}
       <UsersTable
-        key={page} viewerId={viewer.id} initial={users.items} pager={pager(users, 'trang', 'Phân trang người dùng')}
+        key={page} viewerId={viewer.id} manage={isAdmin} initial={users.items} pager={pager(users, 'trang', 'Phân trang người dùng')}
         toolbar={<SearchForm id="users-q" label="Tìm theo tên hoặc email" value={params.q ?? ''} keep={Object.fromEntries(Object.entries(params).filter(([k]) => k !== 'q' && k !== 'trang'))} />}
       />
-      <DuplicatesTable items={duplicates} />
+      {duplicates && <DuplicatesTable items={duplicates} />}
     </div>
   )
 }

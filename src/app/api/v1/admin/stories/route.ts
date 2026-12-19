@@ -7,6 +7,6 @@ import { listModerationStories } from '@/server/services/admin'
 const query = z.object({ moderation: moderationSchema.optional(), page: optInt(), pageSize: optInt(1, 50) })
 
 export const GET = withRoute(async (req: Request) => {
-  await requireRole('admin')
+  await requireRole('admin', 'mod')
   return json(await listModerationStories(readQuery(req, query)))
 })

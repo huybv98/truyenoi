@@ -102,11 +102,11 @@ async function decideStory(id: string, moderation: 'approved' | 'rejected', note
 }
 
 export async function approveStory(id: string, viewer: Me | null): Promise<void> {
-  requireAdmin(viewer)
+  requireModerator(viewer)
   await decideStory(id, 'approved', null)
 }
 
 export async function rejectStory(id: string, note: string, viewer: Me | null): Promise<void> {
-  requireAdmin(viewer)
+  requireModerator(viewer)
   await decideStory(id, 'rejected', rejectNote(note))
 }

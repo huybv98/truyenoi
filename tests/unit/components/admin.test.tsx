@@ -181,3 +181,9 @@ describe('nhãn 18+ ở bảng duyệt', () => {
     expect(box).toHaveAttribute('aria-checked', 'true')
   })
 })
+it('mod: không có hạn mức và nút vai trò, vẫn gỡ khóa được', () => {
+  render(<UsersTable viewerId="u1" manage={false} initial={[user({ mutedUntil: '2099-01-01T00:00:00.000Z' })]} />)
+  expect(screen.queryByRole('columnheader', { name: /Hạn mức/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Sửa hạn mức|quyền tác giả/ })).toBeNull()
+  expect(screen.getByRole('button', { name: /Gỡ khóa/ })).toBeInTheDocument()
+})
