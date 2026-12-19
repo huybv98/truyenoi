@@ -28,7 +28,7 @@ const MAIN_SCREENS = ['/', '/kham-pha', '/tu-truyen', '/toi']
 // Owner's call (2026-12-13): these screens use the whole window width, not the 1120px reading column.
 const isWideScreen =(pathname: string) => /^\/(tac-gia|quan-tri)(\/|$)/.test(pathname) || pathname === '/thong-bao' || pathname === '/toi'
 
-export function SiteChrome({ viewer, genres, unread, children }: { viewer: Me | null; genres: Genre[]; unread: number; children: ReactNode }) {
+export function SiteChrome({ viewer, genres, unread, contactEmail, children }: { viewer: Me | null; genres: Genre[]; unread: number; contactEmail: string | null; children: ReactNode }) {
   const pathname = usePathname()
   const sp = useSearchParams()
   const title = screenTitle(pathname)
@@ -41,7 +41,7 @@ export function SiteChrome({ viewer, genres, unread, children }: { viewer: Me | 
       {/* The layout owns the one main landmark, so pages, 404 and error screens never nest a second one. */}
       <main className="flex-1">{children}</main>
       {/* The author and admin workspaces are tools, not a reading page: no marketing footer (its copy also collides with the quota labels). */}
-      {!pathname.startsWith('/tac-gia') && !pathname.startsWith('/quan-tri') && <Footer />}
+      {!pathname.startsWith('/tac-gia') && !pathname.startsWith('/quan-tri') && <Footer contactEmail={contactEmail} />}
       {MAIN_SCREENS.includes(pathname) && <BottomNav active={activeNavKey(pathname, sp)} />}
     </div>
     </UnreadProvider>

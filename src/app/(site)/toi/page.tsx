@@ -1,4 +1,4 @@
-import { Bell, BookBookmark, PenNib, PencilLine, ShieldCheck, UserCircle } from '@phosphor-icons/react/dist/ssr'
+import { Bell, BookBookmark, PenNib, PencilLine, Question, ShieldCheck, UserCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -52,6 +52,8 @@ export default async function Page() {
               : <Item href="/toi/dang-ky-tac-gia" icon={<PenNib size={20} aria-hidden />}>Đăng ký làm tác giả</Item>}
             {viewer.role === 'admin' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Quản trị</Item>}
             {viewer.role === 'mod' && <Item href="/quan-tri" icon={<ShieldCheck size={20} aria-hidden />}>Kiểm duyệt</Item>}
+            {/* The app has no footer, so the help and policy pages are reached from here. */}
+            <Item href="/thong-tin/huong-dan" icon={<Question size={20} aria-hidden />}>Trợ giúp và chính sách</Item>
             <SignOutButton backend={!isMockMode()} />
           </nav>
         )}

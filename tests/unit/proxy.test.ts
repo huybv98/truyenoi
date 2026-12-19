@@ -17,6 +17,11 @@ it('đăng nhập, đăng ký, quên và đặt lại mật khẩu mở cho khá
   for (const p of ['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau?token=t']) expect(loc(p), p).toBeNull()
 })
 
+it('trang thông tin mở cho khách, đường khác vẫn cần đăng nhập', () => {
+  for (const p of ['/thong-tin/dieu-khoan', '/thong-tin/lien-he']) expect(loc(p), p).toBeNull()
+  expect(loc('/thong-tin-gia')).toBe('http://x/dang-nhap?next=%2Fthong-tin-gia')
+})
+
 it('dữ liệu giả: có cookie vai trò thì cho qua', () => {
   expect(loc('/tu-truyen', 'mock_role=reader')).toBeNull()
 })

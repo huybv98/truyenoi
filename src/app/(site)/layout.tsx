@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { SessionRefresh } from '@/components/shell/SessionRefresh'
 import { SiteChrome } from '@/components/shell/SiteChrome'
+import { contactEmail } from '@/lib/info-pages'
 import { isMockMode } from '@/server/repo'
 import { unreadCount } from '@/server/services/notifications'
 import { listGenres } from '@/server/services/stories'
@@ -14,7 +15,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   // Counted on each layout render only (no polling): a load, a refresh, or coming back from the reader.
   const unread = await unreadCount(viewer.id)
   return (
-    <SiteChrome viewer={viewer} genres={genres} unread={unread}>
+    <SiteChrome viewer={viewer} genres={genres} unread={unread} contactEmail={contactEmail()}>
       {!isMockMode() && viewer && <SessionRefresh />}
       {children}
     </SiteChrome>

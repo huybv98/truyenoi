@@ -2,14 +2,15 @@ import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
 import { PRESETS } from '@/lib/story-query'
 
-// Pages behind "#" do not exist yet.
+const info = (title: string, slug: string): [string, string] => [title, `/thong-tin/${slug}`]
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: 'Khám phá', links: (['hot', 'done', 'updated', 'dich'] as const).map((k) => [PRESETS[k].title, `/kham-pha?list=${k}`]) },
-  { title: 'Hỗ trợ', links: [['Hướng dẫn sử dụng', '#'], ['Câu hỏi thường gặp', '#'], ['Đăng ký làm tác giả', '/toi/dang-ky-tac-gia'], ['Liên hệ', '#']] },
-  { title: 'Chính sách', links: [['Điều khoản sử dụng', '#'], ['Chính sách bảo mật', '#'], ['Bản quyền và khiếu nại', '#'], ['Quy định nội dung', '#']] },
+  { title: 'Hỗ trợ', links: [info('Hướng dẫn sử dụng', 'huong-dan'), info('Câu hỏi thường gặp', 'cau-hoi'), ['Đăng ký làm tác giả', '/toi/dang-ky-tac-gia'], info('Liên hệ', 'lien-he')] },
+  { title: 'Chính sách', links: [info('Điều khoản sử dụng', 'dieu-khoan'), info('Chính sách bảo mật', 'bao-mat'), info('Bản quyền và khiếu nại', 'ban-quyen'), info('Quy định nội dung', 'quy-dinh')] },
 ]
 
-export function Footer() {
+// contactEmail: CONTACT_EMAIL, read on the server; null when it is not set.
+export function Footer({ contactEmail }: { contactEmail: string | null }) {
   return (
     <footer className="mt-8 hidden border-t border-bd bg-sf2 md:block">
       <div className="container-page grid grid-cols-[2fr_1fr_1fr_1fr] gap-x-4 gap-y-6 py-6">
@@ -29,7 +30,7 @@ export function Footer() {
         ))}
         <div className="col-span-full flex justify-between border-t border-bd pt-3 text-xs text-mu">
           <span>© 2026 truyen.</span>
-          <span>Liên hệ: hotro@truyen.example</span>
+          <span>{contactEmail ? `Liên hệ: ${contactEmail}` : 'Email liên hệ sẽ được công bố khi ra mắt'}</span>
         </div>
       </div>
     </footer>
