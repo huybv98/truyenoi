@@ -206,7 +206,7 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 |---|---|---|---|
 | GET | `/author/dashboard` | `AuthorDashboard` | Chỉ hàm |
 | POST | `/author/stories` | `StoryInput` → `StoryDetail` 201. Truyện mới ở trạng thái `pending` (admin tạo thì `approved`) và chỉ hiện công khai sau khi admin duyệt (thêm 2026-12-13) | Có |
-| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13). Admin dùng PATCH này với `{ adult }` để gắn nhãn 18+ ở bảng duyệt (thêm 2026-12-13) | Có |
+| GET / PATCH | `/author/stories/{id}` | `StoryInput` (PATCH nhận một phần) → `StoryDetail`. Chủ truyện PATCH truyện `rejected` thì truyện quay về `pending` (thêm 2026-12-13). Admin dùng PATCH này với `{ adult }` để gắn nhãn 18+ ở bảng duyệt (thêm 2026-12-13). Đổi `type` khi truyện đã có chương (kể cả nháp) → 400 `fields.type` (thêm 2026-12-19) | Có |
 | GET | `/author/stories/{id}/chapters?status=draft|published|scheduled&page=` | `Paginated<AuthorChapter>`; chương chưa đăng (nháp, hẹn giờ) trước, rồi số chương giảm dần (`scheduled` thêm 2026-12-13) | Chỉ hàm |
 | POST | `/author/stories/{id}/chapters` | `ChapterInput` → `AuthorChapter` 201 (trạng thái `draft`); trùng `n` → 409 | Có |
 | GET / PATCH | `/author/chapters/{chapterId}` | `ChapterInput` → `AuthorChapter` | Có |

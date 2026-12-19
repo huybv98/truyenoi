@@ -264,3 +264,14 @@ it('chủ truyện bị hạ xuống người đọc (theo phiên) không còn �
   await expect(publishChapter('kiem-tam-id:1', reader)).rejects.toMatchObject({ status: 403 })
   await expect(updateStory('kiem-tam-id', reader, { title: 'x' })).rejects.toMatchObject({ status: 403 })
 })
+
+it('đổi loại truyện khi đã có chương bị từ chối, chưa có chương thì đổi được', async () => {
+  await expect(updateStory('kiem-tam-id', U1, { type: 'comic' })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', fields: { type: expect.any(String) } })
+  expect((await updateStory('kiem-tam-id', U1, { type: 'text', title: 'Giữ loại' })).title).toBe('Giữ loại')
+  const s = await createStory(U1, storyInput)
+  expect((await updateStory(s.id, U1, { type: 'comic' })).type).toBe('comic')
+  // A draft counts: its body would be read as the other type once published.
+  await updateStory(s.id, U1, { type: 'text' })
+  await createChapter(s.id, U1, { n: 1, title: 'a', paragraphs: ['a'] })
+  await expect(updateStory(s.id, U1, { type: 'comic' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+})

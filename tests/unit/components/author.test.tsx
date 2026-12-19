@@ -503,3 +503,16 @@ describe('StoryForm nhãn 18+', () => {
     expect(JSON.parse(h.apiFetch.mock.calls[0][2].body)).toMatchObject({ adult: false })
   })
 })
+
+describe('StoryForm khóa loại truyện', () => {
+  const initial = { title: 'T', type: 'text' as const, translated: false, genres: [], status: 'ongoing' as const, description: '', coverKey: null }
+  it('truyện đã có chương: không chọn được loại khác', () => {
+    render(<StoryForm genres={[]} imageRemaining={1e9} storyId="s" initial={initial} typeLocked />)
+    expect(screen.getByRole('button', { name: 'Truyện tranh' })).toBeDisabled()
+    expect(screen.getByText('Truyện đã có chương nên không đổi được loại truyện.')).toBeInTheDocument()
+  })
+  it('chưa có chương: đổi được', () => {
+    render(<StoryForm genres={[]} imageRemaining={1e9} storyId="s" initial={initial} />)
+    expect(screen.getByRole('button', { name: 'Truyện tranh' })).toBeEnabled()
+  })
+})

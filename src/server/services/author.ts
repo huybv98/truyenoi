@@ -78,11 +78,17 @@ export async function getAuthorStory(storyId: string, viewer: Me | null): Promis
   return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult }
 }
 
+const TYPE_LOCKED = 'Truyện đã có chương nên không đổi được loại truyện'
+
 export async function updateStory(storyId: string, viewer: Me | null, patch: Partial<StoryInput>): Promise<StoryDetail> {
   const repo = getRepo()
   const s = await requireStoryAccess(storyId, viewer)
   const genres = await repo.listGenres()
   validateStory(patch, genres.map((g) => g.slug), false)
+  // Chapter bodies are stored per type (paragraphs or pages); switching type would leave every chapter, drafts included, unreadable.
+  if (patch.type !== undefined && patch.type !== s.type && (await repo.listAuthorChapterPage(s.id, { page: 1, pageSize: 1 })).total > 0) {
+    throw invalid({ type: TYPE_LOCKED })
+  }
   if (patch.coverKey && patch.coverKey !== s.coverKey) await verifyNewKeys('cover', [patch.coverKey], payerFor(s, requireSession(viewer)), 'coverKey')
   await repo.updateStory(s.id, {
     title: patch.title?.trim(), type: patch.type, status: patch.status, translated: patch.translated,

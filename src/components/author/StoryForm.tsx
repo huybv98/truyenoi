@@ -22,7 +22,8 @@ import { errText, uploadFile } from './uploadFile'
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null, adult: false }
 
 // coverUrl is the stored cover's URL; the form keeps only its key.
-export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number }) {
+// typeLocked: the story has chapters, whose bodies only fit the current type, so the server refuses a type change.
+export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, typeLocked = false }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number; typeLocked?: boolean }) {
   const router = useRouter()
   const toast = useToast()
   const [v, setV] = useState<StoryInput>(initial ?? EMPTY)
@@ -97,7 +98,12 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining }
         {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
 
         <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
-          <div className="grid gap-2"><Label>Loại truyện</Label><Segmented label="Loại truyện" value={v.type} onChange={(x) => set('type', x)} options={[{ value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }]} /></div>
+          <div className="grid gap-2">
+            <Label>Loại truyện</Label>
+            <Segmented label="Loại truyện" value={v.type} onChange={(x) => set('type', x)} options={[{ value: 'text', label: 'Tiểu thuyết', disabled: typeLocked && v.type !== 'text' }, { value: 'comic', label: 'Truyện tranh', disabled: typeLocked && v.type !== 'comic' }]} />
+            {typeLocked && !errors.type && <p className="text-body text-mu">Truyện đã có chương nên không đổi được loại truyện.</p>}
+            {errors.type && <p role="alert" className="text-body text-destructive">{errors.type}</p>}
+          </div>
           <div className="grid gap-2"><Label>Nguồn</Label><Segmented label="Nguồn" value={v.translated ? 'dich' : 'sang'} onChange={(x) => set('translated', x === 'dich')} options={[{ value: 'sang', label: 'Sáng tác' }, { value: 'dich', label: 'Truyện dịch' }]} /></div>
         </div>
 
