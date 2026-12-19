@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm'
 import type { Me } from '@/lib/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as reportRoute } from '@/app/api/v1/comments/[id]/report/route'
+import { DELETE as unlikeRoute, PUT as likeRoute } from '@/app/api/v1/comments/[id]/like/route'
 import { POST as commentRoute } from '@/app/api/v1/stories/[slug]/comments/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
@@ -144,6 +145,20 @@ it('báo cáo và presign cũng bị giới hạn theo người dùng', async ()
   const presign = await presignRoute(new Request('http://x', { method: 'POST', body: JSON.stringify({ kind: 'cover', contentType: 'image/webp', sizeBytes: 100 }) }))
   expect(presign.status).toBe(429)
   expect(await presign.json()).toEqual(RATE_LIMITED)
+})
+
+it('thích bình luận cũng bị giới hạn theo người dùng, cả thích lẫn bỏ thích', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2030-01-01T00:00:05Z'))
+  await db().insert(rateLimits).values({ key: 'like:u1', windowStart: new Date('2030-01-01T00:00:00Z'), count: 60 })
+  viewer = U1
+  const ctx = { params: Promise.resolve({ id: 'c1' }) }
+  for (const r of [await likeRoute(new Request('http://x', { method: 'PUT' }), ctx), await unlikeRoute(new Request('http://x', { method: 'DELETE' }), ctx)]) {
+    expect(r.status).toBe(429)
+    expect(await r.json()).toEqual(RATE_LIMITED)
+  }
+  viewer = KHAC
+  expect((await likeRoute(new Request('http://x', { method: 'PUT' }), ctx)).status).toBe(200)
 })
 
 it('cron dọn dòng giới hạn tốc độ có cửa sổ đã hết quá một ngày, giữ dòng chưa tới', async () => {
