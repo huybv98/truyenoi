@@ -86,7 +86,8 @@ export function ReaderShell({ title, progressText, backHref, tools, panels, bg, 
       )}
       {isWeb ? <ToolRail tools={tools} bg={bg} fg={fg} /> : (
         // Spec C 6.8: a floating bar 16px off the edges; it keeps the reading background so it never glares over a dark page.
-        <footer className={cn('absolute inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-current/15 shadow-3', hide('translate-y-[calc(100%+2rem+env(safe-area-inset-bottom))]'))} style={{ background: bg }}>
+        // md:hidden: before hydration a desktop also renders this bar (isWeb is still false); CSS hides it so nothing clicks it.
+        <footer className={cn('absolute inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-current/15 shadow-3 md:hidden', hide('translate-y-[calc(100%+2rem+env(safe-area-inset-bottom))]'))} style={{ background: bg }}>
           {footer && <div className="px-5 pt-4">{footer}</div>}
           <BottomTools tools={tools} progressText={progressText} />
         </footer>
