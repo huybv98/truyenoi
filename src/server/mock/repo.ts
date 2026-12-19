@@ -423,7 +423,8 @@ export const mockRepo: Repo = {
     if (a?.status !== 'pending') return false
     Object.assign(a, { status: d.status, note: d.note, decidedAt: new Date(d.now).toISOString(), decidedBy: d.by })
     const u = st().users.find((x) => x.id === a.userId)
-    if (d.status === 'approved' && u && u.role !== 'admin') u.role = 'author'
+    // Only a reader is promoted, as in the Postgres repo.
+    if (d.status === 'approved' && u?.role === 'reader') u.role = 'author'
     pushNotice(d.notice)
     return true
   },

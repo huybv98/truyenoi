@@ -9,6 +9,7 @@ const toApplication = (a: ApplicationRow): AuthorApplication => ({
   id: a.id, penName: a.penName, intro: a.intro, sampleUrl: a.sampleUrl, status: a.status, note: a.note, createdAt: a.createdAt, decidedAt: a.decidedAt,
 })
 const conflict = (message: string) => new AppError('CONFLICT', 409, message)
+export const MOD_CANNOT_APPLY = 'Tài khoản kiểm duyệt không đăng ký tác giả được, hãy liên hệ quản trị viên'
 
 export async function getMyApplication(viewer: Me | null): Promise<AuthorApplication | null> {
   const a = await getRepo().findLatestApplication(requireSession(viewer).id)
@@ -20,6 +21,8 @@ export async function submitApplication(viewer: Me | null, input: AuthorApplicat
   const repo = getRepo()
   const me = requireSession(viewer)
   if (me.role === 'author' || me.role === 'admin') throw conflict('Bạn đã có quyền đăng truyện')
+  // A user has one role, so approving would turn a mod into an author and silently drop the moderation rights.
+  if (me.role === 'mod') throw conflict(MOD_CANNOT_APPLY)
   const fields = applicationErrors(input)
   if (Object.keys(fields).length) throw invalid(fields)
   const last = await repo.findLatestApplication(me.id)

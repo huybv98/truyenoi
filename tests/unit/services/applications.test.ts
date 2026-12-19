@@ -28,6 +28,15 @@ it('tác giả và admin (theo phiên) không cần gửi đơn', async () => {
     await expect(submitApplication(viewerOf('u-kiem-khach', r), input)).rejects.toMatchObject({ status: 409, message: 'Bạn đã có quyền đăng truyện' })
   }
 })
+it('mod (theo phiên) không gửi đơn tác giả: duyệt sẽ làm mất quyền kiểm duyệt', async () => {
+  await expect(submitApplication(viewerOf('u-kiem-khach', 'mod'), input)).rejects.toMatchObject({ status: 409, message: 'Tài khoản kiểm duyệt không đăng ký tác giả được, hãy liên hệ quản trị viên' })
+})
+it('duyệt đơn của người đã thành mod sau khi gửi: giữ vai trò mod', async () => {
+  const a = await submitApplication(READER, input)
+  await getRepo().updateUser('u-kiem-khach', { role: 'mod' })
+  await approveApplication(a.id, ADMIN)
+  expect(await role('u-kiem-khach')).toBe('mod')
+})
 it('admin thấy đơn cũ trước, kèm tên và email', async () => {
   const a = await submitApplication(READER, input)
   const list = await listAuthorApplications()

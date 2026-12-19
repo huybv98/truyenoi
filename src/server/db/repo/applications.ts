@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, ne, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, type SQL } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { authorApplications, user } from '@/server/db/schema'
 import type { ApplicationRow, Repo } from '@/server/repo'
@@ -44,7 +44,8 @@ export const applicationMethods: ApplicationMethods = {
         .where(and(eq(authorApplications.id, id), eq(authorApplications.status, 'pending'))).returning({ userId: authorApplications.userId })
       if (!r) return false
       if (d.status === 'approved') {
-        await tx.update(user).set({ role: 'author', updatedAt: new Date(d.now) }).where(and(eq(user.id, r.userId), ne(user.role, 'admin')))
+        // Only a reader is promoted: a user made mod or admin while the application waited keeps that role.
+        await tx.update(user).set({ role: 'author', updatedAt: new Date(d.now) }).where(and(eq(user.id, r.userId), eq(user.role, 'reader')))
       }
       await insertNotice(tx, d.notice)
       return true
