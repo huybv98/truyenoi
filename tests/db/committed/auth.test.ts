@@ -122,6 +122,6 @@ it('tài khoản seed minhan@example.com đăng nhập được bằng matkhau-d
 it('grantAdmin đổi vai trò thành admin, email lạ thì NOT_FOUND', async () => {
   const email = newEmail()
   await signUp(email)
-  expect(await grantAdmin(email)).toEqual({ id: await userId(email), name: 'Người Thử', email, role: 'admin', imageQuotaBytes: null, audioQuotaBytes: null })
+  expect(await grantAdmin(email)).toEqual({ id: await userId(email), name: 'Người Thử', email, role: 'admin', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null })
   await expect(grantAdmin(newEmail())).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 })
 })
