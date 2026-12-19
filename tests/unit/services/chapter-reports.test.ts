@@ -91,3 +91,6 @@ it.skipIf(isMockMode())('giới hạn 10 báo lỗi mỗi giờ cho một ngư�
   for (let n = 1; n <= 10; n++) await reportChapter(SLUG, n, READER, { reason: 'typo' })
   await expect(reportChapter(SLUG, 11, READER, { reason: 'typo' })).rejects.toMatchObject({ status: 429 })
 })
+it('số chương vượt kiểu integer của Postgres là 404, không phải 500', async () => {
+  await expect(reportChapter(SLUG, 2 ** 31, READER, { reason: 'typo' })).rejects.toMatchObject({ status: 404 })
+})

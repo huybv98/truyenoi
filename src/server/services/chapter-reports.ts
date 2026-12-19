@@ -5,7 +5,7 @@ import { vnDay } from '@/lib/vn-day'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { getRepo } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, requireSession, requireStoryAccess, requireUser } from './shared'
+import { findStoryRow, fitsChapterN, invalid, notFound, nowIso, requireSession, requireStoryAccess, requireUser } from './shared'
 
 // "Báo lỗi chương" (spec 2026-12-19 B4). A reader may hold one open report per chapter; the owner, or a moderator in the
 // report queue, closes them all at once when the chapter is fixed.
@@ -18,7 +18,7 @@ export async function reportChapter(slug: string, n: number, viewer: Me | null, 
   const note = input.note?.trim() || null
   if (note && note.length > NOTE_MAX) throw invalid({ note: `Ghi chú tối đa ${NOTE_MAX} ký tự` })
   const story = await findStoryRow(slug)
-  const chapter = story && Number.isInteger(n) ? await getRepo().findChapter(story.id, n) : null
+  const chapter = story && Number.isInteger(n) && fitsChapterN(n) ? await getRepo().findChapter(story.id, n) : null
   if (!story || !chapter || chapter.status !== 'published') throw notFound('Không tìm thấy chương')
   await rateLimit(`report-chapter:${user.id}`, REPORTS_PER_HOUR, 3600)
   const now = nowIso()
