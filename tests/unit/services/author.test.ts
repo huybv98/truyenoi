@@ -257,3 +257,10 @@ describe('getAuthorChapterContext', () => {
     expect(ctx).toMatchObject({ storyId: 'kiem-tam-id', type: 'text', input: { n: 902, title: 'Chín', paragraphs: ['a'] } })
   })
 })
+
+it('chủ truyện bị hạ xuống người đọc (theo phiên) không còn đăng, gỡ audio, sửa chương', async () => {
+  const reader = viewerOf('u1', 'reader')
+  await expect(removeChapterAudio('kiem-tam-id:1', reader)).rejects.toMatchObject({ status: 403 })
+  await expect(publishChapter('kiem-tam-id:1', reader)).rejects.toMatchObject({ status: 403 })
+  await expect(updateStory('kiem-tam-id', reader, { title: 'x' })).rejects.toMatchObject({ status: 403 })
+})

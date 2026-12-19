@@ -82,8 +82,10 @@ export function requireSession(viewer: Me | null): Me {
 }
 
 // Owner or admin only; the role is the SESSION role (the stored role of the mock user can differ). No viewer is 401, a non-owner is 403.
+// An owner whose role was taken away keeps ownerId, so the role is checked here too: some routes (audio delete, publish) have no role guard.
 export async function requireStoryAccess(storyId: string, viewer: Me | null): Promise<StoryRow> {
   const me = requireSession(viewer)
+  if (me.role !== 'author' && me.role !== 'admin') throw forbidden()
   const story = await getRepo().findStoryById(storyId)
   if (!story) throw notFound('Không tìm thấy truyện')
   if (story.ownerId !== me.id && me.role !== 'admin') throw forbidden()
