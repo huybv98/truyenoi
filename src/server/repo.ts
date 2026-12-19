@@ -25,7 +25,7 @@ export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSiz
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
 export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation; adult?: boolean } // adult defaults to false
-export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult' | 'editorPick'>> & { genres?: string[] }
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult' | 'editorPick'>> & { genres?: string[]; bannerKey?: string | null } // bannerKey null removes the banner
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }

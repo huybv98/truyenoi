@@ -68,4 +68,28 @@ test.describe('quản lý truyện', () => {
     expect((await page.request.delete(`/api/v1/admin/stories/${s.id}`)).status()).toBe(404)
     created = null
   })
+
+  test('đặt rồi gỡ banner', async ({ page }) => {
+    const s = created!
+    await page.goto(`/quan-tri/truyen?q=${encodeURIComponent(s.title)}`)
+    const row = page.getByTestId('admin-story').filter({ hasText: s.title })
+    // A 900x450 PNG drawn in the page: the dialog cuts it to 3:1 and encodes WebP, as with a real photo.
+    const png = await page.evaluate(() => {
+      const c = document.createElement('canvas')
+      Object.assign(c, { width: 900, height: 450 })
+      const ctx = c.getContext('2d')!
+      ctx.fillStyle = '#3a7'; ctx.fillRect(0, 0, 900, 450)
+      return c.toDataURL('image/png').split(',')[1]
+    })
+    await row.getByRole('button', { name: `Đặt banner của ${s.title}` }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Ảnh mới').setInputFiles({ name: 'banner.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+    await dialog.getByRole('button', { name: 'Tải lên' }).click()
+    await expect(dialog).toHaveCount(0)
+    await row.getByRole('button', { name: `Đổi banner của ${s.title}` }).click()
+    await expect(dialog.getByRole('img', { name: `Banner hiện tại của ${s.title}` })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Gỡ banner' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(row.getByRole('button', { name: `Đặt banner của ${s.title}` })).toBeVisible()
+  })
 })

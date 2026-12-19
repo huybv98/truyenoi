@@ -165,6 +165,7 @@ export const mockRepo: Repo = {
       description: p.description ?? s.description, summary: p.summary ?? s.summary,
       moderation: p.moderation ?? s.moderation, adult: p.adult ?? s.adult, editorPick: p.editorPick ?? s.editorPick, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
+      ...(p.bannerKey !== undefined && { bannerUrl: p.bannerKey === null ? null : resolveUploadKey('banner', p.bannerKey) }),
     })
   },
   async deleteStory(id) {

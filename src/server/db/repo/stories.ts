@@ -143,14 +143,18 @@ export const storyMethods: StoryMethods = {
   },
   async updateStory(id, { genres: slugs, title, ...patch }) {
     await db().transaction(async (tx) => {
-      const [old] = patch.coverKey === undefined ? [] : await tx.select({ coverKey: stories.coverKey }).from(stories).where(eq(stories.id, id))
+      const [old] = patch.coverKey === undefined && patch.bannerKey === undefined ? [] : await tx.select({ coverKey: stories.coverKey, bannerKey: stories.bannerKey }).from(stories).where(eq(stories.id, id))
       const set = { ...patch, ...(title !== undefined && { title, titleNorm: norm(title) }) }
       // Undefined fields are skipped by drizzle; an all-undefined patch must not issue an empty UPDATE.
       if (Object.values(set).some((v) => v !== undefined)) await tx.update(stories).set(set).where(eq(stories.id, id))
       if (slugs) await setGenres(tx, id, slugs)
-      if (old && old.coverKey !== patch.coverKey) {
+      if (old && patch.coverKey !== undefined && old.coverKey !== patch.coverKey) {
         await attachKeys(tx, [patch.coverKey])
         await releaseKeys(tx, [old.coverKey])
+      }
+      if (old && patch.bannerKey !== undefined && old.bannerKey !== patch.bannerKey) {
+        await attachKeys(tx, [patch.bannerKey])
+        await releaseKeys(tx, [old.bannerKey])
       }
     }).catch(genreGone)
   },

@@ -42,7 +42,7 @@ export async function presignUpload(viewer: Me, story: StoryRow | null, key: str
 export async function verifyNewKeys(kind: UploadKind, keys: string[], payerId: string, field: string): Promise<Map<string, VerifiedFile>> {
   const unique = [...new Set(keys)]
   // shortcut: mock mode has no file store, so nothing is checked and every file gets the mock page size and size estimate.
-  if (isMockMode()) return new Map(unique.map((k) => [k, { sizeBytes: MOCK_FILE_BYTES[kind], width: 360, height: 480 }]))
+  if (isMockMode()) return new Map(unique.map((k) => [k, { sizeBytes: MOCK_FILE_BYTES[kind], ...(kind === 'banner' ? { width: 1500, height: 500 } : { width: 360, height: 480 }) }]))
   const out = new Map<string, VerifiedFile>()
   if (!unique.length) return out
   const repo = getRepo()

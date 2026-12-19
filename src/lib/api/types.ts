@@ -95,7 +95,7 @@ export interface AuthorChapter { id: string; n: number; title: string; status: '
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
 
-export type UploadKind = 'cover' | 'page' | 'audio';
+export type UploadKind = 'cover' | 'page' | 'audio' | 'banner'; // banner: ảnh băng chuyền trang chủ 3:1 (thêm 2026-12-19)
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
 export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
 
@@ -107,7 +107,7 @@ export interface AdminUser { id: string; name: string; email: string; role: Role
 export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // bút danh 2–50, giới thiệu 10–1000 ký tự, link http(s) không bắt buộc
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } }
-export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null }
+export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null; bannerUrl: string | null } // bannerUrl thêm 2026-12-19
 export type ReportKind = 'comment' | 'review';
 // Một dòng cho mỗi nội dung bị báo cáo. body cắt 200 ký tự; stars chỉ có ở review; reasons: tối đa 3 lý do mới nhất.
 export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }

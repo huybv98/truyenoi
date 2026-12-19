@@ -69,7 +69,7 @@ it('tệp sao lưu tính vào tổng R2: cùng ảnh và audio đủ 90% thì ch
   backups.bytes = GiB
   const u = await storageUsage()
   expect(u.r2).toEqual({ imageBytes: 5 * GiB, audioBytes: 3 * GiB, backupBytes: GiB, limitBytes: 10 * GiB })
-  expect(u.blocked).toEqual(['cover', 'page', 'audio'])
+  expect(u.blocked).toEqual(['cover', 'page', 'audio', 'banner'])
   await checkUsageAlerts(new Date().toISOString())
   expect(await repo.listAlerts()).toContain('r2')
 })

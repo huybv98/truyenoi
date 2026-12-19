@@ -8,6 +8,7 @@ import type { AdminStory } from '@/lib/api/types'
 import { apiFetch } from '@/lib/api/client'
 import { adminStorySchema } from '@/lib/api/schemas'
 import { AdultToggle } from '@/components/admin/AdultToggle'
+import { BannerDialog } from '@/components/admin/BannerDialog'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -53,6 +54,7 @@ export function AdminStoriesTable({ rows }: { rows: AdminStoryRow[] }) {
   const [deleting, setDeleting] = useState<AdminStory | null>(null)
   const [typed, setTyped] = useState('')
   const [delErr, setDelErr] = useState('')
+  const [banner, setBanner] = useState<AdminStory | null>(null)
 
   async function restore(s: AdminStory) {
     setBusy(true); setErr('')
@@ -70,7 +72,7 @@ export function AdminStoriesTable({ rows }: { rows: AdminStoryRow[] }) {
       {err && <p role="alert" className="pb-2 text-body text-destructive">{err}</p>}
       <div className="overflow-x-auto rounded-2xl border border-line bg-sf p-2 shadow-3">
         <table className="w-full min-w-[900px] border-collapse text-left text-body whitespace-nowrap">
-          <thead><tr className="text-mu">{['Bìa', 'Truyện', 'Tác giả', 'Số chương', 'Trạng thái', '18+', 'BTV đề cử'].map((c) => <th key={c} className={HEAD}>{c}</th>)}<th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
+          <thead><tr className="text-mu">{['Bìa', 'Truyện', 'Tác giả', 'Số chương', 'Trạng thái', '18+', 'BTV đề cử', 'Banner'].map((c) => <th key={c} className={HEAD}>{c}</th>)}<th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
           <tbody>
             {rows.map((r) => {
               const s = r.story
@@ -83,6 +85,9 @@ export function AdminStoriesTable({ rows }: { rows: AdminStoryRow[] }) {
                   <td className="px-3 py-2">{statusText(r)}</td>
                   <td className="px-3 py-2"><AdultToggle id={s.id} title={s.title} initial={s.adult} /></td>
                   <td className="px-3 py-2"><EditorPickToggle story={s} /></td>
+                  <td className="px-3 py-2">
+                    <Button variant="ghost" size="sm" aria-label={`${s.bannerUrl ? 'Đổi' : 'Đặt'} banner của ${s.title}`} onClick={() => setBanner(s)}>{s.bannerUrl ? 'Đổi' : 'Đặt'}</Button>
+                  </td>
                   <td className="space-x-1.5 px-3 py-2">
                     <Button asChild variant="outline" size="sm"><Link href={`/tac-gia/truyen/${encodeURIComponent(s.id)}/sua`} aria-label={`Sửa ${s.title}`}>Sửa</Link></Button>
                     <Button asChild variant="outline" size="sm"><Link href={`/tac-gia/truyen/${encodeURIComponent(s.id)}/chuong`} aria-label={`Chương của ${s.title}`}>Chương</Link></Button>
@@ -95,6 +100,7 @@ export function AdminStoriesTable({ rows }: { rows: AdminStoryRow[] }) {
           </tbody>
         </table>
       </div>
+      {banner && <BannerDialog story={banner} onClose={() => setBanner(null)} />}
       <Dialog open={deleting !== null} onOpenChange={(o) => { if (!o) setDeleting(null) }}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>

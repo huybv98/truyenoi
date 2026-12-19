@@ -24,7 +24,7 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
       .where(ownerId === undefined ? undefined : and(ne(uploads.status, 'orphaned'), eq(uploads.ownerId, ownerId)))
       .groupBy(uploads.kind)
     const of = (kind: string) => rows.find((r) => r.kind === kind)?.bytes ?? 0
-    return { image: of('cover') + of('page'), audio: of('audio') }
+    return { image: of('cover') + of('page') + of('banner'), audio: of('audio') }
   },
   async dbSizeBytes() {
     const { rows: [r] } = await db().execute<{ size: string }>(sql`select pg_database_size(current_database()) as size`)

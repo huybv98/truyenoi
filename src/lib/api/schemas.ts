@@ -32,7 +32,8 @@ export const reviewSchema: z.ZodType<Review> = z.object({
 
 export const storySummarySchema: z.ZodType<StorySummary> = z.object(storySummaryShape)
 
-export const adminStorySchema: z.ZodType<AdminStory> = z.object({ ...storySummaryShape, moderation: moderationSchema, moderationNote: z.string().nullable() })
+// bannerUrl added later: a server without the field has no banners.
+export const adminStorySchema: z.ZodType<AdminStory> = z.object({ ...storySummaryShape, moderation: moderationSchema, moderationNote: z.string().nullable(), bannerUrl: z.string().nullable().default(null) })
 
 const authorApplicationShape = {
   id: z.string(), penName: z.string(), intro: z.string(), sampleUrl: z.string().nullable(), status: moderationSchema, note: z.string().nullable(),
@@ -109,7 +110,7 @@ export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uplo
 
 // Request bodies (also used by route handlers).
 // Upload keys come from presign (`cover/<uuid>.webp` ...); an already-resolved mock asset path is also accepted so seeded values round-trip through edit forms.
-export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/ }
+export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/, banner: /^banner\/[\w-]+\.webp$/ }
 export const MOCK_ASSET = /^\/mock\/(img|audio)\/[\w.-]+$/
 export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().refine((k) => UPLOAD_KEY[kind].test(k) || MOCK_ASSET.test(k), 'Khóa tệp không hợp lệ')
 export const storyInputSchema = z.object({

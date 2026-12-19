@@ -8,8 +8,8 @@ import { requireStoryAccess } from '@/server/services/shared'
 import { assertUpload, payerFor, presignUpload } from '@/server/services/uploads'
 import { authorQuotas, storageUsage } from '@/server/services/usage'
 
-const body = z.object({ kind: z.enum(['cover', 'page', 'audio']), contentType: z.string(), sizeBytes: z.number().int().positive(), storyId: z.string().optional() })
-const EXT = { cover: 'webp', page: 'webp', audio: 'mp3' }
+const body = z.object({ kind: z.enum(['cover', 'page', 'audio', 'banner']), contentType: z.string(), sizeBytes: z.number().int().positive(), storyId: z.string().optional() })
+const EXT = { cover: 'webp', page: 'webp', audio: 'mp3', banner: 'webp' }
 const EXPIRES_SEC = 15 * 60
 // Generous: a comic chapter presigns one URL per page.
 const PRESIGN_LIMIT = 120
@@ -19,6 +19,9 @@ export const POST = withRoute(async (req: Request) => {
   const viewer = await requireAuthorRole()
   await rateLimit(`presign:${viewer.id}`, PRESIGN_LIMIT, PRESIGN_WINDOW_SEC)
   const input = await readBody(req, body)
+  // Banners are set by admins for a story's place on the home carousel; the story's owner pays, as for any file of the story.
+  if (input.kind === 'banner' && viewer.role !== 'admin') throw new AppError('FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này')
+  if (input.kind === 'banner' && !input.storyId) throw new AppError('VALIDATION_ERROR', 400, 'Dữ liệu không hợp lệ', { storyId: 'Banner phải thuộc một truyện' })
   const story = input.storyId ? await requireStoryAccess(input.storyId, viewer) : null
   if ((await storageUsage()).blocked.includes(input.kind)) throw new AppError('UPLOAD_BLOCKED', 503, 'Hệ thống tạm chặn tải lên loại tệp này, vui lòng thử lại sau')
   const key = `${input.kind}/${crypto.randomUUID()}.${EXT[input.kind]}`

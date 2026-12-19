@@ -173,12 +173,12 @@ export const chapterAudio = pgTable('chapter_audio', {
 export const uploads = pgTable('uploads', {
   key: text().primaryKey(),
   ownerId: text().references(() => user.id, { onDelete: 'set null' }),
-  kind: text({ enum: ['cover', 'page', 'audio'] }).notNull(),
+  kind: text({ enum: ['cover', 'page', 'audio', 'banner'] }).notNull(),
   sizeBytes: bigint({ mode: 'number' }).notNull(),
   status: text({ enum: ['pending', 'attached', 'orphaned'] }).notNull().default('pending'),
   createdAt: createdAt(),
 }, (t) => [
-  check('uploads_kind_check', sql`${t.kind} in ('cover','page','audio')`),
+  check('uploads_kind_check', sql`${t.kind} in ('cover','page','audio','banner')`),
   check('uploads_status_check', sql`${t.status} in ('pending','attached','orphaned')`),
   index().on(t.ownerId, t.status),
 ])

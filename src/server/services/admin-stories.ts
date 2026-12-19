@@ -4,7 +4,9 @@ import { AppError } from '@/server/http'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { requireAdmin, toAdminStory } from './admin'
 import { TAKEDOWN_NOTE } from './claims'
-import { notFound, nowIso, pageArgs, toPaginated } from './shared'
+import { BANNER_RATIO, BANNER_RATIO_SLACK } from '@/lib/upload'
+import { invalid, notFound, nowIso, pageArgs, toPaginated } from './shared'
+import { payerFor, verifyNewKeys } from './uploads'
 
 // 'taken-down' is a rejection with the copyright note: only those can be restored here.
 export type AdminStoryStatus = Moderation | 'taken-down'
@@ -27,11 +29,23 @@ async function findOr404(id: string): Promise<StoryRow> {
   return s
 }
 
-// "BTV đề cử" in the admin story table.
-export async function setStoryFlags(id: string, patch: { editorPick?: boolean }, viewer: Me | null): Promise<AdminStory> {
-  requireAdmin(viewer)
-  await findOr404(id)
-  await getRepo().updateStory(id, { editorPick: patch.editorPick })
+const ratioOk = (w: number, h: number) => h > 0 && Math.abs(w / h - BANNER_RATIO) <= BANNER_RATIO * BANNER_RATIO_SLACK
+
+// "BTV đề cử" and the home carousel banner in the admin story table. A new banner is checked and measured like a cover,
+// billed to the story's owner; null removes the banner and frees its file.
+export async function setStoryFlags(id: string, patch: { editorPick?: boolean; bannerKey?: string | null }, viewer: Me | null): Promise<AdminStory> {
+  const me = requireAdmin(viewer)
+  const s = await findOr404(id)
+  const key = patch.bannerKey
+  if (key) {
+    const f = (await verifyNewKeys('banner', [key], payerFor(s, me), 'bannerKey')).get(key)
+    if (!f?.width || !f.height || !ratioOk(f.width, f.height)) {
+      // It can never be attached now, so cleanup may delete it right away.
+      await getRepo().markUploads([key], 'orphaned')
+      throw invalid({ bannerKey: 'Ảnh banner phải có tỉ lệ 3:1' })
+    }
+  }
+  await getRepo().updateStory(id, { editorPick: patch.editorPick, bannerKey: key })
   return toAdminStory(await findOr404(id))
 }
 

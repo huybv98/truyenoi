@@ -7,6 +7,7 @@ import { db } from '@/server/db/client'
 import { uploads } from '@/server/db/schema'
 import { getRepo, type UploadRow } from '@/server/repo'
 import { deleteStory, mergeStory } from '@/server/services/admin'
+import { setStoryFlags } from '@/server/services/admin-stories'
 import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { headObject, putObject } from '@/server/storage'
 
@@ -20,7 +21,7 @@ const KHAC = me('u-khac', 'author')
 const ADMIN = me('u-thu-ha', 'admin')
 
 const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'
-const TYPE = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' } as const
+const TYPE = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg', banner: 'image/webp' } as const
 type Kind = keyof typeof TYPE
 const HOUR = 3600_000
 
@@ -309,4 +310,40 @@ it('cron sai hoặc thiếu Bearer thì 401', async () => {
     expect(r.status).toBe(401)
     expect(await errorCode(r)).toBe('UNAUTHENTICATED')
   }
+})
+
+describe('banner', () => {
+  it('chỉ admin xin được URL tải banner, và phải kèm truyện', async () => {
+    expect((await presign(U1, 'banner', 1000, 'hai-tac-id')).status).toBe(403)
+    expect((await presign(ADMIN, 'banner', 1000)).status).toBe(400)
+    expect((await presign(ADMIN, 'banner', 1024 ** 2 + 1, 'hai-tac-id')).status).toBe(413)
+  })
+  it('admin đặt banner: tính vào hạn mức ảnh của chủ truyện; đổi banner thì ảnh cũ thành orphaned, gỡ thì ảnh mới cũng vậy', async () => {
+    const before = (await getRepo().storageUsed('u1')).image
+    const bytes = await webp(1500, 500)
+    const a = await upload(ADMIN, 'banner', bytes, 'hai-tac-id')
+    expect((await getRepo().findUploads([a]))[0]).toMatchObject({ ownerId: 'u1', kind: 'banner' })
+    // Pending at its declared size, already on the owner's image quota.
+    expect((await getRepo().storageUsed('u1')).image).toBe(before + bytes.length)
+    const s = await setStoryFlags('hai-tac-id', { bannerKey: a }, ADMIN)
+    expect(s.bannerUrl).toContain(a)
+    const old = (await getRepo().findUploads([a]))[0]
+    expect(old.status).toBe('attached')
+    const b = await upload(ADMIN, 'banner', await webp(1200, 400), 'hai-tac-id')
+    await setStoryFlags('hai-tac-id', { bannerKey: b }, ADMIN)
+    expect(await statusOf([a, b])).toEqual({ [a]: 'orphaned', [b]: 'attached' })
+    expect((await setStoryFlags('hai-tac-id', { bannerKey: null }, ADMIN)).bannerUrl).toBeNull()
+    expect(await statusOf([b])).toEqual({ [b]: 'orphaned' })
+  })
+  it('banner không đúng 3:1 bị 400 và có thể dọn ngay', async () => {
+    const key = await upload(ADMIN, 'banner', await webp(1000, 500), 'hai-tac-id')
+    await expect(setStoryFlags('hai-tac-id', { bannerKey: key }, ADMIN)).rejects.toMatchObject({ status: 400, fields: { bannerKey: 'Ảnh banner phải có tỉ lệ 3:1' } })
+    expect(await statusOf([key])).toEqual({ [key]: 'orphaned' })
+  })
+  it('xóa truyện giải phóng banner', async () => {
+    const key = await upload(ADMIN, 'banner', await webp(1500, 500), 'hai-tac-id')
+    await setStoryFlags('hai-tac-id', { bannerKey: key }, ADMIN)
+    await deleteStory('hai-tac-id', ADMIN)
+    expect(await statusOf([key])).toEqual({ [key]: 'orphaned' })
+  })
 })

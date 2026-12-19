@@ -2,7 +2,7 @@ import type { UploadKind } from '@/lib/api/types'
 import type { ChapterRow, StoryRow } from '@/server/repo'
 
 // Rough mock sizes so quota bars and the storage panel have plausible numbers; audio is the sample WAV every mock chapter plays.
-export const MOCK_FILE_BYTES: Record<UploadKind, number> = { cover: 200_000, page: 120_000, audio: 480_044 }
+export const MOCK_FILE_BYTES: Record<UploadKind, number> = { cover: 200_000, page: 120_000, audio: 480_044, banner: 150_000 }
 // Seeded comic chapters carry no page list; the mock repo serves this many generated pages.
 const SEEDED_PAGES = 8
 

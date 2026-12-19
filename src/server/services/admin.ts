@@ -71,7 +71,7 @@ export async function deleteStory(id: string, viewer: Me | null): Promise<void> 
   await repo.deleteStory(id)
 }
 
-export const toAdminStory = (s: StoryRow): AdminStory => ({ ...toSummary(s), moderation: s.moderation, moderationNote: s.moderationNote })
+export const toAdminStory = (s: StoryRow): AdminStory => ({ ...toSummary(s), moderation: s.moderation, moderationNote: s.moderationNote, bannerUrl: s.bannerUrl })
 
 export async function listModerationStories(opts: { moderation?: Moderation; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminStory>> {
   const p = pageArgs(opts.page, opts.pageSize, 20, 50)

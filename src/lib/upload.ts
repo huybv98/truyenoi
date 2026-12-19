@@ -1,7 +1,10 @@
 import type { UploadKind } from '@/lib/api/types'
 
-export const LIMITS = { cover: 2 * 1024 ** 2, page: 1024 ** 2, audio: 30 * 1024 ** 2 }
-export const CONTENT_TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg' }
+export const LIMITS = { cover: 2 * 1024 ** 2, page: 1024 ** 2, audio: 30 * 1024 ** 2, banner: 1024 ** 2 }
+export const CONTENT_TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg', banner: 'image/webp' }
+// Home carousel banners: width / height, and how far a measured file may be off it.
+export const BANNER_RATIO = 3
+export const BANNER_RATIO_SLACK = 0.02
 
 // A key the server cannot use: unknown, someone else's, already attached, empty, or deleted by cleanup meanwhile.
 export const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'

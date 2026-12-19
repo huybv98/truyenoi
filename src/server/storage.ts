@@ -111,7 +111,7 @@ export async function ensureBucket(): Promise<void> {
   const resource = (prefix: string) => `arn:aws:s3:::${Bucket()}/${prefix}/*`
   await s3().send(new PutBucketPolicyCommand({
     Bucket: Bucket(),
-    Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: ['s3:GetObject'], Resource: ['cover', 'page', 'audio'].map(resource) }] }),
+    Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: ['s3:GetObject'], Resource: ['cover', 'page', 'audio', 'banner'].map(resource) }] }),
   }))
   // The browser PUTs to the presigned URL from the site's origin; content-type is signed, so it must be an allowed header.
   // :3100 is the Playwright server (playwright.config.ts), which shares this bucket when the suite runs with MOCK=0.
