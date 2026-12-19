@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import { ToastProvider } from "@/components/common/Toast";
+import { CloudflareBeacon } from "@/components/shell/CloudflareBeacon";
 import { ServiceWorker } from "@/components/shell/ServiceWorker";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ThemeScript } from "@/components/theme/ThemeScript";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
           <ServiceWorker />
+          <CloudflareBeacon />
         </ThemeProvider>
       </body>
     </html>

@@ -132,6 +132,7 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 8. **Vercel**: đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
+11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.
 
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
@@ -152,5 +153,6 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME` | Vercel | tùy chọn, thiếu thì coi request Worker là 0 |
 | `SENTRY_DSN` | Vercel | tùy chọn, thiếu thì tắt Sentry |
 | `NEXT_PUBLIC_SENTRY_DSN` | Vercel | tùy chọn, cùng giá trị `SENTRY_DSN`, báo lỗi trình duyệt; đóng cứng lúc build nên đổi xong phải build lại |
+| `NEXT_PUBLIC_CF_BEACON_TOKEN` | Vercel | tùy chọn, token Cloudflare Web Analytics; đóng cứng lúc build nên đổi xong phải build lại |
 
 Biến Worker: không có; Worker chỉ cần binding `MEDIA` trỏ tới bucket trong `wrangler.toml`.
