@@ -22,7 +22,7 @@ Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào 
 
 ### Danh sách đường dẫn để duyệt
 
-Web đóng với khách: `src/proxy.ts` chuyển mọi trang khác sang `/dang-nhap?next=…`, layout kiểm lại phiên thật. `/api/v1` không đổi (đọc công khai vẫn công khai cho app di động).
+Web đóng với khách: `src/proxy.ts` chuyển mọi trang khác (trừ trang thông tin `/thong-tin/*`) sang `/dang-nhap?next=…`, layout kiểm lại phiên thật. `/api/v1` không đổi (đọc công khai vẫn công khai cho app di động).
 
 | Đường dẫn | Màn | Vai trò cần |
 | --- | --- | --- |
@@ -39,12 +39,14 @@ Web đóng với khách: `src/proxy.ts` chuyển mọi trang khác sang `/dang-n
 | `/thong-bao` | Thông báo | reader trở lên |
 | `/tac-gia` và các trang con (`/tac-gia/truyen/moi`, `/tac-gia/truyen/kiem-tam-id`, `/tac-gia/truyen/kiem-tam-id/sua`, `/tac-gia/truyen/kiem-tam-id/chuong/moi`, `/tac-gia/chuong/kiem-tam-id:1/sua`; id truyện là `<slug rút gọn>-id`, id chương là `<id truyện>:<số chương>`) | Khu tác giả | author |
 | `/quan-tri` | Quản trị | admin |
+| `/thong-tin/huong-dan` (và `cau-hoi`, `lien-he`, `dieu-khoan`, `bao-mat`, `ban-quyen`, `quy-dinh`) | Trang thông tin ở footer, trang pháp lý là bản nháp | khách |
 | `/robots.txt` | Chặn mọi trang | khách |
 
 SEO: không còn, vì mọi trang cần đăng nhập. `robots.txt` chặn hết, không có sitemap; các trang cá nhân, tác giả, quản trị và đăng nhập vẫn có `noindex`.
 
 ### Lưu ý khi chạy thật
 
+- Giới hạn tốc độ (bình luận, đọc chương 60/phút và 600/giờ mỗi tài khoản, khách 120 GET `/api/v1` mỗi phút mỗi IP) chỉ chạy khi `MOCK=0`; dữ liệu giả không bao giờ chặn.
 - Vercel: dữ liệu giả nằm trong bộ nhớ của từng instance serverless và mất khi cold start, nên theo dõi, bình luận và thay đổi ở trang quản trị có thể không giữ lại, hoặc khác nhau giữa các lần tải. Giới hạn body 4,5 MB của Vercel chặn tải lên audio giả lớn hơn mức đó.
 - Cookie `mock_role` có cờ `secure` khi `NODE_ENV=production`, nên trình duyệt bỏ nó qua HTTP thường. Ví dụ `pnpm start` rồi mở từ điện thoại qua `http://<IP máy>:3000` sẽ không đổi được vai trò. Dùng `pnpm dev` hoặc HTTPS (như bản Vercel). Cố ý không nới cờ này ở production.
 
@@ -153,6 +155,7 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME` | Vercel | tùy chọn, thiếu thì coi request Worker là 0 |
 | `SENTRY_DSN` | Vercel | tùy chọn, thiếu thì tắt Sentry |
 | `NEXT_PUBLIC_SENTRY_DSN` | Vercel | tùy chọn, cùng giá trị `SENTRY_DSN`, báo lỗi trình duyệt; đóng cứng lúc build nên đổi xong phải build lại |
+| `CONTACT_EMAIL` | Vercel | tùy chọn, email liên hệ ở footer và trang thông tin; trang thông tin dựng lúc build nên đổi xong phải build lại; thiếu thì ghi sẽ công bố khi ra mắt |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | Vercel | tùy chọn, token Cloudflare Web Analytics; đóng cứng lúc build nên đổi xong phải build lại |
 
 Biến Worker: không có; Worker chỉ cần binding `MEDIA` trỏ tới bucket trong `wrangler.toml`.

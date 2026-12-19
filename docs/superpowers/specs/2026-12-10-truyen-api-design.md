@@ -23,7 +23,7 @@ Hợp đồng giữa giao diện và backend. Giai đoạn giao diện web dùng
 | 404 | `NOT_FOUND` | Không có truyện, chương, bình luận… |
 | 409 | `CONFLICT` | Trùng số chương, trùng slug |
 | 413 | `QUOTA_EXCEEDED` | Vượt hạn mức của tác giả hoặc tệp quá lớn |
-| 429 | `RATE_LIMITED` | Gửi quá nhanh (bình luận, upload) |
+| 429 | `RATE_LIMITED` | Gửi quá nhanh (bình luận, upload); đọc chương quá nhanh; khách gọi GET quá nhiều (thêm 2026-12-19, xem 5) |
 | 503 | `UPLOAD_BLOCKED` | Hệ thống đã dùng khoảng 90% gói miễn phí, tạm chặn upload loại đó |
 
 - Quyền: `guest` (khách), `reader`, `author`, `mod`, `admin`. Cột "Quyền" ở bảng dưới là quyền tối thiểu; `admin` làm được mọi thứ.
@@ -68,6 +68,7 @@ export interface StoryDetail extends StorySummary {
   tags: Tag[];                // tag tự do theo thứ tự tác giả nhập, tối đa 10 (thêm 2026-12-19)
   viewer: {
     following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
+    readOffset: number | null; readPage: number | null // chỗ đang đọc trong readChapter: tỉ lệ 0–1 (hai chữ số) hoặc số trang ở truyện tranh lật trang; null là đầu chương (thêm 2026-12-19)
     review: Review | null; canReview: boolean // thêm 2026-12-13; canReview false khi là tác giả hoặc chưa đọc/nghe chương nào
   } | null; // null khi là khách
 }
@@ -197,12 +198,12 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | GET | `/me/library?tab=reading|following` | reader | `LibraryItem[]`; reading xếp theo `lastReadAt` mới trước, following theo `story.updatedAt` mới trước | Chỉ hàm |
 | PUT | `/me/follows/{slug}` | reader | → `{ following: true }` | Có |
 | DELETE | `/me/follows/{slug}` | reader | → `{ following: false }` | Có |
-| PUT | `/me/progress/{slug}` | reader | body `{ mode: ReadMode, n: number, positionSec?: number }` → 204. Chỉ ghi khi `n` lớn hơn hoặc bằng giá trị cũ, trừ khi body có `force: true` | Có |
+| PUT | `/me/progress/{slug}` | reader | body `{ mode: ReadMode, n: number, positionSec?: number, offset?: number, page?: number }` → 204. Chỉ ghi khi `n` lớn hơn hoặc bằng giá trị cũ, trừ khi body có `force: true`. `offset` (0–1, làm tròn 2 chữ số) và `page` (nguyên ≥ 1) chỉ dùng với `mode: 'read'`: chỗ đang đọc trong chương `n`, ghi cùng `n` (không gửi là null, tức đầu chương), đọc ra ở `StoryDetail.viewer.readOffset`/`readPage`; ngoài phạm vi → 400 `fields.offset`/`fields.page` (thêm 2026-12-19) | Có |
 | POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201. Người đang bị khóa bình luận → 403 `FORBIDDEN` `Bạn tạm thời không bình luận được tới {giờ}` (thêm 2026-12-13) | Có |
 | PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
 | POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
 | POST | `/stories/{slug}/chapters/{n}/reports` | reader | body `ChapterReportInput` → 204. Chỉ chương đã đăng (khác → 404). Mỗi người một báo cáo đang mở cho mỗi chương: báo lại khi chưa đóng → 409 `CONFLICT`. Chủ truyện nhận tối đa một thông báo `system` mỗi chương mỗi ngày (giờ Việt Nam), trỏ tới `/tac-gia/truyen/{id}?baoloi={chapterId}`; chủ truyện tự báo thì không có thông báo. 429 khi quá 10 lần/giờ (thêm 2026-12-19) | Có |
-| PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút; người đang bị khóa bình luận → 403 như khi gửi bình luận (thêm 2026-12-13) | Có |
+| PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. Chống spam như bình luận (xem 5; nhận xét của chính truyện này không tính là trùng, thêm 2026-12-19). 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút; người đang bị khóa bình luận → 403 như khi gửi bình luận (thêm 2026-12-13) | Có |
 | DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
 | POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
 | POST | `/stories/{slug}/copyright-claims` | reader | body `CopyrightClaimInput` → `CopyrightClaim` 201 (`open`). Sai → 400 với `fields.name` / `fields.email` / `fields.description` / `fields.evidenceUrl` / `fields.confirm`; truyện không mở được → 404; 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
@@ -278,4 +279,6 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 - `hasAudio` của truyện = có ít nhất một chương đã đăng có audio.
 - `coverUrl`, `pages[].url`, `ChapterAudio.url` trỏ tới Worker trên `*.workers.dev`; Worker phải hỗ trợ `Range` cho audio.
 - Mọi route có ghi phải giới hạn tốc độ (P1) và kiểm quyền ở server, không tin giao diện.
+- Chống cào (2026-12-19): nội dung chương (`GET /stories/{slug}/chapters/{n}`, `.../audio`, cùng trang đọc và trang nghe) giới hạn theo người đọc, khách tính theo IP: 60 chương mỗi phút, 600 mỗi giờ; vượt → 429 `RATE_LIMITED` "Bạn đọc quá nhanh, thử lại sau ít phút". Một chương đã trả cho cùng người trong cửa sổ 10 phút không tính lại (prefetch chương sau rồi mở, tải lại, đọc rồi nghe). Khách (không có cookie phiên) gọi `GET /api/v1/*`: 120 mỗi phút mỗi IP (`x-forwarded-for`, rồi `x-real-ip`). App nên lùi lại khi nhận 429, không thử lại ngay.
+- Chống spam (2026-12-19): `POST /stories/{slug}/comments` và `PUT /me/reviews/{slug}` (nhận xét khác rỗng) → 400 `VALIDATION_ERROR` với `fields.body` khi có quá 2 đường link (`http://`, `https://`, `www.`), hoặc trùng nguyên văn (sau trim) một bình luận của chính người đó trong 10 phút hay một nhận xét người đó sửa trong 10 phút ở truyện khác. `message` là lý do, hiện thẳng cho người dùng.
 - Chương hẹn giờ (2026-12-13): không có tác vụ chạy dày. Lượt đọc truyện công khai đầu tiên sau giờ hẹn (trang chủ, Khám phá, trang truyện, chương, `/stories*`) đăng chương, tối đa một lần kiểm mỗi 60 giây mỗi tiến trình; `cron/cleanup` hằng ngày kiểm thêm một lượt. Chương tự đăng có `publishedAt` = giờ hẹn, cập nhật `chapterCount`, `updatedAt` của truyện (không lùi) và báo người theo dõi như bấm đăng (truyện chưa duyệt không báo). Endpoint công khai chỉ thấy chương `published`.

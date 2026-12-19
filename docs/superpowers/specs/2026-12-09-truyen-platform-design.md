@@ -131,7 +131,8 @@ Nguồn chính là bản mẫu tương tác `docs/prototype/ban-mau-truyen.html`
 - **Header app:** lời chào "Xin chào, {tên}" (khách: "Xin chào!") thay cho logo; bên phải là icon Tìm kiếm, Sáng/tối, Thông báo. Không có avatar (đã có mục "Tôi" ở menu dưới). Màn phụ (trang truyện, bình luận, đăng nhập, khu tác giả, quản trị) thay lời chào bằng nút "‹ {tên màn}" để quay lại.
 - **Header web:** logo `truyen.`, Trang chủ, Khám phá ▾ (menu lớn: bên trái là các danh sách, bên phải là thể loại), Tủ truyện; bên phải là Tìm kiếm, Sáng/tối, Thông báo, avatar (khách: nút Đăng nhập).
 - **Menu dưới đáy (chỉ app), 5 mục:** Trang chủ · Truyện tranh · Truyện audio · Tủ truyện · Tôi. Chỉ hiện ở các màn chính: Trang chủ, danh sách (Khám phá), Tủ truyện, Tôi. Mục Truyện tranh/Truyện audio sáng lên khi đang ở danh sách lọc theo loại đó.
-- **Footer (chỉ web):** giới thiệu ngắn, cột Khám phá (Truyện hot, Truyện hoàn thành, Mới cập nhật, Truyện dịch), cột Hỗ trợ (Hướng dẫn, Câu hỏi thường gặp, Đăng ký làm tác giả, Liên hệ), cột Chính sách (Điều khoản, Bảo mật, Bản quyền và khiếu nại, Quy định nội dung), dòng bản quyền và email liên hệ.
+- **Footer (chỉ web):** giới thiệu ngắn, cột Khám phá (Truyện hot, Truyện hoàn thành, Mới cập nhật, Truyện dịch), cột Hỗ trợ (Hướng dẫn, Câu hỏi thường gặp, Đăng ký làm tác giả, Liên hệ), cột Chính sách (Điều khoản, Bảo mật, Bản quyền và khiếu nại, Quy định nội dung), dòng bản quyền và email liên hệ. Từ 2026-12-19 các link trỏ tới trang tĩnh `/thong-tin/{huong-dan|cau-hoi|lien-he|dieu-khoan|bao-mat|ban-quyen|quy-dinh}`, mở được khi chưa đăng nhập (layout riêng: logo, mục lục các trang, footer); bốn trang pháp lý ghi "Bản nháp, chủ dự án cần rà lại trước khi ra mắt". Email lấy từ `CONTACT_EMAIL`, chưa đặt thì ghi sẽ công bố khi ra mắt. App không có footer: màn Tôi có mục "Trợ giúp và chính sách".
+- **Tìm kiếm ở header (2026-12-19):** icon Tìm kiếm mở ô tìm (web: thả xuống dưới header; app: phủ toàn màn), gợi ý sau 250ms từ 2 ký tự: tối đa 5 truyện (bìa nhỏ, tên, tác giả) và 3 tác giả, mục cuối "Xem tất cả kết quả". Combobox ARIA: mũi tên chọn, Enter mở mục chọn hoặc `/kham-pha?q=`, Escape đóng. Tác giả mở `/kham-pha?author=`.
 
 ### 6.3. Trang chủ
 
@@ -175,6 +176,8 @@ Thứ tự các phần:
 - Trang riêng: tiêu đề "Bình luận (N)", tên truyện, chọn Mới nhất / Nổi bật.
 - Mỗi bình luận: avatar (ảnh đại diện nếu có, từ 2026-12-19; không thì chữ cái), tên, thời gian, tag "Chương N" nếu là bình luận chương, nội dung, Thích (số), Trả lời, Báo cáo. Trả lời thụt vào một cấp.
 - Ô viết bình luận dính ở đáy.
+- Cuối chương trên web (2026-12-19): dưới Chương trước / Chương sau và link "Bình luận chương N (x)" có 3 bình luận gốc mới nhất của chương, ô viết bình luận chương và "Xem tất cả N bình luận" khi có hơn 3.
+- Chống spam (2026-12-19): bình luận và nhận xét đánh giá bị từ chối, kèm lý do, khi trùng nguyên văn nội dung của chính người đó trong 10 phút hoặc có quá 2 đường link.
 
 ### 6.7. Đọc truyện chữ
 
@@ -197,6 +200,8 @@ Thứ tự các phần:
 - Web: từng chương, nút công cụ tròn ở giữa mép phải. Cuối chương: Chương trước / Chương sau, bình luận chương.
 - Bảng "Cài đặt đọc": Kiểu đọc (Cuộn dọc / Lật trang), Khoảng cách (Liền ảnh / Cách nhỏ), Chất lượng (Tự động / Tiết kiệm), Màu nền (đen `#000000`, xám `#1f1f23`, trắng `#f4f4f5`). Riêng web có "Khung ảnh": Hẹp 600px / Vừa 760px (mặc định) / Rộng 960px. Ở Lật trang: thêm Hướng đọc (Trái → phải / Phải → trái), ẩn Khoảng cách và Khung ảnh.
 - Ảnh chỉ tải khi cuộn tới, tự tải trước chương sau.
+- Nhớ chỗ đang đọc (2026-12-19, chữ và tranh): tiến độ đọc lưu thêm tỉ lệ cuộn trong chương (lật trang: số trang). "Đọc tiếp" (trang truyện, trang chủ) mở lại đúng chỗ; mở chương bằng đường khác thì đầu chương.
+- Chống cào (2026-12-19): mỗi tài khoản mở tối đa 60 chương mỗi phút và 600 mỗi giờ (đọc, nghe, API; chương vừa mở trong 10 phút không tính lại); vượt thì màn "Bạn đọc quá nhanh, thử lại sau ít phút" với nút về trang truyện.
 - **Lật trang (đổi ngày 2026-12-13, spec `2026-12-13-doc-tranh-lat-trang-design.md`):** mỗi lần một ảnh vừa màn hình. Chạm một phần ba trái/phải, vuốt ngang, phím ← → (theo hướng đọc), PageUp/PageDown/Space để lật; chạm giữa bật/tắt thanh công cụ. Thanh dưới có "Trang i / N · Chương c/t" và thanh trượt chọn trang (web: thanh cố định cuối màn). Qua trang cuối sang chương sau; lùi khỏi trang đầu về trang cuối chương trước. Tải trước 2 trang kế tiếp. Zoom chỉ ở Lật trang: chụm hai ngón, chạm đúp 2×, Ctrl + con lăn; đang phóng thì kéo để xem, vuốt không lật; đổi trang về 1×.
 
 ### 6.10. Tủ truyện
@@ -302,7 +307,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 
 **K. Nền tảng**
 - P0: SEO (SSR, đường dẫn đẹp, sitemap, meta), responsive, sáng/tối/theo hệ thống, đổi màu nhấn, sao lưu, theo dõi lỗi.
-- P1: PWA, chống cào dữ liệu, rate limit, chống spam, thống kê truy cập, gắn nhãn 18+.
+- P1: PWA, chống cào dữ liệu, rate limit, chống spam, thống kê truy cập, gắn nhãn 18+. (Làm 2026-12-19: chống cào, chống spam, Cloudflare Web Analytics khi có `NEXT_PUBLIC_CF_BEACON_TOKEN`; xem kế hoạch `2026-12-19-kham-pha-doc-chong-cao.md`.)
 - P3: app iOS/Android, đa ngôn ngữ.
 
 ## 8. Thực thể dữ liệu chính (phác thảo)

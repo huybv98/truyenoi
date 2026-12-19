@@ -28,9 +28,9 @@
 - Khối `ChapterComments` tải `GET /stories/{slug}/comments?chapter=n` phía trình duyệt khi mở chương, hiện 3 bình luận gốc mới nhất (tên, ảnh, thời gian, nội dung; không có nút thích/trả lời, các thao tác đó ở trang bình luận), ô viết bình luận (dùng lại `CommentComposer`, thêm biến thể `inline` không dính đáy, nền trong suốt để hợp nền đọc) và link "Xem tất cả N bình luận" khi N > 3.
 
 **C3 Nhớ vị trí trong chương**
-- Bảng `reading_progress` thêm `read_offset real` và `read_page integer`. `PUT /me/progress` nhận `offset` (0–1, server làm tròn 2 chữ số) và `page` (số nguyên ≥ 1) không bắt buộc, chỉ dùng với `mode: 'read'`. Mỗi lần lưu chương đọc, hai cột được ghi lại theo đúng giá trị gửi (không gửi là null), cùng câu lệnh và cùng điều kiện "không lùi" như `readN`: đọc lại chương cũ hơn không đổi vị trí đã lưu.
+- Bảng `reading_progress` thêm `read_offset double precision` và `read_page integer`. `PUT /me/progress` nhận `offset` (0–1, server làm tròn 2 chữ số) và `page` (số nguyên ≥ 1) không bắt buộc, chỉ dùng với `mode: 'read'`. Mỗi lần lưu chương đọc, hai cột được ghi lại theo đúng giá trị gửi (không gửi là null), cùng câu lệnh và cùng điều kiện "không lùi" như `readN`: đọc lại chương cũ hơn không đổi vị trí đã lưu.
 - `StoryDetail.viewer` thêm `readOffset`, `readPage` (cho app di động).
-- "Đọc tiếp" (trang truyện, trang chủ) thêm `?tiep=1` vào link chương. Trang chương chỉ khôi phục vị trí khi có `tiep=1` và chương mở trùng chương đã lưu; đường khác mở đầu chương. Khách lưu `{n, offset, page}` trên máy (`truyen-progress-pos-{slug}`) và khôi phục từ đó.
+- "Đọc tiếp" (trang truyện, trang chủ) thêm `?tiep=1` vào link chương. Trang chương chỉ khôi phục vị trí khi có `tiep=1` và chương mở trùng chương đã lưu; đường khác mở đầu chương. Khách lưu `{n, offset, page}` trên máy (`truyen-progress-pos-{slug}`).
 - Tỉ lệ = (đỉnh vùng đọc − đỉnh chương) / chiều cao chương, kẹp 0–1. Truyện tranh chế độ lật trang gửi `page` (trang đang xem) thay `offset`. Chế độ khác với lúc lưu (lưu tỉ lệ rồi mở ở chế độ lật trang và ngược lại) thì mở đầu chương.
 
 **C4 Trang thông tin**
@@ -57,7 +57,7 @@
 
 ## Test hiện có bị đổi
 
-Ghi ở mỗi commit nếu có; mục tiêu là không đổi kỳ vọng e2e nào.
+Ghi ở mỗi commit nếu có; mục tiêu là không đổi kỳ vọng e2e nào. Đã đổi: `story-page.test.tsx` (link Đọc tiếp có `?tiep=1`), fixture tiến độ trong `reviews.test.tsx`, `reviews.test.ts`, `library.test.ts`, `parity.test.ts` (trường mới), `api/origin.test.ts` (mock giới hạn khách). Không e2e nào đổi.
 
 ## Tasks
 
@@ -93,6 +93,12 @@ Ghi ở mỗi commit nếu có; mục tiêu là không đổi kỳ vọng e2e n�
 - [ ] `2026-12-10-truyen-api-design.md`, `2026-12-09-truyen-platform-design.md`, README (deploy: `CONTACT_EMAIL`, `NEXT_PUBLIC_CF_BEACON_TOKEN`), `.env.example`. Commit `docs: cập nhật spec và README cho trang thông tin, vị trí đọc, chống cào và spam`.
 
 ## Ghi chú khi làm
+
+- Khôi phục chỗ đọc cho khách không làm: tường đăng nhập không cho khách mở trình đọc, nên chỉ phần lưu trên máy được giữ cho đồng bộ với tiến độ chương đã có.
+- Khóa "đã đọc" của D1 chỉ ghi sau khi được phép (đọc số đếm bằng `hitRateLimit(…, by = 0)`), để thử lại một chương bị từ chối vẫn bị từ chối; hai lần tải cùng chương chạy song song có thể cùng bị tính (chỉ chặt hơn một chút).
+- Giới hạn khách đặt trong `withRoute`, nên `tests/unit/api/origin.test.ts` (GET ở `MOCK=0`) mock `limitGuestApi` để khỏi cần cơ sở dữ liệu.
+- D2 thêm index `comments(user_id, created_at)` cho truy vấn bình luận gần đây của một người.
+- e2e `MOCK=0` không cần biến nới hạn mức: không spec nào đọc tới 60 chương khác nhau trong một phút trên một tài khoản.
 
 ## Review Focus
 
