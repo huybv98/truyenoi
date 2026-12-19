@@ -174,8 +174,10 @@ export function ChapterForm(p: ChapterFormProps) {
     } catch (e) {
       if (!(e instanceof ApiClientError && e.fields)) toast(TOAST_FAILED, 'error')
       // The form shows one body field; the server names it paragraphs or pageKeys.
-      const { paragraphs, pageKeys, ...rest } = e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) }
-      setErrors({ ...rest, ...((paragraphs ?? pageKeys) && { body: (paragraphs ?? pageKeys)! }) })
+      const { paragraphs, pageKeys, n, title, at, ...rest } = e instanceof ApiClientError && e.fields ? e.fields : { form: errText(e) }
+      // Fields with no input of their own (audio key, sizes) would render nowhere, so they join the form-level message.
+      const form = Object.values(rest).join(' ')
+      setErrors({ ...(n && { n }), ...(title && { title }), ...(at && { at }), ...(form && { form }), ...((paragraphs ?? pageKeys) && { body: (paragraphs ?? pageKeys)! }) })
       setMode('edit'); setBusy(null)
     }
   }
@@ -220,7 +222,7 @@ export function ChapterForm(p: ChapterFormProps) {
                 <Textarea id="cf-body" ref={area} rows={12} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
               </div>
               {err('body')}
-              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} disabled={locked} />
+              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} storyId={p.storyId} disabled={locked} />
             </>
           ) : (
             <>

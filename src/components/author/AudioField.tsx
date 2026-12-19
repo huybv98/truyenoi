@@ -14,7 +14,8 @@ export type AudioDraft = { key: string; name: string; durationSec: number; sizeB
 const MB = 1024 ** 2
 
 // disabled: the parent is saving, so the attached file must not change under the request.
-export function AudioField({ value, onChange, remainingBytes, disabled = false }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number; disabled?: boolean }) {
+// storyId: the upload is billed to the story's owner, which is who the server checks when the key is attached.
+export function AudioField({ value, onChange, remainingBytes, storyId, disabled = false }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number; storyId: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   // Empty when idle, otherwise the step in progress (compressing a long chapter takes a while).
@@ -31,7 +32,7 @@ export function AudioField({ value, onChange, remainingBytes, disabled = false }
       if (durationSec > MAX_AUDIO_SEC) throw new Error(`Audio dài quá ${Math.floor(MAX_AUDIO_SEC / 60)} phút, vượt ${LIMITS.audio / 1024 ** 2}MB sau khi nén`)
       const mp3 = await compressAudio(file)
       setBusy('Đang tải lên…')
-      const key = await uploadFile('audio', mp3, remaining)
+      const key = await uploadFile('audio', mp3, remaining, storyId)
       onChange({ key, name: file.name.replace(/\.[^.]+$/, '.mp3'), durationSec, sizeBytes: mp3.size, existing: false })
     } catch (e) { setError(errText(e)) }
     setBusy('')

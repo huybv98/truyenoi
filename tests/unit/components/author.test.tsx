@@ -48,6 +48,12 @@ describe('ChapterForm lỗi từ máy chủ', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
     expect(await screen.findByText('Máy chủ từ chối nội dung')).toBeInTheDocument()
   })
+  it('lỗi ở trường form không có ô riêng (audio key) vẫn hiện, không bị nuốt', async () => {
+    h.apiFetch.mockRejectedValue(new ApiClientError(400, 'VALIDATION_ERROR', 'x', { key: 'Tệp chưa được tải lên' }))
+    render(<ChapterForm {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng chương' }))
+    expect(await screen.findByText('Tệp chưa được tải lên')).toBeInTheDocument()
+  })
   it('lỗi pageKeys hiện ở khu ảnh trang', async () => {
     h.apiFetch.mockRejectedValue(new ApiClientError(422, 'VALIDATION_ERROR', 'x', { pageKeys: 'Trang không hợp lệ' }))
     render(<ChapterForm {...base} type="comic" initial={{ n: 1, title: 'Chương', pageKeys: ['k'] }} />)
@@ -375,18 +381,18 @@ describe('PageUploader', () => {
 
 describe('AudioField', () => {
   it('chỉ nhận MP3, M4A, WAV', () => {
-    render(<AudioField value={null} onChange={() => {}} remainingBytes={5 * 1024 ** 2} />)
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={5 * 1024 ** 2} storyId="s" />)
     const accept = screen.getByLabelText('Chọn tệp audio').getAttribute('accept')!.split(',')
     expect(accept).not.toContain('audio/*')
     expect(accept).toEqual(expect.arrayContaining(['.mp3', '.m4a', '.wav']))
   })
   it('hạn mức còn lại vẫn hiện sau khi đã chọn tệp', () => {
-    render(<AudioField value={{ key: 'k', name: 'a.mp3', durationSec: 60, sizeBytes: 1024 ** 2, existing: false }} onChange={() => {}} remainingBytes={5 * 1024 ** 2} />)
+    render(<AudioField value={{ key: 'k', name: 'a.mp3', durationSec: 60, sizeBytes: 1024 ** 2, existing: false }} onChange={() => {}} remainingBytes={5 * 1024 ** 2} storyId="s" />)
     expect(screen.getByText(/Hạn mức audio còn 5 MB/)).toBeInTheDocument()
   })
   it('audio dài quá giới hạn bị từ chối trước khi nén', async () => {
     h.readDuration.mockResolvedValue(4000)
-    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} />)
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} storyId="s" />)
     pick(screen.getByLabelText('Chọn tệp audio'), file('dai.wav', 'audio/wav'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Audio dài quá 65 phút, vượt 30MB sau khi nén')
     expect(h.compressAudio).not.toHaveBeenCalled()
@@ -398,14 +404,15 @@ describe('AudioField', () => {
     h.compressAudio.mockResolvedValue(mp3)
     h.uploadFile.mockResolvedValue('audio/k.mp3')
     const onChange = vi.fn()
-    render(<AudioField value={null} onChange={onChange} remainingBytes={1e9} />)
+    render(<AudioField value={null} onChange={onChange} remainingBytes={1e9} storyId="s" />)
     pick(screen.getByLabelText('Chọn tệp audio'), file('giong-doc.wav', 'audio/wav'))
     await waitFor(() => expect(onChange).toHaveBeenCalled())
-    expect(h.uploadFile.mock.calls[0].slice(0, 2)).toEqual(['audio', mp3])
+    // The story decides who pays: an admin uploading for another author's chapter bills the owner.
+    expect(h.uploadFile.mock.calls[0].slice(0, 4)).toEqual(['audio', mp3, 1e9, 's'])
     expect(onChange).toHaveBeenCalledWith({ key: 'audio/k.mp3', name: 'giong-doc.mp3', durationSec: 60, sizeBytes: 500, existing: false })
   })
   it('tệp sai đuôi bị từ chối', async () => {
-    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} />)
+    render(<AudioField value={null} onChange={() => {}} remainingBytes={1e9} storyId="s" />)
     pick(screen.getByLabelText('Chọn tệp audio'), file('a.ogg', 'audio/ogg'))
     expect(await screen.findByRole('alert')).toHaveTextContent('MP3, M4A hoặc WAV')
     expect(h.uploadFile).not.toHaveBeenCalled()
