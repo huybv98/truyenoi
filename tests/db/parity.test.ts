@@ -293,3 +293,8 @@ it('bảng truyện quản trị và khôi phục truyện bị gỡ giống nha
   ]
   expect(await run(pgRepo)).toEqual(await run(mockRepo))
 })
+it('số liệu theo ngày giống nhau trong cửa sổ 30 ngày', async () => {
+  const since = vnDay(new Date(), 29)
+  const byDay = async (r: typeof pgRepo) => (await r.dailyStats(since)).sort((a, b) => a.day.localeCompare(b.day))
+  expect(await byDay(pgRepo)).toEqual(await byDay(mockRepo))
+})

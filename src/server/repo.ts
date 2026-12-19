@@ -43,6 +43,8 @@ export interface NewNotice { userId: string; text: string; href: string; now: st
 export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null } // mutedUntil: null lifts a mute
 // ownerId is who the file is billed to (the story owner, else the uploader).
+// One Vietnam calendar day of activity (stats page). users: accounts created; chapters: chapters first published that day.
+export interface DayCounts { day: string; users: number; stories: number; chapters: number; comments: number; reviews: number; views: number }
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface Repo {
@@ -170,6 +172,8 @@ export interface Repo {
 
   // pending: author applications and stories waiting, reported items, open copyright claims
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number; pending: number }>
+  // Days from `since` (YYYY-MM-DD, Vietnam time) to today that have any activity, in any order; empty days are left out.
+  dailyStats(since: string): Promise<DayCounts[]>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system, orphaned included; an owner excludes orphaned
   dbSizeBytes(): Promise<number>
   // Usage alerts currently raised ('r2' | 'db' | 'worker'), so a crossing is reported once.

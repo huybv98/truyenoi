@@ -58,7 +58,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       {overview && stats && (
         <>
           <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
-            {stats.map(([v, l]) => <div key={l} className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3"><b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span></div>)}
+            {/* Each total opens the per-day stats page. */}
+            {stats.map(([v, l]) => (
+              <Link key={l} href="/quan-tri/thong-ke" className="min-w-0 rounded-2xl border border-line bg-sf p-4 shadow-3 hover:border-ac focus-visible:outline-2 focus-visible:outline-ac">
+                <b className="block text-xl font-extrabold tabular-nums md:text-2xl">{formatCount(v)}</b><span className="text-xs text-mu">{l}</span>
+              </Link>
+            ))}
           </div>
           <StorageUsage usage={overview.storage} />
         </>

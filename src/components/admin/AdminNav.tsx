@@ -5,6 +5,7 @@ const ITEMS = [
   ['/quan-tri', 'Tổng quan'],
   ['/quan-tri/truyen', 'Truyện'],
   ['/quan-tri/the-loai', 'Thể loại'],
+  ['/quan-tri/thong-ke', 'Thống kê'],
 ] as const
 
 const ITEM = 'inline-flex min-h-11 items-center rounded-full px-3.5 text-body font-semibold focus-visible:outline-2 focus-visible:outline-ac md:min-h-9 md:pointer-coarse:min-h-11'
