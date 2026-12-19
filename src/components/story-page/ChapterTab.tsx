@@ -25,7 +25,8 @@ function Row({ c, slug, mode, current, now }: { c: ChapterListItem; slug: string
   return (
     <Link
       data-testid="chapter-row"
-      href={`/truyen/${slug}/${mode === 'listen' ? 'nghe' : 'chuong'}/${c.n}`}
+      // Audio has gaps: a chapter without narration has no listen page (404), so it opens in the reader instead.
+      href={`/truyen/${slug}/${mode === 'listen' && c.hasAudio ? 'nghe' : 'chuong'}/${c.n}`}
       aria-current={cur ? 'true' : undefined}
       className={cn('flex min-h-11 items-center justify-between gap-3 border-t border-bd px-3 py-2 focus-visible:outline-2 focus-visible:outline-ac', cur && 'font-semibold text-ac', read && 'opacity-60')}
     >

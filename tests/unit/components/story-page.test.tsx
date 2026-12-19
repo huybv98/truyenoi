@@ -124,4 +124,10 @@ describe('ChapterTab tìm kiếm', () => {
     expect(screen.queryByText(/Đang tải/)).toBeNull()
     expect(container.querySelector('section[aria-live]')).toBeNull()
   })
+
+  it('chế độ nghe: chương có audio mở trang nghe, chương chưa có audio mở trang đọc', () => {
+    const list = { ...initial, items: [{ ...item(1), hasAudio: true }, item(2)], total: 2 }
+    render(<ChapterTab slug="kt" initial={list} latest={[]} mode="listen" current={null} now="2026-12-10T00:00:00.000Z" />)
+    expect(screen.getAllByTestId('chapter-row').map((r) => r.getAttribute('href'))).toEqual(['/truyen/kt/nghe/1', '/truyen/kt/chuong/2'])
+  })
 })
