@@ -370,6 +370,21 @@ describe('PageUploader', () => {
     pick(screen.getByLabelText('Chọn ảnh trang'), file('a.webp', 'image/webp'))
     expect(await screen.findByRole('button', { name: 'Đang chờ máy chủ…' })).toBeDisabled()
   })
+  it('đang tải trang: khóa xóa, chuyển, kéo thả; tải xong giữ cả trang cũ lẫn trang mới', async () => {
+    let done!: (k: string) => void
+    h.uploadFile.mockReturnValueOnce(new Promise((r) => { done = r }))
+    const { container } = render(<Host start={[{ key: 'page/a', src: '/p/a' }, { key: 'page/b', src: '/p/b' }]} />)
+    pick(screen.getByLabelText('Chọn ảnh trang'), file('c.webp', 'image/webp'))
+    await waitFor(() => expect(h.uploadFile).toHaveBeenCalledTimes(1))
+    for (const l of ['Xóa trang 1', 'Chuyển trang 1 sang phải']) expect(screen.getByRole('button', { name: l })).toBeDisabled()
+    expect(screen.getAllByTestId('page-item')[0]).toHaveAttribute('draggable', 'false')
+    // A second drop while the first batch uploads would be overwritten by the first batch's result.
+    fireEvent.drop(container.querySelector('.border-dashed')!, { dataTransfer: { files: [file('d.webp', 'image/webp')] } })
+    expect(h.uploadFile).toHaveBeenCalledTimes(1)
+    await act(async () => { done('page/c') })
+    await waitFor(() => expect(screen.getAllByTestId('page-item')).toHaveLength(3))
+    expect(screen.getByRole('button', { name: 'Xóa trang 1' })).toBeEnabled()
+  })
   it('xóa trang thu hồi URL của trang đó', async () => {
     h.uploadFile.mockResolvedValue('page/a')
     render(<Host />)

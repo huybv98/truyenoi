@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowLeft, ArrowRight, FileZip, Trash, UploadSimple } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { MAX_CHAPTER_PAGES } from '@/lib/api/schemas'
 import { Button } from '@/components/ui/button'
 import { compressImage } from './compress'
@@ -11,13 +11,16 @@ import { readZipPages } from './zipPages'
 export type PageItem = { key: string; src: string }
 
 // disabled: the parent is saving, so the page list must not change under the request.
-export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false }: { pages: PageItem[]; onChange: (p: PageItem[]) => void; remainingBytes: number; storyId: string; disabled?: boolean }) {
+// onChange takes an updater: an upload batch ends long after it started, so it appends to the list as it is then.
+export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false }: { pages: PageItem[]; onChange: Dispatch<SetStateAction<PageItem[]>>; remainingBytes: number; storyId: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const zipRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
+  // While a batch uploads, the list is frozen: the batch's page limit was counted against it.
+  const frozen = busy || disabled
 
   async function add(files: File[]) {
     setBusy(true)
@@ -37,7 +40,7 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
       } catch (e) { notes.push(`${f.name}: ${errText(e)}`); break }
     }
     setError(notes.join(' '))
-    onChange([...pages, ...added])
+    onChange((cur) => [...cur, ...added])
     setBusy(false)
     setWaiting(false)
   }
@@ -63,8 +66,8 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
       <input ref={ref} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh trang" onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = '' }} />
       <input ref={zipRef} type="file" accept=".zip,application/zip" hidden aria-label="Chọn tệp zip" onChange={(e) => { void addZip(e.target.files?.[0]); e.target.value = '' }} />
       <div
-        onDragOver={(e) => { if (dragFrom === null && !disabled) e.preventDefault() }}
-        onDrop={(e) => { if (dragFrom === null && !disabled) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
+        onDragOver={(e) => { if (dragFrom === null && !frozen) e.preventDefault() }}
+        onDrop={(e) => { if (dragFrom === null && !frozen) { e.preventDefault(); void add(Array.from(e.dataTransfer.files)) } }}
         className="rounded-2xl border-2 border-dashed border-bd bg-sf p-4 text-center text-sm text-mu"
       >
         <UploadSimple size={22} aria-hidden className="mx-auto" />
@@ -82,21 +85,21 @@ export function PageUploader({ pages, onChange, remainingBytes, storyId, disable
             {pages.map((p, i) => (
               <li
                 key={p.key}
-                draggable={!disabled}
+                draggable={!frozen}
                 data-testid="page-item"
                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); setDragFrom(i) }}
                 onDragEnd={() => setDragFrom(null)}
-                onDragOver={(e) => { if (dragFrom !== null && !disabled) e.preventDefault() }}
-                onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null) }}
+                onDragOver={(e) => { if (dragFrom !== null && !frozen) e.preventDefault() }}
+                onDrop={(e) => { e.preventDefault(); if (dragFrom !== null && !frozen) move(dragFrom, i); setDragFrom(null) }}
                 className="relative overflow-hidden rounded-xl border border-line bg-sf shadow-1"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
                 <img src={p.src} alt={`Trang ${i + 1}`} className="aspect-[3/4] w-full cursor-grab object-cover" />
                 <span className="absolute top-1 left-1 rounded-sm bg-black/60 px-1.5 text-xs text-white">{i + 1}</span>
                 <div className="grid grid-cols-2 gap-0.5 p-0.5">
-                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={disabled || i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={disabled || i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Xóa trang ${i + 1}`} disabled={disabled} onClick={() => { if (p.src.startsWith('blob:')) URL.revokeObjectURL(p.src); onChange(pages.filter((_, j) => j !== i)) }}><Trash size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang trái`} disabled={frozen || i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Chuyển trang ${i + 1} sang phải`} disabled={frozen || i === pages.length - 1} onClick={() => move(i, i + 1)}><ArrowRight size={16} aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="col-span-2 h-11 w-full md:h-9 md:pointer-coarse:h-11" aria-label={`Xóa trang ${i + 1}`} disabled={frozen} onClick={() => { if (p.src.startsWith('blob:')) URL.revokeObjectURL(p.src); onChange(pages.filter((_, j) => j !== i)) }}><Trash size={16} aria-hidden /></Button>
                 </div>
               </li>
             ))}
