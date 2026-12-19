@@ -53,7 +53,7 @@ const list = (v: string) => {
 
 const FIELDS: { [K in keyof StoryQuery]-?: (v: string) => StoryQuery[K] } = {
   q: text, type: oneOf(TYPES), status: oneOf(STATUSES), genres: list, sort: oneOf(SORTS), period: oneOf(PERIODS), minChapters: int(0), maxChapters: int(0),
-  author: text, translated: bool, editorPick: bool, page: int(1), pageSize: int(1, 50),
+  author: text, translated: bool, editorPick: bool, page: int(1), pageSize: int(1, 50), tag: text,
 }
 
 // lenient (pages) drops each bad field; strict (API) reports every bad field at once.

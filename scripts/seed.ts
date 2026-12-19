@@ -89,7 +89,7 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       // restart identity resets seq, so seq follows mock insertion order and ties sort the same in both repos.
       await tx.execute(sql`truncate table "user", stories, story_genres, story_daily_views, chapters, chapter_pages, chapter_audio, uploads, comments,
         comment_likes, comment_reports, reviews, review_reports, follows, reading_progress, notifications, rate_limits, usage_alerts, verification, rate_limit,
-        author_applications, copyright_claims
+        author_applications, copyright_claims, tags, story_tags
         restart identity cascade`)
 
       // Shared seed files belong to the owner of the first story that uses them.
@@ -124,6 +124,8 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
         followers: s.followers, commentCount: s.commentCount, hasAudio: s.hasAudio, adult: s.adult, createdAt: new Date(s.createdAt), updatedAt: new Date(s.updatedAt),
       })))
       await tx.insert(schema.storyGenres).values(mockDb.stories.flatMap((s) => s.genres.map((g) => ({ storyId: s.id, genreSlug: g.slug }))))
+      await tx.insert(schema.tags).values([...new Map(mockDb.storyTags.flatMap((s) => s.tags).map((t) => [t.slug, t])).values()])
+      await tx.insert(schema.storyTags).values(mockDb.storyTags.flatMap((s) => s.tags.map((t, position) => ({ storyId: s.storyId, tagSlug: t.slug, position }))))
 
       const chapters: (typeof schema.chapters.$inferInsert)[] = []
       const pages: (typeof schema.chapterPages.$inferInsert)[] = []

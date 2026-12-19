@@ -10,6 +10,7 @@ import { userMethods } from './users'
 import { adminStoryMethods } from './admin'
 import { genreMethods } from './genres'
 import { profileMethods, withProfile } from './profile'
+import { tagMethods } from './tags'
 import { TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
@@ -75,6 +76,7 @@ export const mockRepo: Repo = {
   ...genreMethods,
   ...adminStoryMethods,
   ...profileMethods,
+  ...tagMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -91,7 +93,8 @@ export const mockRepo: Repo = {
         (!na || s.author.id === f.author || norm(s.author.name) === na) &&
         (f.translated === undefined || s.translated === f.translated) &&
         (f.editorPick === undefined || s.editorPick === f.editorPick) &&
-        (f.showAdult || !s.adult))
+        (f.showAdult || !s.adult) &&
+        (!f.tag || (st().storyTags.get(s.id) ?? []).includes(f.tag)))
       .sort(reads ? (a, b) => of(b) - of(a) || b.views - a.views : SORTS[sort])
     const page = pageOf(all, p)
     return reads ? { ...page, rows: page.rows.map((s) => ({ ...s, periodViews: of(s) })) } : page
@@ -160,6 +163,7 @@ export const mockRepo: Repo = {
     st().reviews = st().reviews.filter((r) => r.storyId !== id)
     st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
     st().claims = st().claims.filter((c) => c.storyId !== id)
+    st().storyTags.delete(id)
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
     for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)

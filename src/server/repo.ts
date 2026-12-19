@@ -1,9 +1,10 @@
-import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
-export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> & { ownerId: string | null; coverKey: string | null; moderation: Moderation; moderationNote: string | null }
+// Tags live beside the row (storyTags), so the many places that build or list rows carry no tag join.
+export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN' | 'tags'> & { ownerId: string | null; coverKey: string | null; moderation: Moderation; moderationNote: string | null }
 // Who looks at a story page: a story that is not approved is visible only to its owner and admins.
 export interface StoryViewer { id: string; role: Role }
 export interface PageRef { key: string; width: number; height: number }
@@ -82,6 +83,12 @@ export interface Repo {
   reorderGenres(slugs: string[]): Promise<boolean> // positions follow the list; false, nothing written, unless it is exactly the current slugs
   // null: no such genre. Otherwise the stories (any moderation) still using it: nothing is deleted unless that is 0.
   deleteGenre(slug: string): Promise<number | null>
+
+  // Free tags, in the order the author typed them. setStoryTags replaces the list; a slug already stored keeps its stored name.
+  storyTags(storyId: string): Promise<Tag[]>
+  setStoryTags(storyId: string, tags: Tag[]): Promise<void>
+  // Tags whose slug contains `part` (already slugified) and that some story uses: most-used first, then slug order.
+  searchTags(part: string, limit: number): Promise<Tag[]>
 
   listChapterPage(storyId: string, o: { q?: string; sort: 'asc' | 'desc' } & PageArgs): Promise<Rows<ChapterRow>> // published
   listAuthorChapterPage(storyId: string, o: { status?: ChapterStatus } & PageArgs): Promise<Rows<ChapterRow>> // unpublished (draft, scheduled) first, then n desc

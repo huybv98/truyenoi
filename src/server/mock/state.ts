@@ -1,4 +1,4 @@
-import type { AdminUser, Genre, Notification, ReaderSettings } from '@/lib/api/types'
+import type { AdminUser, Genre, Notification, ReaderSettings, Tag } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
 import type { ApplicationRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'
@@ -25,6 +25,8 @@ export interface State {
   readerSettings: Map<string, ReaderSettings>
   claims: ClaimRow[]
   genres: Genre[] // list order is position order
+  tags: Tag[]
+  storyTags: Map<string, string[]> // storyId -> tag slugs in the author's order
   notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
 }
@@ -63,6 +65,8 @@ function initState(): State {
     readerSettings: new Map(),
     claims: mockDb.copyrightClaims.map((c) => ({ ...c })),
     genres: mockDb.genres.map((g) => ({ ...g })),
+    tags: [...new Map(mockDb.storyTags.flatMap((s) => s.tags).map((t) => [t.slug, { ...t }])).values()],
+    storyTags: new Map(mockDb.storyTags.map((s) => [s.storyId, s.tags.map((t) => t.slug)])),
     notices: [],
     seq: 1000,
   }

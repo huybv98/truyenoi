@@ -1,6 +1,6 @@
-import type { AuthorRef, Genre, Paginated, Period, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
+import type { AuthorRef, Genre, Paginated, Period, StoryDetail, StoryQuery, StorySummary, Tag } from '@/lib/api/types'
 import { MAX_CHAPTER_N } from '@/lib/api/schemas'
-import { norm } from '@/lib/text'
+import { norm, slugify } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { getViewer } from '@/server/session'
@@ -57,3 +57,9 @@ export async function getRelated(slug: string, showAdult = false): Promise<Story
 export const listGenres = (): Promise<Genre[]> => getRepo().listGenres()
 
 export const searchAuthors = (q: string): Promise<AuthorRef[]> => getRepo().searchAuthors(norm(q), 10)
+
+// Suggestions for the story form's tag field; matched on the slug, so accents and case do not matter.
+export async function searchTags(q: string): Promise<Tag[]> {
+  const part = slugify(q)
+  return part ? getRepo().searchTags(part, 10) : []
+}

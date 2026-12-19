@@ -310,3 +310,12 @@ it('xóa chương: số chương, audio và danh sách tác giả giống nhau',
   const ns = async (r: typeof mockRepo) => (await r.listAuthorChapterPage('hai-tac-id', { page: 1, pageSize: 5 })).rows.map((c) => c.n)
   expect(await ns(pgRepo)).toEqual(await ns(mockRepo))
 })
+it('tag: trang truyện, gợi ý, lọc và ghi giống nhau', async () => {
+  for (const r of [mockRepo, pgRepo]) await r.setStoryTags('van-gioi-id', [{ slug: 'nhiet-huyet', name: 'nhiệt huyết' }, { slug: 'moi', name: 'mới' }])
+  for (const id of ['kiem-tam-id', 'van-gioi-id', 'robot-meo-id']) expect(await pgRepo.storyTags(id)).toEqual(await mockRepo.storyTags(id))
+  for (const q of ['h', 'hai', 'nhiet', 'x', 'moi']) expect(await pgRepo.searchTags(q, 10)).toEqual(await mockRepo.searchTags(q, 10))
+  const slugs = (x: { rows: { slug: string }[]; total: number }) => [x.rows.map((s) => s.slug), x.total]
+  for (const tag of ['nhiet-huyet', 'hai-huoc', 'moi']) {
+    expect(slugs(await pgRepo.queryStories({ tag }, 'views', { page: 1, pageSize: 50 }))).toEqual(slugs(await mockRepo.queryStories({ tag }, 'views', { page: 1, pageSize: 50 })))
+  }
+})

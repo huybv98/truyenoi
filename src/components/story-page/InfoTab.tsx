@@ -40,6 +40,16 @@ export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: 
           ))}
         </span>
       </div>
+      {story.tags.length > 0 && (
+        <div className="flex items-baseline gap-3">
+          <span className="w-16 flex-none text-body text-mu">Tag</span>
+          <span className="flex flex-wrap gap-1.5">
+            {story.tags.map((t) => (
+              <Link key={t.slug} href={`/kham-pha?tag=${t.slug}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-2.5 text-xs text-mu hover:text-fg focus-visible:outline-2 focus-visible:outline-ac md:min-h-7 md:pointer-coarse:min-h-11">#{t.name}</Link>
+            ))}
+          </span>
+        </div>
+      )}
       <ReadMore text={story.description} />
       <ReviewSection story={story} reviews={reviews} now={now} />
       <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} signedIn={story.viewer !== null} /></div>

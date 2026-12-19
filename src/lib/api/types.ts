@@ -9,6 +9,7 @@ export type Moderation = 'pending' | 'approved' | 'rejected'; // truyện tác g
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
 
 export interface Genre { slug: string; name: string }
+export interface Tag { slug: string; name: string } // tag tự do của tác giả: name chữ thường, slug không dấu (thêm 2026-12-19)
 export interface AuthorRef { id: string; name: string }
 
 export interface StorySummary {
@@ -29,6 +30,7 @@ export interface StoryDetail extends StorySummary {
   commentCount: number;
   latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
   firstAudioN: number | null; // chương đã đăng có audio đầu tiên, null khi không có
+  tags: Tag[];                // tag tự do theo thứ tự tác giả nhập (thêm 2026-12-19)
   viewer: {
     following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
     review: Review | null; canReview: boolean // canReview: false khi là tác giả hoặc chưa đọc/nghe chương nào
@@ -72,6 +74,7 @@ export interface StoryQuery {
   sort?: SortKey; period?: Period; // period chỉ có tác dụng với sort 'views'
   minChapters?: number; maxChapters?: number; author?: string;
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
+  tag?: string; // slug một tag (thêm 2026-12-19)
 }
 
 // Reader settings (spec 2026-12-13-dong-bo-cai-dat-doc). Checked field by field: an unknown value falls back to its default.
@@ -94,7 +97,8 @@ export interface AuthorStory extends StorySummary { draftCount: number; moderati
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 // scheduled and scheduledAt added 2026-12-13: scheduledAt is set only while status is scheduled.
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null }
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo
+// genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo; tags (thêm 2026-12-19): tối đa 10 tên tag 1–30 ký tự, không gửi = giữ nguyên khi sửa, rỗng khi tạo
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[] }
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
 
 // banner: ảnh băng chuyền trang chủ 3:1; avatar: ảnh đại diện 256×256, không tính hạn mức tác giả (cả hai thêm 2026-12-19)

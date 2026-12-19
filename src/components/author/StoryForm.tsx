@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { compressImage } from './compress'
+import { TagField } from './TagField'
 import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null, adult: false }
@@ -112,6 +113,8 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
           {genres.map((g) => <Chip key={g.slug} data-testid="genre-chip" selected={v.genres.includes(g.slug)} onClick={() => toggle(g.slug)}>{g.name}</Chip>)}
         </div>
         {errors.genres && <p role="alert" className="text-body text-destructive">{errors.genres}</p>}
+
+        <TagField value={v.tags ?? []} onChange={(x) => set('tags', x)} error={errors.tags} />
 
         <Label className="mt-2">Trạng thái</Label>
         <div className="max-w-xs"><Segmented label="Trạng thái" value={v.status} onChange={(x) => set('status', x)} options={[{ value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }]} /></div>

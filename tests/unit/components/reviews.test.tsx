@@ -16,7 +16,7 @@ const NOW = '2026-12-10T08:00:00.000Z'
 const story = (o: Partial<StoryDetail> = {}): StoryDetail => ({
   id: 's1', slug: 'x', title: 'Truyện thử', type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'Tác Giả' }, genres: [],
   chapterCount: 12, views: 1, rating: 4.25, ratingCount: 2, followers: 1, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '',
-  createdAt: NOW, updatedAt: NOW, description: 'Giới thiệu', bannerUrl: null, commentCount: 0, latestChapters: [], firstAudioN: null,
+  createdAt: NOW, updatedAt: NOW, description: 'Giới thiệu', bannerUrl: null, commentCount: 0, latestChapters: [], firstAudioN: null, tags: [],
   viewer: { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false, isOwner: false }, ...o,
 })
 const ratingStat = () => screen.getByText('Đánh giá', { selector: 'span' }).parentElement!

@@ -53,6 +53,8 @@ export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
   ...storySummaryShape,
   description: z.string(), bannerUrl: z.string().nullable(), commentCount: z.number(), latestChapters: z.array(chapterListItemSchema),
   firstAudioN: z.number().nullable(),
+  // Added 2026-12-19: a server without the field has no tags.
+  tags: z.array(z.object({ slug: z.string(), name: z.string() })).default([]),
   viewer: z.object({
     following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable(),
     review: reviewSchema.nullable(), canReview: z.boolean(), isOwner: z.boolean(),
@@ -89,6 +91,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   // Added later: a server without the field reads as nothing synced.
   readerSettings: readerSettingsSchema.nullable().default(null),
 })
+export const tagListSchema = z.array(z.object({ slug: z.string(), name: z.string() }))
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
@@ -116,6 +119,8 @@ export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().ref
 export const storyInputSchema = z.object({
   title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
   description: z.string(), coverKey: uploadKeySchema('cover').nullable(), adult: z.boolean().optional(),
+  // The service checks count and length, with the form's messages.
+  tags: z.array(z.string()).max(100).optional(),
 }) satisfies z.ZodType<StoryInput>
 // Each new page costs two storage calls at save time, so one chapter's page list is bounded.
 export const MAX_CHAPTER_PAGES = 300

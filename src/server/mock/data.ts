@@ -1,4 +1,5 @@
 import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
+import { tagOf } from '@/lib/tags'
 import { authorRefOf, slugify } from '@/lib/text'
 import type { ApplicationRow, ClaimRow, ReportRow, ReviewReportRow } from '@/server/repo'
 
@@ -13,7 +14,7 @@ interface Proto {
   audio?: boolean; up: number; cr: number; cm: number; tr?: boolean; adult?: boolean; desc: string
 }
 
-export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN'> {
+export interface MockStory extends Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN' | 'tags'> {
   protoId: string
   ownerId: string | null
   moderation: Moderation
@@ -214,8 +215,15 @@ const copyrightClaims: ClaimRow[] = [{
   evidenceUrl: 'https://example.com/blog/mua-ha', status: 'open', createdAt: at(300), decidedAt: null, decidedBy: null,
 }]
 
+// A few free tags so the story page, suggestions and the explore filter have something to show.
+const STORY_TAGS: Record<string, string[]> = {
+  'kiem-tam': ['Tu luyện', 'Kiếm hiệp', 'Nhiệt huyết'], 'hai-tac': ['Phiêu lưu', 'Hài hước'], 'mua-ha': ['Thanh xuân', 'Hài hước'], 'tho-san': ['Hệ thống', 'Nhiệt huyết'],
+}
+const storyTags = Object.entries(STORY_TAGS).map(([proto, names]) => ({ storyId: byProto(proto).id, tags: names.map(tagOf) }))
+
 export const mockDb = {
   stories,
+  storyTags,
   authorApplications,
   commentReports,
   reviewReports,

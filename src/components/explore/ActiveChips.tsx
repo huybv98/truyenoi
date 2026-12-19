@@ -30,6 +30,7 @@ export function activeFilters(q: StoryQuery, genres: Genre[]): ActiveFilter[] {
       clear: (x) => ({ ...x, minChapters: undefined, maxChapters: undefined }),
     })
   }
+  if (q.tag) out.push({ key: 'tag', label: `#${q.tag}`, clear: (x) => ({ ...x, tag: undefined }) })
   if (q.author) out.push({ key: 'author', label: `Tác giả: ${q.author}`, clear: (x) => ({ ...x, author: undefined }) })
   return out
 }

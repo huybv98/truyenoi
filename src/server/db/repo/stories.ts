@@ -49,6 +49,7 @@ function storyWhere(f: StoryFilter): SQL | undefined {
     f.translated === undefined ? undefined : eq(stories.translated, f.translated),
     f.editorPick === undefined ? undefined : eq(stories.editorPick, f.editorPick),
     f.showAdult ? undefined : eq(stories.adult, false),
+    f.tag ? sql`exists (select 1 from story_tags t where t.story_id = ${stories.id} and t.tag_slug = ${f.tag})` : undefined,
   )
 }
 

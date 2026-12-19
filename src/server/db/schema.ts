@@ -135,6 +135,19 @@ export const storyGenres = pgTable('story_genres', {
   genreSlug: text().notNull().references(() => genres.slug),
 }, (t) => [primaryKey({ columns: [t.storyId, t.genreSlug] }), index().on(t.genreSlug)])
 
+// Free tags (spec 2026-12-19 B3): one row per slug; a tag no story uses any more stays, suggestions skip it.
+export const tags = pgTable('tags', {
+  slug: text().primaryKey(),
+  name: text().notNull(),
+})
+
+// position keeps the order the author typed them in.
+export const storyTags = pgTable('story_tags', {
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  tagSlug: text().notNull().references(() => tags.slug),
+  position: integer().notNull(),
+}, (t) => [primaryKey({ columns: [t.storyId, t.tagSlug] }), index().on(t.tagSlug)])
+
 export const chapters = pgTable('chapters', {
   id: text().primaryKey(),
   storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),

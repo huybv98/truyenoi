@@ -1,5 +1,6 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@/lib/api/types'
 import { scheduleError } from '@/lib/schedule'
+import { normalizeTags } from '@/lib/tags'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
@@ -44,6 +45,8 @@ export async function getAuthorDashboard(viewer: Me | null): Promise<AuthorDashb
 
 function validateStory(input: Partial<StoryInput>, genreSlugs: string[], full: boolean) {
   const f: Record<string, string> = {}
+  const tags = input.tags && normalizeTags(input.tags)
+  if (tags && !tags.ok) f.tags = tags.message
   if ((full || input.title !== undefined) && !input.title?.trim()) f.title = 'Nhập tên truyện'
   if ((full || input.genres !== undefined) && (!input.genres || input.genres.length < 1 || input.genres.length > 4 || input.genres.some((g) => !genreSlugs.includes(g)))) f.genres = 'Chọn 1–4 thể loại'
   if (Object.keys(f).length) throw invalid(f)
@@ -70,6 +73,7 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
     // Admins publish directly; anyone else's new story waits for an admin (spec 2026-12-13-dang-ky-tac-gia-duyet-truyen).
     moderation: requireSession(viewer).role === 'admin' ? 'approved' : 'pending',
   })
+  if (input.tags?.length) await repo.setStoryTags(id, tagsOf(input.tags))
   // Re-read: the repo fills defaults and turns the upload key into a displayable URL.
   return toDetail((await repo.findStoryById(id))!)
 }
@@ -82,8 +86,12 @@ export async function getStoryQuotas(storyId: string, viewer: Me | null): Promis
 
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
   const s = await requireStoryAccess(storyId, viewer)
-  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult }
+  const tags = (await getRepo().storyTags(s.id)).map((t) => t.name)
+  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult, tags }
 }
+
+// Only called after validateStory accepted the list.
+const tagsOf = (raw: string[]) => { const r = normalizeTags(raw); return r.ok ? r.tags : [] }
 
 const TYPE_LOCKED = 'Truyện đã có chương nên không đổi được loại truyện'
 
@@ -106,6 +114,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
     // A copyright takedown is not a fixable rejection: only an admin may restore it, so it keeps its state and note.
     ...(s.moderation === 'rejected' && s.moderationNote !== TAKEDOWN_NOTE && requireSession(viewer).role !== 'admin' && { moderation: 'pending' as const, moderationNote: null }),
   })
+  if (patch.tags) await repo.setStoryTags(s.id, tagsOf(patch.tags))
   return toDetail((await repo.findStoryById(s.id))!)
 }
 
