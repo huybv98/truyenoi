@@ -45,6 +45,7 @@ export type Moderation = 'pending' | 'approved' | 'rejected'; // trạng thái d
 export interface Paginated<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean }
 
 export interface Genre { slug: string; name: string }
+export interface Tag { slug: string; name: string } // tag tự do của tác giả: name chữ thường, slug không dấu (thêm 2026-12-19)
 export interface AuthorRef { id: string; name: string }
 
 export interface StorySummary {
@@ -64,6 +65,7 @@ export interface StoryDetail extends StorySummary {
   bannerUrl: string | null;   // ảnh carousel trang chủ
   commentCount: number;
   latestChapters: ChapterListItem[]; // 5 chương mới nhất, mới trước
+  tags: Tag[];                // tag tự do theo thứ tự tác giả nhập, tối đa 10 (thêm 2026-12-19)
   viewer: {
     following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
     review: Review | null; canReview: boolean // thêm 2026-12-13; canReview false khi là tác giả hoặc chưa đọc/nghe chương nào
@@ -106,13 +108,16 @@ export interface StoryQuery {
   sort?: SortKey; minChapters?: number; maxChapters?: number; author?: string;
   translated?: boolean; editorPick?: boolean; page?: number; pageSize?: number; // pageSize 1–50, mặc định 20
   period?: Period; // chỉ có tác dụng với sort 'views'; sort khác thì bị bỏ qua (thêm 2026-12-13)
+  tag?: string;    // slug tag; chỉ truyện có tag này (thêm 2026-12-19)
 }
 
 // Cài đặt đọc theo tài khoản (thêm 2026-12-13). Giá trị lạ trong text/comic về mặc định của trường đó; thiếu phần nào là chưa lưu phần đó.
 export interface TextSettings { fontSize: number; font: 'serif' | 'sans'; lineHeight: 1.5 | 1.8 | 2.1; bg: 'white' | 'paper' | 'green' | 'gray' | 'black'; width: 'sm' | 'md' | 'lg' | 'full' } // fontSize 14–28
 export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'black' | 'gray' | 'white'; width: 'sm' | 'md' | 'lg'; mode: 'scroll' | 'page'; direction: 'ltr' | 'rtl' }
 export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string } // updatedAt: ISO 8601, thời điểm sửa trên máy; textUpdatedAt/comicUpdatedAt (thêm 2026-12-19): giờ sửa của từng phần, khi gửi thiếu thì lấy updatedAt, khi trả updatedAt là giờ mới nhất của các phần
-export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13); readerSettings: null khi chưa lưu lần nào (thêm 2026-12-13)
+export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13); readerSettings: null khi chưa lưu lần nào (thêm 2026-12-13); avatarUrl (từ 2026-12-19): ảnh đại diện tự tải lên, không có thì ảnh Google, không có nữa thì null
+// PATCH /me (thêm 2026-12-19): name 2–50 ký tự sau trim; avatarKey là khóa presign kind avatar, null gỡ ảnh. Trường không gửi giữ nguyên.
+export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
@@ -121,10 +126,10 @@ export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null } // scheduled, scheduledAt (chỉ có khi đang hẹn) thêm 2026-12-13
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[] } // genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo; tags (thêm 2026-12-19) tối đa 10, mỗi tag 1–30 ký tự có chữ hoặc số, chuẩn hóa chữ thường, trùng slug gộp một; không gửi = giữ nguyên, [] = xóa hết
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
-export type UploadKind = 'cover' | 'page' | 'audio' | 'banner'; // banner: thêm 2026-12-19, chỉ admin
+export type UploadKind = 'cover' | 'page' | 'audio' | 'banner' | 'avatar'; // banner: thêm 2026-12-19, chỉ admin; avatar: thêm 2026-12-19, mọi người đã đăng nhập
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
 export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
 
@@ -135,9 +140,15 @@ export interface AuthorApplicationInput { penName: string; intro: string; sample
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối (thêm 2026-12-13)
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } } // thêm 2026-12-13
 export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null; bannerUrl: string | null } // thêm 2026-12-13; bannerUrl thêm 2026-12-19
-export type ReportKind = 'comment' | 'review'; // thêm 2026-12-13
-// Một dòng cho mỗi nội dung bị báo cáo: body cắt 200 ký tự, stars chỉ có ở review, reasons tối đa 3 lý do mới nhất (thêm 2026-12-13)
-export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
+export type ReportKind = 'comment' | 'review' | 'chapter'; // thêm 2026-12-13; chapter (báo lỗi chương) thêm 2026-12-19
+// Một dòng cho mỗi nội dung bị báo cáo: body cắt 200 ký tự, stars chỉ có ở review, reasons tối đa 3 lý do mới nhất (thêm 2026-12-13).
+// kind chapter (thêm 2026-12-19): id là id chương, body "Chương n: tên", user là tác giả của truyện (bút danh), reasons là nhãn lý do kèm ": ghi chú" nếu có, chapterN có.
+export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[]; chapterN?: number }
+// Báo lỗi chương (thêm 2026-12-19). typo: sai chính tả, missing: thiếu hoặc lặp nội dung, order: sai thứ tự chương, media: ảnh hoặc audio lỗi, other: khác.
+export type ChapterReportReason = 'typo' | 'missing' | 'order' | 'media' | 'other';
+export interface ChapterReportInput { reason: ChapterReportReason; note?: string | null } // note tối đa 500 ký tự sau trim, rỗng là không có
+// Báo lỗi đang mở của một chương, cho chủ truyện; không kèm người báo. items mới nhất trước.
+export interface AuthorChapterReport { chapterId: string; n: number; title: string; reportCount: number; lastReportedAt: string; items: { reason: ChapterReportReason; note: string | null; createdAt: string }[] }
 export type ClaimStatus = 'open' | 'removed' | 'dismissed'; // thêm 2026-12-13
 // họ tên 2–100, email, mô tả 10–2000 ký tự (sau trim), evidenceUrl http(s) tối đa 500, rỗng là không có; confirm phải true (thêm 2026-12-13)
 export interface CopyrightClaimInput { name: string; email: string; description: string; evidenceUrl?: string | null; confirm: boolean }
@@ -167,6 +178,7 @@ Truyện 18+ (`adult: true`, thêm 2026-12-13) không có trong `/home` (mọi m
 | GET | `/stories/{slug}/chapters/{n}/audio` | guest | `ChapterAudio`; 404 nếu chương không có audio | Chỉ hàm |
 | GET | `/genres` | guest | `Genre[]` | Chỉ hàm |
 | GET | `/authors?q=` | guest | `AuthorRef[]` tối đa 10, gợi ý ô Tác giả | Có |
+| GET | `/tags?q=` | guest | `Tag[]` tối đa 10: tag đang có truyện dùng mà slug chứa slug của `q`, nhiều truyện dùng trước; `q` rỗng → `[]` (thêm 2026-12-19) | Có |
 | GET | `/stories/{slug}/comments` | guest | `Paginated<Comment>`; query `chapter`, `sort=new|top`, `page` | Có |
 | GET | `/stories/{slug}/reviews` | guest | `Paginated<Review>`, `updatedAt` mới trước, 20 mỗi trang; query `page` (thêm 2026-12-13) | Có |
 
@@ -179,6 +191,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | Method | Đường dẫn | Quyền | Body / trả về | FE |
 |---|---|---|---|---|
 | GET | `/me` | reader | `Me` | Có |
+| PATCH | `/me` | reader | body `ProfileInput` → `Me`. Tên sai độ dài → 400 `fields.name`; `avatarKey` phải là ảnh `avatar` vừa tải lên, vuông 256×256, khác → 400 `fields.avatarKey`. Ảnh cũ được giải phóng khi đổi hoặc gỡ. Đổi tên không đổi bút danh trên truyện (thêm 2026-12-19) | Có |
 | PUT | `/me/settings` | reader | body `{ showAdult: boolean }` (bắt buộc, sai → 400) → `{ showAdult: boolean }`. Lưu theo tài khoản; giao diện hỏi "Tôi đã đủ 18 tuổi" trước khi bật. Tách khỏi cài đặt đọc (thêm 2026-12-13) | Có |
 | PUT | `/me/reader-settings` | reader | body `ReaderSettings` → `ReaderSettings` đang lưu. Bản sửa sau cùng thắng, so riêng từng phần `text`, `comic` (từ 2026-12-19; trước đó so cả bản): giờ sửa của phần gửi lên (`textUpdatedAt`/`comicUpdatedAt`, thiếu thì `updatedAt`) cũ hơn giờ phần đó đang lưu thì phần đó không ghi; luôn trả bản đang lưu; `updatedAt` ở tương lai được lưu thành giờ server. Thiếu `text` hoặc `comic` thì giữ phần đang lưu. Giá trị lạ trong `text`/`comic` về mặc định; thiếu hoặc sai `updatedAt` (ISO 8601) → 400. Không giới hạn tốc độ riêng, như `/me/progress`. Tách khỏi `/me/settings` (thêm 2026-12-13) | Có |
 | GET | `/me/library?tab=reading|following` | reader | `LibraryItem[]`; reading xếp theo `lastReadAt` mới trước, following theo `story.updatedAt` mới trước | Chỉ hàm |
@@ -188,6 +201,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | POST | `/stories/{slug}/comments` | reader | body `{ body: string (1–2000 ký tự), chapterN?: number, parentId?: string }` → `Comment` 201. Người đang bị khóa bình luận → 403 `FORBIDDEN` `Bạn tạm thời không bình luận được tới {giờ}` (thêm 2026-12-13) | Có |
 | PUT / DELETE | `/comments/{id}/like` | reader | → `{ likes: number, likedByViewer: boolean }` | Có |
 | POST | `/comments/{id}/report` | reader | body `{ reason: string }` → 204 | Có |
+| POST | `/stories/{slug}/chapters/{n}/reports` | reader | body `ChapterReportInput` → 204. Chỉ chương đã đăng (khác → 404). Mỗi người một báo cáo đang mở cho mỗi chương: báo lại khi chưa đóng → 409 `CONFLICT`. Chủ truyện nhận tối đa một thông báo `system` mỗi chương mỗi ngày (giờ Việt Nam), trỏ tới `/tac-gia/truyen/{id}?baoloi={chapterId}`; chủ truyện tự báo thì không có thông báo. 429 khi quá 10 lần/giờ (thêm 2026-12-19) | Có |
 | PUT | `/me/reviews/{slug}` | reader | body `{ stars: number (nguyên 1–5), body?: string (tối đa 2000 ký tự sau trim) }` → `Review`. Tạo hoặc sửa review của mình. 403 `FORBIDDEN` khi là tác giả của truyện hoặc chưa đọc/nghe chương nào (thông báo khác nhau); 400 `VALIDATION_ERROR` với `fields.stars` / `fields.body`; 429 khi quá 5 lần/phút; người đang bị khóa bình luận → 403 như khi gửi bình luận (thêm 2026-12-13) | Có |
 | DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
 | POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
@@ -215,11 +229,16 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 | DELETE | `/author/chapters/{chapterId}/schedule` | → `AuthorChapter` (`draft`); chương nháp trả nguyên trạng; chương đã đăng (kể cả vừa tự đăng) → 409 (thêm 2026-12-13) | Có |
 | PUT | `/author/chapters/{chapterId}/audio` | body `{ key, durationSec, sizeBytes }` → `ChapterAudio`; chỉ chương của truyện chữ | Có |
 | DELETE | `/author/chapters/{chapterId}/audio` | → 204, trả lại dung lượng vào hạn mức | Có |
+| DELETE | `/author/stories/{id}` | → 204; xóa hẳn truyện, chương, bình luận, review, tag gắn và giải phóng tệp. Giao diện bắt gõ đúng tên truyện trước khi gọi (thêm 2026-12-19) | Có |
+| DELETE | `/author/chapters/{chapterId}` | → 204; xóa chương (mọi trạng thái), tính lại `chapterCount` và `hasAudio` của truyện, xóa thông báo `new_chapter` của chương đó, giải phóng ảnh và audio (thêm 2026-12-19) | Có |
+| GET | `/author/stories/{id}/chapter-reports` | `AuthorChapterReport[]`: chương có báo lỗi đang mở, báo gần nhất mới trước rồi số chương (thêm 2026-12-19) | Chỉ hàm |
+| POST | `/author/chapters/{chapterId}/reports/close` | → 204; "Đã sửa": đóng (xóa) mọi báo lỗi đang mở của chương. Không còn báo lỗi nào → 409 (thêm 2026-12-19) | Có |
 | POST | `/uploads/presign` | `PresignRequest` → `PresignResponse` | Có (trả URL giả) |
 
 Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 - `cover`: `image/webp`, tối đa 2MB. `page`: `image/webp`, tối đa 1MB/ảnh. `audio`: `audio/mpeg`, tối đa 30MB.
 - `banner` (thêm 2026-12-19): `image/webp`, tối đa 1MB, chỉ admin (khác → 403), bắt buộc `storyId` (thiếu → 400); tính vào hạn mức ảnh của chủ truyện. Giao diện cắt giữa về 3:1, rộng tối đa 1500px; server đo ảnh khi gắn và từ chối tỉ lệ lệch quá 2% khỏi 3:1.
+- `avatar` (thêm 2026-12-19): `image/webp`, tối đa 100KB, mọi người đã đăng nhập, bỏ qua `storyId`; không tính vào hạn mức tác giả (vẫn tính vào tổng R2 của hệ thống). Giao diện cắt giữa thành ảnh vuông 256×256; server đo ảnh khi gắn.
 - Vượt hạn mức của tác giả (ảnh hoặc audio tính riêng) → 413 `QUOTA_EXCEEDED`. Hệ thống đã chặn loại đó → 503 `UPLOAD_BLOCKED`.
 - Giao diện chuyển ảnh sang WebP và audio sang MP3 64kbps mono trên trình duyệt trước khi xin presign; `sizeBytes` là cỡ sau khi nén.
 
@@ -239,12 +258,12 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/stories/{id}/approve` | mod (2026-12-19; trước là admin) | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
 | POST | `/admin/stories/{id}/reject` | mod (2026-12-19; trước là admin) | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
-| GET | `/admin/reports?page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13) | Chỉ hàm |
+| GET | `/admin/reports?page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13); có cả chương bị báo lỗi, `kind: 'chapter'` (thêm 2026-12-19) | Chỉ hàm |
 | POST | `/admin/reports/{kind}/{id}/hide` | mod (2026-12-19; trước là admin) | `kind` = `comment|review`; body `{ mute?: boolean }` (gửi `{}` khi không khóa) → 204. Xóa hẳn nội dung (bình luận gốc kéo theo trả lời) và các báo cáo của nó; `commentCount`, `rating`, `ratingCount` của truyện tính lại. `mute: true` khóa người viết gửi bình luận và review 7 ngày (khóa dài hơn đang có thì giữ). Nội dung không có hoặc `kind` lạ → 404; không còn báo cáo nào → 409 `CONFLICT` (thêm 2026-12-13) | Có |
 | GET | `/admin/copyright-claims?status=open|removed|dismissed&page=&pageSize=` | admin | `Paginated<AdminCopyrightClaim>`, cũ trước; mặc định `open` (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/copyright-claims/{id}/remove` | admin | → 204; truyện thành `rejected` với lý do `Gỡ do khiếu nại bản quyền` (biến mất khỏi site như truyện bị từ chối), mọi khiếu nại mở khác của truyện cũng thành `removed`, chủ truyện nhận thông báo `system`. Khiếu nại không còn `open` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/copyright-claims/{id}/dismiss` | admin | → 204; truyện giữ nguyên. Không còn `open` → 409 (thêm 2026-12-13) | Có |
-| POST | `/admin/reports/{kind}/{id}/dismiss` | mod (2026-12-19; trước là admin) | → 204; xóa các báo cáo, nội dung giữ nguyên. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
+| POST | `/admin/reports/{kind}/{id}/dismiss` | mod (2026-12-19; trước là admin) | → 204; xóa các báo cáo, nội dung giữ nguyên. `kind` = `chapter` (thêm 2026-12-19): đóng báo lỗi của chương như nút "Đã sửa" của tác giả; `hide` với `chapter` → 400. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
 | DELETE | `/admin/users/{id}/mute` | mod | → 204; gỡ khóa bình luận và review. Người dùng không tồn tại → 404 (thêm 2026-12-19) | Có |
 | PATCH | `/admin/stories/{id}` | admin | body `{ editorPick?: boolean; bannerKey?: string \| null }` → `AdminStory`. `bannerKey` là khóa `banner` vừa tải lên; `null` gỡ banner và giải phóng tệp cũ. Ảnh không đúng 3:1 (lệch quá 2%) → 400 `fields.bannerKey`. Không có truyện → 404 (thêm 2026-12-19) | Có |
 | POST | `/admin/stories/{id}/restore` | admin | → 204; chỉ truyện bị gỡ do khiếu nại (`rejected` với lý do `Gỡ do khiếu nại bản quyền`): thành `approved`, xóa lý do, chủ truyện nhận thông báo `system`. Truyện khác trạng thái đó → 409 `CONFLICT`; không có truyện → 404 (thêm 2026-12-19) | Có |

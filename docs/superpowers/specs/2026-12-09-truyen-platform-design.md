@@ -151,7 +151,7 @@ Thứ tự các phần:
 
 - Một màn dùng chung cho mọi danh sách: Truyện hot, Xếp hạng, Hoàn thành, Mới cập nhật, Truyện dịch, BTV đề cử, Tiểu thuyết/Truyện tranh/Truyện audio (mới), theo thể loại, theo tác giả. Mỗi danh sách là một bộ lọc đặt sẵn.
 - Thanh trên: tiêu đề danh sách (app: bấm vào mở bảng chọn danh sách và thể loại), ô tìm kiếm (gõ không dấu được), nút Bộ lọc (hiện số bộ lọc đang bật), nút chuyển Danh sách / Lưới.
-- **Bộ lọc** (web: khung mở ngay dưới thanh trên; app: bảng trượt từ đáy): Loại truyện (Tất cả, Tiểu thuyết, Truyện tranh, Audio), Trạng thái (Tất cả, Đang ra, Hoàn thành), Sắp xếp (Mới cập nhật, Mới nhất, Xem nhiều, Đánh giá cao), Thể loại (chọn nhiều), Số chương (Tất cả, Trên 50, Trên 100, Trên 500, Trên 1000, Tự nhập từ–đến), Tác giả (gõ có gợi ý). Có nút Đặt lại. Bộ lọc đang bật hiện thành chip xóa được.
+- **Bộ lọc** (web: khung mở ngay dưới thanh trên; app: bảng trượt từ đáy): Loại truyện (Tất cả, Tiểu thuyết, Truyện tranh, Audio), Trạng thái (Tất cả, Đang ra, Hoàn thành), Sắp xếp (Mới cập nhật, Mới nhất, Xem nhiều, Đánh giá cao), Thể loại (chọn nhiều), Số chương (Tất cả, Trên 50, Trên 100, Trên 500, Trên 1000, Tự nhập từ–đến), Tác giả (gõ có gợi ý). Có nút Đặt lại. Bộ lọc đang bật hiện thành chip xóa được. Lọc theo tag (`?tag=slug`, thêm 2026-12-19) đến từ link tag ở trang truyện và hiện thành chip `#slug`.
 - Dạng danh sách: bìa 96px, tên, loại · số chương · trạng thái, tối đa 3 thể loại (thừa thì "+N"), tóm tắt, tác giả và một thông tin theo kiểu sắp xếp (lượt đọc, sao, ngày đăng hoặc thời gian cập nhật). Cột chữ cao bằng ảnh bìa.
 - Dạng lưới: bìa, tên, số chương, 1 thể loại.
 - Cuộn tới cuối thì tải thêm: 20 truyện mỗi lần (danh sách), 24 (lưới). Hết thì hiện "Đã hiện hết N truyện".
@@ -165,7 +165,7 @@ Thứ tự các phần:
   - App: thanh dưới đáy luôn hiện, gồm nút Theo dõi (chỉ icon trái tim, tô đặc khi đã theo dõi) và nút chính "Đọc từ đầu" / "Đọc tiếp chương N" (chế độ Nghe: "Nghe từ đầu" / "Nghe tiếp chương N", có icon tai nghe). Chế độ do cách vào quyết định: vào từ mục Truyện audio thì là Nghe, còn lại là Đọc. Truyện tranh luôn là Đọc. Trang truyện không có menu dưới đáy.
   - Web: hàng nút dưới tên truyện gồm nút chính, nút "Theo dõi / Đang theo dõi" và nút icon tai nghe (chỉ khi truyện có audio) để bật/tắt chế độ Nghe; chữ trên nút chính đổi theo.
 - **2 tab: Thông tin / Chương** (tab không ghi số).
-  - Thông tin: 3 ô thống kê (Lượt đọc, Đánh giá, Chương), tác giả (bấm ra danh sách truyện của tác giả), thể loại (bấm ra danh sách thể loại), giới thiệu hiện 3 dòng với "… Xem thêm" nằm cùng dòng cuối, mở ra thì có "Thu gọn". Cuối tab có link nhỏ "Báo vi phạm bản quyền" mở hộp thoại: họ tên, email liên hệ, mô tả, link bằng chứng (không bắt buộc), ô "Tôi là chủ sở hữu hoặc được ủy quyền" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`).
+  - Thông tin: 3 ô thống kê (Lượt đọc, Đánh giá, Chương), tác giả (bấm ra danh sách truyện của tác giả), thể loại (bấm ra danh sách thể loại), dòng Tag (`#tên`, bấm ra Khám phá lọc theo tag; thêm 2026-12-19), giới thiệu hiện 3 dòng với "… Xem thêm" nằm cùng dòng cuối, mở ra thì có "Thu gọn". Cuối tab có link nhỏ "Báo vi phạm bản quyền" mở hộp thoại: họ tên, email liên hệ, mô tả, link bằng chứng (không bắt buộc), ô "Tôi là chủ sở hữu hoặc được ủy quyền" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`).
   - Chương: ô tìm theo số chương hoặc tên chương, "Chương mới nhất" (5 chương), "Danh sách chương" mặc định cũ nhất trước với nút đổi "Mới nhất / Cũ nhất" bên phải tiêu đề, 50 chương mỗi trang, phân trang 1 2 3 … có ô nhập số trang. Chương đang đọc được đánh dấu, chương đã đọc mờ đi, chương VIP có ổ khóa và giá xu (P2). Trong chế độ Nghe, chữ "đọc" đổi thành "nghe" và bấm chương thì mở màn Nghe.
 - Dòng "Bình luận (N)" không viền, gọn, bấm sang trang bình luận. Không hiện trước nội dung bình luận.
 - Cuối trang: "Cùng tác giả, cùng thể loại", 10 truyện (cùng tác giả trước).
@@ -173,13 +173,13 @@ Thứ tự các phần:
 ### 6.6. Bình luận
 
 - Trang riêng: tiêu đề "Bình luận (N)", tên truyện, chọn Mới nhất / Nổi bật.
-- Mỗi bình luận: avatar chữ cái, tên, thời gian, tag "Chương N" nếu là bình luận chương, nội dung, Thích (số), Trả lời, Báo cáo. Trả lời thụt vào một cấp.
+- Mỗi bình luận: avatar (ảnh đại diện nếu có, từ 2026-12-19; không thì chữ cái), tên, thời gian, tag "Chương N" nếu là bình luận chương, nội dung, Thích (số), Trả lời, Báo cáo. Trả lời thụt vào một cấp.
 - Ô viết bình luận dính ở đáy.
 
 ### 6.7. Đọc truyện chữ
 
-- App: đọc hết chương thì chương sau tự nối tiếp bên dưới (có vạch "Hết chương N"). Thanh công cụ ẩn mặc định, chạm 2 lần vào nội dung để hiện/ẩn, lần đầu có gợi ý "Chạm 2 lần để mở menu". Thanh trên: quay lại, tên chương đang đọc. Thanh dưới: tiến độ (chương/tổng, %), Mục lục, Chữ và màu, Nền sáng/tối, Bình luận.
-- Web: đọc từng chương. Thanh trên chỉ có quay lại và tên chương. Mép phải, luôn ở giữa theo chiều cao màn hình, có 1 nút tròn chỉ có icon (tên hiện khi rê chuột); bấm vào thì mở ra 4 nút icon như thanh dưới của app và nút Đóng. Bảng cài đặt và mục lục mở thành khung nổi cạnh nút này. Khung chữ căn đúng giữa, đoạn văn căn đều 2 bên. Cuối chương có Chương trước / Chương sau và bình luận của chương.
+- App: đọc hết chương thì chương sau tự nối tiếp bên dưới (có vạch "Hết chương N"). Thanh công cụ ẩn mặc định, chạm 2 lần vào nội dung để hiện/ẩn, lần đầu có gợi ý "Chạm 2 lần để mở menu". Thanh trên: quay lại, tên chương đang đọc. Thanh dưới: tiến độ (chương/tổng, %), Mục lục, Chữ và màu, Nền sáng/tối, Bình luận, Báo lỗi (thêm 2026-12-19: bảng chọn lý do Sai chính tả / Thiếu hoặc lặp nội dung / Sai thứ tự chương / Ảnh hoặc audio lỗi / Khác, ghi chú không bắt buộc tối đa 500 ký tự; khách thấy lời mời đăng nhập).
+- Web: đọc từng chương. Thanh trên chỉ có quay lại và tên chương. Mép phải, luôn ở giữa theo chiều cao màn hình, có 1 nút tròn chỉ có icon (tên hiện khi rê chuột); bấm vào thì mở ra các nút icon như thanh dưới của app và nút Đóng. Bảng cài đặt và mục lục mở thành khung nổi cạnh nút này. Khung chữ căn đúng giữa, đoạn văn căn đều 2 bên. Cuối chương có Chương trước / Chương sau và bình luận của chương.
 - Bảng "Chữ và màu", mỗi dòng gồm tên và lựa chọn: Cỡ chữ (A− / số / A+, 14–28, mặc định 18), Phông (Có chân / Không chân), Giãn dòng (Hẹp 1.5 / Vừa 1.8 / Rộng 2.1), Màu nền (trắng `#ffffff`, vàng giấy `#f8f5ee`, xanh dịu `#e3ebdf`, xám đen `#1f1f23`, đen `#000000`). Riêng web có thêm "Khung đọc": Hẹp 640px / Vừa 760px (mặc định) / Rộng 960px / Toàn màn.
 - Cài đặt đọc lưu trên máy (P0); đồng bộ theo tài khoản (P1, làm 2026-12-13, spec `2026-12-13-dong-bo-cai-dat-doc`): cài đặt chữ và tranh lưu cả trên máy lẫn tài khoản, bản sửa sau cùng thắng; trình đọc render từ server đã theo cài đặt của tài khoản; đổi cài đặt thì gửi lên sau 1 giây không đổi nữa. Khách chỉ lưu trên máy.
 
@@ -187,13 +187,13 @@ Thứ tự các phần:
 
 - Màn riêng, không gộp với màn đọc chữ. Phát tệp audio tác giả tải lên cho từng chương.
 - Bìa lớn, tên truyện, tên chương, giọng đọc, thanh tua có thời gian đã nghe / tổng.
-- Nút: chương trước, lùi 15 giây, phát/dừng, tới 15 giây, chương sau. Thêm Tốc độ (1x, 1.25x, 1.5x, 2x, 0.75x), Hẹn giờ tắt (Tắt, 15', 30', 60', Hết chương), Bình luận, Danh sách chương có độ dài từng chương.
+- Nút: chương trước, lùi 15 giây, phát/dừng, tới 15 giây, chương sau. Thêm Tốc độ (1x, 1.25x, 1.5x, 2x, 0.75x), Hẹn giờ tắt (Tắt, 15', 30', 60', Hết chương), Bình luận, Báo lỗi chương (cùng bảng như màn đọc, thêm 2026-12-19), Danh sách chương có độ dài từng chương.
 - Hết chương thì tự sang chương sau (trừ khi hẹn giờ "Hết chương"). Rời màn này thì dừng phát (trình phát nhỏ để P2).
 
 ### 6.9. Đọc truyện tranh
 
 - Cùng khung với màn đọc chữ. Nền đen mặc định, ảnh tràn chiều ngang.
-- App: cuộn hết chương thì chương sau tự nối tiếp. Chạm 2 lần để hiện/ẩn thanh công cụ. Thanh dưới: tiến độ, Mục lục, Cài đặt đọc, Bình luận.
+- App: cuộn hết chương thì chương sau tự nối tiếp. Chạm 2 lần để hiện/ẩn thanh công cụ. Thanh dưới: tiến độ, Mục lục, Cài đặt đọc, Bình luận, Báo lỗi (thêm 2026-12-19).
 - Web: từng chương, nút công cụ tròn ở giữa mép phải. Cuối chương: Chương trước / Chương sau, bình luận chương.
 - Bảng "Cài đặt đọc": Kiểu đọc (Cuộn dọc / Lật trang), Khoảng cách (Liền ảnh / Cách nhỏ), Chất lượng (Tự động / Tiết kiệm), Màu nền (đen `#000000`, xám `#1f1f23`, trắng `#f4f4f5`). Riêng web có "Khung ảnh": Hẹp 600px / Vừa 760px (mặc định) / Rộng 960px. Ở Lật trang: thêm Hướng đọc (Trái → phải / Phải → trái), ẩn Khoảng cách và Khung ảnh.
 - Ảnh chỉ tải khi cuộn tới, tự tải trước chương sau.
@@ -207,15 +207,15 @@ Thứ tự các phần:
 
 ### 6.11. Tôi, Đăng nhập
 
-- **Tôi:** avatar, tên, email, vai trò; khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất. Dưới danh sách là khung "Nội dung" với công tắc "Hiện truyện 18+" (mặc định tắt, lưu theo tài khoản; bật phải xác nhận "Tôi đã đủ 18 tuổi") (thêm 2026-12-13).
+- **Tôi:** avatar, tên, email, vai trò, link "Sửa hồ sơ" (thêm 2026-12-19: màn `/toi/ho-so` đổi tên hiển thị 2–50 ký tự và ảnh đại diện; ảnh cắt vuông 256px WebP tối đa 100KB, không tính hạn mức tác giả, có nút "Gỡ ảnh"; không có ảnh thì dùng ảnh Google rồi chữ cái đầu; ảnh hiện ở header, bình luận, đánh giá); khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất. Dưới danh sách là khung "Nội dung" với công tắc "Hiện truyện 18+" (mặc định tắt, lưu theo tài khoản; bật phải xác nhận "Tôi đã đủ 18 tuổi") (thêm 2026-12-13).
 - **Đăng nhập:** logo, "Tiếp tục với Google", hoặc email + mật khẩu, link Quên mật khẩu và Đăng ký. Màn Đăng ký và Quên mật khẩu theo cùng kiểu. Từ 2026-12-13 các màn này không có header, menu dưới hay footer (khách không vào được trang nào khác); thẻ đăng nhập nằm giữa màn, logo trong thẻ ở mọi bề rộng.
 
 ### 6.12. Khu tác giả
 
 - **Tổng quan:** nút "Tạo truyện mới"; 4 ô số liệu: Truyện, Chương đã đăng, Lượt đọc, Dung lượng đã dùng (2 thanh riêng: Ảnh và Audio, dạng "đã dùng / hạn mức"). Danh sách "Truyện của tôi": bìa, tên, loại · số chương · trạng thái, lượt đọc · sao · số nháp; nút Chương mới, Sửa truyện, Các chương.
-- **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Nhập nhiều chương (truyện chữ), Sửa thông tin, Xem trang truyện; danh sách chương (chưa đăng trước, rồi số chương giảm dần) với nhãn Nháp / Hẹn đăng lúc HH:mm dd/MM / Đã đăng, nút Sửa và Xem trước; chương đang hẹn có thêm nút Hủy hẹn (về nháp).
+- **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Nhập nhiều chương (truyện chữ), Sửa thông tin, Xem trang truyện, Xóa truyện (thêm 2026-12-19: hộp xác nhận phải gõ đúng tên truyện; xóa hẳn và giải phóng tệp); khung "Báo lỗi chương (N)" khi có báo lỗi đang mở (thêm 2026-12-19): mỗi chương một dòng với số lượt, lần gần nhất, lý do và ghi chú, nút Sửa chương và Đã sửa (đóng mọi báo lỗi của chương); chương được thông báo trỏ tới (`?baoloi=`) được tô nền; danh sách chương (chưa đăng trước, rồi số chương giảm dần) với nhãn Nháp / Hẹn đăng lúc HH:mm dd/MM / Đã đăng, nút Sửa, Xem trước và Xóa (hộp xác nhận; thêm 2026-12-19); chương đang hẹn có thêm nút Hủy hẹn (về nháp). Báo lỗi chương: chủ truyện nhận tối đa một thông báo mỗi chương mỗi ngày.
 - **Nhập nhiều chương (truyện chữ, P1):** chọn một hoặc nhiều tệp .txt/.docx (mỗi tệp tối đa 20MB); mỗi dòng "Chương N: Tên" mở một chương, tệp không có tiêu đề thành một chương. Bảng xem trước: số, tên, số chữ, cảnh báo trùng chương có sẵn / trùng trong tệp / không có nội dung / phần trước chương đầu tiên (các dòng này bỏ chọn sẵn). Nút "Tạo N chương nháp" tạo lần lượt có thanh tiến độ, dòng lỗi giữ lại để bấm lại; tối đa 500 chương mỗi lần.
-- **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), ô "Truyện có nội dung 18+" (thêm 2026-12-13), Giới thiệu. Nút Hủy và Lưu.
+- **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), ô "Truyện có nội dung 18+" (thêm 2026-12-13), Tag (thêm 2026-12-19: tối đa 10 tag tự do, Enter hoặc dấu phẩy để thêm, gợi ý tag đang dùng khi gõ, chuẩn hóa chữ thường), Giới thiệu. Nút Hủy và Lưu.
 - **Đăng / sửa chương:** trên web, soạn bên trái và bản xem trước bên phải, đổi ngay khi gõ; điện thoại chuyển bằng 2 tab Soạn / Xem trước. Soạn gồm số chương, tên chương, rồi:
   - Truyện chữ: nút "Nhập từ tệp" (.txt UTF-8 hoặc .docx, tối đa 5MB; dòng đầu "Chương 12: Tên" điền số và tên, giữ đậm nghiêng, bỏ ảnh, bảng, chú thích), trình soạn thảo (đậm, nghiêng, trích dẫn, đếm chữ) và ô "Tệp audio (không bắt buộc)": MP3, M4A hoặc WAV, tự nén về MP3 64kbps trên máy, sau nén tối đa 30MB, hiện hạn mức audio còn lại. Chương đã có audio thì hiện tên tệp, độ dài, dung lượng và nút Đổi tệp / Xóa.
   - Truyện tranh: kéo thả ảnh (tự chuyển WebP khoảng 150KB/ảnh trên máy), lưới ảnh kéo để sắp xếp. Nút "Nhập từ zip" (tối đa 200MB): giải nén trên máy, chỉ lấy ảnh jpg/png/webp/gif, bỏ `__MACOSX` và tệp ẩn, sắp theo tên tự nhiên (2 trước 10).
@@ -229,11 +229,11 @@ Thứ tự các phần:
 ### 6.13. Quản trị
 
 - Thanh điều hướng khu quản trị (thêm 2026-12-19, chỉ admin): Tổng quan (`/quan-tri`), Truyện (`/quan-tri/truyen`), Thể loại (`/quan-tri/the-loai`), Thống kê (`/quan-tri/thong-ke`).
-- 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả. Mỗi ô là link tới trang Thống kê (thêm 2026-12-19).
+- 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo, kể cả chương bị báo lỗi từ 2026-12-19, + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả. Mỗi ô là link tới trang Thống kê (thêm 2026-12-19).
 - Khung "Dung lượng gói miễn phí": Cloudflare R2 (ghi rõ phần ảnh và audio) / 10 GB, Database (Neon) / 0,5 GB, Lượt tải ảnh và audio hôm nay (Worker) / 100.000. Thanh chuyển màu cảnh báo khi vượt 90% và có dòng báo đang chặn loại upload nào.
 - Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo, ô 18+ để gắn nhãn khi tác giả quên (thêm 2026-12-13); nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 20 mục mỗi trang (2026-12-19; trước là 50 mục đầu).
 - Bảng "Đơn đăng ký tác giả" (thêm 2026-12-13): tên, email, bút danh, giới thiệu, link tác phẩm mẫu, ngày gửi; nút Duyệt (thành tác giả, tên hiển thị không đổi) / Từ chối (bắt buộc lý do, gửi lại được sau 7 ngày). Hai bảng duyệt nằm trên bảng Người dùng; kết quả mỗi quyết định gửi thông báo hệ thống cho người liên quan.
-- Bảng "Báo cáo" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`): mỗi dòng một bình luận hoặc review bị báo cáo: loại, nội dung (200 ký tự, kèm số sao và 3 lý do mới nhất), người viết, truyện, lượt báo cáo, lần gần nhất; nhiều lượt trước. Nút Bỏ qua (xóa báo cáo) / Ẩn (hộp xác nhận vì xóa hẳn, có ô "Khóa bình luận của người viết 7 ngày").
+- Bảng "Báo cáo" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`): mỗi dòng một bình luận, review hoặc chương bị báo lỗi (loại "Chương", thêm 2026-12-19: nội dung "Chương n: tên", người viết là tác giả, chỉ có nút Đã sửa): loại, nội dung (200 ký tự, kèm số sao và 3 lý do mới nhất), người viết, truyện, lượt báo cáo, lần gần nhất; nhiều lượt trước. Nút Bỏ qua (xóa báo cáo) / Ẩn (hộp xác nhận vì xóa hẳn, có ô "Khóa bình luận của người viết 7 ngày").
 - Bảng "Khiếu nại bản quyền" (thêm 2026-12-13): truyện, người gửi (tên trên email), nội dung kèm link bằng chứng, ngày gửi; nút Bác bỏ / Gỡ truyện (hộp xác nhận; truyện thành bị từ chối, tác giả nhận thông báo). Hai bảng này nằm sau hai bảng duyệt.
 - Phân trang (thêm 2026-12-19): bốn hàng đợi (truyện chờ duyệt, đơn tác giả, báo cáo, khiếu nại) mỗi trang 20 dòng, nút Trước/Sau; mỗi bảng một tham số riêng (`duyet`, `don`, `baocao`, `khieunai`), các tham số khác giữ nguyên. Trang quá cuối hiện trang cuối.
 - Bảng Người dùng: ô tìm theo tên hoặc email (thêm 2026-12-19), tên, email, vai trò, hạn mức (Ảnh · Audio), cột "Khóa bình luận đến" (giờ Việt Nam, kèm nút Gỡ khóa; không khóa hoặc đã hết hạn thì "—", thêm 2026-12-19), nút Cấp / Thu quyền tác giả. 10 dòng mỗi trang (`trang`).

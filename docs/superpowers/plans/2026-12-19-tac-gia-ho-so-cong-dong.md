@@ -83,6 +83,13 @@ Ghi ở mỗi commit nếu có; mục tiêu là không đổi kỳ vọng e2e n�
 ### Task 6: Cập nhật spec
 - [ ] `2026-12-10-truyen-api-design.md`, `2026-12-09-truyen-platform-design.md`. Commit `docs: cập nhật spec API và nền tảng cho hồ sơ, tag và báo lỗi chương`.
 
+## Ghi chú khi làm
+
+- Báo lỗi chương ở màn nghe mở bằng `ReaderPanel` (cùng khung với Mục lục của màn nghe) thay cho `Dialog`, để màn nghe chỉ có một kiểu bảng nổi.
+- Trong hàng đợi quản trị, "người viết" của dòng chương là tác giả theo bút danh (`stories.author_id/author_name`), không phải tài khoản chủ truyện; repo trả lý do dạng `code` hoặc `code: ghi chú`, service đổi `code` sang nhãn tiếng Việt.
+- Giới hạn 10 báo lỗi/giờ nằm trong service (mock không giới hạn, như mọi `rateLimit`), test chỉ chạy ở `pnpm test:db`.
+- B5 (`viewer.isOwner`) đã có từ trước; kiểm bằng test hiện có (`tests/unit/components/reviews.test.tsx`), không đổi code.
+
 ## Review Focus
 
 - Ảnh đại diện không bị tính vào hạn mức tác giả, ảnh cũ được giải phóng, presign avatar không mở các loại khác cho độc giả.
