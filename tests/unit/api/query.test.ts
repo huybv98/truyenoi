@@ -15,3 +15,8 @@ it('genres tách bằng dấu phẩy, boolean nhận 1/true', () => {
 })
 it('round-trip', () => { const q: StoryQuery = { type: 'comic', genres: ['tien-hiep'], sort: 'views' }; expect(parseStoryQuery(toSearchParams(q), 'strict')).toEqual(q) })
 it('toSearchParams bỏ giá trị mặc định', () => { expect(toSearchParams({ sort: 'updated', page: 1, pageSize: 20 }).toString()).toBe('') })
+it('bỏ hết thể loại (mảng rỗng) không sinh genres= mà API strict từ chối', () => {
+  const q: StoryQuery = { type: 'comic', genres: [] }
+  expect(toSearchParams(q).toString()).toBe('type=comic')
+  expect(() => parseStoryQuery(toSearchParams(q), 'strict')).not.toThrow()
+})

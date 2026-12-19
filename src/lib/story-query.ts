@@ -80,7 +80,8 @@ const DEFAULTS: StoryQuery = { sort: 'updated', page: 1, pageSize: 20 }
 export function toSearchParams(q: StoryQuery): URLSearchParams {
   const sp = new URLSearchParams()
   for (const [k, v] of Object.entries(q)) {
-    if (v === undefined || DEFAULTS[k as keyof StoryQuery] === v) continue
+    // An empty list (every genre chip removed) means no filter; `genres=` would be a 400 from the strict API parse.
+    if (v === undefined || DEFAULTS[k as keyof StoryQuery] === v || (Array.isArray(v) && !v.length)) continue
     sp.set(k, Array.isArray(v) ? v.join(',') : typeof v === 'boolean' ? (v ? '1' : '0') : String(v))
   }
   return sp
