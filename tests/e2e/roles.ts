@@ -6,12 +6,12 @@ export const BACKEND = process.env.MOCK === '0'
 // Better Auth checks Origin against SITE_URL, so on MOCK=0 it must be the Playwright server's own URL.
 export const SITE_URL = BACKEND ? 'http://localhost:3100' : 'http://localhost:3000'
 
-export const ROLES = ['reader', 'author', 'admin'] as const
+export const ROLES = ['reader', 'author', 'mod', 'admin'] as const
 export type E2ERole = (typeof ROLES)[number]
 
 // Seeded accounts with the README's dev password (scripts/seed.ts DEV_LOGINS).
 export const SEED_PASSWORD = 'matkhau-dev'
-export const SEED_LOGINS: Record<E2ERole, string> = { reader: 'kiem-khach@example.com', author: 'minhan@example.com', admin: 'thu-ha@example.com' }
+export const SEED_LOGINS: Record<E2ERole, string> = { reader: 'kiem-khach@example.com', author: 'minhan@example.com', mod: 'phuong-linh@example.com', admin: 'thu-ha@example.com' }
 export const authFile = (role: E2ERole) => `tests/e2e/.auth/${role}.json`
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>

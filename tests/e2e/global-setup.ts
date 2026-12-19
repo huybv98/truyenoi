@@ -19,6 +19,6 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     await ctx.storageState({ path: authFile(role) })
     await ctx.dispose()
   }
-  // Those were 3 sign-ins, Better Auth's whole budget for 10 s: specs that sign in through the form start with a fresh window.
+  // Better Auth allows 3 sign-ins per 10 s (signInSeed waits out the 4th); the pause gives specs that sign in through the form a fresh window.
   await new Promise((done) => setTimeout(done, 10_000))
 }

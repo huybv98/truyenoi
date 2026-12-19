@@ -24,7 +24,7 @@ it('seed từ chối đưa tệp lên S3 ở xa, kể cả có force, và chỉ 
   }
 })
 it('mật khẩu dev chỉ tạo cho DB cục bộ; DB ở xa không có tài khoản mật khẩu nào', () => {
-  expect(devLoginUserIds('postgres://u:p@localhost:5434/truyen').length).toBe(4)
+  expect(devLoginUserIds('postgres://u:p@localhost:5434/truyen').length).toBe(5)
   expect(devLoginUserIds('postgres://u:p@db.example.com:5432/truyen')).toEqual([])
 })
 it('có một độc giả đăng nhập được để e2e chạy vai trò reader trên backend thật', () => {
@@ -32,4 +32,9 @@ it('có một độc giả đăng nhập được để e2e chạy vai trò read
   const reader = mockDb.users.find((u) => u.role === 'reader')!
   expect(reader.email).toBe('kiem-khach@example.com')
   expect(ids).toContain(reader.id)
+})
+it('có một điều hành viên đăng nhập được để e2e kiểm màn Kiểm duyệt trên backend thật', () => {
+  const mod = mockDb.users.find((u) => u.role === 'mod')!
+  expect(mod.email).toBe('phuong-linh@example.com')
+  expect(devLoginUserIds('postgres://u:p@localhost:5434/truyen')).toContain(mod.id)
 })

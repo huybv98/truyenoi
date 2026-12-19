@@ -7,11 +7,11 @@ vi.mock('next/navigation', () => ({ redirect: (to: string) => { throw new Error(
 
 beforeEach(() => { cookie = undefined })
 
-it.each(['reader', 'author', 'admin'] as const)('getViewer đọc vai trò %s', async (role) => {
+it.each(['reader', 'author', 'mod', 'admin'] as const)('getViewer đọc vai trò %s', async (role) => {
   cookie = role
   expect(await getViewer()).toEqual({ id: 'u1', name: 'Minh An', email: 'minhan@example.com', avatarUrl: null, role, showAdult: false, readerSettings: null })
 })
-it.each([undefined, 'mod', 'xyz', ''])('getViewer null với cookie %s', async (v) => {
+it.each([undefined, 'xyz', ''])('getViewer null với cookie %s', async (v) => {
   cookie = v
   expect(await getViewer()).toBeNull()
 })

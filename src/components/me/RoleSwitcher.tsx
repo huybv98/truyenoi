@@ -1,6 +1,6 @@
 import { setMockRole } from '@/app/(site)/auth-actions'
 
-const ROLES = [['reader', 'Độc giả'], ['author', 'Tác giả'], ['admin', 'Quản trị']] as const
+const ROLES = [['reader', 'Độc giả'], ['author', 'Tác giả'], ['mod', 'Điều hành viên'], ['admin', 'Quản trị']] as const
 
 // Server component: each button is its own form posting the server action, no client JS needed.
 export function RoleSwitcher({ current }: { current: string | null }) {

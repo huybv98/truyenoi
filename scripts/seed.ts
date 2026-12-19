@@ -61,10 +61,10 @@ async function uploadSeedFiles(): Promise<Map<string, number>> {
 
 export const isLocalDb = isLocalUrl
 
-// Dev sign-in for both authors, the mock admin and the first reader (the e2e suite's reader on MOCK=0).
+// Dev sign-in for both authors, the mock admin, the mock mod and the first reader (the e2e suite's reader on MOCK=0).
 const DEV_PASSWORD = 'matkhau-dev'
 const firstReader = mockDb.users.find((u) => u.role === 'reader')
-const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.users.filter((u) => u.role === 'admin').map((u) => u.email), ...(firstReader ? [firstReader.email] : [])]
+const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.users.filter((u) => u.role === 'admin' || u.role === 'mod').map((u) => u.email), ...(firstReader ? [firstReader.email] : [])]
 
 // The dev password is published in the README and one of these is an admin, so a remote seed (--force) gets no password at all;
 // those users sign in through "Quên mật khẩu" like anyone else.
