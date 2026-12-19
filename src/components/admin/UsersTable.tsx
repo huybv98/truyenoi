@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import type { AdminUser, Role } from '@/lib/api/types'
+import { z } from 'zod'
 import { apiFetch } from '@/lib/api/client'
+import { vnDateTime } from '@/lib/author-application'
 import { adminUserSchema } from '@/lib/api/schemas'
 import { DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT, bytesToGbInput, formatGb, quotaChange } from '@/lib/admin'
 import { Button } from '@/components/ui/button'
@@ -45,7 +47,8 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
   )
 }
 
-export function UsersTable({ initial, viewerId, pager }: { initial: AdminUser[]; viewerId: string; pager?: ReactNode }) {
+// toolbar (the search form) and pager are server-rendered, so the URL stays the page's own.
+export function UsersTable({ initial, viewerId, pager, toolbar }: { initial: AdminUser[]; viewerId: string; pager?: ReactNode; toolbar?: ReactNode }) {
   const [items, setItems] = useState(initial)
   // router.refresh() hands down a new array; adopt it so the table never shows stale rows.
   const [src, setSrc] = useState(initial)
@@ -58,13 +61,21 @@ export function UsersTable({ initial, viewerId, pager }: { initial: AdminUser[];
     setBusyId(u.id); setErr('')
     try { replace(await patch(u.id, { role: u.role === 'author' ? 'reader' : 'author' })) } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusyId(null) }
   }
+  async function unmute(u: AdminUser) {
+    setBusyId(u.id); setErr('')
+    try {
+      await apiFetch(`/api/v1/admin/users/${encodeURIComponent(u.id)}/mute`, z.undefined(), { method: 'DELETE' })
+      replace({ ...u, mutedUntil: null })
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusyId(null) }
+  }
   return (
     <section className="mt-5" aria-labelledby="users-h">
       <h2 id="users-h" className="pb-2 text-base font-bold">Người dùng</h2>
+      {toolbar}
       {err && <p role="alert" className="pb-2 text-body text-destructive">{err}</p>}
       <div className="overflow-x-auto rounded-2xl border border-line bg-sf p-2 shadow-3">
         <table className="w-full min-w-[640px] border-collapse text-left text-body whitespace-nowrap">
-          <thead><tr className="text-mu"><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Tên</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Email</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Vai trò</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Hạn mức (Ảnh · Audio)</th><th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
+          <thead><tr className="text-mu"><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Tên</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Email</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Vai trò</th><th className="bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl">Hạn mức (Ảnh · Audio)</th><th className="bg-sf2 px-3 py-2.5 font-semibold">Khóa bình luận đến</th><th className="rounded-tr-xl bg-sf2 px-3 py-2.5" /></tr></thead>
           <tbody>
             {items.map((u) => (
               <tr key={u.id} data-testid="admin-user" className="border-t border-bd">
@@ -72,6 +83,14 @@ export function UsersTable({ initial, viewerId, pager }: { initial: AdminUser[];
                 <td className="px-3 py-2">
                   {/* -mx-3 cancels the button's own padding so the value lines up with the column header; the hover fill uses the cell padding. */}
                   <Button variant="ghost" size="sm" className="-mx-3" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
+                </td>
+                <td className="px-3 py-2">
+                  {u.mutedUntil ? (
+                    <span className="inline-flex items-center gap-2">
+                      {vnDateTime(u.mutedUntil)}
+                      <Button variant="outline" size="sm" disabled={busyId === u.id} aria-label={`Gỡ khóa bình luận của ${u.name}`} onClick={() => unmute(u)}>Gỡ khóa</Button>
+                    </span>
+                  ) : <span className="text-mu">—</span>}
                 </td>
                 <td className="px-3 py-2">
                   {/* The server refuses a role change on your own account, so the toggle is not offered. */}

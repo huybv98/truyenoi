@@ -114,6 +114,20 @@ it('người dùng, tiến độ, theo dõi, đếm quản trị giống nhau', 
   expect((await pgRepo.listFollowing('u1')).sort()).toEqual((await mockRepo.listFollowing('u1')).sort())
   expect(await pgRepo.adminCounts()).toEqual(await mockRepo.adminCounts())
 })
+it('khóa bình luận hiện ở danh sách người dùng, gỡ khóa giống nhau', async () => {
+  const until = '2099-01-01T00:00:00.000Z'
+  const rows = async (r: typeof pgRepo) => (await r.queryUsers({ page: 1, pageSize: 50 })).rows
+  for (const r of [mockRepo, pgRepo]) {
+    const c = (await r.queryReports({ page: 1, pageSize: 10 })).rows.find((x) => x.kind === 'comment')!
+    await r.hideReported('comment', c.id, until)
+  }
+  expect(await rows(pgRepo)).toEqual(await rows(mockRepo))
+  expect((await rows(pgRepo)).some((u) => u.mutedUntil === until)).toBe(true)
+  const id = (await rows(pgRepo)).find((u) => u.mutedUntil)!.id
+  for (const r of [mockRepo, pgRepo]) expect(await r.updateUser(id, { mutedUntil: null })).toMatchObject({ id, mutedUntil: null })
+  expect(await rows(pgRepo)).toEqual(await rows(mockRepo))
+  expect(await pgRepo.updateUser('khong-co', { mutedUntil: null })).toBeNull()
+})
 it('đánh giá theo trang và đánh giá của một người giống nhau', async () => {
   for (const p of [{ page: 1, pageSize: 3 }, { page: 2, pageSize: 3 }]) {
     expect(await pgRepo.listReviewPage('kiem-tam-id', p)).toEqual(await mockRepo.listReviewPage('kiem-tam-id', p))

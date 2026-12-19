@@ -192,11 +192,12 @@ const commentReports: ReportRow[] = [
 ]
 const reviewReports: ReviewReportRow[] = [{ reviewId: reportedReview.id, userId: 'u-phuong-linh', reason: 'Nội dung xúc phạm tác giả', createdAt: at(30) }]
 
-const users: AdminUser[] = [
+// The mute lives in the mock state (mutes), not on the seed row.
+const users: Omit<AdminUser, 'mutedUntil'>[] = [
   // Author who owns no stories: exercises FORBIDDEN on other people's stories.
   { id: 'u-khac', name: 'Người Khác', email: 'nguoikhac@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
   { id: MOCK_USER_ID, name: 'Minh An', email: 'minhan@example.com', role: 'author', imageQuotaBytes: null, audioQuotaBytes: null },
-  ...RU.slice(1).map((n, i): AdminUser => ({ id: 'u-' + slugify(n), name: n, email: `${slugify(n)}@example.com`, role: i === 0 ? 'admin' : 'reader', imageQuotaBytes: null, audioQuotaBytes: null })),
+  ...RU.slice(1).map((n, i): Omit<AdminUser, 'mutedUntil'> => ({ id: 'u-' + slugify(n), name: n, email: `${slugify(n)}@example.com`, role: i === 0 ? 'admin' : 'reader', imageQuotaBytes: null, audioQuotaBytes: null })),
 ]
 
 // One pending author application so the admin queue has something to show; e2e leaves it alone.

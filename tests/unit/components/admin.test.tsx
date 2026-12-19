@@ -59,7 +59,7 @@ it('lỗi thì hiện thông báo và không làm mới', async () => {
 function within_dialog(name: string) { const all = screen.getAllByRole('button', { name }); return all[all.length - 1] }
 
 it('bảng người dùng không có nút đổi vai trò ở dòng của chính mình', () => {
-  const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null })
+  const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null })
   render(<UsersTable viewerId="u1" initial={[u('u1', 'Tôi'), u('u2', 'Người khác')]} />)
   const rows = screen.getAllByTestId('admin-user')
   expect(rows[0].textContent).not.toContain('Thu quyền tác giả')
@@ -67,7 +67,7 @@ it('bảng người dùng không có nút đổi vai trò ở dòng của chính
 })
 
 const GB = 1024 ** 3
-const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, ...o })
+const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, ...o })
 const table = (users: AdminUser[]) => <UsersTable viewerId="u1" initial={users} />
 
 it('nút hạn mức có tên truy cập bắt đầu bằng chữ nhìn thấy', () => {
@@ -101,6 +101,16 @@ it('hạn mức: không đổi gì thì không gửi, nhập sai thì báo lỗi
   fireEvent.change(screen.getByLabelText('Audio (GB)'), { target: { value: '' } })
   fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
   expect(apiFetch).not.toHaveBeenCalled()
+})
+it('khóa bình luận: hiện hạn giờ Việt Nam, gỡ khóa gọi DELETE rồi bỏ cột', async () => {
+  apiFetch.mockResolvedValue(undefined)
+  render(table([user({ mutedUntil: '2026-12-26T03:05:00.000Z' }), user({ id: 'u3', name: 'Không khóa' })]))
+  const [muted, free] = screen.getAllByTestId('admin-user')
+  expect(muted).toHaveTextContent('10:05 26/12/2026')
+  expect(free.textContent).not.toContain('Gỡ khóa')
+  fireEvent.click(screen.getByRole('button', { name: 'Gỡ khóa bình luận của Người khác' }))
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/v1/admin/users/u2/mute', expect.anything(), { method: 'DELETE' }))
+  await waitFor(() => expect(muted.textContent).not.toContain('Gỡ khóa'))
 })
 it('mô tả mặc định lấy từ hằng số dùng chung', () => {
   render(table([user()]))

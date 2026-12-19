@@ -44,3 +44,7 @@ it('bốn hàng đợi: 20 dòng, mỗi bảng một tham số trang, quá cuố
   expect(h.reports).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 })
   expect(h.claims).toHaveBeenLastCalledWith({ page: 3, pageSize: 20 })
 })
+it('ô tìm người dùng: q đi vào listUsers', async () => {
+  await Page({ searchParams: Promise.resolve({ q: 'thu ha' }) })
+  expect(h.listUsers).toHaveBeenLastCalledWith({ q: 'thu ha', page: 1, pageSize: 10 })
+})

@@ -3,7 +3,8 @@ import { db } from '@/server/db/client'
 import { user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { mergeReaderSettings } from '@/lib/reader-settings'
-import { escapeLike } from './map'
+import type { AdminUser } from '@/lib/api/types'
+import { escapeLike, iso } from './map'
 
 // The same steps as norm() in src/lib/text.ts, in SQL: Better Auth writes user rows, so there is no stored normalized column.
 // shortcut: no index behind it, so it scans the user table; add a normalized column if the admin list grows large.
@@ -11,16 +12,17 @@ const normSql = (col: SQLWrapper) =>
   sql`btrim(regexp_replace(lower(translate(regexp_replace(normalize(${col}, NFD), ${'[̀-ͯ]'}, '', 'g'), 'đĐ', 'dD')), '\\s+', ' ', 'g'))`
 const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${escapeLike(nq)}%`} escape '\\'`
 
-const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes }
+const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes, mutedUntil: user.mutedUntil }
+const toAdminUser = <T extends { mutedUntil: Date | null }>({ mutedUntil, ...r }: T): Omit<T, 'mutedUntil'> & Pick<AdminUser, 'mutedUntil'> => ({ ...r, mutedUntil: mutedUntil && iso(mutedUntil) })
 
 export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
     const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings }).from(user).where(eq(user.id, id))
-    return r ?? null
+    return r ? toAdminUser(r) : null
   },
   async findUserByEmail(email) {
     const [r] = await db().select(userCols).from(user).where(eq(user.email, email))
-    return r ?? null
+    return r ? toAdminUser(r) : null
   },
   // Sign-up order, like mock mode's list order.
   async queryUsers(o) {
@@ -29,11 +31,11 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
       db().select(userCols).from(user).where(where).orderBy(asc(user.createdAt), asc(user.id)).limit(o.pageSize).offset((o.page - 1) * o.pageSize),
       db().select({ total: count() }).from(user).where(where),
     ])
-    return { rows, total }
+    return { rows: rows.map(toAdminUser), total }
   },
   async updateUser(id, patch) {
     const [r] = await db().update(user).set({ ...patch, updatedAt: new Date() }).where(eq(user.id, id)).returning(userCols)
-    return r ?? null
+    return r ? toAdminUser(r) : null
   },
   async setShowAdult(id, on) {
     await db().update(user).set({ showAdult: on, updatedAt: new Date() }).where(eq(user.id, id))

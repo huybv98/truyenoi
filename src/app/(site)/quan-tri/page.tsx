@@ -6,6 +6,7 @@ import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { StorageUsage } from '@/components/admin/StorageUsage'
 import { UsersTable } from '@/components/admin/UsersTable'
 import { QueuePager } from '@/components/admin/QueuePager'
+import { SearchForm } from '@/components/admin/SearchForm'
 import type { Paginated } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { pageParam } from '@/lib/params'
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const params: Record<string, string> = {}
   for (const [k, v] of Object.entries(sp)) { const x = one(v); if (x !== undefined) params[k] = x }
   const [overview, users, duplicates, stories, applications, reports, claims] = await Promise.all([
-    getAdminOverview(), paged(listUsers, params.trang, USERS_SIZE), listDuplicates(),
+    getAdminOverview(), paged((o) => listUsers({ ...o, ...(params.q && { q: params.q }) }), params.trang, USERS_SIZE), listDuplicates(),
     paged(listModerationStories, params.duyet, QUEUE_SIZE), paged(listAuthorApplications, params.don, QUEUE_SIZE),
     paged(listReports, params.baocao, QUEUE_SIZE), paged(listClaims, params.khieunai, QUEUE_SIZE),
   ])
@@ -122,7 +123,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           ],
         }))}
       />
-      <UsersTable key={page} viewerId={viewer.id} initial={users.items} pager={pager(users, 'trang', 'Phân trang người dùng')} />
+      <UsersTable
+        key={page} viewerId={viewer.id} initial={users.items} pager={pager(users, 'trang', 'Phân trang người dùng')}
+        toolbar={<SearchForm id="users-q" label="Tìm theo tên hoặc email" value={params.q ?? ''} keep={Object.fromEntries(Object.entries(params).filter(([k]) => k !== 'q' && k !== 'trang'))} />}
+      />
       <DuplicatesTable items={duplicates} />
     </div>
   )

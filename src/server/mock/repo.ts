@@ -1,5 +1,4 @@
-import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/types'
-import { mergeReaderSettings } from '@/lib/reader-settings'
+import type { AuthorRef, Notification, SortKey } from '@/lib/api/types'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, PageRef, Repo, ReviewRow, StoryRow, StoryViewer } from '@/server/repo'
@@ -7,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { moderationMethods } from './moderation'
+import { userMethods } from './users'
 import { chapterTitle, mockDb, TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
@@ -90,6 +90,7 @@ const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.
 
 export const mockRepo: Repo = {
   ...moderationMethods,
+  ...userMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -443,37 +444,6 @@ export const mockRepo: Repo = {
     return true
   },
 
-  async findUser(id) {
-    const u = st().users.find((x) => x.id === id)
-    return u ? { ...cp(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null) } : null
-  },
-  async findUserByEmail(email) { return cp(st().users.find((u) => u.email === email) ?? null) },
-  async queryUsers(o) {
-    const nq = o.nq
-    return pageOf(st().users.filter((u) => (!nq || norm(u.name).includes(nq) || norm(u.email).includes(nq)) && (!o.role || u.role === o.role)), o)
-  },
-  async updateUser(id, patch) {
-    const u = st().users.find((x) => x.id === id)
-    if (!u) return null
-    // Spread field by field: Object.fromEntries would widen the patch to `any`.
-    const next: AdminUser = {
-      ...u,
-      ...(patch.role !== undefined && { role: patch.role }),
-      ...(patch.imageQuotaBytes !== undefined && { imageQuotaBytes: patch.imageQuotaBytes }),
-      ...(patch.audioQuotaBytes !== undefined && { audioQuotaBytes: patch.audioQuotaBytes }),
-    }
-    replaceById(st().users, next)
-    return cp(next)
-  },
-  async setShowAdult(userId, on) {
-    if (on) st().showAdult.add(userId)
-    else st().showAdult.delete(userId)
-  },
-  async saveReaderSettings(userId, s) {
-    const next = mergeReaderSettings(st().readerSettings.get(userId) ?? null, cp(s))
-    st().readerSettings.set(userId, cp(next))
-    return cp(next)
-  },
 
   async adminCounts() {
     const stories = st().stories

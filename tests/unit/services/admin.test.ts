@@ -2,7 +2,8 @@ import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
-import { approveStory, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, updateUser } from '@/server/services/admin'
+import { approveStory, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, unmuteUser, updateUser } from '@/server/services/admin'
+import { hideReported } from '@/server/services/reports'
 import { createChapter, createStory, publishChapter } from '@/server/services/author'
 import { listNotifications } from '@/server/services/notifications'
 
@@ -20,6 +21,23 @@ it('tổng quan', async () => {
 it('tìm người dùng không dấu và lọc vai trò', async () => {
   expect((await listUsers({ q: 'thu ha' })).items.map(u => u.name)).toEqual(['Thu Hà'])
   expect((await listUsers({ role: 'admin' })).items.every(u => u.role === 'admin')).toBe(true)
+})
+it('khóa bình luận: hiện trong danh sách người dùng, gỡ khóa thì hết, khóa hết hạn không hiện', async () => {
+  const row = async () => (await listUsers({ q: 'hoang long' })).items[0]
+  expect((await row()).mutedUntil).toBeNull()
+  const c = (await getRepo().queryReports({ page: 1, pageSize: 10 })).rows.find((r) => r.kind === 'comment')!
+  await hideReported('comment', c.id, true, ADMIN)
+  const muted = await row()
+  expect(muted.id).toBe(c.user.id)
+  expect(Date.parse(muted.mutedUntil!)).toBeGreaterThan(Date.now())
+  await expect(unmuteUser(c.user.id, viewerOf('u-kiem-khach', 'reader'))).rejects.toMatchObject({ status: 403 })
+  await expect(unmuteUser('khong-co', ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  await unmuteUser(c.user.id, ADMIN)
+  expect((await row()).mutedUntil).toBeNull()
+  expect(await getRepo().findMutedUntil(c.user.id)).toBeNull()
+  // A mute that already ran out is not a mute: the column stays empty.
+  await getRepo().hideReported('review', (await getRepo().queryReports({ page: 1, pageSize: 10 })).rows.find((r) => r.kind === 'review')!.id, '2020-01-01T00:00:00.000Z')
+  expect((await listUsers({})).items.every((u) => u.mutedUntil === null)).toBe(true)
 })
 it('đổi vai trò và hạn mức', async () => {
   expect(await updateUser('u1', { role: 'admin', audioQuotaBytes: 5 }, ADMIN)).toMatchObject({ role: 'admin', audioQuotaBytes: 5, imageQuotaBytes: null })

@@ -91,6 +91,8 @@ export const meSchema: z.ZodType<Me> = z.object({
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
+  // Added later: a server without the field has no mutes to show.
+  mutedUntil: z.string().nullable().default(null),
 })
 
 export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({

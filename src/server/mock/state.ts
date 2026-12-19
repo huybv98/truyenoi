@@ -14,7 +14,7 @@ export interface State {
   reviews: ReviewRow[]
   reviewReports: ReviewReportRow[]
   dailyViews: Map<string, number> // `${storyId}|${day}`
-  users: AdminUser[]
+  users: Omit<AdminUser, 'mutedUntil'>[] // mutedUntil comes from mutes
   applications: ApplicationRow[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`

@@ -9,10 +9,13 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return { ...(await getRepo().adminCounts()), storage: await storageUsage() }
 }
 
+// A mute that has run out no longer stops anyone, so the admin table does not show it.
+const live = (u: AdminUser): AdminUser => ({ ...u, mutedUntil: u.mutedUntil && Date.parse(u.mutedUntil) > Date.now() ? u.mutedUntil : null })
+
 export async function listUsers(opts: { q?: string; role?: Role; page?: number; pageSize?: number } = {}): Promise<Paginated<AdminUser>> {
   const p = pageArgs(opts.page, opts.pageSize, 20, 50)
   const { rows, total } = await getRepo().queryUsers({ nq: opts.q ? norm(opts.q) : undefined, role: opts.role, ...p })
-  return toPaginated(rows, total, p)
+  return toPaginated(rows.map(live), total, p)
 }
 
 export async function updateUser(id: string, patch: { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }, viewer: Me | null): Promise<AdminUser> {
@@ -20,7 +23,13 @@ export async function updateUser(id: string, patch: { role?: Role; imageQuotaByt
   if (patch.role !== undefined && viewer?.id === id) throw new AppError('FORBIDDEN', 403, 'Không thể đổi vai trò của chính bạn')
   const u = await getRepo().updateUser(id, patch)
   if (!u) throw notFound('Không tìm thấy người dùng')
-  return u
+  return live(u)
+}
+
+// "Gỡ khóa" in the users table: the user may comment and review again at once.
+export async function unmuteUser(id: string, viewer: Me | null): Promise<void> {
+  requireModerator(viewer)
+  if (!(await getRepo().updateUser(id, { mutedUntil: null }))) throw notFound('Không tìm thấy người dùng')
 }
 
 export async function listDuplicates(): Promise<DuplicateCandidate[]> {
@@ -36,6 +45,13 @@ export async function listDuplicates(): Promise<DuplicateCandidate[]> {
 export function requireAdmin(viewer: Me | null): Me {
   const me = requireSession(viewer)
   if (me.role !== 'admin') throw forbidden()
+  return me
+}
+
+// Mods handle the report queue, lift mutes and review pending stories; everything else on the admin screens stays admin-only.
+export function requireModerator(viewer: Me | null): Me {
+  const me = requireSession(viewer)
+  if (me.role !== 'admin' && me.role !== 'mod') throw forbidden()
   return me
 }
 

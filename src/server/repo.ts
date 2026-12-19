@@ -41,7 +41,7 @@ export interface ClaimRow {
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
 export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null }
-export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null }
+export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null } // mutedUntil: null lifts a mute
 // ownerId is who the file is billed to (the story owner, else the uploader).
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
