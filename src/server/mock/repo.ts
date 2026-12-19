@@ -365,6 +365,12 @@ export const mockRepo: Repo = {
   async listFollowing(u) { return [...(st().follows.get(u) ?? [])] },
   async getProgress(u, s) { return cp(st().progress.get(`${u}|${s}`) ?? null) },
   async setProgress(u, s, row) { st().progress.set(`${u}|${s}`, cp(row)) },
+  async advanceProgress(u, s, p) {
+    const cur = st().progress.get(`${u}|${s}`) ?? { read: null, listen: null, listenPositionSec: null, lastReadAt: null }
+    const old = p.mode === 'read' ? cur.read : cur.listen
+    if (!p.force && old !== null && p.n < old) return
+    st().progress.set(`${u}|${s}`, p.mode === 'read' ? { ...cur, read: p.n, lastReadAt: p.at } : { ...cur, listen: p.n, listenPositionSec: p.positionSec, lastReadAt: p.at })
+  },
   async listProgress(u) {
     return [...st().progress].filter(([k]) => k.startsWith(`${u}|`)).map(([k, progress]) => ({ storyId: k.slice(u.length + 1), progress: cp(progress) }))
   },

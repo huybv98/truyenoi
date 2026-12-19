@@ -216,3 +216,18 @@ it('khiếu nại bản quyền: hàng đợi và gỡ truyện giống nhau', a
   }
   expect(await run(mockRepo)).toEqual(await run(pgRepo))
 })
+it('tiến độ: đọc, nghe ghi riêng cột của mình, không lùi trừ khi force, giống nhau', async () => {
+  const at = (m: number) => `2026-12-13T10:0${m}:00.000Z`
+  const run = async (r: typeof pgRepo) => {
+    // u1 has seeded progress on this story, so the first two steps force a known start.
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 5, positionSec: 0, force: true, at: at(0) })
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 3, positionSec: 40, force: true, at: at(1) })
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 4, positionSec: 0, force: false, at: at(2) }) // backwards: ignored
+    const a = await r.getProgress('u1', 'kiem-tam-id')
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 1, positionSec: 9, force: true, at: at(3) })
+    return [a, await r.getProgress('u1', 'kiem-tam-id')]
+  }
+  const got = await run(pgRepo)
+  expect(got).toEqual(await run(mockRepo))
+  expect(got[0]).toEqual({ read: 5, listen: 3, listenPositionSec: 40, lastReadAt: at(1) })
+})

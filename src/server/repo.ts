@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -17,6 +17,7 @@ export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId:
 export interface ReportRow { commentId: string; userId: string; reason: string; createdAt: string }
 export type ReviewRow = Review & { storyId: string }
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
+export interface ProgressStep { mode: ReadMode; n: number; positionSec: number; force: boolean; at: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
 // showAdult: the viewer's setting; 18+ stories are left out unless it is true.
@@ -117,6 +118,9 @@ export interface Repo {
   listFollowing(userId: string): Promise<string[]>
   getProgress(userId: string, storyId: string): Promise<ProgressRow | null>
   setProgress(userId: string, storyId: string, row: ProgressRow): Promise<void>
+  // One atomic write of the mode's own columns (read: read; listen: listen and its position) and lastReadAt; the other mode is
+  // untouched. Without force, n below the stored n of that mode changes nothing.
+  advanceProgress(userId: string, storyId: string, p: ProgressStep): Promise<void>
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>
 
   listNotificationPage(userId: string, p: PageArgs): Promise<Rows<Notification>> // newest first

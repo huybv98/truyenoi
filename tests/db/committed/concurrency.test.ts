@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { Client } from 'pg'
 import { db } from '@/server/db/client'
-import { stories, storyDailyViews } from '@/server/db/schema'
+import { readingProgress, stories, storyDailyViews } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
+import { saveProgress } from '@/server/services/library'
 
 // Runs on real pool connections (no per-test rollback), so every test undoes its likes, follows and reviews.
 const STORY = 'long-vuong-id' // followed by neither u1 nor u-khac in the seed
@@ -75,4 +76,19 @@ it('nhiều người chấm cùng lúc: số lượt và trung bình gộp đủ
   const after = (await getRepo().findStoryById(STORY))!
   expect(after.ratingCount).toBe(before.ratingCount + RATERS.length)
   expect(after.rating).toBeCloseTo((before.rating * before.ratingCount + 5 * RATERS.length) / (before.ratingCount + RATERS.length), 10)
+})
+
+it('đọc và nghe lưu tiến độ cùng lúc: không phần nào bị đè, tiến độ không lùi', async () => {
+  const slug = (await getRepo().findStoryById(STORY))!.slug
+  const clear = () => db().delete(readingProgress).where(and(eq(readingProgress.userId, 'u1'), eq(readingProgress.storyId, STORY)))
+  try {
+    for (let i = 0; i < 10; i++) {
+      await clear()
+      await Promise.all([
+        saveProgress(slug, 'u1', { mode: 'read', n: 3 }), saveProgress(slug, 'u1', { mode: 'listen', n: 2, positionSec: 5 }),
+        saveProgress(slug, 'u1', { mode: 'read', n: 2 }),
+      ])
+      expect(await getRepo().getProgress('u1', STORY)).toMatchObject({ read: 3, listen: 2, listenPositionSec: 5 })
+    }
+  } finally { await clear() }
 })

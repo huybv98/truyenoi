@@ -1,10 +1,10 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { follows, readingProgress, stories } from '@/server/db/schema'
 import type { ProgressRow, Repo } from '@/server/repo'
 import { iso } from './map'
 
-type LibraryMethods = Pick<Repo, 'isFollowing' | 'setFollowing' | 'listFollowing' | 'getProgress' | 'setProgress' | 'listProgress'>
+type LibraryMethods = Pick<Repo, 'isFollowing' | 'setFollowing' | 'listFollowing' | 'getProgress' | 'setProgress' | 'advanceProgress' | 'listProgress'>
 
 const followOf = (userId: string, storyId: string) => and(eq(follows.userId, userId), eq(follows.storyId, storyId))
 const progressCols = { readN: readingProgress.readN, listenN: readingProgress.listenN, listenPositionSec: readingProgress.listenPositionSec, lastReadAt: readingProgress.lastReadAt }
@@ -39,6 +39,16 @@ export const libraryMethods: LibraryMethods = {
     const set = { readN: p.read, listenN: p.listen, listenPositionSec: p.listenPositionSec, lastReadAt: p.lastReadAt === null ? null : new Date(p.lastReadAt) }
     await db().insert(readingProgress).values({ userId, storyId, ...set })
       .onConflictDoUpdate({ target: [readingProgress.userId, readingProgress.storyId], set })
+  },
+  // A single upsert: concurrent read and listen saves each touch only their own columns, and the row lock taken by
+  // ON CONFLICT makes the no-backwards check see the other save's value.
+  async advanceProgress(userId, storyId, p) {
+    const at = new Date(p.at)
+    const [col, set] = p.mode === 'read'
+      ? [readingProgress.readN, { readN: p.n, lastReadAt: at }]
+      : [readingProgress.listenN, { listenN: p.n, listenPositionSec: p.positionSec, lastReadAt: at }]
+    await db().insert(readingProgress).values({ userId, storyId, ...set })
+      .onConflictDoUpdate({ target: [readingProgress.userId, readingProgress.storyId], set, ...(!p.force && { setWhere: or(isNull(col), lte(col, p.n)) }) })
   },
   async listProgress(userId) {
     const rows = await db().select({ storyId: readingProgress.storyId, ...progressCols }).from(readingProgress).where(eq(readingProgress.userId, userId))

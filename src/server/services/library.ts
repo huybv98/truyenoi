@@ -49,11 +49,6 @@ export async function saveProgress(slug: string, viewerId: string | null, input:
   // Before the no-backwards check: re-reading an older chapter still clears its notice, and progress is sent at most every 2 s,
   // so a fast scroll may skip chapters: everything up to n counts as read.
   await repo.markChapterNotificationsRead(user.id, s.slug, input.n)
-  const cur = (await repo.getProgress(user.id, s.id)) ?? { read: null, listen: null, listenPositionSec: null, lastReadAt: null }
-  const old = input.mode === 'read' ? cur.read : cur.listen
-  if (!input.force && old !== null && input.n < old) return
-  const next = { ...cur, lastReadAt: nowIso() }
-  if (input.mode === 'read') next.read = input.n
-  else { next.listen = input.n; next.listenPositionSec = input.positionSec ?? 0 }
-  await repo.setProgress(user.id, s.id, next)
+  // One repo write, not read-then-write: a read and a listen save racing must not undo each other.
+  await repo.advanceProgress(user.id, s.id, { mode: input.mode, n: input.n, positionSec: input.positionSec ?? 0, force: input.force ?? false, at: nowIso() })
 }
