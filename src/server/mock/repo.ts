@@ -35,8 +35,8 @@ const noticesOf = (userId: string) => [...mockNotifications, ...ownNotices(userI
 // Stories with nothing published yet, or not approved, stay visible only in the author area.
 const isApproved = (storyId: string) => storyRow(storyId)?.moderation === 'approved'
 const listed = () => st().stories.filter((s) => s.chapterCount > 0 && s.moderation === 'approved')
-// Owners and admins also see a story that is not approved; undefined means no viewer check at all.
-const canSee = (s: StoryRow, v: StoryViewer | null | undefined) => v === undefined || s.moderation === 'approved' || v?.role === 'admin' || (!!v && s.ownerId === v.id)
+// Owners, mods (who review the queue) and admins also see a story that is not approved; undefined means no viewer check at all.
+const canSee = (s: StoryRow, v: StoryViewer | null | undefined) => v === undefined || s.moderation === 'approved' || v?.role === 'admin' || v?.role === 'mod' || (!!v && s.ownerId === v.id)
 const published = (storyId: string) => chaptersOf(storyId).filter((c) => c.status === 'published')
 // Highest published n, not the count: chapter numbers may have gaps, and progress/comments validate against this.
 const maxPublishedN = (storyId: string) => Math.max(0, ...published(storyId).map((x) => x.n))

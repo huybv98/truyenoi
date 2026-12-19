@@ -137,7 +137,7 @@ it('đánh giá theo trang và đánh giá của một người giống nhau', a
   expect(await pgRepo.findReviewById(first.id)).toEqual(first)
   expect(await pgRepo.findReview('kiem-tam-id', 'u1')).toBeNull()
 })
-it('truyện chờ duyệt: chỉ chủ và admin tìm thấy theo slug, không danh sách công khai nào có nó', async () => {
+it('truyện chờ duyệt: chỉ chủ, mod và admin tìm thấy theo slug, không danh sách công khai nào có nó', async () => {
   const slugs = await Promise.all([mockRepo, pgRepo].map(async (r) => {
     const id = await r.insertStory({
       slug: 'zyx-cho-duyet', title: 'Zyx Chờ Duyệt', type: 'text', status: 'ongoing', translated: false, description: '', summary: '', genres: ['kinh-di'],
@@ -148,13 +148,13 @@ it('truyện chờ duyệt: chỉ chủ và admin tìm thấy theo slug, không 
   }))
   expect(slugs).toHaveLength(2)
   const seen = async (r: typeof pgRepo) => [
-    ...(await Promise.all([undefined, null, { id: 'u-khac', role: 'author' as const }, { id: 'u1', role: 'reader' as const }, { id: 'u-khac', role: 'admin' as const }]
+    ...(await Promise.all([undefined, null, { id: 'u-khac', role: 'author' as const }, { id: 'u1', role: 'reader' as const }, { id: 'u-khac', role: 'admin' as const }, { id: 'u-khac', role: 'mod' as const }]
       .map(async (v) => (await r.findStoryBySlug('zyx-cho-duyet', v))?.moderation ?? null))),
     (await r.queryStories({ q: 'zyx' }, 'updated', { page: 1, pageSize: 50 })).total,
     (await r.searchAuthors('minh an', 10)).length,
     (await r.relatedStories('gen-7-id', 50)).some((s) => s.slug === 'zyx-cho-duyet'),
   ]
-  expect(await seen(pgRepo)).toEqual(['pending', null, null, 'pending', 'pending', 0, 0, false])
+  expect(await seen(pgRepo)).toEqual(['pending', null, null, 'pending', 'pending', 'pending', 0, 0, false])
   expect(await seen(mockRepo)).toEqual(await seen(pgRepo))
 })
 it('hàng đợi duyệt truyện và quyết định duyệt giống nhau', async () => {

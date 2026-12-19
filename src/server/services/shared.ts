@@ -38,7 +38,7 @@ export const isListed = (s: StoryRow): boolean => s.moderation === 'approved' &&
 
 // One repo lookup per request: layout existence checks, pages and services share it. Every public story, chapter, comment,
 // review, follow and progress call comes through here. A story waiting for approval is asked for again with the session,
-// so the Repo can show it to its owner and admins only; approved stories, nearly every lookup, never read the session.
+// so the Repo can show it to its owner, mods and admins only; approved stories, nearly every lookup, never read the session.
 export const findStoryRow = cache(async (slug: string): Promise<StoryRow | null> => {
   await publishDue()
   const repo = getRepo()

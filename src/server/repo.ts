@@ -5,7 +5,7 @@ import { mockRepo } from '@/server/mock/repo'
 // Query-shaped so a SQL backend can filter, sort, page and count in the database; services keep permissions, validation and mapping.
 // Tags live beside the row (storyTags), so the many places that build or list rows carry no tag join.
 export type StoryRow = Omit<StoryDetail, 'viewer' | 'latestChapters' | 'firstAudioN' | 'tags'> & { ownerId: string | null; coverKey: string | null; moderation: Moderation; moderationNote: string | null }
-// Who looks at a story page: a story that is not approved is visible only to its owner and admins.
+// Who looks at a story page: a story that is not approved is visible only to its owner, mods and admins.
 export interface StoryViewer { id: string; role: Role }
 export interface PageRef { key: string; width: number; height: number }
 export type ChapterStatus = 'draft' | 'published' | 'scheduled'
@@ -59,7 +59,7 @@ export interface Repo {
   queryStories(f: StoryFilter, sort: SortKey, p: PageArgs, since?: string): Promise<Rows<StoryRow>>
   relatedStories(storyId: string, limit: number, showAdult?: boolean): Promise<StoryRow[]>
   searchAuthors(nq: string, limit: number): Promise<AuthorRef[]> // nq already norm()-ed
-  // visibleTo undefined: any story (author area, slug checks). null or a viewer: a story that is not approved only for its owner or an admin.
+  // visibleTo undefined: any story (author area, slug checks). null or a viewer: a story that is not approved only for its owner, a mod or an admin.
   findStoryBySlug(slug: string, visibleTo?: StoryViewer | null): Promise<StoryRow | null>
   findStoryById(id: string): Promise<StoryRow | null>
   findStoriesByIds(ids: string[]): Promise<StoryRow[]>

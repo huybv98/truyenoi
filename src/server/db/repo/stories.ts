@@ -26,9 +26,10 @@ export async function lockStory(tx: Db, storyId: string): Promise<void> {
 // Stories with nothing published yet, or not approved, stay visible only in the author area.
 const listed = and(gt(stories.chapterCount, 0), eq(stories.moderation, 'approved'))
 
-// Same rule as mock mode's findStoryBySlug: owners and admins also see a story that is not approved.
+// Same rule as mock mode's findStoryBySlug: owners, mods and admins also see a story that is not approved
+// (mods review the /quan-tri queue, which links to the story page; seeing it grants no edit right).
 const visibleTo = (v: StoryViewer | null | undefined): SQL | undefined => {
-  if (v === undefined || v?.role === 'admin') return undefined
+  if (v === undefined || v?.role === 'admin' || v?.role === 'mod') return undefined
   return v ? or(eq(stories.moderation, 'approved'), eq(stories.ownerId, v.id)) : eq(stories.moderation, 'approved')
 }
 
