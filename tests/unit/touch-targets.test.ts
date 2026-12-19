@@ -22,3 +22,9 @@ it('nút thanh công cụ đọc đủ 44px khi chạm', () => {
   const src = readFileSync('src/components/reader/ToolRail.tsx', 'utf8')
   expect(src).toMatch(/\bsize-10\b[^'"]*\bpointer-coarse:size-11\b/)
 })
+
+// The "Khám phá" mega menu opens on hover or focus, also on a touch laptop; its list and genre links are short text rows.
+it('mục trong menu Khám phá đủ 44px khi chạm', () => {
+  const src = readFileSync('src/components/shell/MegaMenu.tsx', 'utf8')
+  expect(src).toMatch(/const item = '[^']*\bpointer-coarse:min-h-11\b/)
+})

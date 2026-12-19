@@ -8,7 +8,8 @@ import { PRESETS, type ListKey } from '@/lib/story-query'
 import { cn } from '@/lib/utils'
 
 const LISTS: (ListKey | '-')[] = ['hot', 'done', 'updated', 'dich', '-', 'comic', 'audio']
-const item = 'block rounded-lg px-2.5 py-1.5 text-sm hover:bg-acs hover:text-ac focus-visible:outline-2 focus-visible:outline-ac'
+// Flex row so the text stays centred when a coarse pointer stretches the row to 44px.
+const item = 'flex items-center rounded-lg px-2.5 py-1.5 text-sm pointer-coarse:min-h-11 hover:bg-acs hover:text-ac focus-visible:outline-2 focus-visible:outline-ac'
 
 export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean }) {
   const [open, setOpen] = useState(false)
