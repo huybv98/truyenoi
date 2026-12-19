@@ -42,7 +42,7 @@ export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: 
       </div>
       <ReadMore text={story.description} />
       <ReviewSection story={story} reviews={reviews} now={now} />
-      <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} /></div>
+      <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} signedIn={story.viewer !== null} /></div>
     </div>
   )
 }

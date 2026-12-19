@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname, useRouter } from 'next/navigation'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError, apiFetch } from '@/lib/api/client'
 import { copyrightClaimSchema } from '@/lib/api/schemas'
@@ -24,7 +25,11 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 const EMPTY = { name: '', email: '', description: '', evidenceUrl: '' }
 
 // A small link at the end of the story's info tab; the form stays in a dialog so the reader stays on the story page.
-export function CopyrightClaimDialog({ slug }: { slug: string }) {
+// Claims need an account (the API answers 401), so a guest is sent to sign in before filling anything in.
+export function CopyrightClaimDialog({ slug, signedIn }: { slug: string; signedIn: boolean }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(pathname)}`)
   const [open, setOpen] = useState(false)
   const [v, setV] = useState(EMPTY)
   const [confirm, setConfirm] = useState(false)
@@ -33,7 +38,10 @@ export function CopyrightClaimDialog({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const start = () => { setV(EMPTY); setConfirm(false); setFields({}); setErr(''); setSent(false); setOpen(true) }
+  const start = () => {
+    if (!signedIn) return login()
+    setV(EMPTY); setConfirm(false); setFields({}); setErr(''); setSent(false); setOpen(true)
+  }
   async function submit(e: FormEvent) {
     e.preventDefault()
     const input = { ...v, confirm }
@@ -45,7 +53,8 @@ export function CopyrightClaimDialog({ slug }: { slug: string }) {
       await apiFetch(`/api/v1/stories/${encodeURIComponent(slug)}/copyright-claims`, copyrightClaimSchema, { method: 'POST', body: JSON.stringify(input) })
       setSent(true)
     } catch (x) {
-      if (x instanceof ApiClientError && x.fields) setFields(x.fields)
+      if (x instanceof ApiClientError && x.status === 401) login()
+      else if (x instanceof ApiClientError && x.fields) setFields(x.fields)
       else setErr(x instanceof Error ? x.message : 'Có lỗi xảy ra')
     } finally { setBusy(false) }
   }

@@ -4,13 +4,15 @@ import { CopyrightClaimDialog } from '@/components/story-page/CopyrightClaimDial
 import { ApiClientError } from '@/lib/api/client'
 
 const apiFetch = vi.fn()
+const nav = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => nav, usePathname: () => '/truyen/kiem-tam' }))
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 // Radix sizes the hidden form input of a checkbox inside a form; jsdom has no ResizeObserver.
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-beforeEach(() => { apiFetch.mockReset(); apiFetch.mockResolvedValue({ id: 'k9', status: 'open', createdAt: '2026-12-13T00:00:00Z' }) })
+beforeEach(() => { nav.push.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue({ id: 'k9', status: 'open', createdAt: '2026-12-13T00:00:00Z' }) })
 
 const open = () => {
-  render(<CopyrightClaimDialog slug="kiem-tam" />)
+  render(<CopyrightClaimDialog slug="kiem-tam" signedIn />)
   fireEvent.click(screen.getByRole('button', { name: 'Báo vi phạm bản quyền' }))
   return screen.getByRole('dialog')
 }
@@ -52,4 +54,18 @@ it('lỗi trường từ máy chủ hiện ở ô đó, lỗi khác hiện chung
   expect(await within(d).findByText('Email này không dùng được')).toBeInTheDocument()
   fireEvent.click(within(d).getByRole('button', { name: 'Gửi khiếu nại' }))
   await waitFor(() => expect(within(d).getByRole('alert')).toHaveTextContent('Bạn thao tác quá nhanh'))
+})
+it('khách bấm báo vi phạm thì sang trang đăng nhập, không mở form', () => {
+  render(<CopyrightClaimDialog slug="kiem-tam" signedIn={false} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Báo vi phạm bản quyền' }))
+  expect(nav.push).toHaveBeenCalledWith('/dang-nhap?next=%2Ftruyen%2Fkiem-tam')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+it('phiên hết hạn giữa chừng (401) thì sang trang đăng nhập', async () => {
+  apiFetch.mockRejectedValueOnce(new ApiClientError(401, 'UNAUTHENTICATED', 'Cần đăng nhập'))
+  const d = open()
+  fill(d)
+  fireEvent.click(within(d).getByRole('checkbox', { name: 'Tôi là chủ sở hữu hoặc được ủy quyền' }))
+  fireEvent.click(within(d).getByRole('button', { name: 'Gửi khiếu nại' }))
+  await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/dang-nhap?next=%2Ftruyen%2Fkiem-tam'))
 })
