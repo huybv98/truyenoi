@@ -1,12 +1,12 @@
 import type { LibraryItem, ReadMode } from '@/lib/api/types'
 import { getRepo, type StoryRow } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, requireUser, toSummary } from './shared'
+import { findStoryRow, invalid, isListed, notFound, nowIso, requireUser, toSummary } from './shared'
 
 export async function getLibrary(viewerId: string | null, tab: 'reading' | 'following'): Promise<LibraryItem[]> {
   const repo = getRepo()
   const user = await requireUser(viewerId)
-  // Stories with nothing published yet stay out of reader lists, like queryStories.
-  const listed = async (ids: string[]) => new Map((await repo.findStoriesByIds(ids)).filter((s) => s.chapterCount > 0).map((s) => [s.id, s]))
+  // A story taken down, waiting for approval or with nothing published would only lead to a 404.
+  const listed = async (ids: string[]) => new Map((await repo.findStoriesByIds(ids)).filter(isListed).map((s) => [s.id, s]))
   const item = (s: StoryRow, read: number | null, lastReadAt: string | null): LibraryItem =>
     ({ story: toSummary(s), readChapter: read, lastReadAt, newChapters: read === null ? 0 : Math.max(0, s.chapterCount - read) })
   if (tab === 'reading') {

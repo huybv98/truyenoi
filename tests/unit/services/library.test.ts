@@ -88,3 +88,19 @@ it('nghe chương cũng đánh dấu', async () => {
   await saveProgress('mua-ha-nam-ay', 'u1', { mode: 'listen', n: 120, positionSec: 5 })
   expect((await pageNotifications('u1')).items.find((n) => n.id === 'n1')!.read).toBe(true)
 })
+it('truyện bị gỡ hoặc chưa duyệt không còn trong Đang đọc, Theo dõi và Đọc tiếp ở trang chủ', async () => {
+  const repo = getRepo()
+  const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
+  await saveProgress(s.slug, 'u-kiem-khach', { mode: 'read', n: 5 })
+  await setFollow(s.slug, 'u-kiem-khach', true)
+  const has = async () => [
+    (await getLibrary('u-kiem-khach', 'reading')).some((x) => x.story.id === s.id),
+    (await getLibrary('u-kiem-khach', 'following')).some((x) => x.story.id === s.id),
+    (await getHomeFeed('u-kiem-khach')).continueReading.some((x) => x.story.id === s.id),
+  ]
+  expect(await has()).toEqual([true, true, true])
+  for (const moderation of ['rejected', 'pending'] as const) {
+    await repo.updateStory(s.id, { moderation })
+    expect(await has()).toEqual([false, false, false])
+  }
+})

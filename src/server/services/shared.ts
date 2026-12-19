@@ -32,6 +32,9 @@ export async function publishDue(): Promise<void> {
   try { await getRepo().publishDueChapters(new Date(now).toISOString()) } catch (e) { console.error('publishDueChapters failed', e) }
 }
 
+// Reader lists (library, home "Đọc tiếp") link straight to the story: like queryStories, only approved stories with a published chapter.
+export const isListed = (s: StoryRow): boolean => s.moderation === 'approved' && s.chapterCount > 0
+
 // One repo lookup per request: layout existence checks, pages and services share it. Every public story, chapter, comment,
 // review, follow and progress call comes through here. A story waiting for approval is asked for again with the session,
 // so the Repo can show it to its owner and admins only; approved stories, nearly every lookup, never read the session.

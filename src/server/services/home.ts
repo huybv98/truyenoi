@@ -2,7 +2,7 @@ import type { HomeFeed, StorySummary } from '@/lib/api/types'
 import { PRESETS } from '@/lib/story-query'
 import { getRepo } from '@/server/repo'
 import { queryStories } from './stories'
-import { toSummary } from './shared'
+import { isListed, toSummary } from './shared'
 
 // "Đọc tiếp" keeps 18+ stories the viewer read (their own choice); every other section follows showAdult.
 export async function getHomeFeed(viewerId: string | null, showAdult = false): Promise<HomeFeed & { continueReading: { story: StorySummary; readChapter: number }[] }> {
@@ -22,7 +22,7 @@ export async function getHomeFeed(viewerId: string | null, showAdult = false): P
   progress.sort((a, b) => b.progress.lastReadAt!.localeCompare(a.progress.lastReadAt!))
   for (const p of progress) {
     const s = byId.get(p.storyId)
-    if (s) continueReading.push({ story: toSummary(s), readChapter: p.progress.read! })
+    if (s && isListed(s)) continueReading.push({ story: toSummary(s), readChapter: p.progress.read! })
   }
   const hero = hot.map((s) => ({ ...s, bannerUrl: byId.get(s.id)?.bannerUrl ?? null }))
   return {
