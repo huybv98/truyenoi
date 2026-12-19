@@ -87,3 +87,6 @@ export function mergeReaderSettings(cur: ReaderSettings | null, s: ReaderSetting
   if (times.length) next.updatedAt = new Date(Math.max(...times)).toISOString()
   return next
 }
+
+// Where "Đọc tiếp" left off inside the chapter it opens: a 0–1 share (scroll modes) or a page (comic page mode).
+export interface ReadResume { offset: number | null; page: number | null }

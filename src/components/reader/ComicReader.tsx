@@ -2,7 +2,7 @@
 
 import { ChatCircle, Flag, GearSix, List } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
-import { useState, type CSSProperties } from 'react'
+import { useCallback, useState, type CSSProperties } from 'react'
 import type { Chapter, ReaderSettings } from '@/lib/api/types'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { ChapterEndNav } from './ChapterEndNav'
 import { ComicPager } from './ComicPager'
 import { ComicSettingsPanel } from './ComicSettingsPanel'
-import { CBG, COMIC_WIDTHS } from '@/lib/reader-settings'
+import { CBG, COMIC_WIDTHS, type ReadResume } from '@/lib/reader-settings'
 import { useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { ChapterReportForm } from './ChapterReportForm'
@@ -19,12 +19,16 @@ import { useChapterChain } from './useChapterChain'
 import { useChapterUrlSync } from './useChapterUrlSync'
 import { useNextPrefetch } from './useNextPrefetch'
 import { useReadProgress } from './useReadProgress'
+import { useScrollPlace } from './useScrollPlace'
 
 type ComicChapter = Extract<Chapter, { kind: 'comic' }>
 type Panel = 'toc' | 'settings' | 'report' | null
 
 // account: the viewer's synced reader settings, so the server render already uses them (page mode included).
-export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: ComicChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
+// resume: where "Đọc tiếp" left off in `first` (a share in scroll mode, a page in page mode).
+export function ComicReader({ slug, first, total, isLoggedIn, account, resume = null }: {
+  slug: string; first: ComicChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null; resume?: ReadResume | null
+}) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
   const hydrated = useHydrated()
@@ -37,7 +41,9 @@ export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug:
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is ComicChapter => c.kind === 'comic')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
-  useReadProgress(slug, current, isLoggedIn)
+  const setPlace = useReadProgress(slug, current, isLoggedIn)
+  useScrollPlace(first.n, current, !paged, resume?.offset ?? null, setPlace)
+  const onPage = useCallback((page: number) => setPlace({ page }), [setPlace])
   // Page mode prefetches on its own. 'save' stops the list's observer, and switching back re-attaches it to the remounted list.
   const { urls: prefetch, ref: prefetchRef } = useNextPrefetch(slug, shown, paged ? 'save' : settings.quality)
 
@@ -59,7 +65,7 @@ export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug:
   )
 
   // On the app the chain may have moved on: page mode opens the chapter in view.
-  if (paged) return <ComicPager key={`${cur.n}-${epoch}`} slug={slug} chapter={cur} total={total} settings={settings} shell={{ backHref: `/truyen/${slug}`, tools, panels, bg, fg }} />
+  if (paged) return <ComicPager key={`${cur.n}-${epoch}`} slug={slug} chapter={cur} total={total} settings={settings} startPage={epoch === 0 && cur.n === first.n ? resume?.page ?? null : null} onPage={onPage} shell={{ backHref: `/truyen/${slug}`, tools, panels, bg, fg }} />
   return (
     <ReaderShell
       title={`Chương ${cur.n}: ${cur.title}`} progressText={`Chương ${current}/${total} · ${Math.round((current / total) * 100)}%`}

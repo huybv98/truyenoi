@@ -9,7 +9,7 @@ import { pageList } from '@/components/story-page/Pager'
 import { isListen, primaryAction } from '@/components/story-page/StoryActionBar'
 import type { StoryDetail } from '@/lib/api/types'
 
-const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, review: null, canReview: false, isOwner: false }
+const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, readOffset: null, readPage: null, review: null, canReview: false, isOwner: false }
 function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; firstAudioN?: number | null; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {
   return { slug: 'kt', type: o.type ?? 'text', hasAudio: o.hasAudio ?? true, firstAudioN: o.firstAudioN ?? 1, viewer: o.viewer === null ? null : { ...viewer, ...o.viewer } } as StoryDetail
 }
@@ -22,7 +22,8 @@ describe('primaryAction', () => {
     expect(primaryAction('listen', s({ type: 'comic' })).label).toBe('Đọc từ đầu')
   })
   it('đường dẫn đọc và nghe', () => {
-    expect(primaryAction('read', s({ viewer: { readChapter: 312 } })).href).toBe('/truyen/kt/chuong/312')
+    expect(primaryAction('read', s({ viewer: { readChapter: 312 } })).href).toBe('/truyen/kt/chuong/312?tiep=1')
+    expect(primaryAction('read', s({ viewer: null })).href).toBe('/truyen/kt/chuong/1')
     expect(primaryAction('listen', s()).href).toBe('/truyen/kt/nghe/1')
   })
   it('nghe từ đầu mở chương có audio đầu tiên', () => {
@@ -69,7 +70,7 @@ describe('FollowButton', () => {
 describe('khách đọc tiếp từ vị trí lưu trên máy', () => {
   afterEach(() => localStorage.clear())
   it('primaryAction dùng chương của khách khi chưa đăng nhập', () => {
-    expect(primaryAction('read', s({ viewer: null }), 7)).toEqual({ label: 'Đọc tiếp chương 7', href: '/truyen/kt/chuong/7' })
+    expect(primaryAction('read', s({ viewer: null }), 7)).toEqual({ label: 'Đọc tiếp chương 7', href: '/truyen/kt/chuong/7?tiep=1' })
     expect(primaryAction('listen', s({ viewer: null }), 7).label).toBe('Nghe từ đầu')
     expect(primaryAction('read', s({ viewer: { readChapter: 3 } }), 7).label).toBe('Đọc tiếp chương 3')
   })

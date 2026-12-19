@@ -42,7 +42,7 @@ function initState(): State {
   const progress = new Map<string, ProgressRow>()
   for (const s of mockDb.stories) {
     const p = s.progress
-    if (p.read !== null || p.listen !== null) progress.set(`${MOCK_USER_ID}|${s.id}`, { read: p.read, listen: p.listen, listenPositionSec: p.listen === null ? null : 0, lastReadAt: p.lastReadAt })
+    if (p.read !== null || p.listen !== null) progress.set(`${MOCK_USER_ID}|${s.id}`, { read: p.read, readOffset: null, readPage: null, listen: p.listen, listenPositionSec: p.listen === null ? null : 0, lastReadAt: p.lastReadAt })
   }
   return {
     // Shallow copies are enough: writes assign fields or replace rows, never mutate nested values.

@@ -7,9 +7,9 @@ import { iso } from './map'
 type LibraryMethods = Pick<Repo, 'isFollowing' | 'setFollowing' | 'listFollowing' | 'getProgress' | 'setProgress' | 'advanceProgress' | 'listProgress'>
 
 const followOf = (userId: string, storyId: string) => and(eq(follows.userId, userId), eq(follows.storyId, storyId))
-const progressCols = { readN: readingProgress.readN, listenN: readingProgress.listenN, listenPositionSec: readingProgress.listenPositionSec, lastReadAt: readingProgress.lastReadAt }
-const toProgress = (r: { readN: number | null; listenN: number | null; listenPositionSec: number | null; lastReadAt: Date | null }): ProgressRow =>
-  ({ read: r.readN, listen: r.listenN, listenPositionSec: r.listenPositionSec, lastReadAt: r.lastReadAt && iso(r.lastReadAt) })
+const progressCols = { readN: readingProgress.readN, readOffset: readingProgress.readOffset, readPage: readingProgress.readPage, listenN: readingProgress.listenN, listenPositionSec: readingProgress.listenPositionSec, lastReadAt: readingProgress.lastReadAt }
+const toProgress = (r: { readN: number | null; readOffset: number | null; readPage: number | null; listenN: number | null; listenPositionSec: number | null; lastReadAt: Date | null }): ProgressRow =>
+  ({ read: r.readN, readOffset: r.readOffset, readPage: r.readPage, listen: r.listenN, listenPositionSec: r.listenPositionSec, lastReadAt: r.lastReadAt && iso(r.lastReadAt) })
 
 export const libraryMethods: LibraryMethods = {
   async isFollowing(userId, storyId) {
@@ -36,7 +36,7 @@ export const libraryMethods: LibraryMethods = {
     return r ? toProgress(r) : null
   },
   async setProgress(userId, storyId, p) {
-    const set = { readN: p.read, listenN: p.listen, listenPositionSec: p.listenPositionSec, lastReadAt: p.lastReadAt === null ? null : new Date(p.lastReadAt) }
+    const set = { readN: p.read, readOffset: p.readOffset, readPage: p.readPage, listenN: p.listen, listenPositionSec: p.listenPositionSec, lastReadAt: p.lastReadAt === null ? null : new Date(p.lastReadAt) }
     await db().insert(readingProgress).values({ userId, storyId, ...set })
       .onConflictDoUpdate({ target: [readingProgress.userId, readingProgress.storyId], set })
   },
@@ -45,7 +45,7 @@ export const libraryMethods: LibraryMethods = {
   async advanceProgress(userId, storyId, p) {
     const at = new Date(p.at)
     const [col, set] = p.mode === 'read'
-      ? [readingProgress.readN, { readN: p.n, lastReadAt: at }]
+      ? [readingProgress.readN, { readN: p.n, readOffset: p.offset, readPage: p.page, lastReadAt: at }]
       : [readingProgress.listenN, { listenN: p.n, listenPositionSec: p.positionSec, lastReadAt: at }]
     await db().insert(readingProgress).values({ userId, storyId, ...set })
       .onConflictDoUpdate({ target: [readingProgress.userId, readingProgress.storyId], set, ...(!p.force && { setWhere: or(isNull(col), lte(col, p.n)) }) })

@@ -7,6 +7,7 @@ import { useHydrated } from '@/lib/use-hydrated'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import type { Chapter, ReaderSettings, TextSettings } from '@/lib/api/types'
+import type { ReadResume } from '@/lib/reader-settings'
 import { RBG, WIDTHS } from '@/lib/reader-settings'
 import { useTextSettings } from './readerSettings'
 import { Paragraph } from './inline'
@@ -18,12 +19,15 @@ import { TocPanel } from './TocPanel'
 import { useChapterChain } from './useChapterChain'
 import { useChapterUrlSync } from './useChapterUrlSync'
 import { useReadProgress } from './useReadProgress'
+import { useScrollPlace } from './useScrollPlace'
 
 type TextChapter = Extract<Chapter, { kind: 'text' }>
 type Panel = 'toc' | 'text' | 'report' | null
 
-// account: the viewer's synced reader settings, so the server render already uses them.
-export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
+// account: the viewer's synced reader settings, so the server render already uses them. resume: where "Đọc tiếp" left off in `first`.
+export function TextReader({ slug, first, total, isLoggedIn, account, resume = null }: {
+  slug: string; first: TextChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null; resume?: ReadResume | null
+}) {
   const router = useRouter()
   const isWeb = useMediaQuery('(min-width: 768px)')
   const hydrated = useHydrated()
@@ -34,7 +38,8 @@ export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: 
   const shown = (isWeb ? chapters.slice(0, 1) : chapters).filter((c): c is TextChapter => c.kind === 'text')
   const current = isWeb ? first.n : currentN
   const cur = shown.find((c) => c.n === current) ?? first
-  useReadProgress(slug, current, isLoggedIn)
+  const setPlace = useReadProgress(slug, current, isLoggedIn)
+  useScrollPlace(first.n, current, true, resume?.offset ?? null, setPlace)
 
   useChapterUrlSync(slug, currentN, hydrated && !isWeb)
 

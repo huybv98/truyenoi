@@ -33,6 +33,7 @@ export interface StoryDetail extends StorySummary {
   tags: Tag[];                // tag tự do theo thứ tự tác giả nhập (thêm 2026-12-19)
   viewer: {
     following: boolean; readChapter: number | null; listenChapter: number | null; listenPositionSec: number | null
+    readOffset: number | null; readPage: number | null // chỗ đang đọc trong readChapter: tỉ lệ 0–1 hoặc số trang (truyện tranh lật trang) (thêm 2026-12-19)
     review: Review | null; canReview: boolean // canReview: false khi là tác giả hoặc chưa đọc/nghe chương nào
     isOwner: boolean // người xem là chủ truyện (tác giả không tự chấm điểm)
   } | null; // null khi là khách

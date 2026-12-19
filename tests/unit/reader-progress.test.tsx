@@ -61,6 +61,23 @@ describe('useReadProgress', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     expect(localStorage.getItem('truyen-progress-s')).toBe('7')
   })
+  it('vị trí trong chương đi cùng chương, đổi chương thì bỏ vị trí cũ', () => {
+    const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string))
+    const { result, rerender } = renderHook(({ n }) => useReadProgress('s', n, true), { initialProps: { n: 1 } })
+    act(() => { result.current({ offset: 0.4 }) })
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(bodies()).toEqual([{ mode: 'read', n: 1 }, { mode: 'read', n: 1, offset: 0.4 }])
+    rerender({ n: 2 })
+    act(() => { vi.advanceTimersByTime(2000) })
+    act(() => { result.current({ page: 3 }) })
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(bodies().slice(2)).toEqual([{ mode: 'read', n: 2 }, { mode: 'read', n: 2, page: 3 }])
+  })
+  it('khách lưu vị trí trong chương trên máy', () => {
+    const { result } = renderHook(() => useReadProgress('s', 7, false))
+    act(() => { result.current({ offset: 0.25 }) })
+    expect(JSON.parse(localStorage.getItem('truyen-progress-pos-s')!)).toEqual({ n: 7, offset: 0.25 })
+  })
 })
 
 describe('useChapterChain', () => {

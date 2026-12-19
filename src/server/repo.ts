@@ -19,8 +19,9 @@ export interface ReportRow { commentId: string; userId: string; reason: string; 
 export type ReviewRow = Review & { storyId: string }
 export interface ChapterReportRow { chapterId: string; userId: string; reason: ChapterReportReason; note: string | null; createdAt: string }
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
-export interface ProgressStep { mode: ReadMode; n: number; positionSec: number; force: boolean; at: string }
-export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
+// offset (0–1 of the chapter's height) or page (comic page mode): where in chapter n the reader is; read mode only.
+export interface ProgressStep { mode: ReadMode; n: number; positionSec: number; offset: number | null; page: number | null; force: boolean; at: string }
+export interface ProgressRow { read: number | null; readOffset: number | null; readPage: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
 export interface ChapterBody { paragraphs?: string[]; pages?: { url: string; width: number; height: number }[] }
 // showAdult: the viewer's setting; 18+ stories are left out unless it is true.
 export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSize'> & { showAdult?: boolean }
@@ -147,7 +148,7 @@ export interface Repo {
   listFollowing(userId: string): Promise<string[]>
   getProgress(userId: string, storyId: string): Promise<ProgressRow | null>
   setProgress(userId: string, storyId: string, row: ProgressRow): Promise<void>
-  // One atomic write of the mode's own columns (read: read; listen: listen and its position) and lastReadAt; the other mode is
+  // One atomic write of the mode's own columns (read: read, readOffset, readPage; listen: listen and its position) and lastReadAt; the other mode is
   // untouched. Without force, n below the stored n of that mode changes nothing.
   advanceProgress(userId: string, storyId: string, p: ProgressStep): Promise<void>
   listProgress(userId: string): Promise<{ storyId: string; progress: ProgressRow }[]>

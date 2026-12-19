@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { ComicReader } from '@/components/reader/ComicReader'
 import { TextReader } from '@/components/reader/TextReader'
 import { getChapter as loadChapter } from '@/server/services/chapters'
+import { getReadResume } from '@/server/services/library'
 import { storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
@@ -23,20 +24,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function ChapterPage({ params }: { params: Promise<{ slug: string; n: string }> }) {
+export default async function ChapterPage({ params, searchParams }: { params: Promise<{ slug: string; n: string }>; searchParams: Promise<{ tiep?: string | string[] }> }) {
   const { slug, n } = await params
   if (!/^[1-9]\d*$/.test(n)) notFound()
   const chapter = await getChapter(slug, Number(n))
   if (!chapter) notFound() // unknown slug, or n beyond the published chapters
   const viewer = await getViewer()
+  // Only "Đọc tiếp" (?tiep=1) reopens the saved place, and only when it is in this chapter.
+  const saved = (await searchParams).tiep === '1' ? await getReadResume(slug, viewer?.id ?? null) : null
+  const resume = saved && saved.n === chapter.n ? { offset: saved.offset, page: saved.page } : null
   const total = chapter.story.chapterCount
   // The bar shows the chapter in view and each chapter has its own h2, so the screen's h1 names the story, for screen readers only.
   return (
     <>
       <h1 className="sr-only">{chapter.story.title}</h1>
       {chapter.kind === 'comic'
-        ? <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} />
-        : <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} />}
+        ? <ComicReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} resume={resume} />
+        : <TextReader key={chapter.n} slug={slug} first={chapter} total={total} isLoggedIn={viewer !== null} account={viewer?.readerSettings ?? null} resume={resume} />}
     </>
   )
 }

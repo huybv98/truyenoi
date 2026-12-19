@@ -250,16 +250,16 @@ it('tiến độ: đọc, nghe ghi riêng cột của mình, không lùi trừ k
   const at = (m: number) => `2026-12-13T10:0${m}:00.000Z`
   const run = async (r: typeof pgRepo) => {
     // u1 has seeded progress on this story, so the first two steps force a known start.
-    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 5, positionSec: 0, force: true, at: at(0) })
-    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 3, positionSec: 40, force: true, at: at(1) })
-    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 4, positionSec: 0, force: false, at: at(2) }) // backwards: ignored
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 5, positionSec: 0, offset: 0.5, page: null, force: true, at: at(0) })
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 3, positionSec: 40, offset: null, page: null, force: true, at: at(1) })
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'read', n: 4, positionSec: 0, offset: null, page: null, force: false, at: at(2) }) // backwards: ignored
     const a = await r.getProgress('u1', 'kiem-tam-id')
-    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 1, positionSec: 9, force: true, at: at(3) })
+    await r.advanceProgress('u1', 'kiem-tam-id', { mode: 'listen', n: 1, positionSec: 9, offset: null, page: null, force: true, at: at(3) })
     return [a, await r.getProgress('u1', 'kiem-tam-id')]
   }
   const got = await run(pgRepo)
   expect(got).toEqual(await run(mockRepo))
-  expect(got[0]).toEqual({ read: 5, listen: 3, listenPositionSec: 40, lastReadAt: at(1) })
+  expect(got[0]).toEqual({ read: 5, readOffset: 0.5, readPage: null, listen: 3, listenPositionSec: 40, lastReadAt: at(1) })
 })
 it('thể loại: thêm, đổi tên, đổi thứ tự, xóa giống nhau, kể cả thể loại trong dòng truyện', async () => {
   const run = async (r: typeof pgRepo) => {

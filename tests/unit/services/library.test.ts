@@ -1,7 +1,7 @@
 import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
 import { getHomeFeed } from '@/server/services/home'
-import { getLibrary, saveProgress, setFollow } from '@/server/services/library'
+import { getLibrary, getReadResume, saveProgress, setFollow } from '@/server/services/library'
 import { pageNotifications } from '@/server/services/notifications'
 import { getStory } from '@/server/services/stories'
 
@@ -13,6 +13,29 @@ it('tiến độ không lùi trừ khi force', async () => {
   expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.readChapter).toBe(400)
   await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 10, force: true })
   expect((await getStory('kiem-tam-van-dao', 'u1'))!.viewer!.readChapter).toBe(10)
+})
+it('vị trí trong chương: lưu tỉ lệ làm tròn 2 chữ số hoặc số trang, không lùi theo chương', async () => {
+  const resume = async () => { const v = (await getStory('kiem-tam-van-dao', 'u1'))!.viewer!; return [v.readChapter, v.readOffset, v.readPage] }
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 400, offset: 0.4567 })
+  expect(await resume()).toEqual([400, 0.46, null])
+  expect(await getReadResume('kiem-tam-van-dao', 'u1')).toEqual({ n: 400, offset: 0.46, page: null })
+  // An older chapter (scrolling back up the chain) leaves the saved place alone.
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 399, offset: 0.9 })
+  expect(await resume()).toEqual([400, 0.46, null])
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 400, page: 7 })
+  expect(await resume()).toEqual([400, null, 7])
+  // A new chapter without a place starts at its top.
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 401 })
+  expect(await resume()).toEqual([401, null, null])
+  // Listening keeps the reading place.
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 401, offset: 0.2 })
+  await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'listen', n: 401, positionSec: 3 })
+  expect(await resume()).toEqual([401, 0.2, null])
+  expect(await getReadResume('kiem-tam-van-dao', null)).toBeNull()
+})
+it('vị trí trong chương ngoài 0–1 hoặc trang không nguyên dương là 400', async () => {
+  await expect(saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 3, offset: 1.5 })).rejects.toMatchObject({ status: 400 })
+  await expect(saveProgress('kiem-tam-van-dao', 'u1', { mode: 'read', n: 3, page: 0 })).rejects.toMatchObject({ status: 400 })
 })
 it('tiến độ nghe lưu vị trí', async () => {
   await saveProgress('kiem-tam-van-dao', 'u1', { mode: 'listen', n: 310, positionSec: 42 })
@@ -70,7 +93,7 @@ it('truyện chưa có chương đã đăng bị ẩn ở cả hai tab', async (
     genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: '2026-12-10T07:00:00Z', moderation: 'approved',
   })
   await repo.setFollowing('u1', id, true)
-  await repo.setProgress('u1', id, { read: 1, listen: null, listenPositionSec: null, lastReadAt: '2026-12-10T07:59:00Z' })
+  await repo.setProgress('u1', id, { read: 1, readOffset: null, readPage: null, listen: null, listenPositionSec: null, lastReadAt: '2026-12-10T07:59:00Z' })
   expect((await getLibrary('u1', 'reading')).some((x) => x.story.id === id)).toBe(false)
   expect((await getLibrary('u1', 'following')).some((x) => x.story.id === id)).toBe(false)
 })

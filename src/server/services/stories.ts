@@ -43,6 +43,7 @@ export async function getStory(slug: string, viewerId: string | null): Promise<S
     const [p, following, review] = await Promise.all([repo.getProgress(viewerId, s.id), repo.isFollowing(viewerId, s.id), repo.findReview(s.id, viewerId)])
     viewer = {
       following, readChapter: p?.read ?? null, listenChapter: p?.listen ?? null, listenPositionSec: p?.listenPositionSec ?? null,
+      readOffset: p?.readOffset ?? null, readPage: p?.readPage ?? null,
       review: review && toReview(review), canReview: canReview(s, viewerId, p), isOwner: s.ownerId === viewerId,
     }
   }

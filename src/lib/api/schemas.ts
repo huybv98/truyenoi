@@ -58,6 +58,7 @@ export const storyDetailSchema: z.ZodType<StoryDetail> = z.object({
   tags: z.array(z.object({ slug: z.string(), name: z.string() })).default([]),
   viewer: z.object({
     following: z.boolean(), readChapter: z.number().nullable(), listenChapter: z.number().nullable(), listenPositionSec: z.number().nullable(),
+    readOffset: z.number().nullable(), readPage: z.number().nullable(),
     review: reviewSchema.nullable(), canReview: z.boolean(), isOwner: z.boolean(),
   }).nullable(),
 })

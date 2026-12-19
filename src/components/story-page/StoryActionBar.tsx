@@ -16,7 +16,8 @@ export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: num
   const verb = listen ? 'Nghe' : 'Đọc'
   return {
     label: n ? `${verb} tiếp chương ${n}` : `${verb} từ đầu`,
-    href: `/truyen/${story.slug}/${listen ? 'nghe' : 'chuong'}/${n ?? (listen ? story.firstAudioN : null) ?? 1}`,
+    // ?tiep=1: the reader opens at the saved place inside the chapter; any other way in starts at its top.
+    href: `/truyen/${story.slug}/${listen ? 'nghe' : 'chuong'}/${n ?? (listen ? story.firstAudioN : null) ?? 1}${n && !listen ? '?tiep=1' : ''}`,
   }
 }
 

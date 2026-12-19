@@ -127,6 +127,13 @@
       "when": 1797692671461,
       "tag": "0017_chapter_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797694722903,
+      "tag": "0018_magenta_carmella_unuscione",
+      "breakpoints": true
     }
   ]
 }

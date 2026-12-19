@@ -68,7 +68,7 @@ export default async function HomePage() {
                   key={story.id}
                   story={story}
                   audioIcon={false}
-                  href={`/truyen/${story.slug}/chuong/${readChapter}`}
+                  href={`/truyen/${story.slug}/chuong/${readChapter}?tiep=1`}
                   meta={<span className="text-ac">Đang đọc Ch.{readChapter}</span>}
                   extra={
                     <div

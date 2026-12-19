@@ -31,20 +31,21 @@ let openOnLast: string | null = null
 const NO_KEYS = 'input,textarea,select,[contenteditable],[role=slider],[role=dialog]'
 const srBtn = 'sr-only focus:not-sr-only focus:absolute focus:top-1/2 focus:z-10 focus:min-h-11 focus:-translate-y-1/2 focus:rounded-full focus:bg-sf focus:px-4 focus:text-fg focus:outline-2 focus:outline-ac'
 
-export function ComicPager({ slug, chapter, total, settings, shell }: {
-  slug: string; chapter: ComicChapter; total: number; settings: ComicSettings
+export function ComicPager({ slug, chapter, total, settings, shell, startPage = null, onPage }: {
+  slug: string; chapter: ComicChapter; total: number; settings: ComicSettings; startPage?: number | null; onPage?: (page: number) => void
   shell: { backHref: string; tools: ToolItem[]; panels: ReactNode; bg: string; fg: string }
 }) {
   const router = useRouter()
   const { n, pages, prevN, nextN } = chapter
   const count = pages.length
   const marker = `${slug}/${n}`
-  const [i, setI] = useState(() => (openOnLast === marker ? Math.max(0, count - 1) : 0))
+  const [i, setI] = useState(() => (openOnLast === marker ? Math.max(0, count - 1) : startPage ? Math.min(startPage, count) - 1 : 0))
   useEffect(() => { if (openOnLast === marker) openOnLast = null }, [marker])
   // Direction of the last move, for the slide-in; 0 until the reader moves so the first page does not slide.
   const [step, setStep] = useState<Step | 0>(0)
   const [end, setEnd] = useState(false)
   const rtl = settings.direction === 'rtl'
+  useEffect(() => { onPage?.(i + 1) }, [i, onPage])
 
   const jump = useCallback((to: number, d: Step) => { setI(to); setStep(d); setEnd(false) }, [])
   const go = useCallback((d: Step) => {

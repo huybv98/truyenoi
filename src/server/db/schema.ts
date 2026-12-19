@@ -266,6 +266,9 @@ export const readingProgress = pgTable('reading_progress', {
   userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
   storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
   readN: integer(),
+  // Place inside chapter readN: a 0–1 share of its height, or the page in comic page mode.
+  readOffset: doublePrecision(),
+  readPage: integer(),
   listenN: integer(),
   listenPositionSec: integer(),
   lastReadAt: timestamp({ withTimezone: true }),

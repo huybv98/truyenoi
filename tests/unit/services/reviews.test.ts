@@ -47,7 +47,7 @@ it('chấm, chấm lại là sửa, xóa: số sao và lượt tính lại', asy
 it('hết review thì số sao về 0', async () => {
   const empty = (await queryStories({ sort: 'rating', pageSize: 50, page: 2 })).items.at(-1)!
   expect(empty.ratingCount).toBe(0)
-  await getRepo().setProgress('u1', empty.id, { read: 1, listen: null, listenPositionSec: null, lastReadAt: new Date().toISOString() })
+  await getRepo().setProgress('u1', empty.id, { read: 1, readOffset: null, readPage: null, listen: null, listenPositionSec: null, lastReadAt: new Date().toISOString() })
   await saveReview(empty.slug, 'u1', { stars: 4 })
   expect((await getStory(empty.slug, null))!).toMatchObject({ rating: 4, ratingCount: 1 })
   await deleteReview(empty.slug, 'u1')
@@ -70,7 +70,7 @@ it('khách 401, truyện không có 404, sao và nhận xét sai 400, tác giả
 
 it('nghe một chương cũng được chấm', async () => {
   const s = (await getStory('quan-tro-cuoi-duong', null))!
-  await getRepo().setProgress('u1', s.id, { read: null, listen: 2, listenPositionSec: 0, lastReadAt: new Date().toISOString() })
+  await getRepo().setProgress('u1', s.id, { read: null, readOffset: null, readPage: null, listen: 2, listenPositionSec: 0, lastReadAt: new Date().toISOString() })
   await expect(saveReview('quan-tro-cuoi-duong', 'u1', { stars: 3 })).resolves.toMatchObject({ stars: 3 })
 })
 
