@@ -5,6 +5,7 @@ import { resetMockState } from '@/server/mock/repo'
 import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
+import { TAKEDOWN_NOTE } from '@/server/services/claims'
 import { getHomeFeed } from '@/server/services/home'
 import { getRelated, getStory, queryStories, searchAuthors } from '@/server/services/stories'
 
@@ -235,6 +236,14 @@ describe('duyệt truyện', () => {
     expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'rejected', moderationNote: 'Trùng truyện khác' })
     await updateStory(s.id, U1, { title: 'Tên mới' })
     expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'pending', moderationNote: null })
+  })
+
+  it('truyện bị gỡ do khiếu nại bản quyền: chủ sửa vẫn giữ trạng thái gỡ và ghi chú', async () => {
+    const s = await createStory(U1, storyInput)
+    await getRepo().updateStory(s.id, { moderation: 'rejected', moderationNote: TAKEDOWN_NOTE })
+    await updateStory(s.id, U1, {})
+    await updateStory(s.id, U1, { title: 'Tên mới' })
+    expect(await dashRow(U1, s.id)).toMatchObject({ moderation: 'rejected', moderationNote: TAKEDOWN_NOTE })
   })
 })
 
