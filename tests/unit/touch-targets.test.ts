@@ -16,3 +16,9 @@ it('mọi kích thước nhỏ từ md trở lên có bản pointer-coarse 44px'
   }
   expect(bad).toEqual([])
 })
+
+// The reading tool rail is web-only (md and up) with no md: prefix, so the generic check above cannot see it.
+it('nút thanh công cụ đọc đủ 44px khi chạm', () => {
+  const src = readFileSync('src/components/reader/ToolRail.tsx', 'utf8')
+  expect(src).toMatch(/\bsize-10\b[^'"]*\bpointer-coarse:size-11\b/)
+})
