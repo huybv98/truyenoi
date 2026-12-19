@@ -1,7 +1,8 @@
-import { and, asc, count, eq, isNull, or, sql, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
+import { mergeReaderSettings } from '@/lib/reader-settings'
 import { escapeLike } from './map'
 
 // The same steps as norm() in src/lib/text.ts, in SQL: Better Auth writes user rows, so there is no stored normalized column.
@@ -37,14 +38,14 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
   async setShowAdult(id, on) {
     await db().update(user).set({ showAdult: on, updatedAt: new Date() }).where(eq(user.id, id))
   },
-  // One conditional statement, so a concurrent save cannot slip between the time check and the write. jsonb || keeps a part s leaves out.
+  // The row is locked while the per-part merge runs, so a concurrent save cannot slip between the time check and the write.
   async saveReaderSettings(id, s) {
-    const newer = or(isNull(user.readerSettings), sql`(${user.readerSettings}->>'updatedAt')::timestamptz <= ${s.updatedAt}::timestamptz`)
-    const [r] = await db().update(user)
-      .set({ readerSettings: sql`coalesce(${user.readerSettings}, '{}'::jsonb) || ${JSON.stringify(s)}::jsonb` })
-      .where(and(eq(user.id, id), newer)).returning({ s: user.readerSettings })
-    if (r?.s) return r.s
-    const [cur] = await db().select({ s: user.readerSettings }).from(user).where(eq(user.id, id))
-    return cur?.s ?? s
+    return db().transaction(async (tx) => {
+      const [cur] = await tx.select({ s: user.readerSettings }).from(user).where(eq(user.id, id)).for('update')
+      if (!cur) return s
+      const next = mergeReaderSettings(cur.s, s)
+      await tx.update(user).set({ readerSettings: next }).where(eq(user.id, id))
+      return next
+    })
   },
 }

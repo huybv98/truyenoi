@@ -26,6 +26,7 @@ Spec 6.6: "Cài đặt đọc lưu trên máy (P0); đồng bộ theo tài kho�
 
 - `/api/v1` chỉ thêm: `GET /me` thêm `readerSettings: { text?, comic?, updatedAt } | null`; `PUT /me/reader-settings` nhận cùng dạng, server kiểm bằng zod (giá trị lạ thì bỏ trường đó, như `parseSettings`), trả bản đã lưu. Không giới hạn tốc độ thêm ngoài mức chung, như `PUT /me/progress`.
 - Server bỏ qua bản gửi lên có `updatedAt` cũ hơn bản đang lưu (trả bản đang lưu), để máy cũ không ghi đè.
+- Sửa 2026-12-19: so riêng từng phần. Tài khoản lưu thêm `textUpdatedAt`, `comicUpdatedAt`; sửa truyện tranh không còn làm bản chữ đang chờ gửi trông cũ hơn (trước đó bị ghi đè hoặc không bao giờ được gửi). Client cũ gửi `updatedAt` vẫn chạy: phần gửi lên lấy giờ đó.
 - Đi qua `Repo`, mock và Postgres như nhau.
 
 ## Đã chốt

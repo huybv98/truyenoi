@@ -67,9 +67,12 @@ it('cài đặt đọc: bỏ bản cũ hơn, giữ phần không gửi, findUser
   const comic = { gap: true, quality: 'save' as const, bg: 'white' as const, width: 'lg' as const, mode: 'page' as const, direction: 'rtl' as const }
   const run = async (r: typeof pgRepo) => [
     await r.saveReaderSettings('u1', { text, updatedAt: '2026-12-13T10:00:00.000Z' }),
-    await r.saveReaderSettings('u1', { comic, updatedAt: '2026-12-13T09:00:00.000Z' }), // older: ignored
+    await r.saveReaderSettings('u1', { comic, updatedAt: '2026-12-13T09:00:00.000Z' }), // no comic stored yet: written
+    await r.saveReaderSettings('u1', { comic: { ...comic, gap: false }, updatedAt: '2026-12-13T08:00:00.000Z' }), // older than the stored comic: ignored
     await r.saveReaderSettings('u1', { comic, updatedAt: '2026-12-13T10:00:00.000Z' }), // same time: written
     await r.saveReaderSettings('u1', { text: { ...text, fontSize: 14 }, updatedAt: '2026-12-13T11:00:00.000Z' }),
+    await r.saveReaderSettings('u1', { text: { ...text, fontSize: 15 }, textUpdatedAt: '2026-12-13T10:30:00.000Z', updatedAt: '2026-12-13T12:00:00.000Z' }), // part time wins: ignored
+    await r.saveReaderSettings('u1', { comic: { ...comic, mode: 'scroll' }, comicUpdatedAt: '2026-12-13T10:30:00.000Z', updatedAt: '2026-12-13T10:30:00.000Z' }), // newer than the stored comic: written
     await r.findUser('u1'), await r.findUser('u-khac'),
   ]
   expect(await run(pgRepo)).toEqual(await run(mockRepo))

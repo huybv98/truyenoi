@@ -80,6 +80,8 @@ export const readerSettingsSchema: z.ZodType<ReaderSettings, unknown> = z.object
   text: z.unknown().transform(toTextSettings).optional(),
   comic: z.unknown().transform(toComicSettings).optional(),
   updatedAt: z.iso.datetime({ offset: true }),
+  textUpdatedAt: z.iso.datetime({ offset: true }).optional(),
+  comicUpdatedAt: z.iso.datetime({ offset: true }).optional(),
 })
 export const meSchema: z.ZodType<Me> = z.object({
   id: z.string(), name: z.string(), email: z.string(), avatarUrl: z.string().nullable(), role, showAdult: z.boolean().default(false),

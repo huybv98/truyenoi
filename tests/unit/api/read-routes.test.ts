@@ -158,6 +158,8 @@ it('cài đặt đọc: PUT /me/reader-settings lưu, GET /me trả lại; bản
     text: { ...text, bg: 'paper', fontSize: 28 },
     comic: { gap: false, quality: 'auto', bg: 'black', width: 'md', mode: 'page', direction: 'ltr' },
     updatedAt: '2026-12-13T10:00:00.000Z',
+    // Added 2026-12-19: each part's own edit time.
+    textUpdatedAt: '2026-12-13T10:00:00.000Z', comicUpdatedAt: '2026-12-13T10:00:00.000Z',
   }
   expect(await r.json()).toEqual(saved)
   expect((await (await me()).json()).readerSettings).toEqual(saved)

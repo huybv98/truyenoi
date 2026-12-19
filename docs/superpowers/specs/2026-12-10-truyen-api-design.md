@@ -111,7 +111,7 @@ export interface StoryQuery {
 // Cài đặt đọc theo tài khoản (thêm 2026-12-13). Giá trị lạ trong text/comic về mặc định của trường đó; thiếu phần nào là chưa lưu phần đó.
 export interface TextSettings { fontSize: number; font: 'serif' | 'sans'; lineHeight: 1.5 | 1.8 | 2.1; bg: 'white' | 'paper' | 'green' | 'gray' | 'black'; width: 'sm' | 'md' | 'lg' | 'full' } // fontSize 14–28
 export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'black' | 'gray' | 'white'; width: 'sm' | 'md' | 'lg'; mode: 'scroll' | 'page'; direction: 'ltr' | 'rtl' }
-export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string } // updatedAt: ISO 8601, thời điểm sửa trên máy
+export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string } // updatedAt: ISO 8601, thời điểm sửa trên máy; textUpdatedAt/comicUpdatedAt (thêm 2026-12-19): giờ sửa của từng phần, khi gửi thiếu thì lấy updatedAt, khi trả updatedAt là giờ mới nhất của các phần
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13); readerSettings: null khi chưa lưu lần nào (thêm 2026-12-13)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
@@ -180,7 +180,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 |---|---|---|---|---|
 | GET | `/me` | reader | `Me` | Có |
 | PUT | `/me/settings` | reader | body `{ showAdult: boolean }` (bắt buộc, sai → 400) → `{ showAdult: boolean }`. Lưu theo tài khoản; giao diện hỏi "Tôi đã đủ 18 tuổi" trước khi bật. Tách khỏi cài đặt đọc (thêm 2026-12-13) | Có |
-| PUT | `/me/reader-settings` | reader | body `ReaderSettings` → `ReaderSettings` đang lưu. Bản sửa sau cùng thắng: `updatedAt` cũ hơn bản đang lưu thì không ghi, trả bản đang lưu; `updatedAt` ở tương lai được lưu thành giờ server. Thiếu `text` hoặc `comic` thì giữ phần đang lưu. Giá trị lạ trong `text`/`comic` về mặc định; thiếu hoặc sai `updatedAt` (ISO 8601) → 400. Không giới hạn tốc độ riêng, như `/me/progress`. Tách khỏi `/me/settings` (thêm 2026-12-13) | Có |
+| PUT | `/me/reader-settings` | reader | body `ReaderSettings` → `ReaderSettings` đang lưu. Bản sửa sau cùng thắng, so riêng từng phần `text`, `comic` (từ 2026-12-19; trước đó so cả bản): giờ sửa của phần gửi lên (`textUpdatedAt`/`comicUpdatedAt`, thiếu thì `updatedAt`) cũ hơn giờ phần đó đang lưu thì phần đó không ghi; luôn trả bản đang lưu; `updatedAt` ở tương lai được lưu thành giờ server. Thiếu `text` hoặc `comic` thì giữ phần đang lưu. Giá trị lạ trong `text`/`comic` về mặc định; thiếu hoặc sai `updatedAt` (ISO 8601) → 400. Không giới hạn tốc độ riêng, như `/me/progress`. Tách khỏi `/me/settings` (thêm 2026-12-13) | Có |
 | GET | `/me/library?tab=reading|following` | reader | `LibraryItem[]`; reading xếp theo `lastReadAt` mới trước, following theo `story.updatedAt` mới trước | Chỉ hàm |
 | PUT | `/me/follows/{slug}` | reader | → `{ following: true }` | Có |
 | DELETE | `/me/follows/{slug}` | reader | → `{ following: false }` | Có |

@@ -1,4 +1,5 @@
-import type { AdminUser, AuthorRef, Notification, ReaderSettings, SortKey } from '@/lib/api/types'
+import type { AdminUser, AuthorRef, Notification, SortKey } from '@/lib/api/types'
+import { mergeReaderSettings } from '@/lib/reader-settings'
 import { MIN_RATINGS } from '@/lib/story-query'
 import { norm } from '@/lib/text'
 import type { ApplicationRow, ChapterBody, ChapterRow, CommentRow, PageRef, Repo, ReviewRow, StoryRow, StoryViewer } from '@/server/repo'
@@ -448,9 +449,7 @@ export const mockRepo: Repo = {
     else st().showAdult.delete(userId)
   },
   async saveReaderSettings(userId, s) {
-    const cur = st().readerSettings.get(userId)
-    if (cur && Date.parse(s.updatedAt) < Date.parse(cur.updatedAt)) return cp(cur)
-    const next: ReaderSettings = { ...cur, ...(s.text && { text: s.text }), ...(s.comic && { comic: s.comic }), updatedAt: s.updatedAt }
+    const next = mergeReaderSettings(st().readerSettings.get(userId) ?? null, cp(s))
     st().readerSettings.set(userId, cp(next))
     return cp(next)
   },

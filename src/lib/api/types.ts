@@ -77,7 +77,9 @@ export interface StoryQuery {
 export interface TextSettings { fontSize: number; font: 'serif' | 'sans'; lineHeight: 1.5 | 1.8 | 2.1; bg: 'white' | 'paper' | 'green' | 'gray' | 'black'; width: 'sm' | 'md' | 'lg' | 'full' } // fontSize 14–28
 export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'black' | 'gray' | 'white'; width: 'sm' | 'md' | 'lg'; mode: 'scroll' | 'page'; direction: 'ltr' | 'rtl' }
 // updatedAt: ISO time of the edit; the older of two copies loses. A part not saved yet is absent.
-export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string }
+// textUpdatedAt/comicUpdatedAt (added 2026-12-19): each part is ordered by its own edit time, so a comic edit cannot make a
+// pending text edit look older. Absent in a request, the part takes updatedAt; in a response updatedAt is the newest part time.
+export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string }
 // showAdult: "Hiện truyện 18+", mặc định false; readerSettings: null until the user changes a reader setting while signed in
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }

@@ -24,6 +24,10 @@ export async function setShowAdult(viewer: Me | null, on: boolean): Promise<{ sh
 // shortcut: a device whose clock runs slow can still lose a newer edit; move to server-assigned versions if that shows up.
 export async function saveReaderSettings(viewer: Me | null, s: ReaderSettings): Promise<ReaderSettings> {
   const me = requireSession(viewer)
-  const at = new Date(Math.min(Date.parse(s.updatedAt), Date.now())).toISOString()
-  return getRepo().saveReaderSettings(me.id, { ...s, updatedAt: at })
+  const at = (t: string) => new Date(Math.min(Date.parse(t), Date.now())).toISOString()
+  return getRepo().saveReaderSettings(me.id, {
+    ...s, updatedAt: at(s.updatedAt),
+    ...(s.textUpdatedAt !== undefined && { textUpdatedAt: at(s.textUpdatedAt) }),
+    ...(s.comicUpdatedAt !== undefined && { comicUpdatedAt: at(s.comicUpdatedAt) }),
+  })
 }

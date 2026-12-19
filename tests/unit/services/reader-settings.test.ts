@@ -17,22 +17,24 @@ const stored = async () => (await getRepo().findUser('u1'))?.readerSettings
 it('lưu lần đầu, findUser trả lại; người khác không bị ảnh hưởng', async () => {
   expect(await stored()).toBeNull()
   const s: ReaderSettings = { text, updatedAt: '2026-12-13T10:00:00.000Z' }
-  expect(await saveReaderSettings(U1, s)).toEqual(s)
-  expect(await stored()).toEqual(s)
+  const kept = { ...s, textUpdatedAt: s.updatedAt }
+  expect(await saveReaderSettings(U1, s)).toEqual(kept)
+  expect(await stored()).toEqual(kept)
   expect((await getRepo().findUser('u-khac'))?.readerSettings).toBeNull()
 })
 
 it('bản gửi lên cũ hơn bị bỏ qua và nhận lại bản đang lưu', async () => {
   const s: ReaderSettings = { text, comic, updatedAt: '2026-12-13T10:00:00.000Z' }
+  const kept = { ...s, textUpdatedAt: s.updatedAt, comicUpdatedAt: s.updatedAt }
   await saveReaderSettings(U1, s)
-  expect(await saveReaderSettings(U1, { text: DEFAULT_TEXT_SETTINGS, updatedAt: '2026-12-13T09:59:59.000Z' })).toEqual(s)
-  expect(await stored()).toEqual(s)
+  expect(await saveReaderSettings(U1, { text: DEFAULT_TEXT_SETTINGS, updatedAt: '2026-12-13T09:59:59.000Z' })).toEqual(kept)
+  expect(await stored()).toEqual(kept)
 })
 
 it('chỉ gửi một phần thì phần kia giữ nguyên; giờ lệch định dạng vẫn so theo thời điểm', async () => {
   await saveReaderSettings(U1, { text, updatedAt: '2026-12-13T10:00:00.000Z' })
   const out = await saveReaderSettings(U1, { comic, updatedAt: '2026-12-13T17:00:01+07:00' })
-  expect(out).toEqual({ text, comic, updatedAt: '2026-12-13T10:00:01.000Z' })
+  expect(out).toEqual({ text, comic, updatedAt: '2026-12-13T10:00:01.000Z', textUpdatedAt: '2026-12-13T10:00:00.000Z', comicUpdatedAt: '2026-12-13T10:00:01.000Z' })
   expect(await stored()).toEqual(out)
 })
 
@@ -47,4 +49,18 @@ it('giờ ở tương lai được kẹp về giờ server', async () => {
 
 it('khách 401', async () => {
   await expect(saveReaderSettings(null, { text, updatedAt: '2026-12-13T10:00:00.000Z' })).rejects.toMatchObject({ code: 'UNAUTHENTICATED' })
+})
+
+it('mỗi phần so theo giờ sửa của riêng nó: sửa truyện tranh không làm bản chữ đang chờ gửi thành cũ', async () => {
+  await saveReaderSettings(U1, { text, updatedAt: '2026-12-13T10:00:00.000Z' })
+  await saveReaderSettings(U1, { comic, updatedAt: '2026-12-13T10:05:00.000Z' })
+  // An older client sends only the top-level time; it still orders the part it sends.
+  const text2 = { ...text, fontSize: 16 }
+  expect(await saveReaderSettings(U1, { text: text2, updatedAt: '2026-12-13T10:02:00.000Z' })).toEqual({
+    text: text2, comic, updatedAt: '2026-12-13T10:05:00.000Z', textUpdatedAt: '2026-12-13T10:02:00.000Z', comicUpdatedAt: '2026-12-13T10:05:00.000Z',
+  })
+  // A part time wins over the top-level one; an older text edit is ignored even though its top-level time is newer.
+  const out = await saveReaderSettings(U1, { text: DEFAULT_TEXT_SETTINGS, textUpdatedAt: '2026-12-13T10:01:00.000Z', updatedAt: '2026-12-13T10:09:00.000Z' })
+  expect(out.text).toEqual(text2)
+  expect(out.textUpdatedAt).toBe('2026-12-13T10:02:00.000Z')
 })

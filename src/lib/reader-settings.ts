@@ -1,4 +1,4 @@
-import type { ComicSettings, TextSettings } from '@/lib/api/types'
+import type { ComicSettings, ReaderSettings, TextSettings } from '@/lib/api/types'
 
 // Shared by the reader's localStorage copy, the API schema (request bodies and responses) and the server (spec 2026-12-13-dong-bo-cai-dat-doc).
 
@@ -63,3 +63,27 @@ export function toComicSettings(o: unknown): ComicSettings {
 }
 
 export const parseComicSettings = (raw: string | null): ComicSettings => toComicSettings(parseJson(raw))
+
+const PART_AT = { text: 'textUpdatedAt', comic: 'comicUpdatedAt' } as const
+type Part = keyof typeof PART_AT
+
+// A part's own edit time; a copy from before per-part times (or an old client's request) uses the whole copy's time.
+export const partEditedAt = (s: ReaderSettings, k: Part): string => s[PART_AT[k]] ?? s.updatedAt
+
+// Last write wins per part, so a comic edit on one device cannot make a pending text edit from another look older.
+// Shared by both repos so mock and Postgres keep the same copy; times must already be ISO strings (the service normalizes them).
+export function mergeReaderSettings(cur: ReaderSettings | null, s: ReaderSettings): ReaderSettings {
+  const next: ReaderSettings = cur ? { ...cur } : { updatedAt: s.updatedAt }
+  for (const k of ['text', 'comic'] as const) {
+    // Pin a stored part's time before updatedAt moves on, or an old part would look as new as the latest edit.
+    if (cur?.[k] !== undefined) next[PART_AT[k]] = partEditedAt(cur, k)
+    if (s[k] === undefined) continue
+    const t = partEditedAt(s, k)
+    const keptAt = next[PART_AT[k]]
+    if (cur?.[k] !== undefined && keptAt !== undefined && Date.parse(keptAt) > Date.parse(t)) continue
+    Object.assign(next, { [k]: s[k], [PART_AT[k]]: t })
+  }
+  const times = (['text', 'comic'] as const).flatMap((k) => (next[k] !== undefined ? [Date.parse(partEditedAt(next, k))] : []))
+  if (times.length) next.updatedAt = new Date(Math.max(...times)).toISOString()
+  return next
+}

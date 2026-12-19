@@ -107,6 +107,16 @@ describe('đồng bộ cài đặt đọc', () => {
     expect(stored(mod.TEXT_SETTINGS_KEY)).toEqual({ ...big, updatedAt: '2026-12-13T12:30:00.000Z' })
   })
 
+  it('mỗi loại so theo giờ sửa của riêng nó: bản chữ sửa sau bản chữ tài khoản vẫn thắng dù truyện tranh vừa sửa', async () => {
+    const mid = '2026-12-13T10:30:00.000Z'
+    localStorage.setItem(mod.TEXT_SETTINGS_KEY, JSON.stringify({ ...DEFAULT_TEXT_SETTINGS, fontSize: 15, updatedAt: mid }))
+    const account: ReaderSettings = { text: big, comic: DEFAULT_COMIC_SETTINGS, updatedAt: T2, textUpdatedAt: T1, comicUpdatedAt: T2 }
+    render(<Text account={account} />)
+    expect(screen.getByRole('button')).toHaveTextContent('15 paper')
+    await flush()
+    expect(bodies()).toEqual([['/api/v1/me/reader-settings', 'PUT', { text: { ...DEFAULT_TEXT_SETTINGS, fontSize: 15 }, updatedAt: mid }]])
+  })
+
   it('lỗi mạng: giữ bản máy, lần mở sau gửi lại', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('offline'))
     const { unmount } = render(<Text account={null} />)

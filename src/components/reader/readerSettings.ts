@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api/client'
 import { readerSettingsSchema } from '@/lib/api/schemas'
 import type { ComicSettings, ReaderSettings, TextSettings } from '@/lib/api/types'
 import { safeGet, safeSet } from '@/lib/storage'
-import { parseJson, toComicSettings, toTextSettings } from '@/lib/reader-settings'
+import { parseJson, partEditedAt, toComicSettings, toTextSettings } from '@/lib/reader-settings'
 
 export const TEXT_SETTINGS_KEY = 'truyen-reader-text'
 export const COMIC_SETTINGS_KEY = 'truyen-reader-comic'
@@ -47,8 +47,9 @@ async function push(kind: Kind, key: string, to: (o: unknown) => object) {
     const saved = await apiFetch('/api/v1/me/reader-settings', readerSettingsSchema, { method: 'PUT', body: JSON.stringify({ [kind]: to(parseJson(raw)), updatedAt }) })
     // The server answers with what it keeps (a newer copy from another device, or the time pulled back to its clock).
     // Skipped when the user changed it again meanwhile: that edit goes up on its own.
+    // The body carries one part, so its top-level updatedAt is that part's time; the answer's part time is the one to keep.
     const part = saved[kind]
-    if (part && getRaw(key) === raw) write(key, { ...part, updatedAt: saved.updatedAt })
+    if (part && getRaw(key) === raw) write(key, { ...part, updatedAt: partEditedAt(saved, kind) })
   } catch {
     // Offline or API error: the device copy stays newer, so the next reader visit sends it again.
   }
@@ -78,8 +79,9 @@ function useSynced<T extends object>(kind: Kind, key: string, to: (o: unknown) =
 }
 
 // account: the signed-in user's copy from the server render (null for guests or before the first save).
+// Each kind compares against its own part's time: the whole copy's time also moves when the other kind is edited.
 export const useTextSettings = (account: ReaderSettings | null, isLoggedIn: boolean) =>
-  useSynced<TextSettings>('text', TEXT_SETTINGS_KEY, toTextSettings, account?.text, account?.updatedAt ?? null, isLoggedIn)
+  useSynced<TextSettings>('text', TEXT_SETTINGS_KEY, toTextSettings, account?.text, account && partEditedAt(account, 'text'), isLoggedIn)
 
 export const useComicSettings = (account: ReaderSettings | null, isLoggedIn: boolean) =>
-  useSynced<ComicSettings>('comic', COMIC_SETTINGS_KEY, toComicSettings, account?.comic, account?.updatedAt ?? null, isLoggedIn)
+  useSynced<ComicSettings>('comic', COMIC_SETTINGS_KEY, toComicSettings, account?.comic, account && partEditedAt(account, 'comic'), isLoggedIn)
