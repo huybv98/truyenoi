@@ -2,6 +2,7 @@ import type { Paginated, Review } from '@/lib/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ProgressRow, type StoryRow } from '@/server/repo'
 import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated, toReview } from './shared'
+import { assertNotSpam } from './spam'
 
 // The story's owner is its author; author.id is a pen-name key, not a user id. Reading or listening to any chapter counts.
 export const canReview = (s: StoryRow, userId: string, p: ProgressRow | null): boolean =>
@@ -26,6 +27,7 @@ export async function saveReview(slug: string, viewerId: string | null, input: {
   if (body.length > 2000) throw invalid({ body: 'Nhận xét tối đa 2000 ký tự' })
   if (story.ownerId === user.id) throw new AppError('FORBIDDEN', 403, 'Bạn không thể chấm truyện của chính mình')
   if (!canReview(story, user.id, await repo.getProgress(user.id, story.id))) throw new AppError('FORBIDDEN', 403, 'Đọc ít nhất 1 chương để chấm điểm')
+  if (body) await assertNotSpam(user.id, body, story.id)
   const row = await repo.saveReview({ storyId: story.id, user: { id: user.id, name: user.name, avatarUrl: null }, stars: input.stars, body, now: nowIso() })
   return toReview(row)
 }

@@ -118,6 +118,8 @@ export interface Repo {
   listRecentComments(limit: number, showAdult?: boolean): Promise<CommentRow[]> // top-level only, on approved stories, newest first
   findComment(id: string): Promise<CommentRow | null>
   insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
+  // Anti-spam: this user's comments created and non-empty reviews updated at or after `since`, in no particular order.
+  recentUserTexts(userId: string, since: string): Promise<{ kind: 'comment' | 'review'; storyId: string; body: string }[]>
   setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state
   insertReport(r: ReportRow): Promise<void>
 

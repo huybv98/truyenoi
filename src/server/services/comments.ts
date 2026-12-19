@@ -1,5 +1,6 @@
 import type { Comment, Paginated } from '@/lib/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
+import { assertNotSpam } from './spam'
 import { findStoryRow, fitsChapterN, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated } from './shared'
 
 const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment => ({
@@ -30,6 +31,7 @@ export async function addComment(slug: string, viewerId: string | null, input: {
   if (!story) throw notFound('Không tìm thấy truyện')
   const body = input.body.trim()
   if (body.length < 1 || body.length > 2000) throw invalid({ body: 'Bình luận dài 1–2000 ký tự' })
+  await assertNotSpam(user.id, body)
   if (input.chapterN !== undefined && (!Number.isInteger(input.chapterN) || input.chapterN < 1 || input.chapterN > story.chapterCount)) throw invalid({ chapterN: 'Chương không tồn tại' })
   let parent: CommentRow | null = null
   if (input.parentId) {

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { AppError } from '@/lib/errors'
 import { db } from '@/server/db/client'
-import { commentLikes, commentReports, comments, stories } from '@/server/db/schema'
+import { commentLikes, commentReports, comments, reviews, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { missingOn, selectComments, toCommentRow } from './map'
 import { notifyReply } from './notifications'
@@ -10,7 +10,7 @@ import { notifyReply } from './notifications'
 // Same wording as the services' own existence check.
 const COMMENT_GONE = 'Không tìm thấy bình luận'
 
-type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRecentComments' | 'findComment' | 'insertComment' | 'setLike' | 'insertReport'>
+type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRecentComments' | 'findComment' | 'insertComment' | 'recentUserTexts' | 'setLike' | 'insertReport'>
 
 export const commentMethods: CommentMethods = {
   async listCommentPage(storyId, o) {
@@ -45,6 +45,14 @@ export const commentMethods: CommentMethods = {
   async findComment(id) {
     const [r] = await selectComments().where(eq(comments.id, id)).limit(1)
     return r ? toCommentRow(r) : null
+  },
+  async recentUserTexts(userId, since) {
+    const at = new Date(since)
+    const [cs, rs] = await Promise.all([
+      db().select({ storyId: comments.storyId, body: comments.body }).from(comments).where(and(eq(comments.userId, userId), gte(comments.createdAt, at))),
+      db().select({ storyId: reviews.storyId, body: reviews.body }).from(reviews).where(and(eq(reviews.userId, userId), gte(reviews.updatedAt, at), ne(reviews.body, ''))),
+    ])
+    return [...cs.map((c) => ({ kind: 'comment' as const, ...c })), ...rs.map((r) => ({ kind: 'review' as const, ...r }))]
   },
   async insertComment(c) {
     const id = randomUUID()

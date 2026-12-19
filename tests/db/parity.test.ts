@@ -341,3 +341,19 @@ it('báo lỗi chương: hàng đợi, danh sách của tác giả, thông báo 
   expect(pg[1]).toHaveLength(1)
   expect(pg[3]).toEqual([true, false, false])
 })
+it('chống spam: bình luận và nhận xét gần đây của một người giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const now = Date.now()
+    const at = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString()
+    for (const [body, minAgo] of [['mới', 1], ['cũ', 30]] as const) {
+      await r.insertComment({ storyId: 'kiem-tam-id', parentId: null, user: { id: 'u1', name: 'x', avatarUrl: null }, body, chapterN: null, createdAt: at(minAgo) })
+    }
+    await r.saveReview({ storyId: 'kiem-tam-id', user: { id: 'u1', name: 'x', avatarUrl: null }, stars: 4, body: 'nhận xét', now: at(2) })
+    await r.saveReview({ storyId: 'hai-tac-id', user: { id: 'u1', name: 'x', avatarUrl: null }, stars: 4, body: '', now: at(2) })
+    const key = (t: { kind: string; storyId: string; body: string }) => `${t.kind}|${t.storyId}|${t.body}`
+    return (await r.recentUserTexts('u1', at(10))).map(key).toSorted()
+  }
+  const got = await run(pgRepo)
+  expect(got).toEqual(await run(mockRepo))
+  expect(got).toEqual(['comment|kiem-tam-id|mới', 'review|kiem-tam-id|nhận xét'])
+})

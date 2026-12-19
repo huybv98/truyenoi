@@ -110,8 +110,8 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
       toast('Đã đăng bình luận')
       return true
     } catch (e) {
-      // 403 says why (a mute, with its end), so it is shown as is.
-      fail(e, e instanceof ApiClientError && e.status === 403 ? e.message : 'Không gửi được bình luận, vui lòng thử lại.', setError)
+      // 403 (a mute, with its end) and 400 (the spam rules) say why, so they are shown as is.
+      fail(e, e instanceof ApiClientError && (e.status === 400 || e.status === 403) ? e.message : 'Không gửi được bình luận, vui lòng thử lại.', setError)
       return false
     }
   }

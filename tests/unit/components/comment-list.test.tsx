@@ -59,3 +59,14 @@ describe('CommentList.submit', () => {
     expect(screen.getByText(message)).toBeInTheDocument()
   })
 })
+
+describe('CommentList.submit', () => {
+  it('bị chặn vì spam (400) thì hiện đúng lý do của máy chủ', async () => {
+    const msg = 'Bạn vừa gửi nội dung này, hãy viết nội dung khác'
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'VALIDATION_ERROR', message: msg, fields: { body: msg } } }), { status: 400 })))
+    render(view(page([], false), 'new'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Viết bình luận' }), { target: { value: 'lặp' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Gửi' })) })
+    expect(await screen.findByText(msg)).toBeInTheDocument()
+  })
+})

@@ -134,6 +134,13 @@
       "when": 1797694722903,
       "tag": "0018_magenta_carmella_unuscione",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797695965789,
+      "tag": "0019_condemned_captain_america",
+      "breakpoints": true
     }
   ]
 }

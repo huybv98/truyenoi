@@ -208,7 +208,7 @@ export const comments = pgTable('comments', {
   chapterN: integer(),
   likes: integer().notNull().default(0),
   createdAt: createdAt(),
-}, (t) => [index().on(t.storyId, t.createdAt), index().on(t.parentId)])
+}, (t) => [index().on(t.storyId, t.createdAt), index().on(t.parentId), index().on(t.userId, t.createdAt)])
 
 export const commentLikes = pgTable('comment_likes', {
   commentId: text().notNull().references(() => comments.id, { onDelete: 'cascade' }),
