@@ -72,3 +72,14 @@ it('tệp lỗi được báo theo tên, tệp khác vẫn đọc', async () => 
   expect(screen.getByRole('alert')).toHaveTextContent('a.doc: Chỉ nhận tệp .txt hoặc .docx')
   expect(rows()).toHaveLength(1)
 })
+
+it('chọn lại tệp sau khi tạo: chương vừa tạo bị báo trùng, không chọn sẵn', async () => {
+  render(<BulkImport storyId="s" existing={[]} />)
+  await pickFiles(txt('a.txt', 'Chương 1: Một\nA.\n'))
+  fireEvent.click(screen.getByRole('button', { name: 'Tạo 1 chương nháp' }))
+  await waitFor(() => expect(h.apiFetch).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(screen.getByLabelText('Chọn tệp truyện')).toBeEnabled())
+  fireEvent.change(screen.getByLabelText('Chọn tệp truyện'), { target: { files: [txt('a.txt', 'Chương 1: Một\nA.\n')] } })
+  await waitFor(() => expect(within(rows()[0]).getByText('Trùng chương đã có')).toBeInTheDocument())
+  expect(box(1).getAttribute('aria-checked')).toBe('false')
+})

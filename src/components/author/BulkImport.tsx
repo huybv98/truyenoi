@@ -45,6 +45,8 @@ export function BulkImport({ storyId, existing }: { storyId: string; existing: n
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[]>([])
+  // Numbers in use: the server's list from page load plus what this page created since, so a re-pick flags them too.
+  const [known, setKnown] = useState(existing)
   const [fileErrors, setFileErrors] = useState<string[]>([])
   const [reading, setReading] = useState(false)
   const [run, setRun] = useState<{ done: number; total: number } | null>(null)
@@ -61,7 +63,7 @@ export function BulkImport({ storyId, existing }: { storyId: string; existing: n
       try { read.push({ name: f.name, chapters: splitChapters(await fileText(f, BULK_FILE_MAX)) }) } catch (e) { errors.push(`${f.name}: ${errText(e)}`) }
     }
     setFileErrors(errors)
-    setRows(buildRows(read, existing))
+    setRows(buildRows(read, known))
     setReading(false)
   }
 
@@ -74,6 +76,7 @@ export function BulkImport({ storyId, existing }: { storyId: string; existing: n
       try {
         await apiFetch(`/api/v1/author/stories/${storyId}/chapters`, authorChapterSchema, { method: 'POST', body: JSON.stringify({ n: r.n, title: r.title, paragraphs: splitParagraphs(r.text) }) })
         update(r.key, { state: 'done', checked: false, error: '' })
+        setKnown((k) => [...k, r.n])
         ok++
       } catch (e) {
         update(r.key, { state: 'error', error: failText(e) })
