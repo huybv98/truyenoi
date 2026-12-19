@@ -147,7 +147,11 @@ export function ChapterForm(p: ChapterFormProps) {
         createdId.current = id
       }
       if (p.type === 'text') {
-        if (audio && !audio.existing) await call(json(`/api/v1/author/chapters/${id}/audio`, 'PUT', { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes }), chapterAudioSchema)
+        if (audio && !audio.existing) {
+          await call(json(`/api/v1/author/chapters/${id}/audio`, 'PUT', { key: audio.key, durationSec: audio.durationSec, sizeBytes: audio.sizeBytes }), chapterAudioSchema)
+          // Stored now: a later save must not PUT it again, and leaving the page has nothing unsaved to warn about.
+          setAudio((a) => a && a.key === audio.key ? { ...a, existing: true } : a)
+        }
         else if (!audio && p.chapter?.audio) await call(json(`/api/v1/author/chapters/${id}/audio`, 'DELETE'), z.undefined())
       }
       if (mode === 'schedule') {
