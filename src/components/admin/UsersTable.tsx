@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { AdminUser, Role } from '@/lib/api/types'
 import { apiFetch } from '@/lib/api/client'
 import { adminUserSchema } from '@/lib/api/schemas'
@@ -46,7 +45,7 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
   )
 }
 
-export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }: { initial: AdminUser[]; viewerId: string; page: number; total: number; pageSize: number; hasMore: boolean }) {
+export function UsersTable({ initial, viewerId, pager }: { initial: AdminUser[]; viewerId: string; pager?: ReactNode }) {
   const [items, setItems] = useState(initial)
   // router.refresh() hands down a new array; adopt it so the table never shows stale rows.
   const [src, setSrc] = useState(initial)
@@ -59,7 +58,6 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
     setBusyId(u.id); setErr('')
     try { replace(await patch(u.id, { role: u.role === 'author' ? 'reader' : 'author' })) } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusyId(null) }
   }
-  const pages = Math.max(1, Math.ceil(total / pageSize))
   return (
     <section className="mt-5" aria-labelledby="users-h">
       <h2 id="users-h" className="pb-2 text-base font-bold">Người dùng</h2>
@@ -86,13 +84,7 @@ export function UsersTable({ initial, viewerId, page, total, pageSize, hasMore }
           </tbody>
         </table>
       </div>
-      {pages > 1 && (
-        <nav aria-label="Phân trang người dùng" className="flex items-center justify-between pt-3 text-body">
-          {page > 1 ? <Button asChild variant="outline" size="sm"><Link href={`/quan-tri?trang=${page - 1}`}>Trước</Link></Button> : <span />}
-          <span className="text-mu">Trang {page} / {pages}</span>
-          {hasMore ? <Button asChild variant="outline" size="sm"><Link href={`/quan-tri?trang=${page + 1}`}>Sau</Link></Button> : <span />}
-        </nav>
-      )}
+      {pager}
       {editing && <QuotaDialog user={editing} onClose={() => setEditing(null)} onSaved={replace} />}
     </section>
   )

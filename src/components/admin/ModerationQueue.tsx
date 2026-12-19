@@ -16,7 +16,8 @@ const HEAD = 'bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl'
 
 // One table for both queues (pending stories, author applications): each row is approved, or rejected with a reason,
 // through POST {base}/{id}/approve | reject.
-export function ModerationQueue({ title, empty, base, columns, rows }: { title: string; empty: string; base: string; columns: string[]; rows: QueueRow[] }) {
+// pager renders under the table (QueuePager), so the server page keeps owning the URL.
+export function ModerationQueue({ title, empty, base, columns, rows, pager }: { title: string; empty: string; base: string; columns: string[]; rows: QueueRow[]; pager?: ReactNode }) {
   const router = useRouter()
   // Decided rows hide at once; router.refresh() then brings the server's list.
   const [done, setDone] = useState<ReadonlySet<string>>(new Set())
@@ -66,6 +67,7 @@ export function ModerationQueue({ title, empty, base, columns, rows }: { title: 
           </table>
         </div>
       )}
+      {pager}
       <Dialog open={rejecting !== null} onOpenChange={(o) => { if (!o) setRejecting(null) }}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>

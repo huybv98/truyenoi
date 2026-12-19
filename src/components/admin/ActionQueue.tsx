@@ -19,8 +19,8 @@ const HEAD = 'bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl'
 
 // The reports and copyright-claim tables: a harmless action runs at once, the one that deletes or takes down asks first.
 // Both POST {base}/{path}/{action}.
-export function ActionQueue({ title, empty, base, columns, rows, testId, quick, confirm }: {
-  title: string; empty: string; base: string; columns: string[]; rows: ActionRow[]; testId: string; quick: QuickAction; confirm: ConfirmAction
+export function ActionQueue({ title, empty, base, columns, rows, testId, quick, confirm, pager }: {
+  title: string; empty: string; base: string; columns: string[]; rows: ActionRow[]; testId: string; quick: QuickAction; confirm: ConfirmAction; pager?: ReactNode
 }) {
   const router = useRouter()
   // Handled rows hide at once; router.refresh() then brings the server's list.
@@ -66,6 +66,7 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
           </table>
         </div>
       )}
+      {pager}
       <Dialog open={asking !== null} onOpenChange={(o) => { if (!o) setAsking(null) }}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>

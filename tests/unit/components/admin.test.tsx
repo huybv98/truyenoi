@@ -60,7 +60,7 @@ function within_dialog(name: string) { const all = screen.getAllByRole('button',
 
 it('bảng người dùng không có nút đổi vai trò ở dòng của chính mình', () => {
   const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null })
-  render(<UsersTable viewerId="u1" initial={[u('u1', 'Tôi'), u('u2', 'Người khác')]} page={1} total={2} pageSize={10} hasMore={false} />)
+  render(<UsersTable viewerId="u1" initial={[u('u1', 'Tôi'), u('u2', 'Người khác')]} />)
   const rows = screen.getAllByTestId('admin-user')
   expect(rows[0].textContent).not.toContain('Thu quyền tác giả')
   expect(rows[1].textContent).toContain('Thu quyền tác giả')
@@ -68,7 +68,7 @@ it('bảng người dùng không có nút đổi vai trò ở dòng của chính
 
 const GB = 1024 ** 3
 const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, ...o })
-const table = (users: AdminUser[]) => <UsersTable viewerId="u1" initial={users} page={1} total={users.length} pageSize={10} hasMore={false} />
+const table = (users: AdminUser[]) => <UsersTable viewerId="u1" initial={users} />
 
 it('nút hạn mức có tên truy cập bắt đầu bằng chữ nhìn thấy', () => {
   render(table([user({ imageQuotaBytes: 2 * GB })]))

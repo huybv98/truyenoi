@@ -5,6 +5,8 @@ import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { StorageUsage } from '@/components/admin/StorageUsage'
 import { UsersTable } from '@/components/admin/UsersTable'
+import { QueuePager } from '@/components/admin/QueuePager'
+import type { Paginated } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { pageParam } from '@/lib/params'
 import { getAdminOverview, listDuplicates, listModerationStories, listUsers } from '@/server/services/admin'
@@ -15,22 +17,33 @@ import { requireViewer } from '@/server/session'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 const LINK = 'inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
-// shortcut: the queues show their 50 oldest items with no pager; add paging if a queue ever stays longer than that.
-const QUEUE = { pageSize: 50 }
+const QUEUE_SIZE = 20
+const USERS_SIZE = 10
 
 export const metadata = { title: 'Quản trị · Truyện Ơi', robots: { index: false, follow: false } }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ trang?: string | string[] }> }) {
-  const viewer = await requireViewer('/quan-tri', 'admin')
-  const raw = (await searchParams).trang
-  const pageSize = 10
-  const [overview, first, duplicates, stories, applications, reports, claims] = await Promise.all([
-    getAdminOverview(), listUsers({ page: pageParam(Array.isArray(raw) ? raw[0] : raw), pageSize }), listDuplicates(), listModerationStories(QUEUE), listAuthorApplications(QUEUE),
-    listReports(QUEUE), listClaims(QUEUE),
-  ])
-  // A ?trang= past the end shows the last page instead of an empty table.
+type Search = Record<string, string | string[] | undefined>
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+
+// A page number past the end (a stale link after items were handled) shows the last page instead of an empty table.
+async function paged<T>(load: (o: { page: number; pageSize: number }) => Promise<Paginated<T>>, raw: string | undefined, pageSize: number): Promise<Paginated<T>> {
+  const first = await load({ page: pageParam(raw), pageSize })
   const last = Math.max(1, Math.ceil(first.total / pageSize))
-  const users = first.page > last ? await listUsers({ page: last, pageSize }) : first
+  return first.page > last ? load({ page: last, pageSize }) : first
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
+  const viewer = await requireViewer('/quan-tri', 'admin')
+  const sp = await searchParams
+  // Every table's page parameter, kept by the other tables' pagers.
+  const params: Record<string, string> = {}
+  for (const [k, v] of Object.entries(sp)) { const x = one(v); if (x !== undefined) params[k] = x }
+  const [overview, users, duplicates, stories, applications, reports, claims] = await Promise.all([
+    getAdminOverview(), paged(listUsers, params.trang, USERS_SIZE), listDuplicates(),
+    paged(listModerationStories, params.duyet, QUEUE_SIZE), paged(listAuthorApplications, params.don, QUEUE_SIZE),
+    paged(listReports, params.baocao, QUEUE_SIZE), paged(listClaims, params.khieunai, QUEUE_SIZE),
+  ])
+  const pager = (p: Paginated<unknown>, param: string, label: string) => <QueuePager label={label} param={param} page={p.page} total={p.total} pageSize={p.pageSize} params={params} />
   const page = users.page
   const stats = [[overview.pending, 'Chờ xử lý'], [overview.users, 'Người dùng'], [overview.stories, 'Truyện'], [overview.chapters, 'Chương'], [overview.authors, 'Tác giả']] as const
   return (
@@ -45,6 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <ModerationQueue
         title="Truyện chờ duyệt" empty="Không có truyện nào chờ duyệt." base="/api/v1/admin/stories"
         columns={['Truyện', 'Tác giả', 'Thể loại', 'Số chương', 'Ngày tạo', '18+']}
+        pager={pager(stories, 'duyet', 'Phân trang truyện chờ duyệt')}
         rows={stories.items.map((s) => ({
           id: s.id, name: s.title,
           cells: [
@@ -56,6 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <ModerationQueue
         title="Đơn đăng ký tác giả" empty="Không có đơn nào chờ duyệt." base="/api/v1/admin/author-applications"
         columns={['Người gửi', 'Bút danh', 'Giới thiệu', 'Link', 'Ngày gửi']}
+        pager={pager(applications, 'don', 'Phân trang đơn đăng ký tác giả')}
         rows={applications.items.map((a) => ({
           id: a.id, name: `đơn của ${a.user.name}`,
           cells: [
@@ -72,6 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         columns={['Loại', 'Nội dung', 'Người viết', 'Truyện', 'Lượt báo cáo', 'Báo cáo gần nhất']}
         quick={{ action: 'dismiss', label: 'Bỏ qua' }}
         confirm={{ action: 'hide', label: 'Ẩn', description: 'Nội dung bị xóa hẳn, không khôi phục được; bình luận gốc mất cả các trả lời.', mute: true }}
+        pager={pager(reports, 'baocao', 'Phân trang báo cáo')}
         rows={reports.items.map((r) => ({
           id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, name: `${r.kind === 'comment' ? 'bình luận' : 'đánh giá'} của ${r.user.name}`,
           cells: [
@@ -92,6 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         columns={['Truyện', 'Người gửi', 'Nội dung', 'Ngày gửi']}
         quick={{ action: 'dismiss', label: 'Bác bỏ' }}
         confirm={{ action: 'remove', label: 'Gỡ truyện', description: 'Truyện biến mất khỏi site như truyện bị từ chối và tác giả nhận thông báo. Mọi khiếu nại đang mở của truyện này cũng được đóng.' }}
+        pager={pager(claims, 'khieunai', 'Phân trang khiếu nại')}
         rows={claims.items.map((c) => ({
           id: c.id, path: encodeURIComponent(c.id), name: c.story.title,
           cells: [
@@ -105,7 +122,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           ],
         }))}
       />
-      <UsersTable key={page} viewerId={viewer.id} initial={users.items} page={users.page} total={users.total} pageSize={users.pageSize} hasMore={users.hasMore} />
+      <UsersTable key={page} viewerId={viewer.id} initial={users.items} pager={pager(users, 'trang', 'Phân trang người dùng')} />
       <DuplicatesTable items={duplicates} />
     </div>
   )
