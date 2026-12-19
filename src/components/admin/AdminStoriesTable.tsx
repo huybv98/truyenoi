@@ -81,7 +81,7 @@ export function AdminStoriesTable({ rows }: { rows: AdminStoryRow[] }) {
                   </td>
                   <td className="space-x-1.5 px-3 py-2">
                     <Button asChild variant="outline" size="sm"><Link href={`/tac-gia/truyen/${encodeURIComponent(s.id)}/sua`} aria-label={`Sửa ${s.title}`}>Sửa</Link></Button>
-                    <Button asChild variant="outline" size="sm"><Link href={`/tac-gia/truyen/${encodeURIComponent(s.id)}/chuong`} aria-label={`Chương của ${s.title}`}>Chương</Link></Button>
+                    <Button asChild variant="outline" size="sm"><Link href={`/tac-gia/truyen/${encodeURIComponent(s.id)}`} aria-label={`Chương của ${s.title}`}>Chương</Link></Button>
                     {r.takenDown && <Button size="sm" disabled={busy} aria-label={`Khôi phục ${s.title}`} onClick={() => restore(s)}>Khôi phục</Button>}
                     <Button variant="destructive" size="sm" aria-label={`Xóa ${s.title}`} onClick={() => setDeleting(s)}>Xóa</Button>
                   </td>

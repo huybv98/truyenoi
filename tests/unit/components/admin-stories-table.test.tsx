@@ -46,5 +46,5 @@ it('BTV đề cử gửi PATCH', async () => {
 it('sửa và chương dẫn tới khu tác giả', () => {
   render(<AdminStoriesTable rows={[{ story: story(), takenDown: false }]} />)
   expect(screen.getByRole('link', { name: 'Sửa Kiếm Tâm' })).toHaveAttribute('href', '/tac-gia/truyen/s1/sua')
-  expect(screen.getByRole('link', { name: 'Chương của Kiếm Tâm' })).toHaveAttribute('href', '/tac-gia/truyen/s1/chuong')
+  expect(screen.getByRole('link', { name: 'Chương của Kiếm Tâm' })).toHaveAttribute('href', '/tac-gia/truyen/s1')
 })
