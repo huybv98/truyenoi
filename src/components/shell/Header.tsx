@@ -13,7 +13,7 @@ import { MegaMenu } from './MegaMenu'
 import { useUnread } from './unread'
 
 const ibtn = 'inline-flex size-11 items-center justify-center rounded-lg text-fg hover:bg-sf2 focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
-const navLink = 'rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac'
+const navLink = 'inline-flex items-center rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac pointer-coarse:min-h-11'
 
 export function Header({ variant, title, viewer, genres, path }: {
   variant: 'main' | 'sub'; title?: string; viewer: Me | null; genres: Genre[]; path: string

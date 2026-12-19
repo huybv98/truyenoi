@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { Header } from '@/components/shell/Header'
@@ -83,6 +83,11 @@ describe('HeroCarousel', () => {
   const stories = [story, { ...story, id: 's2', slug: 's2' }]
   const x = () => document.querySelector<HTMLElement>('section > div')!.style.transform
 
+  it('nút trước và sau đủ 44px trên máy tính bảng cảm ứng', () => {
+    render(<HeroCarousel stories={stories} />)
+    for (const name of ['Truyện trước', 'Truyện sau']) expect(screen.getByRole('button', { name }).className).toContain('md:pointer-coarse:size-11')
+  })
+
   it('chạm tạm dừng khoảng 8 giây rồi chạy tiếp, touchcancel cũng vậy', () => {
     vi.useFakeTimers()
     try {
@@ -161,6 +166,12 @@ describe('Header', () => {
     unmount()
     render(<ThemeProvider><Header variant="main" viewer={null} genres={[]} path="/" /></ThemeProvider>)
     expect(screen.getByRole('link', { name: 'Đăng nhập' }).className).toContain('md:pointer-coarse:min-h-11')
+  })
+
+  it('liên kết điều hướng chính và nút Khám phá đủ 44px trên máy tính bảng cảm ứng', () => {
+    render(<ThemeProvider><Header variant="main" viewer={null} genres={[]} path="/" /></ThemeProvider>)
+    const nav = screen.getByRole('navigation', { name: 'Chính' })
+    for (const name of ['Trang chủ', /Khám phá/, 'Tủ truyện']) expect(within(nav).getByRole('link', { name }).className).toContain('pointer-coarse:min-h-11')
   })
 
   it('referrer cùng origin cho phép quay lại', () => {

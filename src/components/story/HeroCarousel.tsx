@@ -21,7 +21,7 @@ export function HeroCarousel({ stories }: { stories: Slide[] }) {
     pause(8000)
   }
   if (!n) return null
-  const btn = 'absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-white md:flex'
+  const btn = 'absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-white md:flex'
 
   return (
     <section

@@ -27,7 +27,7 @@ export function MegaMenu({ genres, active }: { genres: Genre[]; active: boolean 
         aria-expanded={open}
         aria-controls={panelId}
         aria-current={active ? 'page' : undefined}
-        className={cn('inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac', active ? 'bg-acs text-ac' : 'text-mu hover:text-fg')}
+        className={cn('inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-ac pointer-coarse:min-h-11', active ? 'bg-acs text-ac' : 'text-mu hover:text-fg')}
       >
         Khám phá <CaretDown size={14} aria-hidden />
       </Link>
