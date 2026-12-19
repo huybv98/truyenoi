@@ -18,6 +18,9 @@ export async function listComments(slug: string, opts: ListOpts = {}): Promise<P
   return toPaginated(items, total, p)
 }
 
+// Replies inherit their root's chapter, so this counts them too, matching the reader's "Bình luận chương N (x)" link.
+export const countChapterComments = (storyId: string, n: number): Promise<number> => getRepo().countComments(storyId, n)
+
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {
   const repo = getRepo()
   const user = await requireUser(viewerId)

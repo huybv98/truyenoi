@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CommentList } from '@/components/comments/CommentList'
-import { listComments } from '@/server/services/comments'
+import { countChapterComments, listComments } from '@/server/services/comments'
 import { getStory } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
@@ -24,5 +24,7 @@ export default async function CommentsPage({ params, searchParams }: { params: P
   if (!story) notFound()
   const initial = await listComments(slug, { chapter, sort, page: 1, viewerId: viewer?.id ?? null })
   if (!initial) notFound()
-  return <CommentList slug={slug} title={story.title} initial={initial} total={chapter ? initial.total : story.commentCount} sort={sort} chapter={chapter} loggedIn={viewer !== null} now={new Date().toISOString()} />
+  // initial.total counts root comments only (it pages them); the heading counts replies too, like story.commentCount.
+  const total = chapter ? await countChapterComments(story.id, chapter) : story.commentCount
+  return <CommentList slug={slug} title={story.title} initial={initial} total={total} sort={sort} chapter={chapter} loggedIn={viewer !== null} now={new Date().toISOString()} />
 }
