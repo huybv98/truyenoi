@@ -40,8 +40,9 @@ export function GenresManager({ initial }: { initial: Genre[] }) {
   async function move(i: number, by: -1 | 1) {
     const next = [...items]
     ;[next[i], next[i + by]] = [next[i + by], next[i]]
-    setItems(next); setErr('')
-    if (!(await run(() => apiFetch('/api/v1/admin/genres', z.undefined(), { method: 'PUT', body: JSON.stringify({ slugs: next.map((g) => g.slug) }) }), setErr))) setItems(src)
+    setErr('')
+    // Not optimistic: the list shows the new order only once it is saved, so a reload right after cannot undo what was shown.
+    if (await run(() => apiFetch('/api/v1/admin/genres', z.undefined(), { method: 'PUT', body: JSON.stringify({ slugs: next.map((g) => g.slug) }) }), setErr)) setItems(next)
   }
 
   async function add(e: FormEvent) {

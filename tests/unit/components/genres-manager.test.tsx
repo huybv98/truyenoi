@@ -19,8 +19,18 @@ it('lên/xuống gửi cả thứ tự mới; mục đầu không lên được,
   expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/genres')
   expect(apiFetch.mock.calls[0][2].method).toBe('PUT')
   expect(body(0)).toEqual({ slugs: ['kiem-hiep', 'tien-hiep', 'do-thi'] })
-  expect(screen.getAllByTestId('genre-row').map((r) => r.textContent)).toEqual([expect.stringContaining('Kiếm hiệp'), expect.stringContaining('Tiên hiệp'), expect.stringContaining('Đô thị')])
+  await waitFor(() => expect(screen.getAllByTestId('genre-row').map((r) => r.textContent)).toEqual([expect.stringContaining('Kiếm hiệp'), expect.stringContaining('Tiên hiệp'), expect.stringContaining('Đô thị')]))
   await waitFor(() => expect(refresh).toHaveBeenCalled())
+})
+it('thứ tự chỉ đổi sau khi server lưu xong, để tải lại trang không mất thứ tự vừa thấy', async () => {
+  let done = () => {}
+  apiFetch.mockReturnValue(new Promise<void>((r) => { done = r }))
+  render(<GenresManager initial={GENRES} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Đưa Kiếm hiệp lên' }))
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1))
+  expect(screen.getAllByTestId('genre-row')[0]).toHaveTextContent('Tiên hiệp')
+  done()
+  await waitFor(() => expect(screen.getAllByTestId('genre-row')[0]).toHaveTextContent('Kiếm hiệp'))
 })
 it('thêm thể loại gửi tên rồi làm mới', async () => {
   render(<GenresManager initial={GENRES} />)
