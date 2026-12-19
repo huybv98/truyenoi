@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 
 const ITEMS = [
   ['/quan-tri', 'Tổng quan'],
+  ['/quan-tri/truyen', 'Truyện'],
   ['/quan-tri/the-loai', 'Thể loại'],
 ] as const
 

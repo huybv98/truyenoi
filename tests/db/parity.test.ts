@@ -274,3 +274,22 @@ it('thể loại: thêm, đổi tên, đổi thứ tự, xóa giống nhau, kể
   }
   expect(await run(pgRepo)).toEqual(await run(mockRepo))
 })
+it('bảng truyện quản trị và khôi phục truyện bị gỡ giống nhau', async () => {
+  const NOTE = 'Gỡ do khiếu nại bản quyền'
+  const ids = async (r: typeof pgRepo, o: Parameters<typeof pgRepo.queryAdminStories>[0]) => { const x = await r.queryAdminStories(o); return [x.rows.map((s) => s.id), x.total] }
+  for (const r of [mockRepo, pgRepo]) {
+    await r.updateStory('kiem-tam-id', { moderation: 'rejected', moderationNote: NOTE })
+    await r.updateStory('hai-tac-id', { moderation: 'rejected', moderationNote: 'Khác', editorPick: true })
+  }
+  for (const o of [{ page: 1, pageSize: 30 }, { page: 3, pageSize: 30 }, { nq: 'kiem', page: 1, pageSize: 30 }, { moderation: 'rejected' as const, page: 1, pageSize: 30 },
+    { moderation: 'rejected' as const, note: NOTE, page: 1, pageSize: 30 }, { adult: true, page: 1, pageSize: 30 }, { adult: false, nq: 'a', page: 2, pageSize: 7 }]) {
+    expect(await ids(pgRepo, o)).toEqual(await ids(mockRepo, o))
+  }
+  const notice = { userId: 'u1', text: 'Khôi phục thử', href: '/truyen/kiem-tam-van-dao', now: '2026-12-19T00:00:00.000Z' }
+  const run = async (r: typeof pgRepo) => [
+    await r.restoreStory('hai-tac-id', { note: NOTE, notice }), await r.restoreStory('kiem-tam-id', { note: NOTE, notice }), await r.restoreStory('kiem-tam-id', { note: NOTE, notice }),
+    (await r.findStoryById('kiem-tam-id'))!.moderationNote, (await r.findStoryById('hai-tac-id'))!.editorPick,
+    (await r.listNotificationPage('u1', { page: 1, pageSize: 1 })).rows.map((n) => n.text),
+  ]
+  expect(await run(pgRepo)).toEqual(await run(mockRepo))
+})

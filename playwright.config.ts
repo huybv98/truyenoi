@@ -6,7 +6,7 @@ const reader = BACKEND ? authFile('reader') : { cookies: [{ name: 'mock_role', v
 
 const app = { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 const web = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
-const MODERATION = /(moderation|reports)\.spec\.ts$/
+const MODERATION = /(moderation|reports|admin-stories)\.spec\.ts$/
 // Turns the shared reader's "Hiện truyện 18+" on and off, which changes every list it sees: after the other specs, and in one
 // project only, so two projects never flip it under each other.
 const ADULT = /adult\.spec\.ts$/

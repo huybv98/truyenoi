@@ -25,7 +25,7 @@ export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSiz
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
 export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation; adult?: boolean } // adult defaults to false
-export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult'>> & { genres?: string[] }
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult' | 'editorPick'>> & { genres?: string[] }
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
@@ -66,6 +66,10 @@ export interface Repo {
   queryModeration(o: { moderation: Moderation } & PageArgs): Promise<Rows<StoryRow>> // oldest first, ties in insertion order
   // Only a pending story changes; the notice goes out in the same transaction. false when the story was not pending.
   decideStory(id: string, d: { moderation: 'approved' | 'rejected'; note: string | null; notice: NewNotice | null }): Promise<boolean>
+  // The admin story table: every story whatever its moderation, newest first, ties in insertion order; nq (norm()-ed) matches title or author.
+  queryAdminStories(o: { nq?: string; moderation?: Moderation; note?: string; adult?: boolean } & PageArgs): Promise<Rows<StoryRow>>
+  // Only a story still rejected with exactly this note changes: approved again, note cleared, the notice in the same transaction.
+  restoreStory(id: string, d: { note: string; notice: NewNotice | null }): Promise<boolean>
   incrementViews(storyId: string, day: string): Promise<void> // views + 1 and that day's reads + 1, atomically
   deleteDailyViews(before: string): Promise<void> // daily reads on days before `before`
   listGenres(): Promise<Genre[]>

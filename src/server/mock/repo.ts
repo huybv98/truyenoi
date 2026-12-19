@@ -7,6 +7,7 @@ import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { moderationMethods } from './moderation'
 import { userMethods } from './users'
+import { adminStoryMethods } from './admin'
 import { genreMethods } from './genres'
 import { chapterTitle, TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
@@ -93,6 +94,7 @@ export const mockRepo: Repo = {
   ...moderationMethods,
   ...userMethods,
   ...genreMethods,
+  ...adminStoryMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -161,7 +163,7 @@ export const mockRepo: Repo = {
     replaceById(st().stories, {
       ...s, title: p.title ?? s.title, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
       description: p.description ?? s.description, summary: p.summary ?? s.summary,
-      moderation: p.moderation ?? s.moderation, adult: p.adult ?? s.adult, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
+      moderation: p.moderation ?? s.moderation, adult: p.adult ?? s.adult, editorPick: p.editorPick ?? s.editorPick, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
     })
   },
