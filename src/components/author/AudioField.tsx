@@ -15,11 +15,13 @@ const MB = 1024 ** 2
 
 // disabled: the parent is saving, so the attached file must not change under the request.
 // storyId: the upload is billed to the story's owner, which is who the server checks when the key is attached.
-export function AudioField({ value, onChange, remainingBytes, storyId, disabled = false }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number; storyId: string; disabled?: boolean }) {
+// onBusyChange: the parent must not save while the new file is still compressing or uploading.
+export function AudioField({ value, onChange, remainingBytes, storyId, disabled = false, onBusyChange }: { value: AudioDraft | null; onChange: (v: AudioDraft | null) => void; remainingBytes: number; storyId: string; disabled?: boolean; onBusyChange?: (busy: boolean) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   // Empty when idle, otherwise the step in progress (compressing a long chapter takes a while).
-  const [busy, setBusy] = useState('')
+  const [busy, setBusyText] = useState('')
+  const setBusy = (b: string) => { setBusyText(b); onBusyChange?.(b !== '') }
 
   async function pick(file: File | undefined) {
     if (!file) return

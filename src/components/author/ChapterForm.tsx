@@ -66,6 +66,8 @@ export function ChapterForm(p: ChapterFormProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState('')
   const [importing, setImporting] = useState(false)
+  // A page or audio upload in flight: its key is not in the form yet, so saving now would drop it.
+  const [uploading, setUploading] = useState(false)
 
   const num = Number(n)
   const paragraphs = splitParagraphs(text)
@@ -124,6 +126,7 @@ export function ChapterForm(p: ChapterFormProps) {
   async function save(mode: 'draft' | 'schedule' | 'publish') {
     // PublishButton stays clickable during a draft save, so a second save is refused here.
     if (busy) return
+    if (uploading) { setErrors({ form: 'Đợi tải tệp xong rồi lưu' }); return }
     const f: Record<string, string> = {}
     if (!Number.isInteger(num) || num < 1) f.n = 'Số chương không hợp lệ'
     if (!title.trim()) f.title = 'Nhập tên chương'
@@ -222,11 +225,11 @@ export function ChapterForm(p: ChapterFormProps) {
                 <Textarea id="cf-body" ref={area} rows={12} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} className="min-h-64 rounded-none border-0 leading-7 shadow-none" aria-invalid={!!errors.body} />
               </div>
               {err('body')}
-              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} storyId={p.storyId} disabled={locked} />
+              <AudioField value={audio} onChange={setAudio} remainingBytes={p.audioRemaining} storyId={p.storyId} disabled={locked} onBusyChange={setUploading} />
             </>
           ) : (
             <>
-              <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} disabled={locked} />
+              <PageUploader pages={pages} onChange={setPages} remainingBytes={p.imageRemaining} storyId={p.storyId} disabled={locked} onBusyChange={setUploading} />
               {err('body')}
             </>
           )}
@@ -261,7 +264,7 @@ export function ChapterForm(p: ChapterFormProps) {
         {/* Narrow phones (360px) fit Hủy, Lưu nháp and Đăng chương on one row only with tighter button padding. */}
         <Button asChild variant="outline" className="max-md:px-3"><Link href={backHref}>Hủy</Link></Button>
         <div className="ml-auto flex items-center gap-2">
-          {!published && <Button type="button" variant="outline" disabled={busy !== null} aria-busy={busy === 'draft' || undefined} onClick={() => void save('draft')} className="max-md:px-3">{busy === 'draft' ? 'Đang lưu…' : 'Lưu nháp'}</Button>}
+          {!published && <Button type="button" variant="outline" disabled={busy !== null || uploading} aria-busy={busy === 'draft' || undefined} onClick={() => void save('draft')} className="max-md:px-3">{busy === 'draft' ? 'Đang lưu…' : 'Lưu nháp'}</Button>}
           <PublishButton label={published ? 'Cập nhật chương' : scheduleOn ? 'Hẹn đăng' : 'Đăng chương'} busy={busy === 'publish'} done={done} onClick={() => void save(scheduleOn && !published ? 'schedule' : 'publish')} />
         </div>
       </div>

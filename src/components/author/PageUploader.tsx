@@ -12,11 +12,13 @@ export type PageItem = { key: string; src: string }
 
 // disabled: the parent is saving, so the page list must not change under the request.
 // onChange takes an updater: an upload batch ends long after it started, so it appends to the list as it is then.
-export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false }: { pages: PageItem[]; onChange: Dispatch<SetStateAction<PageItem[]>>; remainingBytes: number; storyId: string; disabled?: boolean }) {
+// onBusyChange: the parent must not save while pages are still uploading.
+export function PageUploader({ pages, onChange, remainingBytes, storyId, disabled = false, onBusyChange }: { pages: PageItem[]; onChange: Dispatch<SetStateAction<PageItem[]>>; remainingBytes: number; storyId: string; disabled?: boolean; onBusyChange?: (busy: boolean) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const zipRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusyFlag] = useState(false)
+  const setBusy = (b: boolean) => { setBusyFlag(b); onBusyChange?.(b) }
   const [waiting, setWaiting] = useState(false)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   // While a batch uploads, the list is frozen: the batch's page limit was counted against it.
