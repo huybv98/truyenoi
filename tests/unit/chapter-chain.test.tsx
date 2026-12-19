@@ -105,3 +105,17 @@ it('reset rồi retry ngay: lần tải cũ đã bị huỷ kết thúc muộn k
   expect(latest!.loading).toBe(false)
   expect(latest!.chapters.map((c) => c.n)).toEqual([1, 2])
 })
+
+// Web has no sentinel (it shows ChapterEndNav instead), so reset must find the scroller another way.
+it('reset trên web (không có sentinel): vẫn về đầu trang', () => {
+  function WebProbe() {
+    const { chapters, retry, atEnd, reset, loading } = useChapterChain('s', ch(1), 50, false)
+    useEffect(() => { latest = { chapters, retry, atEnd, reset, loading } })
+    return <div data-reader-body ref={(el) => { rootEl = el }}>{chapters.map((c) => <section key={c.n} data-n={c.n} />)}</div>
+  }
+  render(<WebProbe />)
+  fakeLayout(rootEl!)
+  rootEl!.scrollTop = 1800
+  act(() => { latest!.reset() })
+  expect(rootEl!.scrollTop).toBe(0)
+})

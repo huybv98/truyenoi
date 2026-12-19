@@ -29,7 +29,8 @@ export function useChapterChain(slug: string, first: Chapter, total: number, ena
     ctrl.current?.abort(); ctrl.current = new AbortController()
     pending.current.clear(); anchor.current = null
     setChapters([first]); setCurrentN(first.n); setError(false); setLoading(false)
-    const root = sentinelRef.current?.closest('[data-reader-body]')
+    // Web and paged comics render no sentinel; the page has a single reader scroller, so look it up directly.
+    const root = sentinelRef.current?.closest('[data-reader-body]') ?? document.querySelector('[data-reader-body]')
     if (root) root.scrollTop = 0
   }, [first])
   const last = chapters[chapters.length - 1]
