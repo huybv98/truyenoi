@@ -1,5 +1,5 @@
 // Copied from UPLOAD_KEY in src/lib/api/schemas.ts so the bundle stays free of zod; a unit test keeps the two in sync.
-export const MEDIA_KEY = /^(cover|page|banner)\/[\w-]+\.webp$|^audio\/[\w-]+\.mp3$/
+export const MEDIA_KEY = /^(cover|page|banner|avatar)\/[\w-]+\.webp$|^audio\/[\w-]+\.mp3$/
 
 // Structural subset of R2Bucket/R2ObjectBody: the Workers types are globals that must not leak into the Next typecheck.
 // src/check-r2.ts proves the real R2Bucket satisfies it.

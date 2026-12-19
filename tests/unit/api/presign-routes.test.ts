@@ -39,3 +39,11 @@ it('presign: khóa đúng dạng từng loại', async () => {
   expect(await key('page', 'image/webp')).toMatch(/^page\/[\w-]+\.webp$/)
   expect(await key('audio', 'audio/mpeg')).toMatch(/^audio\/[\w-]+\.mp3$/)
 })
+it('presign avatar: độc giả xin được, không cần truyện, tối đa 100KB; loại khác độc giả vẫn 403', async () => {
+  cookie = 'reader'
+  const ok = await presign(req('POST', { kind: 'avatar', contentType: 'image/webp', sizeBytes: 50_000, storyId: 'kiem-tam-id' }))
+  expect(ok.status).toBe(200)
+  expect((await ok.json()).key).toMatch(/^avatar\/[\w-]+\.webp$/)
+  expect((await presign(req('POST', { kind: 'avatar', contentType: 'image/webp', sizeBytes: 100 * 1024 + 1 }))).status).toBe(413)
+  expect((await presign(presignBody())).status).toBe(403)
+})

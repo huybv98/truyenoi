@@ -44,5 +44,5 @@ export const r2UsedBytes = (r2: Omit<StorageUsage['r2'], 'limitBytes'>): number 
 
 // At 90% of the plan limit on R2 or Worker requests: block every upload kind.
 export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: number, workerLimit: number): UploadKind[] {
-  return atBlockLevel(r2UsedBytes, r2Limit) || atBlockLevel(workerUsed, workerLimit) ? ['cover', 'page', 'audio', 'banner'] : []
+  return atBlockLevel(r2UsedBytes, r2Limit) || atBlockLevel(workerUsed, workerLimit) ? ['cover', 'page', 'audio', 'banner', 'avatar'] : []
 }

@@ -1,4 +1,4 @@
-import { BANNER_RATIO, LIMITS } from '@/lib/upload'
+import { AVATAR_SIZE, BANNER_RATIO, LIMITS } from '@/lib/upload'
 
 const MAX_WIDTH = 1000
 // WebP stores each dimension in 14 bits.
@@ -24,14 +24,21 @@ export function bannerCrop(width: number, height: number): { sx: number; sy: num
   return { sx: Math.round((width - sw) / 2), sy: Math.round((height - sh) / 2), sw, sh, width: out, height: Math.round(out / BANNER_RATIO) }
 }
 
+// Profile picture: the centre square of the picture, scaled to exactly 256px (up too, so the server can insist on one size).
+export function avatarCrop(width: number, height: number): { sx: number; sy: number; sw: number; sh: number; width: number; height: number } {
+  const side = Math.min(width, height)
+  return { sx: Math.round((width - side) / 2), sy: Math.round((height - side) / 2), sw: side, sh: side, width: AVATAR_SIZE, height: AVATAR_SIZE }
+}
+
 const encode = (c: HTMLCanvasElement, q: number) => new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', q))
 
-export async function compressImage(file: Blob, kind: 'cover' | 'page' | 'banner'): Promise<Blob> {
+export async function compressImage(file: Blob, kind: 'cover' | 'page' | 'banner' | 'avatar'): Promise<Blob> {
   let bmp: ImageBitmap
   try { bmp = await createImageBitmap(file) } catch { throw new Error('Không đọc được tệp ảnh') }
   const canvas = document.createElement('canvas')
   try {
-    const crop = kind === 'banner' ? bannerCrop(bmp.width, bmp.height) : { sx: 0, sy: 0, sw: bmp.width, sh: bmp.height, ...fitSize(bmp.width, bmp.height) }
+    const crop = kind === 'banner' ? bannerCrop(bmp.width, bmp.height) : kind === 'avatar' ? avatarCrop(bmp.width, bmp.height)
+      : { sx: 0, sy: 0, sw: bmp.width, sh: bmp.height, ...fitSize(bmp.width, bmp.height) }
     Object.assign(canvas, { width: crop.width, height: crop.height })
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Không xử lý được ảnh trên trình duyệt này')

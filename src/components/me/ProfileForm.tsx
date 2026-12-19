@@ -1,0 +1,75 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, type FormEvent } from 'react'
+import { ApiClientError, apiFetch } from '@/lib/api/client'
+import { meSchema } from '@/lib/api/schemas'
+import type { ProfileInput } from '@/lib/api/types'
+import { compressImage } from '@/components/author/compress'
+import { errText, uploadFile } from '@/components/author/uploadFile'
+import { UserAvatar } from '@/components/common/UserAvatar'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+// Display name and avatar. A new picture is cut to its centre square and made 256px WebP here, uploaded, then saved with the
+// name in one PATCH; the server checks type, size and dimensions again. Avatars are on no quota, so no room check is needed.
+export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name: string; avatarUrl: string | null }) {
+  const router = useRouter()
+  const [name, setName] = useState(initialName)
+  const [url, setUrl] = useState(initialUrl)
+  const [file, setFile] = useState<File | null>(null)
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [err, setErr] = useState('')
+  const [saved, setSaved] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function save(input: ProfileInput, done: string) {
+    setBusy(true); setErr(''); setFields({}); setSaved('')
+    try {
+      const me = await apiFetch('/api/v1/me', meSchema, { method: 'PATCH', body: JSON.stringify(input) })
+      setName(me.name); setUrl(me.avatarUrl); setFile(null); setSaved(done)
+      // The header and the Tôi screen read the session on the server.
+      router.refresh()
+    } catch (e) {
+      if (e instanceof ApiClientError && e.fields) setFields(e.fields)
+      else setErr(errText(e))
+    } finally { setBusy(false) }
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const trimmed = name.trim()
+    if (trimmed.length < 2 || trimmed.length > 50) { setFields({ name: 'Tên hiển thị dài 2–50 ký tự' }); return }
+    let avatarKey: string | undefined
+    if (file) {
+      setBusy(true)
+      try { avatarKey = await uploadFile('avatar', await compressImage(file, 'avatar'), Number.POSITIVE_INFINITY) } catch (x) { setErr(errText(x)); setBusy(false); return }
+    }
+    await save({ name: trimmed, ...(avatarKey && { avatarKey }) }, 'Đã lưu hồ sơ.')
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-3.5 grid gap-4 rounded-2xl border border-line bg-sf p-4 shadow-3">
+      <div className="flex items-center gap-3.5">
+        <UserAvatar name={name || '?'} url={url} className="size-16 text-xl" />
+        <div className="grid gap-1.5">
+          <Label htmlFor="avatar-file">Ảnh đại diện</Label>
+          <Input id="avatar-file" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-describedby="avatar-hint" />
+          <p id="avatar-hint" className="text-xs text-mu">Ảnh được cắt vuông ở giữa, thu về 256×256.</p>
+          {fields.avatarKey && <p className="text-body text-destructive">{fields.avatarKey}</p>}
+        </div>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="profile-name">Tên hiển thị</Label>
+        <Input id="profile-name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} aria-invalid={!!fields.name} aria-describedby={fields.name ? 'profile-name-err' : undefined} />
+        {fields.name && <p id="profile-name-err" className="text-body text-destructive">{fields.name}</p>}
+      </div>
+      {err && <p role="alert" className="text-body text-destructive">{err}</p>}
+      {saved && <p role="status" className="text-body text-ac">{saved}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={busy}>Lưu</Button>
+        {url && <Button type="button" variant="outline" disabled={busy} onClick={() => void save({ avatarKey: null }, 'Đã gỡ ảnh đại diện.')}>Gỡ ảnh</Button>}
+      </div>
+    </form>
+  )
+}

@@ -83,6 +83,8 @@ export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'bl
 export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string }
 // showAdult: "Hiện truyện 18+", mặc định false; readerSettings: null until the user changes a reader setting while signed in
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null }
+// PATCH /me (thêm 2026-12-19): name 2–50 ký tự; avatarKey từ presign kind avatar, null gỡ ảnh (tài khoản Google quay về ảnh Google). Trường không gửi giữ nguyên.
+export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount covers every page, for the bell
@@ -95,7 +97,8 @@ export interface AuthorChapter { id: string; n: number; title: string; status: '
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
 
-export type UploadKind = 'cover' | 'page' | 'audio' | 'banner'; // banner: ảnh băng chuyền trang chủ 3:1 (thêm 2026-12-19)
+// banner: ảnh băng chuyền trang chủ 3:1; avatar: ảnh đại diện 256×256, không tính hạn mức tác giả (cả hai thêm 2026-12-19)
+export type UploadKind = 'cover' | 'page' | 'audio' | 'banner' | 'avatar';
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
 export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
 

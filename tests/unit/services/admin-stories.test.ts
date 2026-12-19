@@ -57,6 +57,8 @@ it('khôi phục truyện bị gỡ: duyệt lại, xóa ghi chú, chủ có th�
   await takeDown('kiem-tam-van-dao')
   // What a stranger sees (no session).
   expect(await getRepo().findStoryBySlug('kiem-tam-van-dao', null)).toBeNull()
+  // Notices are listed newest first; in one millisecond the two would tie.
+  await new Promise((r) => setTimeout(r, 5))
   await restoreTakenDown('kiem-tam-id', ADMIN)
   expect(await getRepo().findStoryById('kiem-tam-id')).toMatchObject({ moderation: 'approved', moderationNote: null })
   expect(await getRepo().findStoryBySlug('kiem-tam-van-dao', null)).not.toBeNull()

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from '@/lib/reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -110,7 +110,7 @@ export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uplo
 
 // Request bodies (also used by route handlers).
 // Upload keys come from presign (`cover/<uuid>.webp` ...); an already-resolved mock asset path is also accepted so seeded values round-trip through edit forms.
-export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/, banner: /^banner\/[\w-]+\.webp$/ }
+export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/, banner: /^banner\/[\w-]+\.webp$/, avatar: /^avatar\/[\w-]+\.webp$/ }
 export const MOCK_ASSET = /^\/mock\/(img|audio)\/[\w.-]+$/
 export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().refine((k) => UPLOAD_KEY[kind].test(k) || MOCK_ASSET.test(k), 'Khóa tệp không hợp lệ')
 export const storyInputSchema = z.object({
@@ -125,3 +125,4 @@ export const chapterInputSchema = z.object({
   n: z.number().int().min(1).max(MAX_CHAPTER_N, `Số chương tối đa ${MAX_CHAPTER_N}`), title: z.string(), paragraphs: z.array(z.string()).optional(),
   pageKeys: z.array(uploadKeySchema('page')).max(MAX_CHAPTER_PAGES, `Tối đa ${MAX_CHAPTER_PAGES} trang mỗi chương`).optional(),
 }) satisfies z.ZodType<ChapterInput>
+export const profileInputSchema = z.object({ name: z.string().optional(), avatarKey: uploadKeySchema('avatar').nullable().optional() }) satisfies z.ZodType<ProfileInput>

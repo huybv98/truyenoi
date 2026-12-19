@@ -10,7 +10,9 @@ const out = (u: Omit<AdminUser, 'mutedUntil'>): AdminUser => ({ ...cp(u), mutedU
 export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
     const u = st().users.find((x) => x.id === id)
-    return u ? { ...out(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null) } : null
+    if (!u) return null
+    const avatarUrl = st().avatars.get(id) ?? null
+    return { ...out(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null), avatarKey: avatarUrl, avatarUrl }
   },
   async findUserByEmail(email) { const u = st().users.find((x) => x.email === email); return u ? out(u) : null },
   async queryUsers(o) {

@@ -7,7 +7,8 @@ import { z } from 'zod'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import type { Review } from '@/lib/api/types'
-import { initials, timeAgo } from '@/lib/format'
+import { timeAgo } from '@/lib/format'
+import { UserAvatar } from '@/components/common/UserAvatar'
 
 const REPORT_REASON = 'Nội dung không phù hợp'
 
@@ -42,7 +43,7 @@ export function useReviewReport(loggedIn: boolean, login: () => void) {
 export function ReviewItem({ review, now, onReport, actions }: { review: Review; now: string; onReport?: () => void; actions?: ReactNode }) {
   return (
     <div data-testid="review" className="flex gap-2.5 py-3.5">
-      <div aria-hidden className="flex size-[34px] flex-none items-center justify-center rounded-full bg-sf2 text-xs font-bold text-mu">{initials(review.user.name)}</div>
+      <UserAvatar name={review.user.name} url={review.user.avatarUrl} className="size-[34px] text-xs" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5">
           <b>{review.user.name}</b> <Stars value={review.stars} /> <span className="text-body text-mu">· {timeAgo(review.updatedAt, new Date(now))} trước</span>

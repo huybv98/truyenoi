@@ -15,6 +15,8 @@ const ADULT = /adult\.spec\.ts$/
 const READER_SETTINGS = /reader-settings\.spec\.ts$/
 // Genres appear in the header menu and filters of every page; adding or reordering them must not race other specs.
 const GENRES = /genres\.spec\.ts$/
+// Renames the shared reader account, whose name other specs may show.
+const PROFILE = /profile\.spec\.ts$/
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -22,12 +24,12 @@ export default defineConfig({
   globalSetup: './tests/e2e/global-setup.ts',
   use: { baseURL: 'http://localhost:3100', storageState: reader },
   projects: [
-    { name: 'app', use: app, testIgnore: [MODERATION, ADULT, READER_SETTINGS, GENRES] },
-    { name: 'web', use: web, testIgnore: [MODERATION, ADULT, READER_SETTINGS, GENRES] },
+    { name: 'app', use: app, testIgnore: [MODERATION, ADULT, READER_SETTINGS, GENRES, PROFILE] },
+    { name: 'web', use: web, testIgnore: [MODERATION, ADULT, READER_SETTINGS, GENRES, PROFILE] },
     // Approving, rejecting and taking a story down notify the shared accounts (mock: every role is u1; backend: the seeded author and reader), which
     // would move notifications.spec's bell count mid-test, so these run once every other spec has finished.
     { name: 'app-duyet', use: app, testMatch: MODERATION, dependencies: ['app', 'web'] },
-    { name: 'web-duyet', use: web, testMatch: [MODERATION, ADULT, READER_SETTINGS, GENRES], dependencies: ['app', 'web'] },
+    { name: 'web-duyet', use: web, testMatch: [MODERATION, ADULT, READER_SETTINGS, GENRES, PROFILE], dependencies: ['app', 'web'] },
   ],
   webServer: {
     // Production server: a plain `next dev` elsewhere in this repo holds Next 16's per-project dev lock.

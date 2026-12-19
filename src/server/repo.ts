@@ -40,7 +40,8 @@ export interface ClaimRow {
 }
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
-export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null }
+// avatarUrl: the uploaded picture (avatarKey) if any, else the Google picture, else null.
+export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null; avatarKey: string | null; avatarUrl: string | null }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null } // mutedUntil: null lifts a mute
 // ownerId is who the file is billed to (the story owner, else the uploader).
 // One Vietnam calendar day of activity (stats page). users: accounts created; chapters: chapters first published that day.
@@ -166,6 +167,8 @@ export interface Repo {
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
+  // One transaction: a new avatar key is attached and the old one released; avatarKey null removes the picture.
+  updateProfile(userId: string, p: { name?: string; avatarKey?: string | null }): Promise<void>
   setShowAdult(userId: string, on: boolean): Promise<void>
   // Ignored when s.updatedAt is older than the stored copy; a part s leaves out keeps its stored value. Returns what is stored afterwards.
   saveReaderSettings(userId: string, s: ReaderSettings): Promise<ReaderSettings>

@@ -9,7 +9,8 @@ import { iso } from './map'
 // Plain SQL naming the outer table: drizzle may drop the table prefix from uploads.key, which inside these subqueries would bind to the inner table.
 const unreferenced = sql`not exists (select 1 from stories s where s.cover_key = uploads.key or s.banner_key = uploads.key)
   and not exists (select 1 from chapter_pages p where p.key = uploads.key)
-  and not exists (select 1 from chapter_audio a where a.key = uploads.key)`
+  and not exists (select 1 from chapter_audio a where a.key = uploads.key)
+  and not exists (select 1 from "user" u where u.avatar_key = uploads.key)`
 
 // Orphaned, or pending for over 24 hours, and referenced by nothing.
 const cleanable = (now: string) => and(

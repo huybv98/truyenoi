@@ -1,6 +1,7 @@
-import { Bell, BookBookmark, PenNib, PencilLine, ShieldCheck } from '@phosphor-icons/react/dist/ssr'
+import { Bell, BookBookmark, PenNib, PencilLine, ShieldCheck, UserCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { AdultSetting } from '@/components/me/AdultSetting'
 import { RoleSwitcher } from '@/components/me/RoleSwitcher'
 import { SignOutButton } from '@/components/me/SignOutButton'
@@ -26,7 +27,8 @@ export default async function Page() {
       {/* Full window width on web (SiteChrome): profile and account links on the left, appearance on the right. The app keeps one column in the same order. */}
       <div className="grid gap-x-6 md:grid-cols-2 md:items-start">
         <div className="flex items-center gap-3.5 py-5">
-          <div aria-hidden className="grid size-14 flex-none place-items-center rounded-full bg-acs text-xl font-bold text-ac">{viewer ? viewer.name.charAt(0).toUpperCase() : '?'}</div>
+          {viewer?.avatarUrl ? <UserAvatar name={viewer.name} url={viewer.avatarUrl} className="size-14" />
+            : <div aria-hidden className="grid size-14 flex-none place-items-center rounded-full bg-acs text-xl font-bold text-ac">{viewer ? viewer.name.charAt(0).toUpperCase() : '?'}</div>}
           {viewer ? (
             <div className="min-w-0">
               <div className="truncate text-lg font-bold">{viewer.name}</div>
@@ -43,6 +45,7 @@ export default async function Page() {
         </div>
         {viewer && (
           <nav aria-label="Tài khoản" className="mt-4 divide-y divide-bd overflow-hidden rounded-2xl border border-line bg-sf shadow-3">
+            <Item href="/toi/ho-so" icon={<UserCircle size={20} aria-hidden />}>Sửa hồ sơ</Item>
             <Item href="/tu-truyen" icon={<BookBookmark size={20} aria-hidden />}>Tủ truyện</Item>
             <Item href="/thong-bao" icon={<Bell size={20} aria-hidden />}>Thông báo</Item>
             {viewer.role === 'author' || viewer.role === 'admin' ? <Item href="/tac-gia" icon={<PencilLine size={20} aria-hidden />}>Khu tác giả</Item>

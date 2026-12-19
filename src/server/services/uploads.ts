@@ -13,7 +13,9 @@ export interface VerifiedFile { sizeBytes: number; width?: number; height?: numb
 const WEBP_HEADER_BYTES = 30
 
 // Bytes the payer may still use of this kind; storageUsed already counts pending uploads at their declared size.
+// Avatars are on no quota (spec 2026-12-19 B1): every reader has one and it is at most 100KB.
 async function quotaLeft(payerId: string, kind: UploadKind): Promise<number> {
+  if (kind === 'avatar') return Number.POSITIVE_INFINITY
   const q = (await authorQuotas(payerId))[kind === 'audio' ? 'audio' : 'image']
   return q.limitBytes - q.usedBytes
 }
@@ -42,7 +44,7 @@ export async function presignUpload(viewer: Me, story: StoryRow | null, key: str
 export async function verifyNewKeys(kind: UploadKind, keys: string[], payerId: string, field: string): Promise<Map<string, VerifiedFile>> {
   const unique = [...new Set(keys)]
   // shortcut: mock mode has no file store, so nothing is checked and every file gets the mock page size and size estimate.
-  if (isMockMode()) return new Map(unique.map((k) => [k, { sizeBytes: MOCK_FILE_BYTES[kind], ...(kind === 'banner' ? { width: 1500, height: 500 } : { width: 360, height: 480 }) }]))
+  if (isMockMode()) return new Map(unique.map((k) => [k, { sizeBytes: MOCK_FILE_BYTES[kind], ...(kind === 'banner' ? { width: 1500, height: 500 } : kind === 'avatar' ? { width: 256, height: 256 } : { width: 360, height: 480 }) }]))
   const out = new Map<string, VerifiedFile>()
   if (!unique.length) return out
   const repo = getRepo()

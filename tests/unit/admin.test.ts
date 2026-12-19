@@ -27,8 +27,8 @@ describe('admin helpers', () => {
   // Spec 6.6: block from 90% of the plan limit on R2 or Worker requests.
   it('chặn từ 90%', () => {
     const GiB = 1024 ** 3
-    expect(blockedKinds(9 * GiB, 10 * GiB, 0, 100_000)).toEqual(['cover', 'page', 'audio', 'banner'])
+    expect(blockedKinds(9 * GiB, 10 * GiB, 0, 100_000)).toEqual(['cover', 'page', 'audio', 'banner', 'avatar'])
     expect(blockedKinds(8.9 * GiB, 10 * GiB, 0, 100_000)).toEqual([])
-    expect(blockedKinds(0, 10 * GiB, 90_000, 100_000)).toEqual(['cover', 'page', 'audio', 'banner'])
+    expect(blockedKinds(0, 10 * GiB, 90_000, 100_000)).toEqual(['cover', 'page', 'audio', 'banner', 'avatar'])
   })
 })

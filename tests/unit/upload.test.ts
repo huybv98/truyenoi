@@ -8,3 +8,8 @@ it('banner: WebP tối đa 1MB', () => {
   expect(validateUpload('banner', 'image/webp', 1024 ** 2 + 1, 1e9)).toMatchObject({ ok: false, message: 'Tệp tối đa 1MB' })
   expect(validateUpload('banner', 'image/png', 1000, 1e9)).toMatchObject({ ok: false, message: 'Ảnh phải là WebP' })
 })
+it('avatar: WebP tối đa 100KB', () => {
+  expect(validateUpload('avatar', 'image/webp', 100 * 1024, Infinity).ok).toBe(true)
+  expect(validateUpload('avatar', 'image/webp', 100 * 1024 + 1, Infinity)).toMatchObject({ ok: false, message: 'Tệp tối đa 100KB' })
+  expect(validateUpload('avatar', 'image/jpeg', 1000, Infinity)).toMatchObject({ ok: false, message: 'Ảnh phải là WebP' })
+})

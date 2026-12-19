@@ -20,6 +20,7 @@ export interface State {
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   mutes: Map<string, string> // userId -> muted until (ISO)
+  avatars: Map<string, string> // userId -> picture URL set through updateProfile
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
   readerSettings: Map<string, ReaderSettings>
   claims: ClaimRow[]
@@ -57,6 +58,7 @@ function initState(): State {
     progress,
     notificationReads: new Map(),
     mutes: new Map(),
+    avatars: new Map(),
     showAdult: new Set(),
     readerSettings: new Map(),
     claims: mockDb.copyrightClaims.map((c) => ({ ...c })),

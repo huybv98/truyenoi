@@ -9,6 +9,7 @@ import { moderationMethods } from './moderation'
 import { userMethods } from './users'
 import { adminStoryMethods } from './admin'
 import { genreMethods } from './genres'
+import { profileMethods, withProfile } from './profile'
 import { TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
@@ -73,6 +74,7 @@ export const mockRepo: Repo = {
   ...userMethods,
   ...genreMethods,
   ...adminStoryMethods,
+  ...profileMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -290,13 +292,13 @@ export const mockRepo: Repo = {
     const replies = rows.filter((c) => c.parentId !== null && ids.has(c.parentId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     const viewer = o.viewerId
     const likedIds = viewer ? [...page.rows, ...replies].filter((c) => st().likes.has(likeKey(c.id, viewer))).map((c) => c.id) : []
-    return { roots: page.rows, replies: replies.map(cp), likedIds, total: page.total }
+    return { roots: page.rows.map(withProfile), replies: replies.map(cp).map(withProfile), likedIds, total: page.total }
   },
   async countComments(storyId, n) { return st().comments.filter((c) => c.storyId === storyId && c.chapterN === n).length },
   async listRecentComments(limit, showAdult) {
-    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId) && (showAdult || !storyRow(c.storyId)?.adult)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp)
+    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId) && (showAdult || !storyRow(c.storyId)?.adult)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp).map(withProfile)
   },
-  async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
+  async findComment(id) { const c = st().comments.find((x) => x.id === id); return c ? withProfile(cp(c)) : null },
   async insertComment(input) {
     // Postgres rejects a reply whose parent is gone (foreign key); the service maps both to 404.
     if (input.parentId && !st().comments.some((c) => c.id === input.parentId)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy bình luận')
@@ -309,7 +311,7 @@ export const mockRepo: Repo = {
     if (parent && parent.user.id !== row.user.id) {
       st().notices.push({ id: `n${++st().seq}`, userId: parent.user.id, kind: 'reply', text: `${row.user.name} đã trả lời bình luận của bạn ở ${s.title}.`, href: `/truyen/${s.slug}/binh-luan`, read: false, createdAt: new Date(row.createdAt).toISOString() })
     }
-    return cp(row)
+    return withProfile(cp(row))
   },
   async setLike(commentId, u, on) {
     // The comment may be deleted after the service checked it, as in Postgres.
@@ -330,9 +332,9 @@ export const mockRepo: Repo = {
   },
 
   // Stable sort: equal times keep insertion order (seeded times never tie within a story).
-  async listReviewPage(storyId, p) { return pageOf(reviewsOf(storyId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p) },
-  async findReview(storyId, userId) { return cp(st().reviews.find((r) => r.storyId === storyId && r.user.id === userId) ?? null) },
-  async findReviewById(id) { return cp(st().reviews.find((r) => r.id === id) ?? null) },
+  async listReviewPage(storyId, p) { const page = pageOf(reviewsOf(storyId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p); return { ...page, rows: page.rows.map(withProfile) } },
+  async findReview(storyId, userId) { const r = st().reviews.find((x) => x.storyId === storyId && x.user.id === userId); return r ? withProfile(cp(r)) : null },
+  async findReviewById(id) { const r = st().reviews.find((x) => x.id === id); return r ? withProfile(cp(r)) : null },
   async saveReview(input) {
     const old = st().reviews.find((r) => r.storyId === input.storyId && r.user.id === input.user.id)
     const row: ReviewRow = old
@@ -340,7 +342,7 @@ export const mockRepo: Repo = {
       : { id: `r${++st().seq}`, storyId: input.storyId, user: cp(input.user), stars: input.stars, body: input.body, createdAt: input.now, updatedAt: input.now }
     if (old) replaceById(st().reviews, row); else st().reviews.push(row)
     recount(input.storyId)
-    return cp(row)
+    return withProfile(cp(row))
   },
   async deleteReview(storyId, userId) {
     const before = st().reviews.length

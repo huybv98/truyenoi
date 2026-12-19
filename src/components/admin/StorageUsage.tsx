@@ -1,7 +1,7 @@
 import type { StorageUsage as Usage, UploadKind } from '@/lib/api/types'
 import { formatGb as gb, r2UsedBytes, usageLevel } from '@/lib/admin'
 
-const BLOCKED: Record<UploadKind, string> = { cover: 'ảnh bìa', page: 'ảnh trang truyện', audio: 'audio', banner: 'banner' }
+const BLOCKED: Record<UploadKind, string> = { cover: 'ảnh bìa', page: 'ảnh trang truyện', audio: 'audio', banner: 'banner', avatar: 'ảnh đại diện' }
 const nf = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 0 })
 
 function Meter({ label, text, used, limit }: { label: string; text: string; used: number; limit: number }) {

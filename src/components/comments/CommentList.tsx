@@ -10,7 +10,8 @@ import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@/lib/api/client'
 import { commentSchema, likeResultSchema, paginated } from '@/lib/api/schemas'
 import type { Comment, Paginated } from '@/lib/api/types'
-import { initials, timeAgo } from '@/lib/format'
+import { timeAgo } from '@/lib/format'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { cn } from '@/lib/utils'
 import { CommentComposer } from './CommentComposer'
 
@@ -135,7 +136,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
 
   const one = (c: Comment, isReply: boolean) => (
     <div key={c.id} data-testid="comment" className={cn('flex gap-2.5 py-3.5', isReply && 'pl-11')}>
-      <div aria-hidden className="flex size-[34px] flex-none items-center justify-center rounded-full bg-sf2 text-xs font-bold text-mu">{initials(c.user.name)}</div>
+      <UserAvatar name={c.user.name} url={c.user.avatarUrl} className="size-[34px] text-xs" />
       <div className="min-w-0 flex-1">
         <div>
           <b>{c.user.name}</b> <span className="text-body text-mu">· {timeAgo(c.createdAt, when)}</span>

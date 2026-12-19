@@ -24,6 +24,8 @@ export const user = pgTable('user', {
   showAdult: boolean().notNull().default(false),
   // Reader settings synced across devices (spec 2026-12-13-dong-bo-cai-dat-doc). Only written through readerSettingsSchema.
   readerSettings: jsonb().$type<ReaderSettings>(),
+  // A picture the user uploaded (upload kind avatar). Better Auth's image keeps the Google picture, shown when this is null.
+  avatarKey: text(),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
 
 export const session = pgTable('session', {
@@ -173,12 +175,12 @@ export const chapterAudio = pgTable('chapter_audio', {
 export const uploads = pgTable('uploads', {
   key: text().primaryKey(),
   ownerId: text().references(() => user.id, { onDelete: 'set null' }),
-  kind: text({ enum: ['cover', 'page', 'audio', 'banner'] }).notNull(),
+  kind: text({ enum: ['cover', 'page', 'audio', 'banner', 'avatar'] }).notNull(),
   sizeBytes: bigint({ mode: 'number' }).notNull(),
   status: text({ enum: ['pending', 'attached', 'orphaned'] }).notNull().default('pending'),
   createdAt: createdAt(),
 }, (t) => [
-  check('uploads_kind_check', sql`${t.kind} in ('cover','page','audio','banner')`),
+  check('uploads_kind_check', sql`${t.kind} in ('cover','page','audio','banner','avatar')`),
   check('uploads_status_check', sql`${t.status} in ('pending','attached','orphaned')`),
   index().on(t.ownerId, t.status),
 ])

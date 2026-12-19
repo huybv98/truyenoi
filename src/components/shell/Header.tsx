@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Logo } from '@/components/brand/Logo'
 import type { Genre, Me } from '@/lib/api/types'
 import { initials } from '@/lib/format'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
 import { MegaMenu } from './MegaMenu'
@@ -73,7 +74,9 @@ export function Header({ variant, title, viewer, genres, path }: {
             {unread > 0 && <span aria-hidden data-testid="bell-count" className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-acb px-1 text-2xs leading-none font-bold text-white md:top-0 md:right-0">{unread > 9 ? '9+' : unread}</span>}
           </Link>
           {viewer ? (
-            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center rounded-full bg-acs text-body font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">{initials(viewer.name)}</Link>
+            <Link href="/toi" aria-label="Tài khoản" className="ml-1 hidden size-9 md:pointer-coarse:size-11 items-center justify-center overflow-hidden rounded-full bg-acs text-body font-bold text-ac focus-visible:outline-2 focus-visible:outline-ac md:inline-flex">
+              {viewer.avatarUrl ? <UserAvatar name={viewer.name} url={viewer.avatarUrl} className="size-full" /> : initials(viewer.name)}
+            </Link>
           ) : (
             <Link href={`/dang-nhap?next=${encodeURIComponent(next)}`} className="ml-1 hidden rounded-lg bg-acb px-3.5 py-1.5 font-bold text-white shadow-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac md:inline-flex md:items-center md:pointer-coarse:min-h-11">Đăng nhập</Link>
           )}

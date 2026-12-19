@@ -1,0 +1,17 @@
+import { ProfileForm } from '@/components/me/ProfileForm'
+import { requireViewer } from '@/server/session'
+
+export const metadata = { title: 'Sửa hồ sơ · Truyện Ơi', robots: { index: false, follow: false } }
+
+export default async function Page() {
+  const viewer = await requireViewer('/toi/ho-so')
+  return (
+    <div className="container-page pb-8">
+      <div className="max-w-2xl">
+        {/* The app header already says "Sửa hồ sơ". */}
+        <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Sửa hồ sơ</h1>
+        <ProfileForm name={viewer.name} avatarUrl={viewer.avatarUrl} />
+      </div>
+    </div>
+  )
+}

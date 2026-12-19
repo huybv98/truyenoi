@@ -98,7 +98,7 @@ it('export mặc định gọi bucket MEDIA', async () => {
 })
 
 it('MEDIA_KEY khớp UPLOAD_KEY trên các khóa mẫu', () => {
-  const samples = ['cover/a.webp', 'page/a-b_1.webp', 'audio/x.mp3', 'cover/a.png', 'audio/x.webp', 'page/a.webp/x', 'cover/../x.webp', '../cover/a.webp', 'cover/.webp', 'backups/2026.sql.gz', 'cover/a.webp\n', '']
+  const samples = ['cover/a.webp', 'avatar/a.webp', 'banner/a.webp', 'avatar/a.png', 'page/a-b_1.webp', 'audio/x.mp3', 'cover/a.png', 'audio/x.webp', 'page/a.webp/x', 'cover/../x.webp', '../cover/a.webp', 'cover/.webp', 'backups/2026.sql.gz', 'cover/a.webp\n', '']
   const app = (k: string) => Object.values(UPLOAD_KEY).some((re) => re.test(k))
   for (const k of samples) expect(MEDIA_KEY.test(k), k).toBe(app(k))
 })

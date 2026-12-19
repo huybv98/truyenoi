@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bannerCrop, compressAudio, compressImage, encodeMp3, fitSize, MAX_AUDIO_SEC } from '@/components/author/compress'
+import { avatarCrop, bannerCrop, compressAudio, compressImage, encodeMp3, fitSize, MAX_AUDIO_SEC } from '@/components/author/compress'
+
+describe('avatarCrop', () => {
+  it('ảnh ngang: cắt vuông giữa, thu về 256', () => expect(avatarCrop(1000, 600)).toEqual({ sx: 200, sy: 0, sw: 600, sh: 600, width: 256, height: 256 }))
+  it('ảnh dọc nhỏ: cắt vuông giữa, phóng lên đúng 256', () => expect(avatarCrop(100, 300)).toEqual({ sx: 0, sy: 100, sw: 100, sh: 100, width: 256, height: 256 }))
+})
 
 describe('bannerCrop', () => {
   it('ảnh cao hơn 3:1: cắt giữa theo chiều dọc, thu về rộng 1500', () => expect(bannerCrop(3000, 2000)).toEqual({ sx: 0, sy: 500, sw: 3000, sh: 1000, width: 1500, height: 500 }))

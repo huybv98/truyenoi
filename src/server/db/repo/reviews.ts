@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { reviewReports, reviews, stories, user } from '@/server/db/schema'
 import type { Repo, ReviewRow } from '@/server/repo'
+import { mediaUrl } from '@/server/media-url'
 import { iso } from './map'
 import { lockStory } from './stories'
 
@@ -12,13 +13,13 @@ type ReviewMethods = Pick<Repo, 'listReviewPage' | 'findReview' | 'findReviewByI
 const selectReviews = (tx: Db = db()) => tx
   .select({
     id: reviews.id, storyId: reviews.storyId, stars: reviews.stars, body: reviews.body, createdAt: reviews.createdAt, updatedAt: reviews.updatedAt,
-    userId: user.id, userName: user.name, userImage: user.image,
+    userId: user.id, userName: user.name, userImage: user.image, userAvatarKey: user.avatarKey,
   })
   .from(reviews).innerJoin(user, eq(user.id, reviews.userId))
 type ReviewSel = Awaited<ReturnType<typeof selectReviews>>[number]
 
-const toReviewRow = ({ userId, userName, userImage, createdAt, updatedAt, ...r }: ReviewSel): ReviewRow =>
-  ({ ...r, user: { id: userId, name: userName, avatarUrl: userImage }, createdAt: iso(createdAt), updatedAt: iso(updatedAt) })
+const toReviewRow = ({ userId, userName, userImage, userAvatarKey, createdAt, updatedAt, ...r }: ReviewSel): ReviewRow =>
+  ({ ...r, user: { id: userId, name: userName, avatarUrl: userAvatarKey ? mediaUrl(userAvatarKey) : userImage }, createdAt: iso(createdAt), updatedAt: iso(updatedAt) })
 
 const one = async (q: Promise<ReviewSel[]>) => {
   const [r] = await q

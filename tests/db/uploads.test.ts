@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import { z } from 'zod'
+import { sql } from 'drizzle-orm'
 import type { Me } from '@/lib/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
@@ -9,6 +10,7 @@ import { getRepo, type UploadRow } from '@/server/repo'
 import { deleteStory, mergeStory } from '@/server/services/admin'
 import { setStoryFlags } from '@/server/services/admin-stories'
 import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { updateProfile } from '@/server/services/profile'
 import { headObject, putObject } from '@/server/storage'
 
 // Runs in the per-test rollback transaction, so the session is stubbed instead of signing in through Better Auth.
@@ -21,7 +23,7 @@ const KHAC = me('u-khac', 'author')
 const ADMIN = me('u-thu-ha', 'admin')
 
 const NOT_UPLOADED = 'Tệp chưa được tải lên hoặc không hợp lệ'
-const TYPE = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg', banner: 'image/webp' } as const
+const TYPE = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg', banner: 'image/webp', avatar: 'image/webp' } as const
 type Kind = keyof typeof TYPE
 const HOUR = 3600_000
 
@@ -345,5 +347,41 @@ describe('banner', () => {
     await setStoryFlags('hai-tac-id', { bannerKey: key }, ADMIN)
     await deleteStory('hai-tac-id', ADMIN)
     expect(await statusOf([key])).toEqual({ [key]: 'orphaned' })
+  })
+})
+
+describe('avatar', () => {
+  const READER = me('u-kiem-khach', 'reader')
+  it('độc giả đặt ảnh đại diện: không tính vào hạn mức, ảnh cũ thành orphaned khi đổi, gỡ thì ảnh mới cũng vậy', async () => {
+    const before = await getRepo().storageUsed('u-kiem-khach')
+    const a = await upload(READER, 'avatar', await webp(256, 256))
+    expect((await getRepo().findUploads([a]))[0]).toMatchObject({ ownerId: 'u-kiem-khach', kind: 'avatar' })
+    expect(await getRepo().storageUsed('u-kiem-khach')).toEqual(before)
+    const m = await updateProfile(READER, { avatarKey: a })
+    expect(m.avatarUrl).toContain(a)
+    expect(await statusOf([a])).toEqual({ [a]: 'attached' })
+    const b = await upload(READER, 'avatar', await webp(256, 256))
+    await updateProfile(READER, { avatarKey: b })
+    expect(await statusOf([a, b])).toEqual({ [a]: 'orphaned', [b]: 'attached' })
+    expect((await updateProfile(READER, { avatarKey: null })).avatarUrl).toBeNull()
+    expect(await statusOf([b])).toEqual({ [b]: 'orphaned' })
+  })
+  it('ảnh không phải 256×256 bị 400 và có thể dọn ngay', async () => {
+    const key = await upload(READER, 'avatar', await webp(300, 256))
+    await expect(updateProfile(READER, { avatarKey: key })).rejects.toMatchObject({ status: 400, fields: { avatarKey: 'Ảnh đại diện phải là ảnh vuông 256×256' } })
+    expect(await statusOf([key])).toEqual({ [key]: 'orphaned' })
+  })
+  it('ảnh tự tải thắng ảnh Google; gỡ ảnh thì quay về ảnh Google', async () => {
+    await db().execute(sql`update "user" set image = 'https://lh3.example.com/g.png' where id = 'u-kiem-khach'`)
+    expect((await getRepo().findUser('u-kiem-khach'))?.avatarUrl).toBe('https://lh3.example.com/g.png')
+    const a = await upload(READER, 'avatar', await webp(256, 256))
+    expect((await updateProfile(READER, { avatarKey: a })).avatarUrl).toContain(a)
+    expect((await updateProfile(READER, { avatarKey: null })).avatarUrl).toBe('https://lh3.example.com/g.png')
+  })
+  it('hệ thống vẫn tính ảnh đại diện vào dung lượng ảnh', async () => {
+    const before = (await getRepo().storageUsed()).image
+    const bytes = await webp(256, 256)
+    await upload(READER, 'avatar', bytes)
+    expect((await getRepo().storageUsed()).image).toBe(before + bytes.length)
   })
 })

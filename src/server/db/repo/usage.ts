@@ -24,7 +24,8 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
       .where(ownerId === undefined ? undefined : and(ne(uploads.status, 'orphaned'), eq(uploads.ownerId, ownerId)))
       .groupBy(uploads.kind)
     const of = (kind: string) => rows.find((r) => r.kind === kind)?.bytes ?? 0
-    return { image: of('cover') + of('page') + of('banner'), audio: of('audio') }
+    // Avatars are on no author's quota (spec 2026-12-19 B1), but they are files in the bucket like any other picture.
+    return { image: of('cover') + of('page') + of('banner') + (ownerId === undefined ? of('avatar') : 0), audio: of('audio') }
   },
   async dbSizeBytes() {
     const { rows: [r] } = await db().execute<{ size: string }>(sql`select pg_database_size(current_database()) as size`)

@@ -96,11 +96,11 @@ export function toChapterRow(r: ChapterSel): ChapterRow {
 export const selectComments = () => db()
   .select({
     id: comments.id, storyId: comments.storyId, parentId: comments.parentId, body: comments.body, chapterN: comments.chapterN,
-    likes: comments.likes, createdAt: comments.createdAt, userId: user.id, userName: user.name, userImage: user.image,
+    likes: comments.likes, createdAt: comments.createdAt, userId: user.id, userName: user.name, userImage: user.image, userAvatarKey: user.avatarKey,
   })
   .from(comments).innerJoin(user, eq(user.id, comments.userId))
 type CommentSel = Awaited<ReturnType<typeof selectComments>>[number]
 
-export function toCommentRow({ userId, userName, userImage, createdAt, ...r }: CommentSel): CommentRow {
-  return { ...r, user: { id: userId, name: userName, avatarUrl: userImage }, createdAt: iso(createdAt) }
+export function toCommentRow({ userId, userName, userImage, userAvatarKey, createdAt, ...r }: CommentSel): CommentRow {
+  return { ...r, user: { id: userId, name: userName, avatarUrl: userAvatarKey ? mediaUrl(userAvatarKey) : userImage }, createdAt: iso(createdAt) }
 }

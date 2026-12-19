@@ -1,10 +1,12 @@
 import { and, asc, count, eq, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { db } from '@/server/db/client'
+import { mediaUrl } from '@/server/media-url'
 import { user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { mergeReaderSettings } from '@/lib/reader-settings'
 import type { AdminUser } from '@/lib/api/types'
 import { escapeLike, iso } from './map'
+import { attachKeys, releaseKeys } from './uploads'
 
 // The same steps as norm() in src/lib/text.ts, in SQL: Better Auth writes user rows, so there is no stored normalized column.
 // shortcut: no index behind it, so it scans the user table; add a normalized column if the admin list grows large.
@@ -15,10 +17,15 @@ const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${
 const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes, mutedUntil: user.mutedUntil }
 const toAdminUser = <T extends { mutedUntil: Date | null }>({ mutedUntil, ...r }: T): Omit<T, 'mutedUntil'> & Pick<AdminUser, 'mutedUntil'> => ({ ...r, mutedUntil: mutedUntil && iso(mutedUntil) })
 
-export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'setShowAdult' | 'saveReaderSettings'> = {
+// The uploaded picture wins over the Google one; comments and reviews pick it the same way (map.ts).
+export const avatarOf = (avatarKey: string | null, image: string | null): string | null => (avatarKey ? mediaUrl(avatarKey) : image)
+
+export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'updateProfile' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
-    const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings }).from(user).where(eq(user.id, id))
-    return r ? toAdminUser(r) : null
+    const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings, avatarKey: user.avatarKey, image: user.image }).from(user).where(eq(user.id, id))
+    if (!r) return null
+    const { image, ...rest } = toAdminUser(r)
+    return { ...rest, avatarUrl: avatarOf(r.avatarKey, image) }
   },
   async findUserByEmail(email) {
     const [r] = await db().select(userCols).from(user).where(eq(user.email, email))
@@ -36,6 +43,18 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
   async updateUser(id, patch) {
     const [r] = await db().update(user).set({ ...patch, updatedAt: new Date() }).where(eq(user.id, id)).returning(userCols)
     return r ? toAdminUser(r) : null
+  },
+  // The row lock orders two saves of one user, so each releases exactly the key it replaced.
+  async updateProfile(id, p) {
+    await db().transaction(async (tx) => {
+      const [old] = await tx.select({ avatarKey: user.avatarKey }).from(user).where(eq(user.id, id)).for('update')
+      if (!old) return
+      await tx.update(user).set({ name: p.name, avatarKey: p.avatarKey, updatedAt: new Date() }).where(eq(user.id, id))
+      if (p.avatarKey !== undefined && p.avatarKey !== old.avatarKey) {
+        await attachKeys(tx, [p.avatarKey])
+        await releaseKeys(tx, [old.avatarKey])
+      }
+    })
   },
   async setShowAdult(id, on) {
     await db().update(user).set({ showAdult: on, updatedAt: new Date() }).where(eq(user.id, id))
