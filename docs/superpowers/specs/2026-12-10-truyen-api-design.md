@@ -124,17 +124,17 @@ export interface AuthorChapter { id: string; n: number; title: string; status: '
 export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean } // genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
-export type UploadKind = 'cover' | 'page' | 'audio';
+export type UploadKind = 'cover' | 'page' | 'audio' | 'banner'; // banner: thêm 2026-12-19, chỉ admin
 export interface PresignRequest { kind: UploadKind; contentType: string; sizeBytes: number; storyId?: string }
 export interface PresignResponse { uploadUrl: string; key: string; expiresAt: string }
 
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] } // backupBytes: bản sao lưu DB dưới backups/, tính vào tổng R2 và ngưỡng chặn, không tính hạn mức tác giả
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
-export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null }
+export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null; mutedUntil: string | null } // mutedUntil (thêm 2026-12-19): khóa bình luận còn hiệu lực tới lúc này; null khi không khóa hoặc đã hết hạn
 export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // thêm 2026-12-13
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối (thêm 2026-12-13)
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } } // thêm 2026-12-13
-export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null } // thêm 2026-12-13
+export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null; bannerUrl: string | null } // thêm 2026-12-13; bannerUrl thêm 2026-12-19
 export type ReportKind = 'comment' | 'review'; // thêm 2026-12-13
 // Một dòng cho mỗi nội dung bị báo cáo: body cắt 200 ký tự, stars chỉ có ở review, reasons tối đa 3 lý do mới nhất (thêm 2026-12-13)
 export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
@@ -219,6 +219,7 @@ Chỉ chủ truyện (hoặc admin) sửa được truyện đó; sai chủ → 
 
 Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 - `cover`: `image/webp`, tối đa 2MB. `page`: `image/webp`, tối đa 1MB/ảnh. `audio`: `audio/mpeg`, tối đa 30MB.
+- `banner` (thêm 2026-12-19): `image/webp`, tối đa 1MB, chỉ admin (khác → 403), bắt buộc `storyId` (thiếu → 400); tính vào hạn mức ảnh của chủ truyện. Giao diện cắt giữa về 3:1, rộng tối đa 1500px; server đo ảnh khi gắn và từ chối tỉ lệ lệch quá 2% khỏi 3:1.
 - Vượt hạn mức của tác giả (ảnh hoặc audio tính riêng) → 413 `QUOTA_EXCEEDED`. Hệ thống đã chặn loại đó → 503 `UPLOAD_BLOCKED`.
 - Giao diện chuyển ảnh sang WebP và audio sang MP3 64kbps mono trên trình duyệt trước khi xin presign; `sizeBytes` là cỡ sau khi nén.
 
@@ -227,7 +228,7 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | Method | Đường dẫn | Quyền | Body / trả về | FE |
 |---|---|---|---|---|
 | GET | `/admin/overview` | admin | `AdminOverview` | Chỉ hàm |
-| GET | `/admin/users?q=&role=&page=` | admin | `Paginated<AdminUser>` | Chỉ hàm |
+| GET | `/admin/users?q=&role=&page=` | mod (2026-12-19; trước là admin) | `Paginated<AdminUser>` | Chỉ hàm |
 | PATCH | `/admin/users/{id}` | admin | body `{ role?, imageQuotaBytes?, audioQuotaBytes? }` → `AdminUser` | Có |
 | GET | `/admin/duplicates` | mod | `DuplicateCandidate[]` | Chỉ hàm |
 | POST | `/admin/stories/{id}/merge` | admin | body `{ intoId }` → 204 | Có |
@@ -235,15 +236,22 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/author-applications?status=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminAuthorApplication>`, cũ trước; mặc định `pending` (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/author-applications/{id}/approve` | admin | → 204; người gửi thành `author` (tên hiển thị không đổi) và nhận thông báo `system`. Đơn không còn `pending` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/author-applications/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim) → 204; người gửi nhận thông báo `system` kèm lý do, gửi lại được sau 7 ngày. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
-| GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
-| POST | `/admin/stories/{id}/approve` | admin | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
-| POST | `/admin/stories/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
-| GET | `/admin/reports?page=&pageSize=` | admin | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13) | Chỉ hàm |
-| POST | `/admin/reports/{kind}/{id}/hide` | admin | `kind` = `comment|review`; body `{ mute?: boolean }` (gửi `{}` khi không khóa) → 204. Xóa hẳn nội dung (bình luận gốc kéo theo trả lời) và các báo cáo của nó; `commentCount`, `rating`, `ratingCount` của truyện tính lại. `mute: true` khóa người viết gửi bình luận và review 7 ngày (khóa dài hơn đang có thì giữ). Nội dung không có hoặc `kind` lạ → 404; không còn báo cáo nào → 409 `CONFLICT` (thêm 2026-12-13) | Có |
+| GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/stories/{id}/approve` | mod (2026-12-19; trước là admin) | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
+| POST | `/admin/stories/{id}/reject` | mod (2026-12-19; trước là admin) | body `{ note: string }` (1–500 ký tự sau trim, sai → 400 `fields.note`) → 204; chủ truyện nhận thông báo `system` kèm lý do. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
+| GET | `/admin/reports?page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminReport>`: nội dung có lượt báo cáo nhiều trước, rồi báo cáo gần nhất mới trước (thêm 2026-12-13) | Chỉ hàm |
+| POST | `/admin/reports/{kind}/{id}/hide` | mod (2026-12-19; trước là admin) | `kind` = `comment|review`; body `{ mute?: boolean }` (gửi `{}` khi không khóa) → 204. Xóa hẳn nội dung (bình luận gốc kéo theo trả lời) và các báo cáo của nó; `commentCount`, `rating`, `ratingCount` của truyện tính lại. `mute: true` khóa người viết gửi bình luận và review 7 ngày (khóa dài hơn đang có thì giữ). Nội dung không có hoặc `kind` lạ → 404; không còn báo cáo nào → 409 `CONFLICT` (thêm 2026-12-13) | Có |
 | GET | `/admin/copyright-claims?status=open|removed|dismissed&page=&pageSize=` | admin | `Paginated<AdminCopyrightClaim>`, cũ trước; mặc định `open` (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/copyright-claims/{id}/remove` | admin | → 204; truyện thành `rejected` với lý do `Gỡ do khiếu nại bản quyền` (biến mất khỏi site như truyện bị từ chối), mọi khiếu nại mở khác của truyện cũng thành `removed`, chủ truyện nhận thông báo `system`. Khiếu nại không còn `open` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/copyright-claims/{id}/dismiss` | admin | → 204; truyện giữ nguyên. Không còn `open` → 409 (thêm 2026-12-13) | Có |
-| POST | `/admin/reports/{kind}/{id}/dismiss` | admin | → 204; xóa các báo cáo, nội dung giữ nguyên. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
+| POST | `/admin/reports/{kind}/{id}/dismiss` | mod (2026-12-19; trước là admin) | → 204; xóa các báo cáo, nội dung giữ nguyên. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
+| DELETE | `/admin/users/{id}/mute` | mod | → 204; gỡ khóa bình luận và review. Người dùng không tồn tại → 404 (thêm 2026-12-19) | Có |
+| PATCH | `/admin/stories/{id}` | admin | body `{ editorPick?: boolean; bannerKey?: string \| null }` → `AdminStory`. `bannerKey` là khóa `banner` vừa tải lên; `null` gỡ banner và giải phóng tệp cũ. Ảnh không đúng 3:1 (lệch quá 2%) → 400 `fields.bannerKey`. Không có truyện → 404 (thêm 2026-12-19) | Có |
+| POST | `/admin/stories/{id}/restore` | admin | → 204; chỉ truyện bị gỡ do khiếu nại (`rejected` với lý do `Gỡ do khiếu nại bản quyền`): thành `approved`, xóa lý do, chủ truyện nhận thông báo `system`. Truyện khác trạng thái đó → 409 `CONFLICT`; không có truyện → 404 (thêm 2026-12-19) | Có |
+| POST | `/admin/genres` | admin | body `{ name }` (2–40 ký tự sau trim) → `Genre` 201; slug sinh từ tên lúc tạo và không đổi về sau. Tên sai độ dài hoặc không có chữ/số → 400 `fields.name`; slug hay tên đã có → 409 (thêm 2026-12-19) | Có |
+| PUT | `/admin/genres` | admin | body `{ slugs: string[] }` → 204; thứ tự mới của mọi thể loại. Không đúng là hoán vị các slug hiện có → 409 (thêm 2026-12-19) | Có |
+| PATCH | `/admin/genres/{slug}` | admin | body `{ name }` → `Genre`; đổi tên, giữ slug, kiểm tên như khi tạo. Không có → 404 (thêm 2026-12-19) | Có |
+| DELETE | `/admin/genres/{slug}` | admin | → 204; còn truyện (mọi trạng thái duyệt) dùng thể loại → 409 `Thể loại đang có {n} truyện`; không có → 404 (thêm 2026-12-19) | Có |
 
 ## 5. Ghi chú cho backend
 

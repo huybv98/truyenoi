@@ -228,14 +228,21 @@ Thứ tự các phần:
 
 ### 6.13. Quản trị
 
-- 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả.
+- Thanh điều hướng khu quản trị (thêm 2026-12-19, chỉ admin): Tổng quan (`/quan-tri`), Truyện (`/quan-tri/truyen`), Thể loại (`/quan-tri/the-loai`), Thống kê (`/quan-tri/thong-ke`).
+- 5 ô số liệu: Chờ xử lý (đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở, thêm 2026-12-13), Người dùng, Truyện, Chương, Tác giả. Mỗi ô là link tới trang Thống kê (thêm 2026-12-19).
 - Khung "Dung lượng gói miễn phí": Cloudflare R2 (ghi rõ phần ảnh và audio) / 10 GB, Database (Neon) / 0,5 GB, Lượt tải ảnh và audio hôm nay (Worker) / 100.000. Thanh chuyển màu cảnh báo khi vượt 90% và có dòng báo đang chặn loại upload nào.
-- Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo, ô 18+ để gắn nhãn khi tác giả quên (thêm 2026-12-13); nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 50 mục đầu.
+- Bảng "Truyện chờ duyệt" (thêm 2026-12-13, spec `2026-12-13-dang-ky-tac-gia-duyet-truyen-design.md`): tên (link xem trang truyện), tác giả, thể loại, số chương, ngày tạo, ô 18+ để gắn nhãn khi tác giả quên (thêm 2026-12-13); nút Duyệt / Từ chối (hộp thoại bắt buộc nhập lý do). Cũ trước, 20 mục mỗi trang (2026-12-19; trước là 50 mục đầu).
 - Bảng "Đơn đăng ký tác giả" (thêm 2026-12-13): tên, email, bút danh, giới thiệu, link tác phẩm mẫu, ngày gửi; nút Duyệt (thành tác giả, tên hiển thị không đổi) / Từ chối (bắt buộc lý do, gửi lại được sau 7 ngày). Hai bảng duyệt nằm trên bảng Người dùng; kết quả mỗi quyết định gửi thông báo hệ thống cho người liên quan.
 - Bảng "Báo cáo" (thêm 2026-12-13, spec `2026-12-13-kiem-duyet-khieu-nai-design.md`): mỗi dòng một bình luận hoặc review bị báo cáo: loại, nội dung (200 ký tự, kèm số sao và 3 lý do mới nhất), người viết, truyện, lượt báo cáo, lần gần nhất; nhiều lượt trước. Nút Bỏ qua (xóa báo cáo) / Ẩn (hộp xác nhận vì xóa hẳn, có ô "Khóa bình luận của người viết 7 ngày").
 - Bảng "Khiếu nại bản quyền" (thêm 2026-12-13): truyện, người gửi (tên trên email), nội dung kèm link bằng chứng, ngày gửi; nút Bác bỏ / Gỡ truyện (hộp xác nhận; truyện thành bị từ chối, tác giả nhận thông báo). Hai bảng này nằm sau hai bảng duyệt.
-- Bảng Người dùng: tên, email, vai trò, hạn mức (Ảnh · Audio), nút Cấp / Thu quyền tác giả.
+- Phân trang (thêm 2026-12-19): bốn hàng đợi (truyện chờ duyệt, đơn tác giả, báo cáo, khiếu nại) mỗi trang 20 dòng, nút Trước/Sau; mỗi bảng một tham số riêng (`duyet`, `don`, `baocao`, `khieunai`), các tham số khác giữ nguyên. Trang quá cuối hiện trang cuối.
+- Bảng Người dùng: ô tìm theo tên hoặc email (thêm 2026-12-19), tên, email, vai trò, hạn mức (Ảnh · Audio), cột "Khóa bình luận đến" (giờ Việt Nam, kèm nút Gỡ khóa; không khóa hoặc đã hết hạn thì "—", thêm 2026-12-19), nút Cấp / Thu quyền tác giả. 10 dòng mỗi trang (`trang`).
 - Bảng "Truyện có thể bị trùng": truyện, người đăng, trùng với, nút Gộp / Xóa.
+- Điều hành viên (`mod`, thêm 2026-12-19): vào `/quan-tri` với tiêu đề "Kiểm duyệt", chỉ thấy Truyện chờ duyệt (không có ô 18+), Báo cáo và bảng Người dùng (chỉ ô tìm và nút Gỡ khóa). Không thấy ô số liệu, dung lượng, đơn tác giả, khiếu nại, truyện trùng, thanh điều hướng quản trị. Màn Tôi có mục "Kiểm duyệt". Các trang Truyện, Thể loại, Thống kê chỉ admin.
+- Trang Truyện `/quan-tri/truyen` (thêm 2026-12-19): mọi truyện, mới tạo trước, 30 dòng mỗi trang; lọc theo tên hoặc tác giả (`q`), trạng thái duyệt (`duyet` = `cho|duyet|tu-choi|go`, `go` là bị gỡ do khiếu nại bản quyền) và 18+ (`tuoi` = `18|thuong`). Cột trạng thái: Đã duyệt, Chờ duyệt, Bị từ chối, Bị gỡ (bản quyền). Mỗi dòng: link Sửa, Chương (khu tác giả), ô 18+, ô BTV đề cử, Banner (hộp đặt/đổi/gỡ ảnh 3:1), Khôi phục (chỉ truyện bị gỡ; truyện công khai lại, tác giả nhận thông báo), Xóa (hộp xác nhận phải gõ đúng tên truyện).
+- Banner trang chủ (thêm 2026-12-19): băng chuyền trang chủ (5 ô) lấy trước các truyện BTV đề cử có banner, theo thứ tự danh sách đề cử, rồi tới truyện hot, bỏ trùng.
+- Trang Thể loại `/quan-tri/the-loai` (thêm 2026-12-19): danh sách theo thứ tự hiện ở menu và bộ lọc; nút Lên/Xuống, Đổi tên (đường dẫn không đổi), Xóa (bị chặn khi còn truyện dùng), form Thêm.
+- Trang Thống kê `/quan-tri/thong-ke` (thêm 2026-12-19): bảng 30 ngày gần nhất theo giờ Việt Nam, mới nhất trên cùng: người dùng mới, truyện mới, chương đăng, bình luận, đánh giá, lượt đọc; mỗi ô có thanh ngang tỉ lệ với ngày cao nhất của cột. Dưới bảng: 10 truyện đọc nhiều nhất 7 ngày (gồm 18+).
 
 ### 6.14. Để làm khi dựng giao diện thật
 
