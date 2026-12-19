@@ -67,4 +67,11 @@ describe('bình luận vừa bị xóa giữa lúc kiểm tra và ghi', () => {
     vi.restoreAllMocks()
     expect((await getStory('kiem-tam-van-dao', null))!.commentCount).toBe(before)
   })
+  it('báo cáo là 404 và kết nối vẫn dùng được sau đó', async () => {
+    const id = await vanished()
+    await expect(reportComment(id, 'u1', 'spam')).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+    vi.restoreAllMocks()
+    // Postgres: a failed statement outside a savepoint would abort the test's transaction and fail this read.
+    expect((await getStory('kiem-tam-van-dao', null))!.commentCount).toBeGreaterThan(0)
+  })
 })

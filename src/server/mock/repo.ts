@@ -341,6 +341,7 @@ export const mockRepo: Repo = {
 
   // One report per user per comment, like the Postgres primary key; reporting again is not an error.
   async insertReport(row) {
+    if (!st().comments.some((c) => c.id === row.commentId)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy bình luận')
     if (!st().reports.some((r) => r.commentId === row.commentId && r.userId === row.userId)) st().reports.push(cp(row))
   },
 

@@ -69,8 +69,10 @@ export const commentMethods: CommentMethods = {
       return r.likes
     }).catch(missingOn('comment_likes_comment_id_comments_id_fk', COMMENT_GONE))
   },
-  // One report per user per comment; reporting again is not an error.
+  // One report per user per comment; reporting again is not an error. The savepoint keeps a foreign-key failure (comment
+  // deleted meanwhile) from aborting a caller's surrounding transaction.
   async insertReport(r) {
-    await db().insert(commentReports).values({ ...r, createdAt: new Date(r.createdAt) }).onConflictDoNothing()
+    await db().transaction((tx) => tx.insert(commentReports).values({ ...r, createdAt: new Date(r.createdAt) }).onConflictDoNothing())
+      .catch(missingOn('comment_reports_comment_id_comments_id_fk', COMMENT_GONE))
   },
 }
