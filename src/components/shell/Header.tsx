@@ -1,6 +1,6 @@
 'use client'
 
-import { Bell, CaretLeft, MagnifyingGlass, Moon, Sun } from '@phosphor-icons/react'
+import { Bell, CaretLeft, Moon, Sun } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -10,6 +10,7 @@ import { initials } from '@/lib/format'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/theme/ThemeProvider'
+import { HeaderSearch } from './HeaderSearch'
 import { MegaMenu } from './MegaMenu'
 import { useUnread } from './unread'
 
@@ -64,7 +65,7 @@ export function Header({ variant, title, viewer, genres, path }: {
           <Link href="/tu-truyen" {...cur(path.startsWith('/tu-truyen'))}>Tủ truyện</Link>
         </nav>
         <div className="ml-auto flex items-center gap-0.5">
-          <Link href="/kham-pha" aria-label="Tìm kiếm" className={ibtn}><MagnifyingGlass size={22} /></Link>
+          <HeaderSearch />
           {/* Both icons render; CSS picks one from data-theme, which ThemeScript sets before hydration. */}
           <button type="button" aria-label="Đổi sáng / tối" aria-pressed={theme === 'dark'} onClick={toggle} className={ibtn}>
             <Moon size={22} aria-hidden className="dark:hidden" /><Sun size={22} aria-hidden className="hidden dark:block" />
