@@ -7,7 +7,8 @@ import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { moderationMethods } from './moderation'
 import { userMethods } from './users'
-import { chapterTitle, mockDb, TXT } from './data'
+import { genreMethods } from './genres'
+import { chapterTitle, TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
 
@@ -78,7 +79,7 @@ const readsSince = (since: string) => {
   }
   return out
 }
-const genresOf = (slugs: string[]) => cp(mockDb.genres.filter((g) => slugs.includes(g.slug)))
+const genresOf = (slugs: string[]) => cp(st().genres.filter((g) => slugs.includes(g.slug)))
 // Uploaded keys are resolved when stored, so every reader of the row sees a URL that renders; the URL doubles as the key.
 const coverOf = (key: string | null) => {
   const coverUrl = resolveUploadKey('cover', key ?? DEFAULT_COVER)
@@ -91,6 +92,7 @@ const hasPublishedAudio = (storyId: string) => published(storyId).some((c) => c.
 export const mockRepo: Repo = {
   ...moderationMethods,
   ...userMethods,
+  ...genreMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -206,7 +208,7 @@ export const mockRepo: Repo = {
   async deleteDailyViews(before) {
     for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).day < before) st().dailyViews.delete(k)
   },
-  async listGenres() { return cp(mockDb.genres) },
+  async listGenres() { return cp(st().genres) },
 
   async listChapterPage(storyId, o) {
     const q = o.q

@@ -16,6 +16,8 @@ import { GET as listClaimsRoute } from '@/app/api/v1/admin/copyright-claims/rout
 import { POST as removeClaimRoute } from '@/app/api/v1/admin/copyright-claims/[id]/remove/route'
 import { GET as overviewRoute } from '@/app/api/v1/admin/overview/route'
 import { PATCH as patchAuthorStory } from '@/app/api/v1/author/stories/[id]/route'
+import { POST as createGenreRoute, PUT as reorderGenresRoute } from '@/app/api/v1/admin/genres/route'
+import { DELETE as deleteGenreRoute, PATCH as renameGenreRoute } from '@/app/api/v1/admin/genres/[slug]/route'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 
@@ -56,6 +58,10 @@ it('mod không được các việc của admin', async () => {
     await mergeRoute(req('POST', { intoId: 'hai-tac-id' }), idCtx('kiem-tam-id')),
     await overviewRoute(),
     await patchAuthorStory(req('PATCH', { adult: true }), idCtx('kiem-tam-id')),
+    await createGenreRoute(req('POST', { name: 'Mới Toanh' })),
+    await reorderGenresRoute(req('PUT', { slugs: [] })),
+    await renameGenreRoute(req('PATCH', { name: 'Tên Khác' }), { params: Promise.resolve({ slug: 'tien-hiep' }) }),
+    await deleteGenreRoute(req('DELETE'), { params: Promise.resolve({ slug: 'tien-hiep' }) }),
   ]
   expect(forbidden.map((r) => r.status)).toEqual(forbidden.map(() => 403))
 })

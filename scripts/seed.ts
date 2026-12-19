@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sql } from 'drizzle-orm'
+import { notInArray, sql } from 'drizzle-orm'
 import { hashPassword } from 'better-auth/crypto'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
@@ -70,7 +70,7 @@ const DEV_LOGINS = ['minhan@example.com', 'nguoikhac@example.com', ...mockDb.use
 // those users sign in through "Quên mật khẩu" like anyone else.
 export const devLoginUserIds = (url: string): string[] => (isLocalDb(url) ? mockDb.users.filter((u) => DEV_LOGINS.includes(u.email)).map((u) => u.id) : [])
 
-// Wipes every app table except genres, then loads exactly the mock dataset with its ids, so both repos answer alike.
+// Wipes every app table (genres are reset in place), then loads exactly the mock dataset with its ids, so both repos answer alike.
 export async function seedDatabase(opts: { assets: boolean; force?: boolean }): Promise<void> {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not set')
@@ -109,6 +109,12 @@ export async function seedDatabase(opts: { assets: boolean; force?: boolean }): 
       if (devIds.length) {
         await tx.insert(schema.account).values(devIds.map((id) => ({ id: crypto.randomUUID(), accountId: id, providerId: 'credential', userId: id, password: passwordHash })))
       }
+
+      // Admins add, rename, reorder and delete genres (/quan-tri/the-loai); the seed puts back exactly the mock set in mock order.
+      // story_genres is already empty, so no foreign key holds a removed genre.
+      await tx.delete(schema.genres).where(notInArray(schema.genres.slug, mockDb.genres.map((g) => g.slug)))
+      await tx.insert(schema.genres).values(mockDb.genres.map((g, i) => ({ ...g, position: i + 1 })))
+        .onConflictDoUpdate({ target: schema.genres.slug, set: { name: sql`excluded.name`, position: sql`excluded.position` } })
 
       await tx.insert(schema.stories).values(mockDb.stories.map((s) => ({
         id: s.id, slug: s.slug, title: s.title, titleNorm: norm(s.title), type: s.type, status: s.status, ownerId: s.ownerId,

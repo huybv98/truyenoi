@@ -30,6 +30,14 @@ export const missingOn = (constraint: string, message: string) => (e: unknown): 
   throw e
 }
 
+// A genre an admin deleted while a story was being saved with it: the author's form gets the field error, not a 500.
+export const genreGone = (e: unknown): never => {
+  if (e instanceof DrizzleQueryError && e.cause instanceof DatabaseError && e.cause.code === '23503' && e.cause.constraint === 'story_genres_genre_slug_genres_slug_fk') {
+    throw new AppError('VALIDATION_ERROR', 400, 'Dữ liệu không hợp lệ', { genres: 'Chọn 1–4 thể loại' })
+  }
+  throw e
+}
+
 // Ordered like the genre list, which is also how mock mode stores the genres it writes.
 // Select-list subqueries name the outer table in plain SQL: drizzle drops the table prefix from columns in a single-table select list.
 const genresOf = sql<Genre[]>`coalesce((

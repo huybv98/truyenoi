@@ -1,4 +1,4 @@
-import type { AdminUser, Notification, ReaderSettings } from '@/lib/api/types'
+import type { AdminUser, Genre, Notification, ReaderSettings } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
 import type { ApplicationRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'
@@ -23,6 +23,7 @@ export interface State {
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
   readerSettings: Map<string, ReaderSettings>
   claims: ClaimRow[]
+  genres: Genre[] // list order is position order
   notices: (Notification & { userId: string })[] // per-user rows from moderation decisions, on top of the shared seed rows
   seq: number
 }
@@ -59,6 +60,7 @@ function initState(): State {
     showAdult: new Set(),
     readerSettings: new Map(),
     claims: mockDb.copyrightClaims.map((c) => ({ ...c })),
+    genres: mockDb.genres.map((g) => ({ ...g })),
     notices: [],
     seq: 1000,
   }

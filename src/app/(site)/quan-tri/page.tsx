@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ActionQueue } from '@/components/admin/ActionQueue'
+import { AdminNav } from '@/components/admin/AdminNav'
 import { AdultToggle } from '@/components/admin/AdultToggle'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { ModerationQueue } from '@/components/admin/ModerationQueue'
@@ -52,6 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   return (
     <div className="container-page pb-6">
       {/* The app header already says "Quản trị". */}
+      {isAdmin && <AdminNav current="/quan-tri" />}
       <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">{isAdmin ? 'Quản trị' : 'Kiểm duyệt'}</h1>
       {overview && stats && (
         <>

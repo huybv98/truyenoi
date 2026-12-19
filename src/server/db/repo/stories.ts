@@ -6,7 +6,7 @@ import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
 import { comments, follows, genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow, StoryViewer } from '@/server/repo'
-import { conflictOn, contains, selectStories, storyCols, toStoryRow } from './map'
+import { conflictOn, contains, genreGone, selectStories, storyCols, toStoryRow } from './map'
 import { insertNotice } from './notifications'
 import { attachKeys, releaseKeys, storyKeys } from './uploads'
 
@@ -138,7 +138,7 @@ export const storyMethods: StoryMethods = {
       })
       await setGenres(tx, id, s.genres)
       await attachKeys(tx, [s.coverKey])
-    }).catch(conflictOn('stories_slug_unique', 'Tên truyện vừa trùng với một truyện khác, vui lòng thử lại'))
+    }).catch(conflictOn('stories_slug_unique', 'Tên truyện vừa trùng với một truyện khác, vui lòng thử lại')).catch(genreGone)
     return id
   },
   async updateStory(id, { genres: slugs, title, ...patch }) {
@@ -152,7 +152,7 @@ export const storyMethods: StoryMethods = {
         await attachKeys(tx, [patch.coverKey])
         await releaseKeys(tx, [old.coverKey])
       }
-    })
+    }).catch(genreGone)
   },
   // Chapters, genres, comments (with likes and reports), follows and progress go with it by FK cascade; its files are released.
   async deleteStory(id) {

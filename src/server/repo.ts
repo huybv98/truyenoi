@@ -69,6 +69,12 @@ export interface Repo {
   incrementViews(storyId: string, day: string): Promise<void> // views + 1 and that day's reads + 1, atomically
   deleteDailyViews(before: string): Promise<void> // daily reads on days before `before`
   listGenres(): Promise<Genre[]>
+  // A genre keeps its slug for good; position orders every genre list.
+  insertGenre(g: Genre): Promise<void> // appended last; a slug already taken is a 409
+  renameGenre(slug: string, name: string): Promise<boolean> // false when there is no such genre
+  reorderGenres(slugs: string[]): Promise<boolean> // positions follow the list; false, nothing written, unless it is exactly the current slugs
+  // null: no such genre. Otherwise the stories (any moderation) still using it: nothing is deleted unless that is 0.
+  deleteGenre(slug: string): Promise<number | null>
 
   listChapterPage(storyId: string, o: { q?: string; sort: 'asc' | 'desc' } & PageArgs): Promise<Rows<ChapterRow>> // published
   listAuthorChapterPage(storyId: string, o: { status?: ChapterStatus } & PageArgs): Promise<Rows<ChapterRow>> // unpublished (draft, scheduled) first, then n desc

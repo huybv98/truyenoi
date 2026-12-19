@@ -261,3 +261,16 @@ it('tiến độ: đọc, nghe ghi riêng cột của mình, không lùi trừ k
   expect(got).toEqual(await run(mockRepo))
   expect(got[0]).toEqual({ read: 5, listen: 3, listenPositionSec: 40, lastReadAt: at(1) })
 })
+it('thể loại: thêm, đổi tên, đổi thứ tự, xóa giống nhau, kể cả thể loại trong dòng truyện', async () => {
+  const run = async (r: typeof pgRepo) => {
+    await r.insertGenre({ slug: 'xuyen-khong', name: 'Xuyên Không' })
+    const renamed = await r.renameGenre('tien-hiep', 'Tiên Hiệp Mới')
+    const slugs = (await r.listGenres()).map((g) => g.slug)
+    const bad = await r.reorderGenres(slugs.slice(1))
+    const ok = await r.reorderGenres([...slugs].reverse())
+    const counts = [await r.deleteGenre('tien-hiep'), await r.deleteGenre('xuyen-khong'), await r.deleteGenre('khong-co')]
+    const story = await r.findStoryBySlug('kiem-tam-van-dao')
+    return [renamed, bad, ok, counts, await r.listGenres(), story!.genres, await r.renameGenre('khong-co', 'x')]
+  }
+  expect(await run(pgRepo)).toEqual(await run(mockRepo))
+})
