@@ -63,3 +63,18 @@ it('chương chưa tới giờ không đăng; truyện chưa duyệt đăng như
   const { rows } = await raw.query("select 1 from notifications where user_id = 'u-khac' and href like $1", [`/truyen/${TEMP_SLUG}/%`])
   expect(rows).toHaveLength(0)
 })
+
+it('xóa chương trong lúc đăng hẹn giờ và đăng tay: không kẹt khóa, số chương khớp chương còn lại, không còn thông báo của chương đã xóa', async () => {
+  const repo = getRepo()
+  const at = new Date(Date.now() - 60_000).toISOString()
+  await repo.setFollowing('u-khac', STORY, true)
+  const gone = await scheduledChapter(STORY, 953, at)
+  const kept = await scheduledChapter(STORY, 951, at)
+  const manual = (await repo.insertChapter({ storyId: STORY, n: 952, title: 'Tay', paragraphs: ['a'], now: at })).id
+  await Promise.all([repo.publishDueChapters(new Date().toISOString()), repo.deleteChapter(gone), repo.publishChapter(manual, new Date().toISOString()), repo.deleteChapter(gone)])
+  expect(await repo.findChapterById(gone)).toBeNull()
+  expect(await repo.findChapterById(kept)).toMatchObject({ status: 'published' })
+  expect((await repo.findStoryById(STORY))!.chapterCount).toBe(952)
+  const { rows } = await raw.query<{ href: string }>("select href from notifications where user_id = 'u-khac' and href = $1", [`/truyen/${saved.slug}/chuong/953`])
+  expect(rows).toEqual([])
+})

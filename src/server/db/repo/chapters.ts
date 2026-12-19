@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm'
 import { norm } from '@/lib/text'
 import { db, type Db } from '@/server/db/client'
-import { chapterAudio, chapterPages, chapters, stories } from '@/server/db/schema'
+import { chapterAudio, chapterPages, chapters, notifications, stories } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { conflictOn, contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
@@ -49,7 +49,7 @@ async function refreshStory(tx: Db, storyId: string, set: { chapterCount?: SQL; 
 }
 
 type ChapterMethods = Pick<Repo, 'listChapterPage' | 'listAuthorChapterPage' | 'latestChapters' | 'chapterNeighbours' | 'findChapter' | 'findChapterById'
-  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'scheduleChapter' | 'publishDueChapters' | 'setChapterAudio' | 'getChapterBody'>
+  | 'insertChapter' | 'updateChapter' | 'publishChapter' | 'scheduleChapter' | 'publishDueChapters' | 'setChapterAudio' | 'deleteChapter' | 'getChapterBody'>
 
 export const chapterMethods: ChapterMethods = {
   async listChapterPage(storyId, o) {
@@ -161,6 +161,20 @@ export const chapterMethods: ChapterMethods = {
       await refreshStory(tx, c.storyId, {})
     })
     return mustFind(id)
+  },
+  // Chapter row first, then the story, the order publishChapter and publishDueChapters take them in, so they cannot deadlock.
+  async deleteChapter(id) {
+    await db().transaction(async (tx) => {
+      const [c] = await tx.select({ storyId: chapters.storyId, n: chapters.n }).from(chapters).where(eq(chapters.id, id)).for('update')
+      if (!c) return
+      const pages = await tx.select({ key: chapterPages.key }).from(chapterPages).where(eq(chapterPages.chapterId, id))
+      const audio = await tx.select({ key: chapterAudio.key }).from(chapterAudio).where(eq(chapterAudio.chapterId, id))
+      await tx.delete(chapters).where(eq(chapters.id, id))
+      await refreshStory(tx, c.storyId, { chapterCount: maxPublishedN(c.storyId) })
+      const [s] = await tx.select({ slug: stories.slug }).from(stories).where(eq(stories.id, c.storyId))
+      await tx.delete(notifications).where(and(eq(notifications.kind, 'new_chapter'), eq(notifications.href, `/truyen/${s.slug}/chuong/${c.n}`)))
+      await releaseKeys(tx, [...pages, ...audio].map((r) => r.key))
+    })
   },
   async getChapterBody(story, ch): Promise<ChapterBody> {
     // List rows carry no body; detail rows from findChapter* do.

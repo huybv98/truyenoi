@@ -275,6 +275,15 @@ export const mockRepo: Repo = {
     must(storyRow(c.storyId), `story ${c.storyId}`).hasAudio = hasPublishedAudio(c.storyId)
     return cp(c)
   },
+  async deleteChapter(id) {
+    const c = chapterRow(id)
+    if (!c) return
+    const list = chaptersOf(c.storyId)
+    list.splice(list.indexOf(c), 1)
+    const s = must(storyRow(c.storyId), `story ${c.storyId}`)
+    Object.assign(s, { chapterCount: maxPublishedN(s.id), hasAudio: hasPublishedAudio(s.id) })
+    st().notices = st().notices.filter((x) => !(x.kind === 'new_chapter' && x.href === `/truyen/${s.slug}/chuong/${c.n}`))
+  },
   async getChapterBody(story, ch): Promise<ChapterBody> {
     if (story.type === 'text') return { paragraphs: ch.paragraphs ?? Array.from({ length: 6 }, (_, i) => TXT[(ch.n + i) % TXT.length]) }
     // Mock keys are resolved to URLs when stored.

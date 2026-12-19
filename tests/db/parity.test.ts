@@ -298,3 +298,15 @@ it('số liệu theo ngày giống nhau trong cửa sổ 30 ngày', async () => 
   const byDay = async (r: typeof pgRepo) => (await r.dailyStats(since)).sort((a, b) => a.day.localeCompare(b.day))
   expect(await byDay(pgRepo)).toEqual(await byDay(mockRepo))
 })
+it('xóa chương: số chương, audio và danh sách tác giả giống nhau', async () => {
+  const pick = (s: { chapterCount: number; hasAudio: boolean } | null) => s && [s.chapterCount, s.hasAudio]
+  for (const r of [mockRepo, pgRepo]) {
+    const top = (await r.latestChapters('hai-tac-id', 1))[0]
+    await r.deleteChapter(`hai-tac-id:${top.n}`)
+    await r.deleteChapter('hai-tac-id:2')
+    await r.deleteChapter('hai-tac-id:khong-co')
+  }
+  expect(pick(await pgRepo.findStoryById('hai-tac-id'))).toEqual(pick(await mockRepo.findStoryById('hai-tac-id')))
+  const ns = async (r: typeof mockRepo) => (await r.listAuthorChapterPage('hai-tac-id', { page: 1, pageSize: 5 })).rows.map((c) => c.n)
+  expect(await ns(pgRepo)).toEqual(await ns(mockRepo))
+})

@@ -9,7 +9,7 @@ import { uploads } from '@/server/db/schema'
 import { getRepo, type UploadRow } from '@/server/repo'
 import { deleteStory, mergeStory } from '@/server/services/admin'
 import { setStoryFlags } from '@/server/services/admin-stories'
-import { createChapter, createStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { createChapter, createStory, deleteAuthorChapter, deleteAuthorStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { updateProfile } from '@/server/services/profile'
 import { headObject, putObject } from '@/server/storage'
 
@@ -383,5 +383,19 @@ describe('avatar', () => {
     const bytes = await webp(256, 256)
     await upload(READER, 'avatar', bytes)
     expect((await getRepo().storageUsed()).image).toBe(before + bytes.length)
+  })
+})
+
+describe('tác giả xóa', () => {
+  it('xóa chương giải phóng trang của nó; xóa truyện giải phóng bìa', async () => {
+    const s = await createStory(U1, { title: `Xóa ${crypto.randomUUID()}`, type: 'comic', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: '', coverKey: await upload(U1, 'cover', await webp()) })
+    const page = await upload(U1, 'page', await webp(), s.id)
+    const ch = await createChapter(s.id, U1, { n: 1, title: 'Một', pageKeys: [page] })
+    expect(await statusOf([page])).toEqual({ [page]: 'attached' })
+    await deleteAuthorChapter(ch.id, U1)
+    expect(await statusOf([page])).toEqual({ [page]: 'orphaned' })
+    const cover = (await getRepo().findStoryById(s.id))!.coverKey!
+    await deleteAuthorStory(s.id, U1)
+    expect(await statusOf([cover])).toEqual({ [cover]: 'orphaned' })
   })
 })

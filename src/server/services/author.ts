@@ -227,6 +227,17 @@ export async function removeChapterAudio(chapterId: string, viewer: Me | null): 
   await getRepo().setChapterAudio(chapter.id, null, nowIso())
 }
 
+// The author's own delete (spec 2026-12-19 B2): owner or admin. Files go back to the owner's quota (the repo releases them).
+export async function deleteAuthorStory(storyId: string, viewer: Me | null): Promise<void> {
+  const s = await requireStoryAccess(storyId, viewer)
+  await getRepo().deleteStory(s.id)
+}
+
+export async function deleteAuthorChapter(chapterId: string, viewer: Me | null): Promise<void> {
+  const { chapter } = await requireChapter(chapterId, viewer)
+  await getRepo().deleteChapter(chapter.id)
+}
+
 // The edit page only knows the chapter id; this resolves the story it belongs to plus the data the form needs.
 export interface AuthorChapterContext {
   storyId: string; storyTitle: string; type: StoryRow['type']; chapter: AuthorChapter; input: ChapterInput

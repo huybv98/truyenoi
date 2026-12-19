@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { pageParam } from '@/lib/params'
 import { vnShort } from '@/lib/schedule'
 import { CancelSchedule } from '@/components/author/CancelSchedule'
+import { DeleteChapterButton, DeleteStoryButton } from '@/components/author/DeleteButtons'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {story.type === 'text' && <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/nhap`}><Files size={16} aria-hidden />Nhập nhiều chương</Link></Button>}
             <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
             {summary && <Button asChild variant="outline"><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
+            <DeleteStoryButton storyId={id} title={story.title} />
           </div>
         </div>
       </div>
@@ -51,6 +53,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 {c.status === 'scheduled' && <CancelSchedule chapterId={c.id} />}
                 <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua`}><PencilSimple size={14} aria-hidden />Sửa</Link></Button>
                 <Button asChild size="sm" variant="outline"><Link href={`/tac-gia/chuong/${c.id}/sua?xem=1`}><Eye size={14} aria-hidden />Xem trước</Link></Button>
+                <DeleteChapterButton chapterId={c.id} label={`chương ${c.n}`} />
               </div>
             </li>
           ))}

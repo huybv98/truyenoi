@@ -99,6 +99,9 @@ export interface Repo {
   // never moves back). Concurrent calls publish and notify each chapter once. Returns how many were published.
   publishDueChapters(now: string): Promise<number>
   setChapterAudio(id: string, audio: AudioInput | null, now: string): Promise<ChapterRow> // story.hasAudio
+  // Under the story lock: the chapter goes with its pages, audio and error reports; chapterCount and hasAudio are recomputed,
+  // its new_chapter notifications deleted and its files released. A chapter already gone is not an error.
+  deleteChapter(id: string): Promise<void>
   getChapterBody(story: StoryRow, chapter: ChapterRow): Promise<ChapterBody>
 
   listCommentPage(storyId: string, o: { chapterN?: number; sort: 'new' | 'top'; viewerId: string | null } & PageArgs): Promise<{ roots: CommentRow[]; replies: CommentRow[]; likedIds: string[]; total: number }>
