@@ -66,3 +66,16 @@ test('app: nối chương giữ tối đa 5 chương trong DOM và không nhảy
   await expect(page.locator('section[data-n="312"]')).toHaveCount(0)
   expect(Math.abs((await topOf(316)) - y0)).toBeLessThan(2)
 })
+
+test('web: cuối chương có bình luận mới nhất và viết được bình luận chương', async ({ page }, info) => {
+  test.skip(info.project.name !== 'web'); await page.goto('/truyen/kiem-tam-van-dao/chuong/312')
+  const block = page.getByRole('region', { name: 'Bình luận mới của chương 312' })
+  await expect(block.getByTestId('chapter-comment').first()).toBeVisible()
+  // Unique per run: a reused server (and the database) keeps earlier comments, and identical bodies are refused as spam.
+  const body = `Bình luận cuối chương ${Date.now()}`
+  await block.getByRole('textbox', { name: 'Viết bình luận' }).fill(body)
+  await block.getByRole('button', { name: 'Gửi' }).click()
+  await expect(block.getByText(body)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Bình luận mới của chương 312' }).getByText(body)).toBeVisible()
+})

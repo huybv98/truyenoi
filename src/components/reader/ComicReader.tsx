@@ -80,7 +80,7 @@ export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug:
           </section>
         ))}
         {isWeb ? (
-          <div className="px-4 pb-8"><ChapterEndNav slug={slug} chapter={first} /></div>
+          <div className="px-4 pb-8"><ChapterEndNav slug={slug} chapter={first} isLoggedIn={isLoggedIn} /></div>
         ) : (
           <div ref={sentinelRef} className="pb-24 text-center text-body">
             {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}

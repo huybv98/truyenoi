@@ -73,7 +73,7 @@ export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: 
           </section>
         ))}
         {isWeb ? (
-          <ChapterEndNav slug={slug} chapter={first} />
+          <ChapterEndNav slug={slug} chapter={first} isLoggedIn={isLoggedIn} />
         ) : (
           <div ref={sentinelRef} className="pb-24 text-center text-body">
             {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}
