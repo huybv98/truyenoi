@@ -73,6 +73,12 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   return toDetail((await repo.findStoryById(id))!)
 }
 
+// Uploads to a story are billed to its owner (payerFor), so the form's pre-check must show the owner's room, not an admin's.
+export async function getStoryQuotas(storyId: string, viewer: Me | null): Promise<Pick<AuthorDashboard, 'image' | 'audio'>> {
+  const s = await requireStoryAccess(storyId, viewer)
+  return authorQuotas(payerFor(s, requireSession(viewer)))
+}
+
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
   const s = await requireStoryAccess(storyId, viewer)
   return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult }

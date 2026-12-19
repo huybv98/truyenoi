@@ -12,7 +12,7 @@ vi.mock('@/server/session', () => ({
     return globalThis.__viewer
   },
 }))
-vi.mock('@/server/services/author', () => ({ getAuthorChapterContext: ctx, getAuthorDashboard: async () => ({ image: { usedBytes: 0, limitBytes: 1 }, audio: { usedBytes: 0, limitBytes: 1 } }) }))
+vi.mock('@/server/services/author', () => ({ getAuthorChapterContext: ctx, getStoryQuotas: async () => ({ image: { usedBytes: 0, limitBytes: 1 }, audio: { usedBytes: 0, limitBytes: 1 } }) }))
 
 import Page from '@/app/(site)/tac-gia/chuong/[chapterId]/sua/page'
 

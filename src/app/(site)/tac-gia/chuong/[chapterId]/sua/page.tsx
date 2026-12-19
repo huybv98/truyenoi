@@ -4,7 +4,7 @@ import { ChapterForm } from '@/components/author/ChapterForm'
 import { AppError } from '@/lib/errors'
 import { decodeParam } from '@/lib/params'
 import { previewUrl } from '@/server/preview-url'
-import { getAuthorChapterContext, getAuthorDashboard } from '@/server/services/author'
+import { getAuthorChapterContext, getStoryQuotas } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Sửa chương · Truyện Ơi', robots: { index: false, follow: false } }
@@ -16,14 +16,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // Auth first: a guest hitting a malformed id should still get the login redirect, not a 404.
   const viewer = await requireViewer(`/tac-gia/chuong/${chapterId ?? raw}/sua`, 'author')
   if (chapterId === null) notFound()
-  let loaded
+  let ctx
   try {
-    loaded = await Promise.all([getAuthorChapterContext(chapterId, viewer), getAuthorDashboard(viewer)])
+    ctx = await getAuthorChapterContext(chapterId, viewer)
   } catch (e) {
     if (e instanceof AppError && e.code === 'NOT_FOUND') notFound()
     throw e
   }
-  const [ctx, { image, audio }] = loaded
+  const { image, audio } = await getStoryQuotas(ctx.storyId, viewer)
   return (
     <>
       <div className="container-page"><Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: ctx.storyTitle, href: `/tac-gia/truyen/${ctx.storyId}` }, { label: `Sửa chương ${ctx.input.n}` }]} /></div>

@@ -5,7 +5,7 @@ import { rateLimit } from '@/server/rate-limit'
 import { isMockMode } from '@/server/repo'
 import { readBody, requireAuthorRole } from '@/server/route'
 import { requireStoryAccess } from '@/server/services/shared'
-import { assertUpload, presignUpload } from '@/server/services/uploads'
+import { assertUpload, payerFor, presignUpload } from '@/server/services/uploads'
 import { authorQuotas, storageUsage } from '@/server/services/usage'
 
 const body = z.object({ kind: z.enum(['cover', 'page', 'audio']), contentType: z.string(), sizeBytes: z.number().int().positive(), storyId: z.string().optional() })
@@ -24,8 +24,8 @@ export const POST = withRoute(async (req: Request) => {
   const key = `${input.kind}/${crypto.randomUUID()}.${EXT[input.kind]}`
   const expiresAt = new Date(Date.now() + EXPIRES_SEC * 1000).toISOString()
   if (!isMockMode()) return json({ uploadUrl: await presignUpload(viewer, story, key, input, EXPIRES_SEC), key, expiresAt })
-  // Mock mode: the viewer's quota from the mock usage estimate, and a URL the mock-upload route accepts.
-  const { image, audio } = await authorQuotas(viewer.id)
+  // Mock mode: the payer's quota from the mock usage estimate (as the backend path), and a URL the mock-upload route accepts.
+  const { image, audio } = await authorQuotas(payerFor(story, viewer))
   const quota = input.kind === 'audio' ? audio : image
   assertUpload(validateUpload(input.kind, input.contentType, input.sizeBytes, quota.limitBytes - quota.usedBytes))
   return json({ uploadUrl: `/api/v1/mock-upload/${key}`, key, expiresAt })

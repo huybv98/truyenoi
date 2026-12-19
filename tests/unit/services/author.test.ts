@@ -2,7 +2,7 @@ import { getRepo, isMockMode } from '@/server/repo'
 import type { Me, Role } from '@/lib/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
-import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
 import { getHomeFeed } from '@/server/services/home'
@@ -274,4 +274,11 @@ it('đổi loại truyện khi đã có chương bị từ chối, chưa có ch�
   await updateStory(s.id, U1, { type: 'text' })
   await createChapter(s.id, U1, { n: 1, title: 'a', paragraphs: ['a'] })
   await expect(updateStory(s.id, U1, { type: 'comic' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+})
+it('hạn mức trên form của một truyện là của chủ truyện, kể cả khi admin mở', async () => {
+  await updateUser('u1', { imageQuotaBytes: 123_456_789, audioQuotaBytes: 98_765_432 }, ADMIN)
+  const q = await getStoryQuotas('kiem-tam-id', ADMIN)
+  expect([q.image.limitBytes, q.audio.limitBytes]).toEqual([123_456_789, 98_765_432])
+  expect(q).toEqual(await getStoryQuotas('kiem-tam-id', U1))
+  await expect(getStoryQuotas('kiem-tam-id', KHAC)).rejects.toMatchObject({ status: 403 })
 })

@@ -1,7 +1,7 @@
 import { Crumbs } from '@/components/author/Crumbs'
 import { StoryForm } from '@/components/author/StoryForm'
 import { previewUrl } from '@/server/preview-url'
-import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
+import { getAuthorStory, getStoryQuotas, listAuthorChapters } from '@/server/services/author'
 import { requireViewer } from '@/server/session'
 import { listGenres } from '@/server/services/stories'
 
@@ -10,7 +10,7 @@ export const metadata = { title: 'Sửa truyện · Truyện Ơi', robots: { ind
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const viewer = await requireViewer(`/tac-gia/truyen/${id}/sua`, 'author')
-  const [initial, genres, { image }, chapters] = await Promise.all([getAuthorStory(id, viewer), listGenres(), getAuthorDashboard(viewer), listAuthorChapters(id, viewer, { pageSize: 1 })])
+  const [initial, genres, { image }, chapters] = await Promise.all([getAuthorStory(id, viewer), listGenres(), getStoryQuotas(id, viewer), listAuthorChapters(id, viewer, { pageSize: 1 })])
   return (
     <div className="container-page">
       <Crumbs items={[{ label: 'Khu tác giả', href: '/tac-gia' }, { label: initial.title, href: `/tac-gia/truyen/${id}` }, { label: 'Sửa thông tin' }]} />
