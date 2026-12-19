@@ -1,6 +1,6 @@
 import type { Comment, Paginated } from '@/lib/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
-import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated } from './shared'
+import { findStoryRow, fitsChapterN, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated } from './shared'
 
 const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment => ({
   id: c.id, user: c.user, body: c.body, chapterN: c.chapterN, likes: c.likes, likedByViewer: liked, createdAt: c.createdAt, replies,
@@ -12,6 +12,7 @@ export async function listComments(slug: string, opts: ListOpts = {}): Promise<P
   const story = await findStoryRow(slug)
   if (!story) return null
   const p = pageArgs(opts.page, 20, 20, 50)
+  if (opts.chapter !== undefined && !fitsChapterN(opts.chapter)) return toPaginated([], 0, p)
   const { roots, replies, likedIds, total } = await getRepo().listCommentPage(story.id, { chapterN: opts.chapter, sort: opts.sort ?? 'new', viewerId: opts.viewerId ?? null, ...p })
   const liked = new Set(likedIds)
   const items = roots.map((r) => toComment(r, liked.has(r.id), replies.filter((x) => x.parentId === r.id).map((x) => toComment(x, liked.has(x.id), []))))
@@ -19,7 +20,7 @@ export async function listComments(slug: string, opts: ListOpts = {}): Promise<P
 }
 
 // Replies inherit their root's chapter, so this counts them too, matching the reader's "Bình luận chương N (x)" link.
-export const countChapterComments = (storyId: string, n: number): Promise<number> => getRepo().countComments(storyId, n)
+export const countChapterComments = async (storyId: string, n: number): Promise<number> => (fitsChapterN(n) ? getRepo().countComments(storyId, n) : 0)
 
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {
   const repo = getRepo()

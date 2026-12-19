@@ -1,4 +1,5 @@
 import type { AuthorRef, Genre, Paginated, Period, StoryDetail, StoryQuery, StorySummary } from '@/lib/api/types'
+import { MAX_CHAPTER_N } from '@/lib/api/schemas'
 import { norm } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
@@ -15,7 +16,9 @@ export async function queryStories(q: StoryQuery, showAdult = false): Promise<Pa
   const sort = q.sort ?? 'updated'
   // A period only ranks by views; with any other sort it is ignored (spec 2026-12-13-xep-hang).
   const since = sort === 'views' && q.period ? vnDay(new Date(), PERIOD_DAYS[q.period] - 1) : undefined
-  const { rows, total } = await getRepo().queryStories({ ...q, showAdult }, sort, p, since)
+  // chapter_count is an integer column: clamping keeps the same answer without overflowing the query.
+  const clamp = (v: number | undefined) => (v === undefined ? v : Math.min(v, MAX_CHAPTER_N))
+  const { rows, total } = await getRepo().queryStories({ ...q, minChapters: clamp(q.minChapters), maxChapters: clamp(q.maxChapters), showAdult }, sort, p, since)
   return toPaginated(rows.map(toSummary), total, p)
 }
 

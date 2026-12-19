@@ -1,7 +1,7 @@
 import type { Chapter, ChapterAudio, ChapterListItem, Paginated } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
-import { findStoryRow, pageArgs, toChapterItem, toPaginated } from './shared'
+import { findStoryRow, fitsChapterN, pageArgs, toChapterItem, toPaginated } from './shared'
 
 interface ListOpts { q?: string; sort?: 'asc' | 'desc'; page?: number; pageSize?: number }
 
@@ -16,7 +16,7 @@ export async function listChapters(slug: string, opts: ListOpts = {}): Promise<P
 export async function getChapter(slug: string, n: number): Promise<Chapter | null> {
   const repo = getRepo()
   const story = await findStoryRow(slug)
-  if (!story) return null
+  if (!story || !fitsChapterN(n)) return null
   const ch = await repo.findChapter(story.id, n)
   if (!ch || ch.status !== 'published') return null
   const base = {
@@ -33,12 +33,12 @@ export async function getChapter(slug: string, n: number): Promise<Chapter | nul
 export async function getChapterAudio(slug: string, n: number): Promise<ChapterAudio | null> {
   const repo = getRepo()
   const story = await findStoryRow(slug)
-  const ch = story ? await repo.findChapter(story.id, n) : null
+  const ch = story && fitsChapterN(n) ? await repo.findChapter(story.id, n) : null
   return ch && ch.status === 'published' ? ch.audio : null
 }
 
 // Audio has gaps, so prev/next must skip published chapters without a narration.
 export async function getAudioNeighbours(slug: string, n: number): Promise<{ prevN: number | null; nextN: number | null }> {
   const story = await findStoryRow(slug)
-  return story ? getRepo().chapterNeighbours(story.id, n, true) : { prevN: null, nextN: null }
+  return story && fitsChapterN(n) ? getRepo().chapterNeighbours(story.id, n, true) : { prevN: null, nextN: null }
 }

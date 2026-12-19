@@ -39,3 +39,26 @@ it('chương audio kề bỏ qua chương không có audio', async () => {
   expect(await getAudioNeighbours('kiem-tam-van-dao', 3)).toEqual({ prevN: 2, nextN: 5 })
   expect(await getAudioNeighbours('kiem-tam-van-dao', 500)).toEqual({ prevN: 498, nextN: null })
 })
+
+// Postgres stores chapter numbers and counts as integer and offsets as bigint: a number past either must read as "nothing there", not a 500.
+describe('số quá lớn trong URL', () => {
+  const S = 'kiem-tam-van-dao'
+  const HUGE = 3e9
+  it('chương, audio, chương kề và bình luận theo chương là rỗng', async () => {
+    const { countChapterComments, listComments } = await import('@/server/services/comments')
+    expect(await getChapter(S, HUGE)).toBeNull()
+    expect(await getChapterAudio(S, HUGE)).toBeNull()
+    expect(await getAudioNeighbours(S, HUGE)).toEqual({ prevN: null, nextN: null })
+    expect((await listComments(S, { chapter: HUGE }))!.items).toEqual([])
+    expect(await countChapterComments('kiem-tam-id', HUGE)).toBe(0)
+  })
+  it('trang quá xa và số chương lọc quá lớn cho danh sách rỗng', async () => {
+    const { queryStories } = await import('@/server/services/stories')
+    const { listComments } = await import('@/server/services/comments')
+    expect((await queryStories({ minChapters: HUGE })).items).toEqual([])
+    expect((await queryStories({ maxChapters: HUGE })).total).toBeGreaterThan(0)
+    expect((await queryStories({ page: 1e20 })).items).toEqual([])
+    expect((await listChapters(S, { page: 1e20 }))!.items).toEqual([])
+    expect((await listComments(S, { page: 1e20 }))!.items).toEqual([])
+  })
+})

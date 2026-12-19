@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { vnDateTime } from '@/lib/author-application'
 import type { AdminUser, ChapterListItem, Me, Paginated, Review, StoryDetail, StorySummary } from '@/lib/api/types'
+import { MAX_CHAPTER_N } from '@/lib/api/schemas'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageArgs, type ReviewRow, type StoryRow } from '@/server/repo'
 import { getViewer } from '@/server/session'
@@ -59,8 +60,14 @@ export const toChapterItem = (c: ChapterRow): ChapterListItem => ({
 
 export const toReview = (r: ReviewRow): Review => ({ id: r.id, user: { ...r.user }, stars: r.stars, body: r.body, createdAt: r.createdAt, updatedAt: r.updatedAt })
 
+// Past this every list is empty anyway; a larger page would overflow the bigint offset (a 500).
+export const MAX_PAGE = 1_000_000
+
+// chapters.n and chapter counts are Postgres integers: a larger number in a URL matches nothing, but would fail the query.
+export const fitsChapterN = (n: number): boolean => n <= MAX_CHAPTER_N
+
 export function pageArgs(page: number | undefined, pageSize: number | undefined, def: number, max: number): PageArgs {
-  return { page: Math.max(1, Math.floor(page ?? 1)), pageSize: Math.min(max, Math.max(1, Math.floor(pageSize ?? def))) }
+  return { page: Math.min(MAX_PAGE, Math.max(1, Math.floor(page ?? 1))), pageSize: Math.min(max, Math.max(1, Math.floor(pageSize ?? def))) }
 }
 
 export function toPaginated<T>(rows: T[], total: number, p: PageArgs): Paginated<T> {
