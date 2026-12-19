@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { ComicReader } from '@/components/reader/ComicReader'
+import { ReadTooFast } from '@/components/reader/ReadTooFast'
 import { TextReader } from '@/components/reader/TextReader'
 import { getChapter as loadChapter } from '@/server/services/chapters'
 import { getReadResume } from '@/server/services/library'
+import { clientIp } from '@/server/rate-limit'
+import { readTooFast } from '@/server/services/read-limit'
 import { storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
@@ -27,9 +31,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ChapterPage({ params, searchParams }: { params: Promise<{ slug: string; n: string }>; searchParams: Promise<{ tiep?: string | string[] }> }) {
   const { slug, n } = await params
   if (!/^[1-9]\d*$/.test(n)) notFound()
+  const viewer = await getViewer()
+  // Before the chapter is loaded, so a refused read serves no content.
+  if (await readTooFast(viewer?.id ?? `ip:${clientIp(await headers())}`, slug, Number(n))) return <ReadTooFast slug={slug} />
   const chapter = await getChapter(slug, Number(n))
   if (!chapter) notFound() // unknown slug, or n beyond the published chapters
-  const viewer = await getViewer()
   // Only "Đọc tiếp" (?tiep=1) reopens the saved place, and only when it is in this chapter.
   const saved = (await searchParams).tiep === '1' ? await getReadResume(slug, viewer?.id ?? null) : null
   const resume = saved && saved.n === chapter.n ? { offset: saved.offset, page: saved.page } : null

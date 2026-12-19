@@ -161,7 +161,8 @@ export interface Repo {
   deleteNotifications(before: string): Promise<void> // created before `before`
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
-  hitRateLimit(key: string, windowSec: number, now: string): Promise<number>
+  // by 0 reads the window's count without adding a hit.
+  hitRateLimit(key: string, windowSec: number, now: string, by?: number): Promise<number>
   deleteRateLimits(before: string): Promise<void> // windows that started before `before`
 
   findLatestApplication(userId: string): Promise<ApplicationRow | null> // newest by createdAt

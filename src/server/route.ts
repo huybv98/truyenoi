@@ -2,9 +2,13 @@ import { z } from 'zod'
 import type { Me, Role } from '@/lib/api/types'
 import { decodeParam } from '@/lib/params'
 import { AppError } from '@/server/http'
+import { clientIp } from '@/server/rate-limit'
 import { getViewer } from '@/server/session'
 
 export const viewerId = async () => (await getViewer())?.id ?? null
+
+// Who the chapter-read limit counts: the signed-in user, otherwise the guest's IP.
+export const readerKey = async (h: Headers) => (await viewerId()) ?? `ip:${clientIp(h)}`
 
 export async function requireRole(...roles: Role[]): Promise<Me> {
   const me = await getViewer()

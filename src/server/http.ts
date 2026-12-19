@@ -3,6 +3,7 @@ import { ZodError } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { serverEnv } from '@/server/env'
+import { limitGuestApi } from '@/server/rate-limit'
 import { isMockMode } from '@/server/repo'
 
 export { AppError }
@@ -39,7 +40,7 @@ function assertSameOrigin(req: Request): void {
 export const withRoute = <A extends unknown[]>(handler: (...args: A) => Promise<Response>) =>
   async (...args: A): Promise<Response> => {
     try {
-      if (args[0] instanceof Request) assertSameOrigin(args[0])
+      if (args[0] instanceof Request) { assertSameOrigin(args[0]); await limitGuestApi(args[0]) }
       return await handler(...args)
     } catch (e) {
       return errorResponse(e)

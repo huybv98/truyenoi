@@ -2,6 +2,8 @@
 import { withRoute } from '@/server/http'
 
 vi.mock('@/server/env', () => ({ serverEnv: () => ({ siteUrl: 'http://localhost:3000/' }) }))
+// The guest GET limit needs the database; it has its own tests (tests/unit/services/read-limit.test.ts, api/guest-limit.test.ts).
+vi.mock('@/server/rate-limit', () => ({ limitGuestApi: async () => {} }))
 
 const handler = vi.fn<(req: Request) => Promise<Response>>(async () => new Response(null, { status: 204 }))
 const route = withRoute(handler)
