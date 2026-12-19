@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { AppError } from '@/lib/errors'
 import { db } from '@/server/db/client'
 import { commentLikes, commentReports, comments, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
-import { selectComments, toCommentRow } from './map'
+import { missingOn, selectComments, toCommentRow } from './map'
 import { notifyReply } from './notifications'
+
+// Same wording as the services' own existence check.
+const COMMENT_GONE = 'Không tìm thấy bình luận'
 
 type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRecentComments' | 'findComment' | 'insertComment' | 'setLike' | 'insertReport'>
 
@@ -49,7 +53,7 @@ export const commentMethods: CommentMethods = {
       const [s] = await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + 1` }).where(eq(stories.id, c.storyId))
         .returning({ title: stories.title, slug: stories.slug })
       if (c.parentId) await notifyReply(tx, c.parentId, c.user, s, new Date(c.createdAt))
-    })
+    }).catch(missingOn('comments_parent_id_comments_id_fk', COMMENT_GONE))
     return { ...c, id, likes: 0 }
   },
   // The like row decides whether anything changed: a concurrent duplicate waits on its key and then inserts nothing.
@@ -61,8 +65,9 @@ export const commentMethods: CommentMethods = {
       const [r] = changed.length
         ? await tx.update(comments).set({ likes: sql`${comments.likes} + ${on ? 1 : -1}` }).where(eq(comments.id, commentId)).returning({ likes: comments.likes })
         : await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId))
+      if (!r) throw new AppError('NOT_FOUND', 404, COMMENT_GONE)
       return r.likes
-    })
+    }).catch(missingOn('comment_likes_comment_id_comments_id_fk', COMMENT_GONE))
   },
   // One report per user per comment; reporting again is not an error.
   async insertReport(r) {

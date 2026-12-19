@@ -43,3 +43,28 @@ it('báo cáo bình luận', async () => {
   await expect(reportComment(id, 'u1', '  ')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
   await expect(reportComment('khong-co', 'u1', 'spam')).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
+
+describe('bình luận vừa bị xóa giữa lúc kiểm tra và ghi', () => {
+  // The service saw the comment, then a moderator deleted it before the write: the write must say 404, not crash with 500.
+  async function vanished() {
+    const { getRepo } = await import('@/server/repo')
+    const root = (await listComments('kiem-tam-van-dao'))!.items[0]
+    const ghost = { ...(await getRepo().findComment(root.id))!, id: 'da-bi-xoa', parentId: null }
+    vi.spyOn(getRepo(), 'findComment').mockResolvedValue(ghost)
+    return ghost.id
+  }
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('thích hoặc bỏ thích là 404', async () => {
+    const id = await vanished()
+    await expect(toggleLike(id, 'u1', true)).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+    await expect(toggleLike(id, 'u1', false)).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+  })
+  it('trả lời là 404, số bình luận không đổi', async () => {
+    const before = (await getStory('kiem-tam-van-dao', null))!.commentCount
+    const id = await vanished()
+    await expect(addComment('kiem-tam-van-dao', 'u-kiem-khach', { body: 'trả lời', parentId: id })).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+    vi.restoreAllMocks()
+    expect((await getStory('kiem-tam-van-dao', null))!.commentCount).toBe(before)
+  })
+})

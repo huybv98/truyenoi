@@ -22,6 +22,14 @@ export const conflictOn = (constraint: string, message: string) => (e: unknown):
   throw e
 }
 
+// A row referenced by a foreign key vanished between the service's check and the write (a comment deleted meanwhile).
+export const missingOn = (constraint: string, message: string) => (e: unknown): never => {
+  if (e instanceof DrizzleQueryError && e.cause instanceof DatabaseError && e.cause.code === '23503' && e.cause.constraint === constraint) {
+    throw new AppError('NOT_FOUND', 404, message)
+  }
+  throw e
+}
+
 // Ordered like the genre list, which is also how mock mode stores the genres it writes.
 // Select-list subqueries name the outer table in plain SQL: drizzle drops the table prefix from columns in a single-table select list.
 const genresOf = sql<Genre[]>`coalesce((

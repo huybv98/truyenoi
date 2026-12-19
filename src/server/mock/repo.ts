@@ -314,6 +314,8 @@ export const mockRepo: Repo = {
   },
   async findComment(id) { return cp(st().comments.find((c) => c.id === id) ?? null) },
   async insertComment(input) {
+    // Postgres rejects a reply whose parent is gone (foreign key); the service maps both to 404.
+    if (input.parentId && !st().comments.some((c) => c.id === input.parentId)) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy bình luận')
     const row: CommentRow = { ...cp(input), id: `c${++st().seq}`, likes: 0 }
     st().comments.push(row)
     const s = must(storyRow(row.storyId), `story ${row.storyId}`)
@@ -326,7 +328,9 @@ export const mockRepo: Repo = {
     return cp(row)
   },
   async setLike(commentId, u, on) {
-    const c = must(st().comments.find((x) => x.id === commentId), `comment ${commentId}`)
+    // The comment may be deleted after the service checked it, as in Postgres.
+    const c = st().comments.find((x) => x.id === commentId)
+    if (!c) throw new AppError('NOT_FOUND', 404, 'Không tìm thấy bình luận')
     const k = likeKey(commentId, u)
     if (st().likes.has(k) !== on) {
       if (on) st().likes.add(k); else st().likes.delete(k)
