@@ -316,7 +316,13 @@ export const mockRepo: Repo = {
   async insertComment(input) {
     const row: CommentRow = { ...cp(input), id: `c${++st().seq}`, likes: 0 }
     st().comments.push(row)
-    must(storyRow(row.storyId), `story ${row.storyId}`).commentCount += 1
+    const s = must(storyRow(row.storyId), `story ${row.storyId}`)
+    s.commentCount += 1
+    // Same reply notice as the Postgres repo's notifyReply: to the parent's writer, unless they reply to themselves.
+    const parent = row.parentId ? st().comments.find((c) => c.id === row.parentId) : undefined
+    if (parent && parent.user.id !== row.user.id) {
+      st().notices.push({ id: `n${++st().seq}`, userId: parent.user.id, kind: 'reply', text: `${row.user.name} đã trả lời bình luận của bạn ở ${s.title}.`, href: `/truyen/${s.slug}/binh-luan`, read: false, createdAt: new Date(row.createdAt).toISOString() })
+    }
     return cp(row)
   },
   async setLike(commentId, u, on) {
@@ -329,7 +335,10 @@ export const mockRepo: Repo = {
     return c.likes
   },
 
-  async insertReport(row) { st().reports.push(cp(row)) },
+  // One report per user per comment, like the Postgres primary key; reporting again is not an error.
+  async insertReport(row) {
+    if (!st().reports.some((r) => r.commentId === row.commentId && r.userId === row.userId)) st().reports.push(cp(row))
+  },
 
   // Stable sort: equal times keep insertion order (seeded times never tie within a story).
   async listReviewPage(storyId, p) { return pageOf(reviewsOf(storyId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p) },

@@ -180,6 +180,22 @@ it('đơn đăng ký tác giả: hàng đợi và quyết định giống nhau',
   }
   expect(await run(mockRepo)).toEqual(await run(pgRepo))
 })
+it('báo cáo lặp của cùng người không tính hai lần; trả lời bình luận tạo thông báo reply giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    for (let i = 0; i < 2; i++) await r.insertReport({ commentId: 'c2', userId: 'u-kiem-khach', reason: 'Spam', createdAt: '2026-12-13T01:00:00.000Z' })
+    const reported = (await r.queryReports({ page: 1, pageSize: 50 })).rows.find((x) => x.id === 'c2')
+    const root = (await r.findComment('c2'))!
+    const replier = root.user.id === 'u-kiem-khach' ? { id: 'u1', name: 'Minh An' } : { id: 'u-kiem-khach', name: 'Kiếm Khách' }
+    await r.insertComment({ storyId: root.storyId, parentId: root.id, user: { ...replier, avatarUrl: null }, body: 'Trả lời', chapterN: root.chapterN, createdAt: '2030-01-01T00:00:00.000Z' })
+    // A reply to one's own comment notifies no one.
+    await r.insertComment({ storyId: root.storyId, parentId: root.id, user: { ...root.user, avatarUrl: null }, body: 'Tự trả lời', chapterN: root.chapterN, createdAt: '2030-01-02T00:00:00.000Z' })
+    const notices = (await r.listNotificationPage(root.user.id, { page: 1, pageSize: 1 })).rows.map(({ kind, text, href, read, createdAt }) => [kind, text, href, read, createdAt])
+    return [reported?.reportCount, notices]
+  }
+  const pg = await run(pgRepo)
+  expect(await run(mockRepo)).toEqual(pg)
+  expect((pg[1] as unknown[][])[0][0]).toBe('reply')
+})
 it('báo cáo gộp theo nội dung, ẩn kèm khóa và bỏ qua giống nhau', async () => {
   const run = async (r: typeof pgRepo) => {
     await r.insertReport({ commentId: 'c1', userId: 'u-kiem-khach', reason: 'Spam', createdAt: '2026-12-13T01:00:00.000Z' })
