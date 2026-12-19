@@ -132,8 +132,9 @@ export interface Repo {
   deleteReview(storyId: string, userId: string): Promise<void> // recomputes like saveReview; no review is not an error
   insertReviewReport(r: ReviewReportRow): Promise<void> // one per user per review; reporting again is not an error
 
-  // One row per reported comment or review, body in full: most reports first, then the latest report; ties by kind, then id.
-  queryReports(p: PageArgs): Promise<Rows<AdminReport>>
+  // One row per reported item of the given kinds (all when omitted), body in full: most reports first, then the latest report;
+  // ties by kind, then id.
+  queryReports(p: PageArgs & { kinds?: ReportKind[] }): Promise<Rows<AdminReport>>
   // Deletes the item (a comment with its replies) and so its reports, under the story lock: commentCount drops by the comments
   // removed, rating is recomputed. muteUntil keeps the writer from commenting and reviewing until then; a longer mute stays.
   // false when the item is gone or has no reports left (already handled).

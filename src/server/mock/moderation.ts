@@ -61,7 +61,7 @@ function hide(kind: ReportKind, id: string): string | null {
 }
 
 export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'findMutedUntil' | 'insertClaim' | 'findClaim' | 'queryClaims' | 'decideClaim'> = {
-  async queryReports(p) { return pageOf(reported(), p) },
+  async queryReports(p) { return pageOf(reported().filter((r) => !p.kinds || p.kinds.includes(r.kind)), p) },
   async hideReported(kind, id, muteUntil) {
     const writer = hide(kind, id)
     if (writer === null) return false

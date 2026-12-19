@@ -45,7 +45,8 @@ it('bốn hàng đợi: 20 dòng, mỗi bảng một tham số trang, quá cuố
   await Page({ searchParams: Promise.resolve({ duyet: '2', don: '9', baocao: 'x', khieunai: '3' }) })
   expect(h.stories).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 })
   expect(h.applications).toHaveBeenLastCalledWith({ page: 3, pageSize: 20 })
-  expect(h.reports).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 })
+  // The queue asks for chapter reports too; /api/v1 leaves them out unless asked.
+  expect(h.reports).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, kinds: ['comment', 'review', 'chapter'] })
   expect(h.claims).toHaveBeenLastCalledWith({ page: 3, pageSize: 20 })
 })
 it('ô tìm người dùng: q đi vào listUsers', async () => {

@@ -71,12 +71,15 @@ it('chủ truyện xem và đóng báo cáo; người khác không xem, không �
 it('hàng đợi quản trị: dòng loại chương, người viết là tác giả; điều hành viên đóng được, không ẩn được', async () => {
   const ch = await chapter(3)
   await reportChapter(SLUG, 3, READER, { reason: 'typo', note: 'Lỗi chính tả' })
-  const row = (await listReports()).items.find((r) => r.kind === 'chapter')!
+  // /api/v1 contract: chapter rows only for callers that ask for them.
+  expect((await listReports()).items.some((r) => r.kind === 'chapter')).toBe(false)
+  const ALL = ['comment', 'review', 'chapter'] as const
+  const row = (await listReports({ kinds: [...ALL] })).items.find((r) => r.kind === 'chapter')!
   expect(row).toMatchObject({ id: ch.id, chapterN: 3, body: `Chương 3: ${ch.title}`, stars: null, user: { name: 'Thanh Phong' }, story: { slug: SLUG }, reportCount: 1 })
   expect(row.reasons).toEqual(['Sai chính tả: Lỗi chính tả'])
   await expect(hideReported('chapter', ch.id, false, MOD)).rejects.toMatchObject({ status: 400 })
   await dismissReports('chapter', ch.id, MOD)
-  expect((await listReports()).items.some((r) => r.kind === 'chapter')).toBe(false)
+  expect((await listReports({ kinds: [...ALL] })).items.some((r) => r.kind === 'chapter')).toBe(false)
   await expect(dismissReports('chapter', ch.id, MOD)).rejects.toMatchObject({ status: 409 })
 })
 

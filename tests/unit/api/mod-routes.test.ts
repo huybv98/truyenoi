@@ -78,3 +78,16 @@ it('mod không được các việc của admin', async () => {
   ]
   expect(forbidden.map((r) => r.status)).toEqual(forbidden.map(() => 403))
 })
+
+it('GET báo cáo: mặc định chỉ comment và review như trước, kinds=... mới thêm chương', async () => {
+  await getRepo().insertChapterReport({ chapterId: 'kiem-tam-id:2', userId: 'u-kiem-khach', reason: 'typo', note: null, createdAt: new Date().toISOString() }, null)
+  const list = async (q: string) => (await listReportsRoute(new Request(`http://x/api/v1/admin/reports?pageSize=50${q}`))).json() as Promise<{ items: { kind: string }[]; total: number }>
+  const plain = await list('')
+  expect(plain.items.map((r) => r.kind)).not.toContain('chapter')
+  expect(plain.total).toBe(plain.items.length)
+  const all = await list('&kinds=comment,review,chapter')
+  expect(all.items.filter((r) => r.kind === 'chapter')).toHaveLength(1)
+  expect(all.total).toBe(plain.total + 1)
+  expect((await list('&kinds=chapter')).items.map((r) => r.kind)).toEqual(['chapter'])
+  expect((await listReportsRoute(new Request('http://x/api/v1/admin/reports?kinds=chapter,x'))).status).toBe(400)
+})

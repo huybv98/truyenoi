@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const [overview, users, duplicates, stories, applications, reports, claims] = await Promise.all([
     isAdmin ? getAdminOverview() : null, paged((o) => listUsers({ ...o, ...(params.q && { q: params.q }) }), params.trang, USERS_SIZE), isAdmin ? listDuplicates() : null,
     paged(listModerationStories, params.duyet, QUEUE_SIZE), isAdmin ? paged(listAuthorApplications, params.don, QUEUE_SIZE) : null,
-    paged(listReports, params.baocao, QUEUE_SIZE), isAdmin ? paged(listClaims, params.khieunai, QUEUE_SIZE) : null,
+    paged((o) => listReports({ ...o, kinds: ['comment', 'review', 'chapter'] }), params.baocao, QUEUE_SIZE), isAdmin ? paged(listClaims, params.khieunai, QUEUE_SIZE) : null,
   ])
   const pager = (p: Paginated<unknown>, param: string, label: string) => <QueuePager label={label} param={param} page={p.page} total={p.total} pageSize={p.pageSize} params={params} />
   const page = users.page

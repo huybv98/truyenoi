@@ -11,9 +11,12 @@ export const MUTE_DAYS = 7
 const BODY_MAX = 200
 const cut = (s: string) => (s.length > BODY_MAX ? `${s.slice(0, BODY_MAX)}…` : s)
 
-export async function listReports(opts: { page?: number; pageSize?: number } = {}): Promise<Paginated<AdminReport>> {
+// /api/v1 is additive only: older clients know comment and review, so chapter rows come only to callers that ask for them.
+const DEFAULT_KINDS: ReportKind[] = ['comment', 'review']
+
+export async function listReports(opts: { page?: number; pageSize?: number; kinds?: ReportKind[] } = {}): Promise<Paginated<AdminReport>> {
   const p = pageArgs(opts.page, opts.pageSize, 20, 50)
-  const { rows, total } = await getRepo().queryReports(p)
+  const { rows, total } = await getRepo().queryReports({ ...p, kinds: opts.kinds ?? DEFAULT_KINDS })
   return toPaginated(rows.map((r) => ({ ...r, body: cut(r.body), reasons: r.kind === 'chapter' ? r.reasons.map(chapterReason) : r.reasons })), total, p)
 }
 

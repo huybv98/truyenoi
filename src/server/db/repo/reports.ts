@@ -1,4 +1,4 @@
-import { eq, or, sql } from 'drizzle-orm'
+import { eq, or, sql, type SQL } from 'drizzle-orm'
 import type { AdminReport, ReportKind } from '@/lib/api/types'
 import { db, type Db } from '@/server/db/client'
 import { chapterReports, chapters, commentReports, comments, reviewReports, reviews, stories, user } from '@/server/db/schema'
@@ -41,12 +41,17 @@ async function hasReports(tx: Db, kind: Exclude<ReportKind, 'chapter'>, id: stri
 
 export const reportMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'findMutedUntil'> = {
   async queryReports(p) {
+    const kinds: ReportKind[] = p.kinds ?? ['comment', 'review', 'chapter']
+    // A kind left out counts 0, so total matches the rows the filter keeps.
+    const counted = (k: ReportKind, q: SQL) => (kinds.includes(k) ? q : sql`0`)
     const [{ rows }, { rows: [{ total }] }] = await Promise.all([
       db().execute<ReportSel>(sql`select r.kind, r.id, r.body, r.stars, r.user_id, r.user_name, s.slug, s.title, r.n, ${isoSql('r.last')} as last, r.reasons, r.chapter_n
         from (${grouped}) r join ${stories} s on s.id = r.story_id
+        where r.kind in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)})
         order by r.n desc, r.last desc, r.kind, r.id collate "C" limit ${p.pageSize} offset ${(p.page - 1) * p.pageSize}`),
-      db().execute<{ total: number }>(sql`select ((select count(distinct comment_id) from ${commentReports}) + (select count(distinct review_id) from ${reviewReports})
-        + (select count(distinct chapter_id) from ${chapterReports}))::int as total`),
+      db().execute<{ total: number }>(sql`select ((${counted('comment', sql`select count(distinct comment_id) from ${commentReports}`)})
+        + (${counted('review', sql`select count(distinct review_id) from ${reviewReports}`)})
+        + (${counted('chapter', sql`select count(distinct chapter_id) from ${chapterReports}`)}))::int as total`),
     ])
     const out: AdminReport[] = rows.map((r) => ({
       kind: r.kind, id: r.id, body: r.body, stars: r.stars, user: { id: r.user_id, name: r.user_name }, story: { slug: r.slug, title: r.title },
