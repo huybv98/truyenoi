@@ -3,6 +3,7 @@ import { MAX_CHAPTER_N } from '@/lib/api/schemas'
 import { norm } from '@/lib/text'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
+import { getViewer } from '@/server/session'
 import { canReview } from './reviews'
 import { findStoryRow, pageArgs, publishDue, toDetail, toPaginated, toReview, toSummary } from './shared'
 
@@ -20,6 +21,11 @@ export async function queryStories(q: StoryQuery, showAdult = false): Promise<Pa
   const clamp = (v: number | undefined) => (v === undefined ? v : Math.min(v, MAX_CHAPTER_N))
   const { rows, total } = await getRepo().queryStories({ ...q, minChapters: clamp(q.minChapters), maxChapters: clamp(q.maxChapters), showAdult }, sort, p, since)
   return toPaginated(rows.map(toSummary), total, p)
+}
+
+// generateMetadata runs even when the layout shows the 18+ gate instead of the page, so it must not reveal (or count) what the gate hides.
+export async function storyOpenToViewer(slug: string): Promise<boolean> {
+  return (await storyGate(slug, (await getViewer())?.showAdult ?? false)) === 'open'
 }
 
 // What a story's pages show: null for no such story, 'adult' for the 18+ gate (spec 2026-12-13-pwa-18), 'open' otherwise.

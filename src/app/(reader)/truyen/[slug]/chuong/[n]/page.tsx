@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { ComicReader } from '@/components/reader/ComicReader'
 import { TextReader } from '@/components/reader/TextReader'
 import { getChapter as loadChapter } from '@/server/services/chapters'
+import { storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 // generateMetadata and the page both need the chapter; cache() makes it one lookup per request.
@@ -12,6 +13,8 @@ const getChapter = cache(loadChapter)
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
   const { slug, n } = await params
   if (!/^[1-9]\d*$/.test(n)) return {}
+  // Before getChapter, which also counts a view.
+  if (!(await storyOpenToViewer(slug))) return {}
   const chapter = await getChapter(slug, Number(n))
   if (!chapter) return {}
   return {

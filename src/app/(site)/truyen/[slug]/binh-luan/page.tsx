@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CommentList } from '@/components/comments/CommentList'
 import { countChapterComments, listComments } from '@/server/services/comments'
-import { getStory } from '@/server/services/stories'
+import { getStory, storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 // Thin page with ?chapter= variants, so keep it out of the index.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
+  if (!(await storyOpenToViewer(slug))) return {}
   const story = await getStory(slug, null)
   if (!story) return {}
   return { title: `Bình luận ${story.title} · Truyện Ơi`, robots: { index: false } }

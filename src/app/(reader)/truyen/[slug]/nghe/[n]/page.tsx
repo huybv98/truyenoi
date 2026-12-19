@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { AudioPlayer } from '@/components/listen/AudioPlayer'
 import { getAudioNeighbours, getChapter, getChapterAudio as loadAudio } from '@/server/services/chapters'
-import { getStory } from '@/server/services/stories'
+import { getStory, storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 // generateMetadata and the page both need the audio; cache() makes it one lookup per request.
@@ -12,6 +12,7 @@ const getChapterAudio = cache(loadAudio)
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
   const { slug, n } = await params
   if (!/^[1-9]\d*$/.test(n)) return {}
+  if (!(await storyOpenToViewer(slug))) return {}
   if (!(await getChapterAudio(slug, Number(n)))) return {} // the page 404s
   const story = await getStory(slug, null)
   if (!story) return {}

@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ReviewList } from '@/components/reviews/ReviewList'
 import { listReviews } from '@/server/services/reviews'
-import { getStory } from '@/server/services/stories'
+import { getStory, storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 // Thin page that repeats the story page's reviews, so keep it out of the index like the comments page.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
+  if (!(await storyOpenToViewer(slug))) return {}
   const story = await getStory(slug, null)
   if (!story) return {}
   return { title: `Đánh giá ${story.title} · Truyện Ơi`, robots: { index: false } }

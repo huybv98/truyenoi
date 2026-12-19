@@ -6,11 +6,12 @@ import { StoryCard } from '@/components/story/StoryCard'
 import { StoryView } from '@/components/story-page/StoryView'
 import { listChapters } from '@/server/services/chapters'
 import { listReviews } from '@/server/services/reviews'
-import { getRelated, getStory } from '@/server/services/stories'
+import { getRelated, getStory, storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
+  if (!(await storyOpenToViewer(slug))) return {}
   const story = await getStory(slug, null)
   if (!story) return {}
   return {
