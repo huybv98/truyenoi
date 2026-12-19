@@ -1,6 +1,6 @@
 'use client'
 
-import { ChatCircle, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
+import { ChatCircle, Flag, List, Moon, Sun } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
 import { useState, type CSSProperties } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
@@ -13,13 +13,14 @@ import { Paragraph } from './inline'
 import { ChapterEndNav } from './ChapterEndNav'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { TextSettingsPanel } from './TextSettingsPanel'
+import { ChapterReportForm } from './ChapterReportForm'
 import { TocPanel } from './TocPanel'
 import { useChapterChain } from './useChapterChain'
 import { useChapterUrlSync } from './useChapterUrlSync'
 import { useReadProgress } from './useReadProgress'
 
 type TextChapter = Extract<Chapter, { kind: 'text' }>
-type Panel = 'toc' | 'text' | null
+type Panel = 'toc' | 'text' | 'report' | null
 
 // account: the viewer's synced reader settings, so the server render already uses them.
 export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: TextChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
@@ -48,11 +49,12 @@ export function TextReader({ slug, first, total, isLoggedIn, account }: { slug: 
       onSelect: () => { if (dark) update({ bg: lastLight }); else { setLastLight(settings.bg); update({ bg: 'black' }) } },
     },
     { key: 'comments', label: 'Bình luận', icon: <ChatCircle size={20} aria-hidden />, onSelect: () => router.push(`/truyen/${slug}/binh-luan?chapter=${current}`) },
+    { key: 'report', label: 'Báo lỗi', icon: <Flag size={20} aria-hidden />, onSelect: open('report') },
   ]
   const close = () => setPanel(null)
   const panels = panel && (
-    <ReaderPanel title={panel === 'toc' ? 'Mục lục' : 'Chữ và màu'} onClose={close}>
-      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) reset() }} /> : <TextSettingsPanel settings={settings} onChange={update} />}
+    <ReaderPanel title={panel === 'toc' ? 'Mục lục' : panel === 'report' ? 'Báo lỗi chương' : 'Chữ và màu'} onClose={close}>
+      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) reset() }} /> : panel === 'report' ? <ChapterReportForm key={current} slug={slug} n={current} isLoggedIn={isLoggedIn} /> : <TextSettingsPanel settings={settings} onChange={update} />}
     </ReaderPanel>
   )
 

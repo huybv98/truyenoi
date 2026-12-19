@@ -14,7 +14,8 @@ import { tagMethods } from './tags'
 import { TXT } from './data'
 import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
 import { storyBytes } from './usage'
-import { chaptersOf, seedChapters } from './chapters'
+import { chapterRow, chaptersOf, seedChapters } from './chapters'
+import { chapterReportMethods } from './chapter-reports'
 
 const PAGES_PER_CHAPTER = 8
 const DEFAULT_COVER = '/mock/img/c-peaks-0.svg'
@@ -48,7 +49,6 @@ const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   const i = list.findIndex((x) => x.id === row.id)
   if (i >= 0) list[i] = row
 }
-const chapterRow = (id: string) => chaptersOf(id.slice(0, id.lastIndexOf(':'))).find((c) => c.id === id)
 const likeKey = (c: string, u: string) => `${c}|${u}`
 const splitDayKey = (k: string) => { const i = k.lastIndexOf('|'); return { storyId: k.slice(0, i), day: k.slice(i + 1) } }
 // Reads per story on days >= since; YYYY-MM-DD strings compare like dates.
@@ -77,6 +77,7 @@ export const mockRepo: Repo = {
   ...adminStoryMethods,
   ...profileMethods,
   ...tagMethods,
+  ...chapterReportMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -164,6 +165,7 @@ export const mockRepo: Repo = {
     st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
     st().claims = st().claims.filter((c) => c.storyId !== id)
     st().storyTags.delete(id)
+    st().chapterReports = st().chapterReports.filter((r) => !r.chapterId.startsWith(`${id}:`))
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
     for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)
@@ -287,6 +289,7 @@ export const mockRepo: Repo = {
     const s = must(storyRow(c.storyId), `story ${c.storyId}`)
     Object.assign(s, { chapterCount: maxPublishedN(s.id), hasAudio: hasPublishedAudio(s.id) })
     st().notices = st().notices.filter((x) => !(x.kind === 'new_chapter' && x.href === `/truyen/${s.slug}/chuong/${c.n}`))
+    st().chapterReports = st().chapterReports.filter((r) => r.chapterId !== id)
   },
   async getChapterBody(story, ch): Promise<ChapterBody> {
     if (story.type === 'text') return { paragraphs: ch.paragraphs ?? Array.from({ length: 6 }, (_, i) => TXT[(ch.n + i) % TXT.length]) }
@@ -449,6 +452,7 @@ export const mockRepo: Repo = {
     const chapters = stories.reduce((n, s) => n + chaptersOf(s.id).length, 0)
     const pending = stories.filter((s) => s.moderation === 'pending').length + st().applications.filter((a) => a.status === 'pending').length
       + new Set(st().reports.map((r) => r.commentId)).size + new Set(st().reviewReports.map((r) => r.reviewId)).size
+      + new Set(st().chapterReports.map((r) => r.chapterId)).size
       + st().claims.filter((c) => c.status === 'open').length
     return { users: st().users.length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size, pending }
   },

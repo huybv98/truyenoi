@@ -19,6 +19,7 @@ import { GET as overviewRoute } from '@/app/api/v1/admin/overview/route'
 import { PATCH as patchAuthorStory } from '@/app/api/v1/author/stories/[id]/route'
 import { POST as createGenreRoute, PUT as reorderGenresRoute } from '@/app/api/v1/admin/genres/route'
 import { DELETE as deleteGenreRoute, PATCH as renameGenreRoute } from '@/app/api/v1/admin/genres/[slug]/route'
+import { POST as reportChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]/reports/route'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 
@@ -41,6 +42,15 @@ it('mod xử lý được hàng đợi báo cáo: xem, ẩn kèm khóa, bỏ qua
   expect((await listUsersRoute(new Request('http://x/?q=a'))).status).toBe(200)
   expect((await unmuteRoute(req('DELETE'), idCtx(writer))).status).toBe(204)
   expect(await getRepo().findMutedUntil(writer)).toBeNull()
+})
+it('mod đóng báo lỗi chương ở hàng đợi, không ẩn được chương', async () => {
+  const ctx = { params: Promise.resolve({ slug: 'kiem-tam-van-dao', n: '4' }) }
+  expect((await reportChapterRoute(req('POST', { reason: 'typo', note: 'Sai tên' }), ctx)).status).toBe(204)
+  expect((await reportChapterRoute(req('POST', { reason: 'typo' }), ctx)).status).toBe(409)
+  expect((await reportChapterRoute(req('POST', { reason: 'khong-co' }), ctx)).status).toBe(400)
+  expect((await hideRoute(req('POST', { mute: false }), itemCtx('chapter', 'kiem-tam-id:4'))).status).toBe(400)
+  expect((await dismissRoute(req('POST'), itemCtx('chapter', 'kiem-tam-id:4'))).status).toBe(204)
+  expect((await dismissRoute(req('POST'), itemCtx('chapter', 'kiem-tam-id:4'))).status).toBe(409)
 })
 it('mod duyệt và từ chối truyện', async () => {
   const id = (n: string) => getRepo().insertStory({ slug: n, title: n, type: 'text', status: 'ongoing', translated: false, description: '', summary: '', genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'minh-an', name: 'Minh An' }, now: new Date().toISOString(), moderation: 'pending' })

@@ -1,5 +1,6 @@
 import type { AdminReport, ReportKind } from '@/lib/api/types'
 import type { ClaimRow, Repo } from '@/server/repo'
+import { chapterReportItems, dropChapterReports } from './chapter-reports'
 import { cp, must, pageOf, pushNotice, recount, st, storyRow } from './state'
 
 interface Report { userId: string; reason: string; createdAt: string }
@@ -32,11 +33,14 @@ function reported(): AdminReport[] {
     const r = st().reviews.find((x) => x.id === id)
     if (r) out.push(toReport('review', r, r.stars, list))
   }
+  out.push(...chapterReportItems())
   return out.sort((a, b) => b.reportCount - a.reportCount || cmp(b.lastReportedAt, a.lastReportedAt) || cmp(a.kind, b.kind) || cmp(a.id, b.id))
 }
 
 // Same steps as the Postgres repo's hideReported; returns the writer, or null when nothing was hidden.
 function hide(kind: ReportKind, id: string): string | null {
+  // A chapter is never deleted from the report queue; its author fixes it (the service refuses before this).
+  if (kind === 'chapter') return null
   if (kind === 'comment') {
     const c = st().comments.find((x) => x.id === id)
     if (!c || !st().reports.some((r) => r.commentId === id)) return null
@@ -66,6 +70,7 @@ export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'di
     return true
   },
   async dismissReports(kind, id) {
+    if (kind === 'chapter') return dropChapterReports(id)
     const before = st().reports.length + st().reviewReports.length
     if (kind === 'comment') st().reports = st().reports.filter((r) => r.commentId !== id)
     else st().reviewReports = st().reviewReports.filter((r) => r.reviewId !== id)

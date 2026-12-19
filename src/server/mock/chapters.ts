@@ -26,3 +26,6 @@ export function chaptersOf(storyId: string): ChapterRow[] {
   }
   return list
 }
+
+// Mock chapter ids are `${storyId}:${n}`, so the story's list is found without a scan.
+export const chapterRow = (id: string) => chaptersOf(id.slice(0, id.lastIndexOf(':'))).find((c) => c.id === id)

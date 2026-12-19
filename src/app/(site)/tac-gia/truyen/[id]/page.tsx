@@ -3,21 +3,23 @@ import Link from 'next/link'
 import { pageParam } from '@/lib/params'
 import { vnShort } from '@/lib/schedule'
 import { CancelSchedule } from '@/components/author/CancelSchedule'
+import { ChapterReports } from '@/components/author/ChapterReports'
 import { DeleteChapterButton, DeleteStoryButton } from '@/components/author/DeleteButtons'
 import { Crumbs } from '@/components/author/Crumbs'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
 import { previewUrl } from '@/server/preview-url'
 import { getAuthorDashboard, getAuthorStory, listAuthorChapters } from '@/server/services/author'
+import { listChapterReports } from '@/server/services/chapter-reports'
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Quản lý truyện · Truyện Ơi', robots: { index: false, follow: false } }
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string }> }) {
-  const [{ id }, { trang }] = await Promise.all([params, searchParams])
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ trang?: string; baoloi?: string }> }) {
+  const [{ id }, { trang, baoloi }] = await Promise.all([params, searchParams])
   const pageNo = pageParam(trang)
   const viewer = await requireViewer(`/tac-gia/truyen/${id}`, 'author')
-  const [story, list, dash] = await Promise.all([getAuthorStory(id, viewer), listAuthorChapters(id, viewer, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer)])
+  const [story, list, dash, reports] = await Promise.all([getAuthorStory(id, viewer), listAuthorChapters(id, viewer, { page: pageNo, pageSize: 20 }), getAuthorDashboard(viewer), listChapterReports(id, viewer)])
   // Admins may open stories they do not own; those are absent from their dashboard, so the cover URL is built from the key.
   const summary = dash.stories.find((s) => s.id === id)
   const drafts = summary?.draftCount ?? 0
@@ -39,6 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </div>
         </div>
       </div>
+      <ChapterReports reports={reports} highlight={baoloi} />
       <div className="flex items-baseline justify-between pt-5 pb-2"><h2 className="text-base font-bold">Các chương</h2><span className="text-xs text-mu">{published} đã đăng · {drafts} nháp</span></div>
       {/* Full window width: two columns of chapters on wide screens; the first row of each column has no hairline. */}
       {list.items.length === 0 ? <p className="text-sm text-mu">Chưa có chương nào.</p> : (

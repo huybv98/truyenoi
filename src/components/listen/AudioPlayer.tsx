@@ -1,10 +1,11 @@
 'use client'
 
-import { ArrowCounterClockwise, ArrowClockwise, CaretLeft, ChatCircle, List, Pause, Play, SkipBack, SkipForward, Timer as TimerIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowClockwise, CaretLeft, ChatCircle, Flag, List, Pause, Play, SkipBack, SkipForward, Timer as TimerIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Cover } from '@/components/story/Cover'
+import { ChapterReportForm } from '@/components/reader/ChapterReportForm'
 import { ReaderPanel } from '@/components/reader/ReaderShell'
 import { Slider } from '@/components/ui/slider'
 import type { ChapterAudio } from '@/lib/api/types'
@@ -30,6 +31,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(startSec)
   const [toc, setToc] = useState(false)
+  const [reporting, setReporting] = useState(false)
   // Keyed by url so a different chapter's audio starts without the previous error.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const [buffering, setBuffering] = useState(false)
@@ -131,8 +133,10 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
           <button type="button" className={pill} onClick={() => setRate(nextRate(rate))}>Tốc độ {rate}x</button>
           <button type="button" className={pill} onClick={() => setTimer(nextTimer(timer))}><TimerIcon size={14} aria-hidden /> Hẹn giờ: {TIMER_LABEL[timer]}</button>
           <Link href={`/truyen/${slug}/binh-luan?chapter=${n}`} className={pill}><ChatCircle size={14} aria-hidden /> Bình luận</Link>
+          <button type="button" className={pill} onClick={() => setReporting(true)}><Flag size={14} aria-hidden /> Báo lỗi chương</button>
         </div>
       </div>
+      {reporting && <ReaderPanel title="Báo lỗi chương" onClose={() => setReporting(false)}><ChapterReportForm key={n} slug={slug} n={n} isLoggedIn={isLoggedIn} /></ReaderPanel>}
       {toc && <ReaderPanel title={`Danh sách chương · ${total} chương`} onClose={() => setToc(false)}><ListenToc slug={slug} current={n} total={total} onClose={() => setToc(false)} /></ReaderPanel>}
     </div>
   )

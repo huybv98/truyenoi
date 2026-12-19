@@ -102,7 +102,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         quick={{ action: 'dismiss', label: 'Bỏ qua' }}
         confirm={{ action: 'hide', label: 'Ẩn', description: 'Nội dung bị xóa hẳn, không khôi phục được; bình luận gốc mất cả các trả lời.', mute: true }}
         pager={pager(reports, 'baocao', 'Phân trang báo cáo')}
-        rows={reports.items.map((r) => ({
+        rows={reports.items.map((r) => r.kind === 'chapter' ? {
+          // A reported chapter is the author's to fix: the queue only closes its reports.
+          id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, name: r.body, quickLabel: 'Đã sửa', noConfirm: true,
+          cells: [
+            'Chương',
+            <div key="b" className="max-w-96 min-w-64 whitespace-pre-line">{r.body}<div className="mt-1 text-xs text-mu">Lý do: {r.reasons.join(' · ')}</div></div>,
+            r.user.name,
+            <Link key="s" href={`/truyen/${r.story.slug}/chuong/${r.chapterN}`} className={LINK}>{r.story.title}</Link>,
+            r.reportCount, day(r.lastReportedAt),
+          ],
+        } : {
           id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, name: `${r.kind === 'comment' ? 'bình luận' : 'đánh giá'} của ${r.user.name}`,
           cells: [
             r.kind === 'comment' ? 'Bình luận' : 'Đánh giá',
@@ -115,7 +125,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             <Link key="s" href={`/truyen/${r.story.slug}/${r.kind === 'comment' ? 'binh-luan' : 'danh-gia'}`} className={LINK}>{r.story.title}</Link>,
             r.reportCount, day(r.lastReportedAt),
           ],
-        }))}
+        })}
       />
       {claims && <ActionQueue
         title="Khiếu nại bản quyền" empty="Không có khiếu nại nào đang mở." base="/api/v1/admin/copyright-claims" testId="claim-row"

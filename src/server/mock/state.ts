@@ -1,6 +1,6 @@
 import type { AdminUser, Genre, Notification, ReaderSettings, Tag } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
-import type { ApplicationRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
+import type { ApplicationRow, ChapterReportRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'
 
 // In-memory store behind the mock Repo, shared by its method modules.
@@ -13,6 +13,7 @@ export interface State {
   reports: ReportRow[]
   reviews: ReviewRow[]
   reviewReports: ReviewReportRow[]
+  chapterReports: ChapterReportRow[]
   dailyViews: Map<string, number> // `${storyId}|${day}`
   users: Omit<AdminUser, 'mutedUntil'>[] // mutedUntil comes from mutes
   applications: ApplicationRow[]
@@ -53,6 +54,7 @@ function initState(): State {
     reports: mockDb.commentReports.map((r) => ({ ...r })),
     reviews: mockDb.reviews.map((r) => cp(r)),
     reviewReports: mockDb.reviewReports.map((r) => ({ ...r })),
+    chapterReports: [],
     dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
     users: mockDb.users.map((u) => ({ ...u })),
     applications: mockDb.authorApplications.map((a) => ({ ...a })),

@@ -12,11 +12,12 @@ import { reportMethods } from './reports'
 import { reviewMethods } from './reviews'
 import { storyMethods } from './stories'
 import { tagMethods } from './tags'
+import { chapterReportMethods } from './chapter-reports'
 import { uploadMethods } from './uploads'
 import { userMethods } from './users'
 import { usageMethods } from './usage'
 
 // One plain object, so tests can spy on a method the same way they do on mockRepo.
 export const pgRepo: Repo = {
-  ...storyMethods, ...chapterMethods, ...commentMethods, ...reviewMethods, ...libraryMethods, ...notificationMethods, ...userMethods, ...usageMethods, ...uploadMethods, ...rateLimitMethods, ...applicationMethods, ...reportMethods, ...claimMethods, ...genreMethods, ...adminStoryMethods, ...tagMethods,
+  ...storyMethods, ...chapterMethods, ...commentMethods, ...reviewMethods, ...libraryMethods, ...notificationMethods, ...userMethods, ...usageMethods, ...uploadMethods, ...rateLimitMethods, ...applicationMethods, ...reportMethods, ...claimMethods, ...genreMethods, ...adminStoryMethods, ...tagMethods, ...chapterReportMethods,
 }

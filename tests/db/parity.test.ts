@@ -319,3 +319,25 @@ it('tag: trang truyện, gợi ý, lọc và ghi giống nhau', async () => {
     expect(slugs(await pgRepo.queryStories({ tag }, 'views', { page: 1, pageSize: 50 }))).toEqual(slugs(await mockRepo.queryStories({ tag }, 'views', { page: 1, pageSize: 50 })))
   }
 })
+it('báo lỗi chương: hàng đợi, danh sách của tác giả, thông báo một lần mỗi ngày và đóng giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const at = (m: number) => `2026-12-13T0${m}:00:00.000Z`
+    const notice = (now: string) => ({ userId: 'u1', text: 'Chương bị báo lỗi', href: '/tac-gia/truyen/kiem-tam-id?baoloi=kiem-tam-id:2', now, since: '2026-12-12T17:00:00.000Z' })
+    const added = [
+      await r.insertChapterReport({ chapterId: 'kiem-tam-id:2', userId: 'u-kiem-khach', reason: 'typo', note: 'Sai tên', createdAt: at(1) }, notice(at(1))),
+      await r.insertChapterReport({ chapterId: 'kiem-tam-id:2', userId: 'u-lam-nhi', reason: 'order', note: null, createdAt: at(2) }, notice(at(2))),
+      await r.insertChapterReport({ chapterId: 'kiem-tam-id:2', userId: 'u-kiem-khach', reason: 'other', note: null, createdAt: at(3) }, notice(at(3))),
+      await r.insertChapterReport({ chapterId: 'kiem-tam-id:5', userId: 'u-kiem-khach', reason: 'media', note: null, createdAt: at(1) }, null),
+    ]
+    const sent = (await r.listNotificationPage('u1', { page: 1, pageSize: 50 })).rows.filter((x) => x.href.includes('baoloi')).map((x) => [x.text, x.href, x.createdAt])
+    const before = [await r.queryReports({ page: 1, pageSize: 50 }), await r.listChapterReports('kiem-tam-id'), (await r.adminCounts()).pending]
+    const closed = [await r.dismissReports('chapter', 'kiem-tam-id:2'), await r.dismissReports('chapter', 'kiem-tam-id:2'), await r.hideReported('chapter', 'kiem-tam-id:5', null)]
+    await r.deleteChapter('kiem-tam-id:5')
+    return [added, sent, before, closed, await r.listChapterReports('kiem-tam-id'), (await r.adminCounts()).pending]
+  }
+  const pg = await run(pgRepo)
+  expect(await run(mockRepo)).toEqual(pg)
+  expect(pg[0]).toEqual([true, true, false, true])
+  expect(pg[1]).toHaveLength(1)
+  expect(pg[3]).toEqual([true, false, false])
+})

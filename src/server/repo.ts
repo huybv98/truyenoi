@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorRef, ChapterAudio, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@/lib/api/types'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -17,6 +17,7 @@ export interface ChapterRow {
 export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId: string; parentId: string | null }
 export interface ReportRow { commentId: string; userId: string; reason: string; createdAt: string }
 export type ReviewRow = Review & { storyId: string }
+export interface ChapterReportRow { chapterId: string; userId: string; reason: ChapterReportReason; note: string | null; createdAt: string }
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
 export interface ProgressStep { mode: ReadMode; n: number; positionSec: number; force: boolean; at: string }
 export interface ProgressRow { read: number | null; listen: number | null; listenPositionSec: number | null; lastReadAt: string | null }
@@ -135,6 +136,11 @@ export interface Repo {
   hideReported(kind: ReportKind, id: string, muteUntil: string | null): Promise<boolean>
   dismissReports(kind: ReportKind, id: string): Promise<boolean> // drops the item's reports; false when there were none
   findMutedUntil(userId: string): Promise<string | null>
+  // Chapter error reports (kind 'chapter' above: hideReported never deletes a chapter, dismissReports closes its reports).
+  // Locks the chapter row first, so reports racing on one chapter send its owner one notice: `notice` goes out unless that
+  // user already has a notice with the same href created at or after `since`. false when this user already has an open report.
+  insertChapterReport(r: ChapterReportRow, notice: (NewNotice & { since: string }) | null): Promise<boolean>
+  listChapterReports(storyId: string): Promise<AuthorChapterReport[]> // chapters with open reports: latest report first, then n
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
   setFollowing(userId: string, storyId: string, on: boolean): Promise<void> // followers ± 1 only when state changes

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChatCircle, GearSix, List } from '@phosphor-icons/react/dist/ssr'
+import { ChatCircle, Flag, GearSix, List } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
 import { useState, type CSSProperties } from 'react'
 import type { Chapter, ReaderSettings } from '@/lib/api/types'
@@ -13,6 +13,7 @@ import { ComicSettingsPanel } from './ComicSettingsPanel'
 import { CBG, COMIC_WIDTHS } from '@/lib/reader-settings'
 import { useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
+import { ChapterReportForm } from './ChapterReportForm'
 import { TocPanel } from './TocPanel'
 import { useChapterChain } from './useChapterChain'
 import { useChapterUrlSync } from './useChapterUrlSync'
@@ -20,7 +21,7 @@ import { useNextPrefetch } from './useNextPrefetch'
 import { useReadProgress } from './useReadProgress'
 
 type ComicChapter = Extract<Chapter, { kind: 'comic' }>
-type Panel = 'toc' | 'settings' | null
+type Panel = 'toc' | 'settings' | 'report' | null
 
 // account: the viewer's synced reader settings, so the server render already uses them (page mode included).
 export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug: string; first: ComicChapter; total: number; isLoggedIn: boolean; account: ReaderSettings | null }) {
@@ -48,11 +49,12 @@ export function ComicReader({ slug, first, total, isLoggedIn, account }: { slug:
     { key: 'toc', label: 'Mục lục', icon: <List size={20} aria-hidden />, onSelect: open('toc') },
     { key: 'settings', label: 'Cài đặt đọc', icon: <GearSix size={20} aria-hidden />, onSelect: open('settings') },
     { key: 'comments', label: 'Bình luận', icon: <ChatCircle size={20} aria-hidden />, onSelect: () => router.push(`/truyen/${slug}/binh-luan?chapter=${current}`) },
+    { key: 'report', label: 'Báo lỗi', icon: <Flag size={20} aria-hidden />, onSelect: open('report') },
   ]
   const close = () => setPanel(null)
   const panels = panel && (
-    <ReaderPanel title={panel === 'toc' ? 'Mục lục' : 'Cài đặt đọc'} onClose={close}>
-      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) { reset(); setEpoch((e) => e + 1) } }} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
+    <ReaderPanel title={panel === 'toc' ? 'Mục lục' : panel === 'report' ? 'Báo lỗi chương' : 'Cài đặt đọc'} onClose={close}>
+      {panel === 'toc' ? <TocPanel slug={slug} current={current} total={total} onClose={close} onJump={(n) => { if (n === first.n) { reset(); setEpoch((e) => e + 1) } }} /> : panel === 'report' ? <ChapterReportForm key={current} slug={slug} n={current} isLoggedIn={isLoggedIn} /> : <ComicSettingsPanel settings={settings} onChange={update} />}
     </ReaderPanel>
   )
 

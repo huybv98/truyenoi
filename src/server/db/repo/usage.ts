@@ -12,6 +12,7 @@ export const usageMethods: Pick<Repo, 'adminCounts' | 'storageUsed' | 'dbSizeByt
       (select count(*)::int from chapters) as chapters, (select count(distinct author_id)::int from stories) as authors,
       ((select count(*) from stories where moderation = 'pending') + (select count(*) from author_applications where status = 'pending')
         + (select count(distinct comment_id) from comment_reports) + (select count(distinct review_id) from review_reports)
+        + (select count(distinct chapter_id) from chapter_reports)
         + (select count(*) from copyright_claims where status = 'open'))::int as pending`)
     return r
   },

@@ -70,3 +70,11 @@ it('hộp không có ô khóa thì POST không body; lỗi máy chủ hiện tro
   expect(apiFetch.mock.calls[0]).toEqual(['/api/v1/admin/copyright-claims/k1/remove', expect.anything(), { method: 'POST' }])
   expect(screen.getAllByTestId('claim-row')).toHaveLength(1)
 })
+it('dòng báo lỗi chương: nút "Đã sửa" chạy dismiss, không có nút Ẩn', async () => {
+  render(reports([{ id: 'chapter/k:3', path: 'chapter/k%3A3', name: 'Chương 3: A', cells: ['Chương', 'Chương 3: A'], quickLabel: 'Đã sửa', noConfirm: true }]))
+  const row = screen.getByTestId('report-row')
+  expect(within(row).queryByRole('button', { name: 'Ẩn' })).toBeNull()
+  fireEvent.click(within(row).getByRole('button', { name: 'Đã sửa' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/reports/chapter/k%3A3/dismiss')
+})

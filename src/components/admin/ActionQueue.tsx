@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 
 // path is the row's part of the URL below base, already encoded; name is what the confirm dialog calls the row.
-export interface ActionRow { id: string; path: string; name: string; cells: ReactNode[] }
+// quickLabel renames the harmless action for this row; noConfirm leaves the row without the confirmed one.
+export interface ActionRow { id: string; path: string; name: string; cells: ReactNode[]; quickLabel?: string; noConfirm?: boolean }
 interface QuickAction { action: string; label: string }
 // mute adds the "lock the writer's comments" box and sends { mute } as the body.
 interface ConfirmAction extends QuickAction { description: string; mute?: boolean }
@@ -57,8 +58,8 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
                 <tr key={r.id} data-testid={testId} className="border-t border-bd align-top">
                   {r.cells.map((c, i) => <td key={columns[i]} className="px-3 py-2">{c}</td>)}
                   <td className="px-3 py-2">
-                    <Button variant="outline" size="sm" disabled={busy} onClick={() => { setErr(''); void run(r, quick.action, undefined, setErr) }}>{quick.label}</Button>{' '}
-                    <Button variant="destructive" size="sm" disabled={busy} onClick={() => ask(r)}>{confirm.label}</Button>
+                    <Button variant="outline" size="sm" disabled={busy} onClick={() => { setErr(''); void run(r, quick.action, undefined, setErr) }}>{r.quickLabel ?? quick.label}</Button>
+                    {!r.noConfirm && <>{' '}<Button variant="destructive" size="sm" disabled={busy} onClick={() => ask(r)}>{confirm.label}</Button></>}
                   </td>
                 </tr>
               ))}

@@ -115,9 +115,14 @@ export interface AuthorApplicationInput { penName: string; intro: string; sample
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } }
 export interface AdminStory extends StorySummary { moderation: Moderation; moderationNote: string | null; bannerUrl: string | null } // bannerUrl thêm 2026-12-19
-export type ReportKind = 'comment' | 'review';
+export type ReportKind = 'comment' | 'review' | 'chapter'; // chapter: báo lỗi chương (thêm 2026-12-19)
+// Lý do báo lỗi chương: typo sai chính tả, missing thiếu/lặp nội dung, order sai thứ tự, media ảnh/audio lỗi, other khác.
+export type ChapterReportReason = 'typo' | 'missing' | 'order' | 'media' | 'other';
+export interface ChapterReportInput { reason: ChapterReportReason; note?: string | null } // note tối đa 500 ký tự
+// Báo lỗi đang mở của một chương, cho chủ truyện; không kèm người báo. items mới nhất trước.
+export interface AuthorChapterReport { chapterId: string; n: number; title: string; reportCount: number; lastReportedAt: string; items: { reason: ChapterReportReason; note: string | null; createdAt: string }[] }
 // Một dòng cho mỗi nội dung bị báo cáo. body cắt 200 ký tự; stars chỉ có ở review; reasons: tối đa 3 lý do mới nhất.
-export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[] }
+export interface AdminReport { kind: ReportKind; id: string; body: string; stars: number | null; user: { id: string; name: string }; story: { slug: string; title: string }; reportCount: number; lastReportedAt: string; reasons: string[]; chapterN?: number } // kind chapter: body "Chương n: tên", user là tác giả, chapterN có
 export type ClaimStatus = 'open' | 'removed' | 'dismissed'; // removed: truyện đã bị gỡ
 // họ tên 2–100, email, mô tả 10–2000 ký tự, link bằng chứng http(s) không bắt buộc, confirm phải true
 export interface CopyrightClaimInput { name: string; email: string; description: string; evidenceUrl?: string | null; confirm: boolean }

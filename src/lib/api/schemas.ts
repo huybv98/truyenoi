@@ -7,7 +7,8 @@ const storyType = z.enum(['text', 'comic'])
 const storyStatus = z.enum(['ongoing', 'completed'])
 const role = z.enum(['reader', 'author', 'mod', 'admin'])
 export const moderationSchema = z.enum(['pending', 'approved', 'rejected'])
-export const reportKindSchema = z.enum(['comment', 'review'])
+export const reportKindSchema = z.enum(['comment', 'review', 'chapter'])
+export const chapterReportReasonSchema = z.enum(['typo', 'missing', 'order', 'media', 'other'])
 export const claimStatusSchema = z.enum(['open', 'removed', 'dismissed'])
 export const copyrightClaimSchema: z.ZodType<CopyrightClaim> = z.object({ id: z.string(), status: claimStatusSchema, createdAt: z.string() })
 
@@ -131,3 +132,10 @@ export const chapterInputSchema = z.object({
   pageKeys: z.array(uploadKeySchema('page')).max(MAX_CHAPTER_PAGES, `Tối đa ${MAX_CHAPTER_PAGES} trang mỗi chương`).optional(),
 }) satisfies z.ZodType<ChapterInput>
 export const profileInputSchema = z.object({ name: z.string().optional(), avatarKey: uploadKeySchema('avatar').nullable().optional() }) satisfies z.ZodType<ProfileInput>
+
+// Added 2026-12-19 (chapter error reports).
+export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: z.string().max(2000).nullable().optional() })
+export const authorChapterReportSchema = z.object({
+  chapterId: z.string(), n: z.number(), title: z.string(), reportCount: z.number(), lastReportedAt: z.string(),
+  items: z.array(z.object({ reason: chapterReportReasonSchema, note: z.string().nullable(), createdAt: z.string() })),
+})

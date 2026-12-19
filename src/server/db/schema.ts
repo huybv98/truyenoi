@@ -244,6 +244,18 @@ export const reviewReports = pgTable('review_reports', {
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.reviewId, t.userId] })])
 
+// One open error report per reader per chapter; the owner or a moderator closing it deletes the rows (spec 2026-12-19 B4).
+export const chapterReports = pgTable('chapter_reports', {
+  chapterId: text().notNull().references(() => chapters.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reason: text({ enum: ['typo', 'missing', 'order', 'media', 'other'] }).notNull(),
+  note: text(),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.chapterId, t.userId] }),
+  check('chapter_reports_reason_check', sql`${t.reason} in ('typo','missing','order','media','other')`),
+])
+
 export const follows = pgTable('follows', {
   userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
   storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
