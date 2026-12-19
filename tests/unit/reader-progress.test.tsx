@@ -1,4 +1,5 @@
 import { act, render, renderHook } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChapterChain } from '@/components/reader/useChapterChain'
 import { useReadProgress } from '@/components/reader/useReadProgress'
@@ -72,6 +73,22 @@ describe('useReadProgress', () => {
     act(() => { result.current({ page: 3 }) })
     act(() => { vi.advanceTimersByTime(2000) })
     expect(bodies().slice(2)).toEqual([{ mode: 'read', n: 2 }, { mode: 'read', n: 2, page: 3 }])
+  })
+  it('trang đặt từ effect của con khi mở chương không bị effect của cha xoá mất', () => {
+    const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string))
+    // ComicPager reports its first page from its own effect, which React runs before the parent's.
+    function Pager({ onPage }: { onPage: (p: { page: number }) => void }) {
+      useEffect(() => { onPage({ page: 3 }) }, [onPage])
+      return null
+    }
+    function Reader() {
+      const setPlace = useReadProgress('s', 1, true)
+      return <Pager onPage={setPlace} />
+    }
+    render(<Reader />)
+    act(() => { vi.advanceTimersByTime(5000) })
+    expect(bodies().every((b) => b.page === 3)).toBe(true)
+    expect(bodies().at(-1)).toEqual({ mode: 'read', n: 1, page: 3 })
   })
   it('khách lưu vị trí trong chương trên máy', () => {
     const { result } = renderHook(() => useReadProgress('s', 7, false))

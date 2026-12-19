@@ -43,7 +43,9 @@ export function useReadProgress(slug: string, n: number, isLoggedIn: boolean): (
   }, [send])
 
   useEffect(() => {
-    cur.current = { slug, n, isLoggedIn, place: {} }
+    // Keep the place unless the chapter changed: child effects (ComicPager's first page) run before this one and set it.
+    const same = cur.current.slug === slug && cur.current.n === n
+    cur.current = { slug, n, isLoggedIn, place: same ? cur.current.place : {} }
     queue()
   }, [slug, n, isLoggedIn, queue])
 
