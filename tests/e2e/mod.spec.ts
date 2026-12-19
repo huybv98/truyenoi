@@ -20,11 +20,14 @@ test.describe('điều hành viên', () => {
 
   test('thấy màn Kiểm duyệt rút gọn và bỏ qua được báo cáo', async ({ page, context, baseURL }, info) => {
     const body = `E2E mod ${info.project.name} ${Date.now()}`
-    await asRole(context, baseURL!, 'reader')
+    // Posted from the mod account: it has its own comment budget (backend: 5 a minute), apart from the reader and author
+    // accounts reports.spec posts from in the same run. A reader reports it.
+    await asRole(context, baseURL!, 'mod')
     const res = await page.request.post(`/api/v1/stories/${SLUG}/comments`, { data: { body } })
     expect(res.status()).toBe(201)
     const { id } = await res.json()
     leftover = id
+    await asRole(context, baseURL!, 'reader')
     expect((await page.request.post(`/api/v1/comments/${id}/report`, { data: { reason: 'E2E mod báo cáo' } })).status()).toBe(204)
 
     await asRole(context, baseURL!, 'mod')
