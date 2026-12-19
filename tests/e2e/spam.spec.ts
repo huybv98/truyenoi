@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { asRole } from './roles'
 
-test('bình luận trùng nguyên văn vừa gửi hoặc nhiều link bị từ chối kèm lý do', async ({ page }, info) => {
-  // Unique per project and run: both projects share the reader account, and a reused server keeps earlier comments.
-  const body = `Chống spam ${info.project.name} ${Date.now()}`
+test('bình luận trùng nguyên văn vừa gửi hoặc nhiều link bị từ chối kèm lý do', async ({ page, context, baseURL }, info) => {
+  // Web only, from the admin account: its three posts must not eat the reader's comment budget (backend: 5 a minute),
+  // which story.spec and reader-text.spec spend in the same minute. Unique per run: a reused server keeps old comments.
+  test.skip(info.project.name !== 'web')
+  await asRole(context, baseURL!, 'admin')
+  const body = `Chống spam ${Date.now()}`
   await page.goto('/truyen/kiem-tam-van-dao/binh-luan')
   const box = page.getByPlaceholder('Viết bình luận…')
   await box.fill(body)
