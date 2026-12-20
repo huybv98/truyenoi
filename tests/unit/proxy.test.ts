@@ -32,3 +32,28 @@ it('backend: chỉ cookie phiên Better Auth cho qua, cookie vai trò giả thì
   expect(loc('/', '__Secure-better-auth.session_token=abc')).toBeNull()
   expect(loc('/', 'mock_role=admin')).toBe('http://x/dang-nhap')
 })
+
+const csp = (path: string, cookie?: string) => proxy(req(path, cookie)).headers.get('content-security-policy')
+
+it('trang có CSP: chặn script lạ, iframe, object; cho host media, upload, Sentry, Cloudflare', () => {
+  vi.stubEnv('MOCK', '1')
+  vi.stubEnv('MEDIA_BASE_URL', 'https://media.truyenoi.vn/')
+  vi.stubEnv('S3_ENDPOINT', 'https://acc.r2.cloudflarestorage.com')
+  vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', 'https://k@o1.ingest.sentry.io/2')
+  const p = Object.fromEntries((csp('/', 'mock_role=reader') ?? '').split('; ').map((d) => [d.split(' ')[0], d]))
+  expect(p['script-src']).toBe("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com")
+  expect(p['frame-ancestors']).toBe("frame-ancestors 'none'")
+  expect(p['object-src']).toBe("object-src 'none'")
+  expect(p['base-uri']).toBe("base-uri 'self'")
+  expect(p['img-src']).toContain('https://media.truyenoi.vn')
+  expect(p['media-src']).toBe("media-src 'self' blob: https://media.truyenoi.vn")
+  expect(p['connect-src']).toBe("connect-src 'self' blob: https://acc.r2.cloudflarestorage.com https://o1.ingest.sentry.io https://cloudflareinsights.com")
+})
+
+it('CSP cả trên trang công khai; thiếu env thì bỏ host đó, không hỏng header', () => {
+  vi.stubEnv('MEDIA_BASE_URL', '')
+  vi.stubEnv('S3_ENDPOINT', 'khong-phai-url')
+  vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '')
+  expect(csp('/dang-nhap')).toContain("media-src 'self' blob:;")
+  expect(csp('/thong-tin/lien-he')).toContain("connect-src 'self' blob: https://cloudflareinsights.com;")
+})
