@@ -51,6 +51,8 @@ export interface ComicChapter extends ChapterBase { kind: 'comic'; pages: { url:
 export type Chapter = TextChapter | ComicChapter;
 
 export interface ChapterAudio { n: number; url: string; durationSec: number; sizeBytes: number; narrator: string }
+// GET /stories/{slug}/chapters/{n}/audio (thêm 2026-12-20): tên chương và chương trước/sau có audio, để trình phát tự sang chương
+export interface ChapterAudioWithNav extends ChapterAudio { title: string; prevN: number | null; nextN: number | null }
 
 export interface Comment {
   id: string; user: { id: string; name: string; avatarUrl: string | null };

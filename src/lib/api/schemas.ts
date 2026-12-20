@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from '@/lib/reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -73,6 +73,11 @@ export const chapterSchema: z.ZodType<Chapter> = z.discriminatedUnion('kind', [
 ])
 
 export const chapterAudioSchema: z.ZodType<ChapterAudio> = z.object({ n: z.number(), url: z.string(), durationSec: z.number(), sizeBytes: z.number(), narrator: z.string() })
+// Added 2026-12-20: a server without the fields gives an untitled chapter with no neighbours.
+export const chapterAudioWithNavSchema: z.ZodType<ChapterAudioWithNav, unknown> = z.object({
+  n: z.number(), url: z.string(), durationSec: z.number(), sizeBytes: z.number(), narrator: z.string(),
+  title: z.string().default(''), prevN: z.number().nullable().default(null), nextN: z.number().nullable().default(null),
+})
 
 export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
   id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),

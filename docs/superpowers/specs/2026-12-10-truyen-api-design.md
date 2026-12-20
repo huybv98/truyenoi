@@ -176,7 +176,7 @@ Truyện 18+ (`adult: true`, thêm 2026-12-13) không có trong `/home` (mọi m
 | GET | `/stories/{slug}/related` | guest | `StorySummary[]` tối đa 10, cùng tác giả trước rồi cùng thể loại | Chỉ hàm |
 | GET | `/stories/{slug}/chapters` | guest | `Paginated<ChapterListItem>`; query `q` (số hoặc tên, không dấu), `sort=asc|desc` (mặc định asc), `page`, `pageSize` (mặc định 50) | Có |
 | GET | `/stories/{slug}/chapters/{n}` | guest | `Chapter`; chương VIP chưa mở khóa trả 403 `FORBIDDEN` (P2) | Có (nối chương khi cuộn) |
-| GET | `/stories/{slug}/chapters/{n}/audio` | guest | `ChapterAudio`; 404 nếu chương không có audio | Chỉ hàm |
+| GET | `/stories/{slug}/chapters/{n}/audio` | guest | `ChapterAudioWithNav` = `ChapterAudio` + `title`, `prevN`, `nextN` (chương trước/sau có audio; thêm 2026-12-20, client mặc định `''`, `null`, `null` khi thiếu); 404 nếu chương không có audio | Chỉ hàm |
 | GET | `/genres` | guest | `Genre[]` | Chỉ hàm |
 | GET | `/authors?q=` | guest | `AuthorRef[]` tối đa 10, gợi ý ô Tác giả | Có |
 | GET | `/tags?q=` | guest | `Tag[]` tối đa 10: tag đang có truyện dùng mà slug chứa slug của `q`, nhiều truyện dùng trước; `q` rỗng → `[]` (thêm 2026-12-19) | Có |

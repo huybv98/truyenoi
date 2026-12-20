@@ -1,4 +1,4 @@
-import type { Chapter, ChapterAudio, ChapterListItem, Paginated } from '@/lib/api/types'
+import type { Chapter, ChapterAudio, ChapterAudioWithNav, ChapterListItem, Paginated } from '@/lib/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { findStoryRow, fitsChapterN, pageArgs, toChapterItem, toPaginated } from './shared'
@@ -35,6 +35,15 @@ export async function getChapterAudio(slug: string, n: number): Promise<ChapterA
   const story = await findStoryRow(slug)
   const ch = story && fitsChapterN(n) ? await repo.findChapter(story.id, n) : null
   return ch && ch.status === 'published' ? ch.audio : null
+}
+
+// The listen API: the player moves on to the next chapter by itself, so it needs the title and neighbours too.
+export async function getChapterAudioWithNav(slug: string, n: number): Promise<ChapterAudioWithNav | null> {
+  const story = await findStoryRow(slug)
+  const ch = story && fitsChapterN(n) ? await getRepo().findChapter(story.id, n) : null
+  if (!story || !ch || ch.status !== 'published' || !ch.audio) return null
+  const nb = await getRepo().chapterNeighbours(story.id, n, true)
+  return { ...ch.audio, title: ch.title, ...nb }
 }
 
 // Audio has gaps, so prev/next must skip published chapters without a narration.

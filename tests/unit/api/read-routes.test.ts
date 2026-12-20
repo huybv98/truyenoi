@@ -2,6 +2,7 @@
 import { GET as home } from '@/app/api/v1/home/route'
 import { GET as story } from '@/app/api/v1/stories/[slug]/route'
 import { GET as related } from '@/app/api/v1/stories/[slug]/related/route'
+import { getChapter } from '@/server/services/chapters'
 import { GET as audio } from '@/app/api/v1/stories/[slug]/chapters/[n]/audio/route'
 import { GET as genres } from '@/app/api/v1/genres/route'
 import { GET as library } from '@/app/api/v1/me/library/route'
@@ -53,6 +54,12 @@ it('GET audio chương 305 có durationSec 60, chương 1 thì 404', async () =>
   const no = await audio(get(), ctx('1'))
   expect(no.status).toBe(404)
   expect((await no.json()).error.message).toBe('Chương này chưa có audio')
+})
+it('GET audio trả thêm tên chương và chương trước/sau có audio', async () => {
+  const ctx = (n: string) => ({ params: Promise.resolve({ slug: 'kiem-tam-van-dao', n }) })
+  const body = await (await audio(get(), ctx('3'))).json()
+  expect(body).toMatchObject({ n: 3, prevN: 2, nextN: 5 })
+  expect(body.title).toBe((await getChapter('kiem-tam-van-dao', 3))!.title)
 })
 it('GET /genres đủ 13', async () => {
   expect(await (await genres()).json()).toHaveLength(13)
