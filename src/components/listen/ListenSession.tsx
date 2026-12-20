@@ -1,15 +1,34 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react'
-import type { Rate, Timer } from './useSleepTimer'
+import { useRouter } from 'next/navigation'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react'
+import type { ChapterAudio } from '@/lib/api/types'
+import { useListenProgress } from './useListenProgress'
+import { afterEnded, type Rate, type Timer } from './useSleepTimer'
 
-interface Session {
+// What the one app-wide player is playing (spec 2026-12-20-trinh-phat-nho 5.1).
+export interface NowPlaying {
+  slug: string; storyTitle: string; coverUrl: string; total: number
+  n: number; chapterTitle: string; audio: ChapterAudio; prevN: number | null; nextN: number | null
+  isLoggedIn: boolean
+}
+
+export interface Session {
   audioRef: RefObject<HTMLAudioElement | null>
+  nowPlaying: NowPlaying | null
+  playing: boolean; time: number; buffering: boolean; failed: boolean
   rate: Rate; setRate(r: Rate): void
   timer: Timer; setTimer(t: Timer): void
-  // Chapter number to autoplay, set by chapter buttons / auto-next and consumed by that chapter's AudioPlayer mount
-  // (the page remounts per chapter). Keyed by n so an intent for a chapter that 404s cannot leak into another one.
+  // Chapter number to autoplay, set by chapter buttons / auto-next and consumed when that chapter loads.
+  // Keyed by n so an intent for a chapter that 404s cannot leak into another one.
   autoplayRef: MutableRefObject<number | null>
+  // Loads np unless it is already the chapter playing (same slug and n): then nothing reloads or seeks.
+  start(np: NowPlaying, o: { startSec: number }): void
+  seek(sec: number): void
+  toggle(): void
+  close(): void
+  // Moves to chapter `to` of the story playing; auto marks it to start playing once loaded.
+  goChapter(to: number | null, auto?: boolean): void
 }
 
 const Ctx = createContext<Session | null>(null)
@@ -19,11 +38,26 @@ export const useListenSession = (): Session => {
   return s
 }
 
+// Drops a stale autoplay intent after this long, whether or not the audio ever started.
+const AUTOPLAY_GIVE_UP_MS = 15_000
+
 export function ListenSessionProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const audioRef = useRef<HTMLAudioElement>(null)
   const autoplayRef = useRef<number | null>(null)
   const [rate, setRate] = useState<Rate>(1)
   const [timer, setTimer] = useState<Timer>('off')
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [buffering, setBuffering] = useState(false)
+  // Keyed by url so a different chapter's audio starts without the previous error.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const npRef = useRef<NowPlaying | null>(null)
+  useEffect(() => { npRef.current = nowPlaying })
+  // Read by the load effect without making it reload when only the resume position changes.
+  const startSecRef = useRef(0)
+  const { report, save } = useListenProgress(nowPlaying?.slug ?? '', nowPlaying?.n ?? 0, nowPlaying?.isLoggedIn ?? false, playing)
 
   useEffect(() => {
     const a = audioRef.current
@@ -37,14 +71,107 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     const id = setTimeout(() => { audioRef.current?.pause(); setTimer('off') }, timer * 60_000)
     return () => clearTimeout(id)
   }, [timer])
-  // Leaving the listen screens must stop playback.
+  // Leaving the listen screens must stop playback (until the provider moves to the root layout).
   useEffect(() => {
     const a = audioRef.current
     return () => { a?.pause() }
   }, [])
 
+  const url = nowPlaying?.audio.url
+  const n = nowPlaying?.n
+  // The <audio> element outlives every chapter, so a new chapter (or a replaced file) reloads it here.
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a || url === undefined || n === undefined) return
+    const onMeta = () => {
+      const s = startSecRef.current
+      const d = npRef.current?.audio.durationSec ?? 0
+      if (s > 0 && s < d) a.currentTime = s
+    }
+    a.addEventListener('loadedmetadata', onMeta, { once: true })
+    a.src = url
+    a.load()
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const clear = () => { if (autoplayRef.current === n) autoplayRef.current = null }
+    if (autoplayRef.current === n) {
+      // Intent is cleared once play() settles, on error, or if the audio never starts loading;
+      // a rejection leaves the Phát button showing.
+      a.play().catch(() => setPlaying(false)).finally(clear)
+      giveUp = setTimeout(clear, AUTOPLAY_GIVE_UP_MS)
+      a.addEventListener('error', clear, { once: true })
+    }
+    return () => { clearTimeout(giveUp); a.removeEventListener('error', clear); a.removeEventListener('loadedmetadata', onMeta) }
+  }, [url, n])
+
+  const start = useCallback((next: NowPlaying, o: { startSec: number }) => {
+    const cur = npRef.current
+    if (cur && cur.slug === next.slug && cur.n === next.n) { setNowPlaying(next); return }
+    // Saved before the switch, so the old story's position is never written under the new one.
+    if (cur) save(true)
+    startSecRef.current = o.startSec
+    npRef.current = next
+    setTime(o.startSec); setFailedUrl(null); setBuffering(false); setPlaying(false)
+    setNowPlaying(next)
+  }, [save])
+
+  const seek = useCallback((sec: number) => {
+    const a = audioRef.current
+    const np = npRef.current
+    if (!a || !np) return
+    const t = Math.min(Math.max(0, sec), np.audio.durationSec)
+    a.currentTime = t; setTime(t); report(t)
+  }, [report])
+
+  const toggle = useCallback(() => {
+    const a = audioRef.current
+    if (!a) return
+    if (a.paused) a.play().catch(() => {}); else a.pause()
+  }, [])
+
+  const close = useCallback(() => {
+    audioRef.current?.pause()
+    save(true)
+    npRef.current = null
+    setNowPlaying(null); setPlaying(false); setBuffering(false); setFailedUrl(null)
+  }, [save])
+
+  const goChapter = useCallback((to: number | null, auto = false) => {
+    const np = npRef.current
+    if (to === null || !np) return
+    autoplayRef.current = auto ? to : null
+    router.replace(`/truyen/${np.slug}/nghe/${to}`)
+  }, [router])
+
+  // Listeners are re-attached each render so they always see the current chapter and timer.
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a) return
+    const tu = () => { setTime(a.currentTime); report(a.currentTime) }
+    const pl = () => setPlaying(true)
+    const wait = () => setBuffering(true)
+    const ready = () => setBuffering(false)
+    const er = () => { setPlaying(false); setBuffering(false); setFailedUrl(npRef.current?.audio.url ?? null) }
+    // ended also fires pause; skip it so the finished position is not saved
+    const pa = () => { setPlaying(false); setBuffering(false); if (!a.ended) save(false) }
+    const ended = () => {
+      const np = npRef.current
+      setPlaying(false); report(0); save(false)
+      if (!np) return
+      const r = afterEnded(np.n, np.total, timer)
+      if (r.action === 'stop') { setTimer('off'); return }
+      goChapter(np.nextN, true)
+    }
+    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', ended); a.addEventListener('error', er)
+    a.addEventListener('waiting', wait); a.addEventListener('playing', ready)
+    return () => {
+      a.removeEventListener('waiting', wait); a.removeEventListener('playing', ready)
+      a.removeEventListener('error', er); a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', ended)
+    }
+  })
+
+  const failed = nowPlaying !== null && failedUrl === nowPlaying.audio.url
   return (
-    <Ctx.Provider value={{ audioRef, rate, setRate, timer, setTimer, autoplayRef }}>
+    <Ctx.Provider value={{ audioRef, nowPlaying, playing, time, buffering, failed, rate, setRate, timer, setTimer, autoplayRef, start, seek, toggle, close, goChapter }}>
       <audio ref={audioRef} preload="metadata" />
       {children}
     </Ctx.Provider>

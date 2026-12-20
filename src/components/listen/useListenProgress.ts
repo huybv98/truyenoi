@@ -28,8 +28,8 @@ export function useListenProgress(slug: string, n: number, isLoggedIn: boolean, 
   }, [playing, send])
 
   useFlushOnLeave(send)
-  // Cleanup runs before the new n's effect, so state.current still holds the old chapter.
-  useEffect(() => () => send(true), [n, send])
+  // Cleanup runs before the new chapter's effect, so state.current still holds the old one; slug too, as two stories share numbers.
+  useEffect(() => () => send(true), [slug, n, send])
 
   return { report, save: send }
 }
