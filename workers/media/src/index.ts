@@ -20,8 +20,22 @@ export interface MediaBucket {
 const NOSNIFF = { 'x-content-type-options': 'nosniff' }
 const text = (status: number, body: string) => new Response(body, { status, headers: NOSNIFF })
 
-export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Response> {
+// Other sites embedding our media would spend the Worker's daily request quota. A missing Referer (the app, a direct
+// open, a no-referrer policy) is allowed: it cannot be told apart from a real reader, and scraping in bulk is already
+// limited where the URLs come from (gateChapterRead), since keys are random UUIDs.
+function foreignReferer(req: Request, allowed: readonly string[]): boolean {
+  const ref = req.headers.get('referer')
+  if (allowed.length === 0 || !ref) return false
+  try {
+    return !allowed.includes(new URL(ref).origin)
+  } catch {
+    return true
+  }
+}
+
+export async function handleMedia(req: Request, bucket: MediaBucket, allowedOrigins: readonly string[] = []): Promise<Response> {
   if (req.method !== 'GET') return text(405, 'Method Not Allowed')
+  if (foreignReferer(req, allowedOrigins)) return text(403, 'Forbidden')
   const key = new URL(req.url).pathname.slice(1)
   if (!MEDIA_KEY.test(key)) return text(404, 'Not Found')
   let obj: Awaited<ReturnType<MediaBucket['get']>>
@@ -59,5 +73,7 @@ export async function handleMedia(req: Request, bucket: MediaBucket): Promise<Re
   return new Response(obj.body, { status: 206, headers })
 }
 
-const worker = { fetch: (req: Request, env: { MEDIA: MediaBucket }) => handleMedia(req, env.MEDIA) }
+type Env = { MEDIA: MediaBucket; ALLOWED_ORIGINS?: string }
+const origins = (list?: string) => (list ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+const worker = { fetch: (req: Request, env: Env) => handleMedia(req, env.MEDIA, origins(env.ALLOWED_ORIGINS)) }
 export default worker

@@ -158,4 +158,4 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 | `CONTACT_EMAIL` | Vercel | tùy chọn, email liên hệ ở footer và trang thông tin; trang thông tin dựng lúc build nên đổi xong phải build lại; thiếu thì ghi sẽ công bố khi ra mắt |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | Vercel | tùy chọn, token Cloudflare Web Analytics; đóng cứng lúc build nên đổi xong phải build lại |
 
-Biến Worker: không có; Worker chỉ cần binding `MEDIA` trỏ tới bucket trong `wrangler.toml`.
+Biến Worker: `ALLOWED_ORIGINS` trong `wrangler.toml` (các origin của site, cách nhau bởi dấu phẩy). Request có Referer từ site khác bị 403 để site lạ không nhúng ảnh và audio, tiêu hết hạn mức Worker; để trống thì không chặn. Ngoài ra Worker chỉ cần binding `MEDIA` trỏ tới bucket.

@@ -6,3 +6,8 @@ compatibility_date = "2026-12-01"
 binding = "MEDIA"
 # Project owner: fill in the R2 bucket name before deploying.
 bucket_name = ""
+
+[vars]
+# Project owner: the site's origins, comma-separated (e.g. "https://truyenoi.vn,https://www.truyenoi.vn").
+# Requests whose Referer is another site get 403. Empty: no check.
+ALLOWED_ORIGINS = ""

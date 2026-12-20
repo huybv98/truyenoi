@@ -116,3 +116,36 @@ describe('R2 ném lỗi', () => {
     await expect(handleMedia(req('/audio/x.mp3'), boom)).rejects.toThrow('range not satisfiable')
   })
 })
+
+describe('chặn site khác nhúng (hotlink)', () => {
+  const allowed = ['https://truyenoi.vn']
+  const withReferer = (referer?: string) => req('/audio/x.mp3', referer ? { headers: { referer } } : undefined)
+
+  it('Referer từ site khác bị 403, không đọc bucket', async () => {
+    const b = bucket(1000)
+    const res = await handleMedia(withReferer('https://site-la.com/trang'), b, allowed)
+    expect(res.status).toBe(403)
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(b.get).not.toHaveBeenCalled()
+  })
+
+  it('Referer của site mình, hoặc không có Referer (app, mở thẳng) vẫn được', async () => {
+    expect((await handleMedia(withReferer('https://truyenoi.vn/truyen/a/nghe/1'), bucket(1000), allowed)).status).toBe(200)
+    expect((await handleMedia(withReferer(), bucket(1000), allowed)).status).toBe(200)
+  })
+
+  it('Referer hỏng bị 403', async () => {
+    expect((await handleMedia(withReferer('khong-phai-url'), bucket(1000), allowed)).status).toBe(403)
+  })
+
+  it('không cấu hình danh sách thì không chặn', async () => {
+    expect((await handleMedia(withReferer('https://site-la.com/'), bucket(1000))).status).toBe(200)
+    expect((await handleMedia(withReferer('https://site-la.com/'), bucket(1000), [])).status).toBe(200)
+  })
+
+  it('worker đọc ALLOWED_ORIGINS, cách nhau bởi dấu phẩy', async () => {
+    const env = { MEDIA: bucket(1000), ALLOWED_ORIGINS: 'https://truyenoi.vn, https://www.truyenoi.vn' }
+    expect((await worker.fetch(withReferer('https://www.truyenoi.vn/'), env)).status).toBe(200)
+    expect((await worker.fetch(withReferer('https://site-la.com/'), env)).status).toBe(403)
+  })
+})
