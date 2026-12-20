@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { ListenSessionProvider, useListenSession, type NowPlaying, type Session } from '@/components/listen/ListenSession'
+import { isAuthPath, isListenPath, ListenSessionProvider, useListenSession, type NowPlaying, type Session } from '@/components/listen/ListenSession'
 
 const replace = vi.fn()
 let pathname = '/truyen/A/nghe/2'
@@ -86,4 +86,95 @@ it('close tạm dừng, lưu vị trí và xoá phiên', () => {
   expect(pause).toHaveBeenCalled()
   expect(puts()).toHaveLength(1)
   expect(s().nowPlaying).toBeNull()
+})
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const gets = () => fetchMock.mock.calls.filter(([, init]) => !init?.method || init.method === 'GET')
+const next3 = { n: 3, url: '/a3.mp3', durationSec: 60, sizeBytes: 1, narrator: 'N', title: 'C3', prevN: 2, nextN: 5 }
+
+it('hết chương khi không ở màn nghe thì tải chương sau qua API và phát tại chỗ', async () => {
+  pathname = '/'
+  fetchMock.mockImplementation(async (u) => (String(u).endsWith('/audio') ? json(next3) : new Response(null, { status: 204 })))
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  expect(gets()[0][0]).toBe('/api/v1/stories/A/chapters/3/audio')
+  expect(s().nowPlaying).toMatchObject({ n: 3, chapterTitle: 'C3', prevN: 2, nextN: 5 })
+  expect(audio().getAttribute('src')).toBe('/a3.mp3')
+  expect(play).toHaveBeenCalled()
+  expect(replace).not.toHaveBeenCalled()
+  fetchMock.mockReset(); fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
+})
+
+it('hết chương khi đang ở màn nghe của truyện đó thì vẫn chuyển trang như cũ', async () => {
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  expect(replace).toHaveBeenCalledWith('/truyen/A/nghe/3')
+  expect(gets()).toHaveLength(0)
+})
+
+it('nextN null hoặc hẹn giờ Hết chương thì dừng, không gọi API', async () => {
+  pathname = '/'
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2, { nextN: null }), { startSec: 0 }))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  act(() => s().start(np('B', 2), { startSec: 0 }))
+  act(() => s().setTimer('chapter'))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  expect(gets()).toHaveLength(0)
+  expect(replace).not.toHaveBeenCalled()
+})
+
+it('tải chương sau lỗi thì dừng, báo nextError, không thử lại', async () => {
+  pathname = '/'
+  fetchMock.mockImplementation(async (u) => (String(u).endsWith('/audio') ? json({ error: { code: 'RATE_LIMITED', message: 'x' } }, 429) : new Response(null, { status: 204 })))
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  await act(async () => { vi.advanceTimersByTime(60_000) })
+  expect(s().nextError).toBe(true)
+  expect(gets()).toHaveLength(1)
+  expect(s().nowPlaying?.n).toBe(2)
+  act(() => s().start(np('B', 1), { startSec: 0 }))
+  expect(s().nextError).toBe(false)
+  fetchMock.mockReset(); fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
+})
+
+it('vào trang đăng nhập thì dừng và xoá phiên', () => {
+  pathname = '/'
+  const { s, rerender } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  pathname = '/dang-nhap'
+  rerender(<ListenSessionProvider><span /></ListenSessionProvider>)
+  expect(pause).toHaveBeenCalled()
+})
+
+it('rời màn nghe sang trang khác vẫn phát (provider sống ở root)', () => {
+  const { s, rerender } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  pause.mockClear()
+  pathname = '/'
+  rerender(<ListenSessionProvider><span /></ListenSessionProvider>)
+  expect(pause).not.toHaveBeenCalled()
+})
+
+it('ẩn tab khi đang ở trang khác vẫn gửi vị trí với keepalive', () => {
+  pathname = '/'
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  audio().currentTime = 20
+  act(() => { audio().dispatchEvent(new Event('timeupdate')) })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  expect(puts().at(-1)?.[1]?.keepalive).toBe(true)
+})
+
+it('isListenPath và isAuthPath', () => {
+  expect(isListenPath('/truyen/a/nghe/3')).toBe(true)
+  expect(isListenPath('/truyen/a/chuong/3')).toBe(false)
+  expect(isAuthPath('/dang-nhap')).toBe(true)
+  expect(isAuthPath('/dat-lai-mat-khau')).toBe(true)
+  expect(isAuthPath('/')).toBe(false)
 })

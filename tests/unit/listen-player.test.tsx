@@ -4,7 +4,7 @@ import { AudioPlayer } from '@/components/listen/AudioPlayer'
 import { ListenSessionProvider } from '@/components/listen/ListenSession'
 
 const replace = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/truyen/s/nghe/2' }))
 vi.mock('@/components/story/Cover', () => ({ Cover: () => null }))
 
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -77,10 +77,11 @@ it('play bị từ chối thì nút vẫn là Phát', async () => {
   await act(async () => {})
   expect(container.querySelector('button[aria-label="Phát"]')).not.toBeNull()
 })
-it('rời màn nghe thì dừng phát', () => {
-  const { unmount } = mount()
-  pause.mockClear(); unmount()
-  expect(pause).toHaveBeenCalled()
+// Spec 2026-12-20-trinh-phat-nho: the session lives at the root, so leaving the listen screen keeps playing.
+it('rời màn nghe vẫn phát', () => {
+  const { rerender } = mount()
+  pause.mockClear(); rerender(<ListenSessionProvider><span /></ListenSessionProvider>)
+  expect(pause).not.toHaveBeenCalled()
 })
 
 it('audio lỗi thì báo "Không phát được audio" và nút ở trạng thái tạm dừng', () => {

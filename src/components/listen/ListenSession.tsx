@@ -1,7 +1,9 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react'
+import { apiFetch } from '@/lib/api/client'
+import { chapterAudioWithNavSchema } from '@/lib/api/schemas'
 import type { ChapterAudio } from '@/lib/api/types'
 import { useListenProgress } from './useListenProgress'
 import { afterEnded, type Rate, type Timer } from './useSleepTimer'
@@ -17,6 +19,8 @@ export interface Session {
   audioRef: RefObject<HTMLAudioElement | null>
   nowPlaying: NowPlaying | null
   playing: boolean; time: number; buffering: boolean; failed: boolean
+  // The next chapter could not be fetched while away from the listen screen (rate limit, gone, offline).
+  nextError: boolean
   rate: Rate; setRate(r: Rate): void
   timer: Timer; setTimer(t: Timer): void
   // Chapter number to autoplay, set by chapter buttons / auto-next and consumed when that chapter loads.
@@ -31,6 +35,10 @@ export interface Session {
   goChapter(to: number | null, auto?: boolean): void
 }
 
+export const isListenPath = (p: string): boolean => /^\/truyen\/[^/]+\/nghe\/[^/]+$/.test(p)
+const AUTH_PATHS = new Set(['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau'])
+export const isAuthPath = (p: string): boolean => AUTH_PATHS.has(p)
+
 const Ctx = createContext<Session | null>(null)
 export const useListenSession = (): Session => {
   const s = useContext(Ctx)
@@ -43,6 +51,10 @@ const AUTOPLAY_GIVE_UP_MS = 15_000
 
 export function ListenSessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const pathRef = useRef(pathname)
+  useEffect(() => { pathRef.current = pathname })
+  const [nextError, setNextError] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
   const autoplayRef = useRef<number | null>(null)
   const [rate, setRate] = useState<Rate>(1)
@@ -71,11 +83,6 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     const id = setTimeout(() => { audioRef.current?.pause(); setTimer('off') }, timer * 60_000)
     return () => clearTimeout(id)
   }, [timer])
-  // Leaving the listen screens must stop playback (until the provider moves to the root layout).
-  useEffect(() => {
-    const a = audioRef.current
-    return () => { a?.pause() }
-  }, [])
 
   const url = nowPlaying?.audio.url
   const n = nowPlaying?.n
@@ -110,7 +117,7 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     if (cur) save(true)
     startSecRef.current = o.startSec
     npRef.current = next
-    setTime(o.startSec); setFailedUrl(null); setBuffering(false); setPlaying(false)
+    setTime(o.startSec); setFailedUrl(null); setBuffering(false); setPlaying(false); setNextError(false)
     setNowPlaying(next)
   }, [save])
 
@@ -132,15 +139,28 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     audioRef.current?.pause()
     save(true)
     npRef.current = null
-    setNowPlaying(null); setPlaying(false); setBuffering(false); setFailedUrl(null)
+    setNowPlaying(null); setPlaying(false); setBuffering(false); setFailedUrl(null); setNextError(false)
   }, [save])
+
+  // Signing out reloads the page; this also covers the mock sign-out and any other way onto a sign-in page.
+  // The session is dropped during render (React's "adjust state on a prop change"); the effect only stops the sound.
+  const onAuth = isAuthPath(pathname)
+  if (onAuth && nowPlaying) { setNowPlaying(null); setNextError(false); setFailedUrl(null) }
+  useEffect(() => { if (onAuth) audioRef.current?.pause() }, [onAuth])
 
   const goChapter = useCallback((to: number | null, auto = false) => {
     const np = npRef.current
     if (to === null || !np) return
     autoplayRef.current = auto ? to : null
-    router.replace(`/truyen/${np.slug}/nghe/${to}`)
-  }, [router])
+    // On this story's listen screen the page follows the chapter; anywhere else the player moves on in place.
+    if (pathRef.current.startsWith(`/truyen/${np.slug}/nghe/`)) { router.replace(`/truyen/${np.slug}/nghe/${to}`); return }
+    apiFetch(`/api/v1/stories/${np.slug}/chapters/${to}/audio`, chapterAudioWithNavSchema)
+      .then(({ title, prevN, nextN, ...audio }) => {
+        if (npRef.current !== np) return // closed or replaced meanwhile
+        start({ ...np, n: to, chapterTitle: title, audio, prevN, nextN }, { startSec: 0 })
+      })
+      .catch(() => { if (npRef.current === np) { autoplayRef.current = null; setNextError(true) } })
+  }, [router, start])
 
   // Listeners are re-attached each render so they always see the current chapter and timer.
   useEffect(() => {
@@ -171,7 +191,7 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
 
   const failed = nowPlaying !== null && failedUrl === nowPlaying.audio.url
   return (
-    <Ctx.Provider value={{ audioRef, nowPlaying, playing, time, buffering, failed, rate, setRate, timer, setTimer, autoplayRef, start, seek, toggle, close, goChapter }}>
+    <Ctx.Provider value={{ audioRef, nowPlaying, playing, time, buffering, failed, nextError, rate, setRate, timer, setTimer, autoplayRef, start, seek, toggle, close, goChapter }}>
       <audio ref={audioRef} preload="metadata" />
       {children}
     </Ctx.Provider>
