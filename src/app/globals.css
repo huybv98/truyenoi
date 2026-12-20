@@ -267,4 +267,9 @@
   html {
     @apply font-sans;
   }
+  /* Room for the mini player (spec 2026-12-20-trinh-phat-nho 5.4): the end of every page, and the reader's full-height
+     frame, stop above it. The variable is set only while the bar shows. */
+  main {
+    padding-bottom: var(--mini-player-h, 0px);
+  }
 }

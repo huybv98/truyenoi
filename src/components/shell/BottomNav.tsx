@@ -2,6 +2,8 @@
 
 import { Book, Headphones, House, Image as ImageIcon, User } from '@phosphor-icons/react'
 import Link from 'next/link'
+import { useRef } from 'react'
+import { useBottomChrome } from '@/lib/use-bottom-chrome'
 import { cn } from '@/lib/utils'
 
 export type NavKey = 'home' | 'comic' | 'audio' | 'library' | 'me'
@@ -26,8 +28,10 @@ export function activeNavKey(pathname: string, sp: URLSearchParams): NavKey | nu
 }
 
 export function BottomNav({ active }: { active: NavKey | null }) {
+  const ref = useRef<HTMLElement>(null)
+  useBottomChrome(ref)
   return (
-    <nav aria-label="Menu dưới" className="sticky bottom-0 z-30 flex border-t border-bd bg-sf pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav ref={ref} aria-label="Menu dưới" className="sticky bottom-0 z-30 flex border-t border-bd bg-sf pb-[env(safe-area-inset-bottom)] md:hidden">
       {ITEMS.map(({ key, label, href, Icon }) => {
         const on = key === active
         return (
