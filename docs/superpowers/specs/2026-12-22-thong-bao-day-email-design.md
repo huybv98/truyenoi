@@ -31,7 +31,7 @@ Không được xảy ra:
 ## 3. Ràng buộc
 
 - Luật `AGENTS.md`; giả và Postgres như nhau; 0đ: không dịch vụ trả tiền, không cron thường xuyên (chỉ cron hằng ngày sẵn có, 19:00 UTC, tức 2 giờ sáng giờ Việt Nam).
-- **Tiền:** push không mất tiền. Code email làm ngay, nhưng chưa có `SMTP_URL`/`MAIL_FROM` thì phần email ẩn. Resend Free: 100 email/ngày, 3.000/tháng, dùng chung với đặt lại mật khẩu; gửi cho người dùng thật cần tên miền riêng (có phí), chủ dự án mua sau. Lúc đó chỉ đặt biến môi trường, không sửa code.
+- **Tiền:** cả push và email đều làm được với 0đ. Email cần một dịch vụ SMTP. Resend Free (100 email/ngày) đòi tên miền riêng, có phí; Brevo với địa chỉ gửi đã xác minh hoặc Gmail với mật khẩu ứng dụng thì không cần tên miền (README, bước deploy 6). Chưa có `SMTP_URL`/`MAIL_FROM` thì phần email ẩn; có rồi thì chạy, không sửa code. Hạn mức gửi dùng chung với đặt lại mật khẩu.
 - iPhone/iPad: push cần iOS 16.4 trở lên và site đã thêm vào màn hình chính.
 - Thông báo được ghi trong transaction, mỗi người nhận một dòng. Không gọi mạng trong transaction.
 - `after()` của Next là cố gắng hết sức: không thử lại, dừng khi hết thời gian của hàm.
@@ -93,7 +93,7 @@ Không thêm trường vào `Me`.
 |---|---|
 | `GET /api/v1/me/notify-settings` | `{ kinds: Notification['kind'][], emailDigest: boolean, emailVerified: boolean }`; `kinds` là các loại đang nhận |
 | `PUT /api/v1/me/notify-settings` | thân `{ kinds?, emailDigest? }`, trả như GET. Bật email khi chưa xác minh: 409 |
-| `PUT /api/v1/me/push` | thân `{ endpoint, keys: { p256dh, auth } }`, 204. Giới hạn 20 lần/giờ/người |
+| `PUT /api/v1/me/push` | thân `{ endpoint, keys: { p256dh, auth } }`, 204. Giới hạn 60 lần/giờ/người |
 | `DELETE /api/v1/me/push` | thân `{ endpoint }`, 204; cần đăng nhập, xóa theo endpoint (5.6), không có thì vẫn 204 |
 | `POST /api/v1/email/unsubscribe` | query `u`, `t`; không cần đăng nhập; 204, sai chữ ký thì 400 |
 
@@ -128,14 +128,14 @@ Payload push: tiêu đề "Truyện Ơi", nội dung, `href`, id thông báo, v�
 - `public/sw.js` thêm `push` (luôn hiện một thông báo, kể cả payload hỏng) và `notificationclick`: đóng thông báo, đánh dấu đã đọc bằng endpoint sẵn có, rồi đưa cửa sổ đang mở của site tới `href` hoặc mở cửa sổ mới. Chỉ mở đường dẫn cùng origin. Vẫn không có `fetch` handler và không cache.
 - Đăng xuất hoặc đặt lại mật khẩu: Better Auth xóa phiên, dòng push bị xóa theo ngay. Không phải sửa nút Đăng xuất.
 - Phiên hết hạn mà người dùng không đăng xuất: vẫn nhận thông báo. Đây là chủ ý, vì phiên chỉ kéo dài 7 ngày sau lần mở site cuối, đúng nhóm người cần được nhắc quay lại.
-- Lúc bật, trình duyệt lưu id tài khoản vào `localStorage`. Mỗi lần mở site khi đã đăng nhập (một lần mỗi tab): đúng id đó thì gửi lại `PUT /me/push` để gắn với phiên hiện tại, nên đăng nhập lại không phải bật lại; khác id thì hủy đăng ký ở trình duyệt và gửi `DELETE /me/push`.
+- Lúc bật, trình duyệt lưu id tài khoản vào `localStorage`. Mỗi lần tải trang khi đã đăng nhập (không tính chuyển trang trong site): đúng id đó thì gửi lại `PUT /me/push` để gắn với phiên hiện tại, nên đăng nhập lại không phải bật lại; khác id thì hủy đăng ký ở trình duyệt và gửi `DELETE /me/push`.
 - `DELETE /me/push` vì vậy xóa theo endpoint của bất kỳ ai: endpoint là chuỗi bí mật chỉ trình duyệt đó biết.
 
 ### 5.7 Email tóm tắt
 
 - Chạy cuối cron hằng ngày. Cron có 60 giây: tới giây thứ 45 kể từ lúc cron bắt đầu thì không gửi thêm email, mỗi email chờ tối đa 10 giây.
 - Chọn người có `digest_at` khác null, `email_verified` đúng và có ít nhất một thông báo chưa đọc, thuộc loại đang nhận, tạo sau `digest_at`. Người có `digest_at` cũ nhất đi trước, nên ai bị hoãn hôm nay thì được ưu tiên hôm sau.
-- Tối đa `DIGEST_DAILY_MAX` email mỗi lượt, mặc định 70, chừa 30 cho đặt lại mật khẩu.
+- Tối đa `DIGEST_DAILY_MAX` email mỗi ngày (theo ngày UTC, đếm trong bảng `rate_limits`, nên cron chạy trùng cũng không vượt), mặc định 70, chừa 30 cho đặt lại mật khẩu ở dịch vụ chỉ cho 100.
 - Gửi lần lượt. Gửi được thì cập nhật `digest_at` bằng giờ của lượt chạy ngay, trước khi gửi thư kế. Máy chủ từ chối địa chỉ nhận thì cũng cập nhật (người đó mất bản tóm tắt hôm nay), để địa chỉ hỏng không đứng mãi đầu hàng và chặn mọi người. Lỗi khác (kết nối, đăng nhập, hết hạn mức) thì giữ nguyên `digest_at` và dừng lượt.
 - Tiêu đề: "Bạn có N thông báo mới trên Truyện Ơi". Thân là chữ thuần: tối đa 20 dòng mới nhất, mỗi dòng gồm chữ (theo 5.5) và link; còn nữa thì "và N thông báo khác"; cuối thư có link hủy nhận.
 - Hủy nhận: link mở trang công khai `/huy-email?u=…&t=…` có nút "Hủy nhận email" gọi endpoint ở 5.3. Không hủy ngay khi mở link, vì bộ quét thư tự mở link. `t` là HMAC của id người dùng, khóa dẫn xuất từ `BETTER_AUTH_SECRET`. Thư có header `List-Unsubscribe` và `List-Unsubscribe-Post` để nút hủy của Gmail dùng được.
