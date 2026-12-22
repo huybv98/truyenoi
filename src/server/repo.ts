@@ -164,6 +164,10 @@ export interface Repo {
   markChapterNotificationsRead(userId: string, slug: string, upToN: number): Promise<void> // new_chapter rows for /truyen/{slug}/chuong/{n}, n <= upToN
   deleteNotifications(before: string): Promise<void> // created before `before`
 
+  // digestAt null: the email digest is off.
+  getNotifySettings(userId: string): Promise<{ mutedKinds: Notification['kind'][]; digestAt: string | null; emailVerified: boolean } | null>
+  saveNotifySettings(userId: string, p: { mutedKinds?: Notification['kind'][]; digestAt?: string | null }): Promise<void> // absent = unchanged
+
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   // by 0 reads the window's count without adding a hit.
   hitRateLimit(key: string, windowSec: number, now: string, by?: number): Promise<number>

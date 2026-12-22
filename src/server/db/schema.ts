@@ -26,6 +26,10 @@ export const user = pgTable('user', {
   readerSettings: jsonb().$type<ReaderSettings>(),
   // A picture the user uploaded (upload kind avatar). Better Auth's image keeps the Google picture, shown when this is null.
   avatarKey: text(),
+  // Notification kinds the user turned off for push and email; storing the off ones means a kind added later starts on.
+  mutedKinds: text({ enum: ['new_chapter', 'reply', 'system'] }).array().notNull().default([]),
+  // Daily email digest: null is off, otherwise every notification up to this time has been covered.
+  digestAt: timestamp({ withTimezone: true }),
 }, (t) => [check('user_role_check', sql`${t.role} in ('reader','author','mod','admin')`)])
 
 export const session = pgTable('session', {
@@ -282,10 +286,24 @@ export const notifications = pgTable('notifications', {
   href: text().notNull(),
   read: boolean().notNull().default(false),
   createdAt: createdAt(),
+  // This table is also the push queue: false waits for deliverPushes, which claims rows by setting it.
+  pushed: boolean().notNull().default(false),
 }, (t) => [
   check('notifications_kind_check', sql`${t.kind} in ('new_chapter','reply','system')`),
   index().on(t.userId, t.createdAt),
+  index('notifications_unpushed_index').on(t.createdAt).where(sql`not ${t.pushed}`),
 ])
+
+// One browser that turned push on. Tied to the session, so signing out or resetting the password (both delete sessions)
+// stops it on the server without help from the browser.
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  endpoint: text().primaryKey(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  sessionId: text().notNull().references(() => session.id, { onDelete: 'cascade' }),
+  p256dh: text().notNull(),
+  auth: text().notNull(),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.userId), index().on(t.sessionId)])
 
 export const rateLimits = pgTable('rate_limits', {
   key: text().notNull(),

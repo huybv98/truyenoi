@@ -93,6 +93,8 @@ export interface Me { id: string; name: string; email: string; avatarUrl: string
 export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
+export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean } // kinds: what push and email send; the bell always shows every kind
+export interface NotifySettingsInput { kinds?: Notification['kind'][]; emailDigest?: boolean }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount covers every page, for the bell
 
 export interface Quota { usedBytes: number; limitBytes: number }

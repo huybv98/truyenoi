@@ -1,0 +1,15 @@
+import type { Repo } from '@/server/repo'
+import { cp, st } from './state'
+
+const settingsOf = (userId: string) => st().notify.get(userId) ?? { mutedKinds: [], digestAt: null }
+
+export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings'> = {
+  // Seeded users count as verified, as in the Postgres seed.
+  async getNotifySettings(userId) {
+    return st().users.some((u) => u.id === userId) ? { ...cp(settingsOf(userId)), emailVerified: true } : null
+  },
+  async saveNotifySettings(userId, p) {
+    const cur = settingsOf(userId)
+    st().notify.set(userId, cp({ mutedKinds: p.mutedKinds ?? cur.mutedKinds, digestAt: p.digestAt === undefined ? cur.digestAt : p.digestAt }))
+  },
+}

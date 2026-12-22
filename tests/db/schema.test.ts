@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { baseDb, db } from '@/server/db/client'
-import { genres } from '@/server/db/schema'
+import { genres, notifications } from '@/server/db/schema'
 import { mockDb } from '@/server/mock/data'
 
 it('thể loại có sẵn sau migration, đúng thứ tự', async () => {
@@ -14,6 +14,10 @@ it('khóa trang và khóa audio có index cho kiểm tham chiếu của dọn t�
   const { rows } = await db().execute<{ tablename: string }>(sql`select tablename from pg_indexes
     where tablename in ('chapter_pages', 'chapter_audio') and indexdef like '%USING btree (key)'`)
   expect(rows.map((r) => r.tablename).sort()).toEqual(['chapter_audio', 'chapter_pages'])
+})
+it('thông báo mới mặc định chờ gửi push', async () => {
+  await db().insert(notifications).values({ id: 'n-moi', userId: 'u1', kind: 'system', text: 'x', href: '/' })
+  expect((await db().select({ pushed: notifications.pushed }).from(notifications).where(eq(notifications.id, 'n-moi')))[0].pushed).toBe(false)
 })
 it('test ghi dữ liệu', async () => {
   await db().insert(genres).values({ slug: 'tam', name: 'Tạm', position: 99 })

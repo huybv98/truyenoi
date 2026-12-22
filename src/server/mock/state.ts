@@ -24,6 +24,7 @@ export interface State {
   avatars: Map<string, string> // userId -> picture URL set through updateProfile
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
   readerSettings: Map<string, ReaderSettings>
+  notify: Map<string, { mutedKinds: Notification['kind'][]; digestAt: string | null }>
   claims: ClaimRow[]
   genres: Genre[] // list order is position order
   tags: Tag[]
@@ -65,6 +66,7 @@ function initState(): State {
     avatars: new Map(),
     showAdult: new Set(),
     readerSettings: new Map(),
+    notify: new Map(),
     claims: mockDb.copyrightClaims.map((c) => ({ ...c })),
     genres: mockDb.genres.map((g) => ({ ...g })),
     tags: [...new Map(mockDb.storyTags.flatMap((s) => s.tags).map((t) => [t.slug, { ...t }])).values()],

@@ -10,6 +10,7 @@ import { userMethods } from './users'
 import { adminStoryMethods } from './admin'
 import { genreMethods } from './genres'
 import { profileMethods, withProfile } from './profile'
+import { pushMethods } from './push'
 import { spamMethods } from './spam'
 import { tagMethods } from './tags'
 import { TXT } from './data'
@@ -79,6 +80,7 @@ export const mockRepo: Repo = {
   ...profileMethods,
   ...tagMethods,
   ...spamMethods,
+  ...pushMethods,
   ...chapterReportMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)

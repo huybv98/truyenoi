@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from '@/lib/reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Me, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Me, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -100,6 +100,9 @@ export const meSchema: z.ZodType<Me> = z.object({
 })
 export const tagListSchema = z.array(z.object({ slug: z.string(), name: z.string() }))
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
+const noticeKinds = z.array(z.enum(['new_chapter', 'reply', 'system']))
+export const notifySettingsSchema: z.ZodType<NotifySettings> = z.object({ kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean() })
+export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
   // Added later: a server without the field has no mutes to show.
