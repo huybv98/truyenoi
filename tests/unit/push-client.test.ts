@@ -81,7 +81,7 @@ describe('bật và tắt', () => {
   })
   it('API lỗi: hủy đăng ký ở trình duyệt rồi báo lỗi', async () => {
     fetchMock.mockResolvedValue(Response.json({ error: { code: 'INTERNAL', message: 'Hỏng' } }, { status: 500 }))
-    await expect(c.enablePush(KEY, 'u1')).rejects.toThrow('Hỏng')
+    await expect(c.enablePush(KEY, 'u1')).rejects.toMatchObject({ message: 'Hỏng', status: 500, code: 'INTERNAL' })
     expect(sub!.unsubscribe).toHaveBeenCalledOnce()
     expect(await c.readPushState('u1')).toBe('off')
   })
