@@ -31,6 +31,12 @@ it('nhóm tùy chọn thiếu một biến thì tắt cả nhóm', () => {
 it('đủ nhóm Google thì bật', () => {
   expect(parseServerEnv({ ...valid, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 's' }).google).toEqual({ clientId: 'id', clientSecret: 's' })
 })
+it('DIGEST_DAILY_MAX: mặc định 70, 0 là tắt, sai thì báo tên', () => {
+  expect(parseServerEnv(valid).digestDailyMax).toBe(70)
+  expect(parseServerEnv({ ...valid, DIGEST_DAILY_MAX: '' }).digestDailyMax).toBe(70)
+  expect(parseServerEnv({ ...valid, DIGEST_DAILY_MAX: '0' }).digestDailyMax).toBe(0)
+  for (const bad of ['-1', '1.5', 'abc']) expect(() => parseServerEnv({ ...valid, DIGEST_DAILY_MAX: bad })).toThrow('DIGEST_DAILY_MAX')
+})
 it('khóa VAPID: đủ hai khóa mới bật push', () => {
   expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub' }).vapid).toBeUndefined()
   expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'pri' }).vapid).toEqual({ publicKey: 'pub', privateKey: 'pri' })

@@ -4,6 +4,7 @@ import { serverEnv } from '@/server/env'
 import { AppError, json, noContent, withRoute } from '@/server/http'
 import { getRepo, isMockMode } from '@/server/repo'
 import { checkUsageAlerts } from '@/server/services/alerts'
+import { sendDigests } from '@/server/services/digest'
 import { deliverPushes } from '@/server/services/push'
 
 // Hashing first gives equal lengths, so the comparison leaks neither the secret nor its length through timing.
@@ -18,6 +19,8 @@ const DAILY_VIEWS_RETENTION_DAYS = 35
 const CLEANUP_BATCH = 1000
 // Leaves room in the function's time limit for the steps after the file cleanup.
 const CLEANUP_BUDGET_MS = 20_000
+// No digest email starts after this; with its 10 s send limit the run still ends inside maxDuration.
+const DIGEST_DEADLINE_MS = 45_000
 // The budget above needs more than the platform default (10 s on older Vercel projects); 60 s is allowed on every Vercel plan.
 export const maxDuration = 60
 
@@ -58,5 +61,6 @@ export const GET = withRoute(async (req: Request) => {
   await checkUsageAlerts(now)
   // The cleanup above is done and committed; a delivery problem must not report it as failed.
   await deliverPushes().catch((e: unknown) => { console.error('deliverPushes failed', e) })
+  await sendDigests(now, started + DIGEST_DEADLINE_MS).catch((e: unknown) => { console.error('sendDigests failed', e) })
   return json({ deleted })
 })

@@ -56,6 +56,8 @@ export interface UploadRow { key: string; ownerId: string | null; kind: UploadKi
 export interface PushDevice { endpoint: string; userId: string; sessionId: string; p256dh: string; auth: string; now: string }
 // A claimed notification with the devices to send it to. storyId: the story its href opens, null when there is none.
 export type PendingPush = NoticeSource & { id: string; storyId: string | null; targets: PushTarget[] }
+// items: the latest 20 of the `total` notices the digest covers, newest first.
+export interface DigestRow { userId: string; email: string; total: number; items: NoticeSource[] }
 
 export interface Repo {
   // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only; queryStories,
@@ -181,6 +183,11 @@ export interface Repo {
   // Claims (marks as sent) and returns the oldest `limit` waiting notifications. Ones that must not be pushed are marked too
   // but left out: read, of a muted kind, created before `since`, or whose user has no device. Concurrent calls never share a row.
   claimPushes(limit: number, since: string): Promise<PendingPush[]>
+
+  // People due an email: digest on, address verified, and an unread notice of a kind they receive created in (digestAt, now].
+  // Oldest digestAt first.
+  listDigests(limit: number, now: string): Promise<DigestRow[]>
+  finishDigest(userId: string, at: string): Promise<void> // digestAt = at, unless the user has turned the digest off
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   // by 0 reads the window's count without adding a hit.

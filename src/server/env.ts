@@ -12,6 +12,7 @@ export interface ServerEnv {
   cloudflare?: { accountId: string; apiToken: string; workerName: string }
   sentryDsn?: string
   vapid?: { publicKey: string; privateKey: string }
+  digestDailyMax: number // digest emails per UTC day; 0 turns them off
 }
 
 const REQUIRED = [
@@ -32,7 +33,9 @@ const RULES: Partial<Record<(typeof REQUIRED)[number], z.ZodType>> = {
 
 // Pure on purpose: callers pass a source, so tests never touch process.env.
 export function parseServerEnv(src: Record<string, string | undefined>): ServerEnv {
-  const bad = REQUIRED.filter((k) => !(RULES[k] ?? nonEmpty).safeParse(src[k]).success)
+  const bad: string[] = REQUIRED.filter((k) => !(RULES[k] ?? nonEmpty).safeParse(src[k]).success)
+  const digestMax = src.DIGEST_DAILY_MAX || '70' // leaves 30 for password resets on a service that allows 100 a day
+  if (!/^\d+$/.test(digestMax)) bad.push('DIGEST_DAILY_MAX')
   if (bad.length) throw new Error(`Missing or invalid env: ${bad.join(', ')}`)
   const v = (k: string) => src[k] as string
   // An optional group is on only when every variable in it is set.
@@ -51,6 +54,7 @@ export function parseServerEnv(src: Record<string, string | undefined>): ServerE
     cloudflare: group(['CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_WORKER_NAME'], () => ({ accountId: v('CF_ACCOUNT_ID'), apiToken: v('CF_API_TOKEN'), workerName: v('CF_WORKER_NAME') })),
     sentryDsn: group(['SENTRY_DSN'], () => v('SENTRY_DSN')),
     vapid: group(['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'], () => ({ publicKey: v('VAPID_PUBLIC_KEY'), privateKey: v('VAPID_PRIVATE_KEY') })),
+    digestDailyMax: Number(digestMax),
   }
 }
 
