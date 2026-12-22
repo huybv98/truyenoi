@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { GET } from '@/app/api/cron/cleanup/route'
 import { pgRepo } from '@/server/db/repo'
 import type { UploadRow } from '@/server/repo'
 
@@ -12,10 +13,7 @@ vi.mock('@/server/services/digest', () => ({ sendDigests: steps.sendDigests }))
 
 const keys = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `page/${tag}-${i}.webp`)
 const row = (key: string): UploadRow => ({ key, ownerId: 'u1', kind: 'page', sizeBytes: 10, status: 'orphaned', createdAt: '2026-01-01T00:00:00.000Z' })
-const run = async () => {
-  const { GET } = await import('@/app/api/cron/cleanup/route')
-  return GET(new Request('http://x/api/cron/cleanup', { headers: { authorization: 'Bearer s' } }))
-}
+const run = () => GET(new Request('http://x/api/cron/cleanup', { headers: { authorization: 'Bearer s' } }))
 
 beforeEach(() => {
   vi.stubEnv('MOCK', '0')
