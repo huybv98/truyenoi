@@ -51,6 +51,8 @@ export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audio
 export interface DayCounts { day: string; users: number; stories: number; chapters: number; comments: number; reviews: number; views: number }
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
+export interface PushDevice { endpoint: string; userId: string; sessionId: string; p256dh: string; auth: string; now: string }
+
 export interface Repo {
   // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only; queryStories,
   // relatedStories and listRecentComments also leave out 18+ stories unless showAdult is true.
@@ -167,6 +169,10 @@ export interface Repo {
   // digestAt null: the email digest is off.
   getNotifySettings(userId: string): Promise<{ mutedKinds: Notification['kind'][]; digestAt: string | null; emailVerified: boolean } | null>
   saveNotifySettings(userId: string, p: { mutedKinds?: Notification['kind'][]; digestAt?: string | null }): Promise<void> // absent = unchanged
+
+  // Keyed by endpoint: registering again moves it to the given user and session. Keeps each user's 10 latest devices.
+  savePushSubscription(s: PushDevice): Promise<void>
+  deletePushSubscription(endpoint: string): Promise<void> // unknown endpoints are not an error
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   // by 0 reads the window's count without adding a hit.

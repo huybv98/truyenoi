@@ -103,6 +103,25 @@ export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 const noticeKinds = z.array(z.enum(['new_chapter', 'reply', 'system']))
 export const notifySettingsSchema: z.ZodType<NotifySettings> = z.object({ kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean() })
 export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
+
+// The server posts to this address later, so only real push services pass; anything else would let a user aim our server at a
+// host of their choice.
+const PUSH_HOSTS = ['fcm.googleapis.com']
+const PUSH_HOST_SUFFIXES = ['.push.services.mozilla.com', '.push.apple.com', '.notify.windows.com']
+export function isPushEndpoint(url: string): boolean {
+  if (url.length > 1000 || !URL.canParse(url)) return false
+  const u = new URL(url)
+  return u.protocol === 'https:' && u.port === '' && u.username === '' && u.password === ''
+    && (PUSH_HOSTS.includes(u.hostname) || PUSH_HOST_SUFFIXES.some((s) => u.hostname.endsWith(s)))
+}
+const pushEndpoint = z.string().refine(isPushEndpoint, 'Địa chỉ nhận thông báo không hợp lệ')
+export const pushEndpointSchema = z.object({ endpoint: pushEndpoint })
+// base64url of a 65-byte P-256 point and a 16-byte secret; browsers may or may not pad.
+export const pushSubscriptionSchema = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({ p256dh: z.string().regex(/^[\w-]{87}=?$/), auth: z.string().regex(/^[\w-]{22}(==)?$/) }),
+})
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
   // Added later: a server without the field has no mutes to show.

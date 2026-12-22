@@ -28,6 +28,13 @@ async function backendViewer(): Promise<Me | null> {
   return user ? { id: user.id, name: user.name, email: user.email, avatarUrl: user.avatarUrl, role: user.role, showAdult: user.showAdult, readerSettings: user.readerSettings } : null
 }
 
+// Push devices hang on the session, so ending it stops them. Mock mode has no sessions; any constant will do.
+export async function viewerSessionId(): Promise<string | null> {
+  if (isMockMode()) return (await getViewer()) ? 'mock' : null
+  const { getAuth } = await import('@/server/auth')
+  return (await getAuth().api.getSession({ headers: await headers(), query: { disableRefresh: true } }))?.session.id ?? null
+}
+
 // Internal paths only. Backslash and control chars are rejected because browsers treat `/\` like `//`.
 export function safeNext(next: string | null): string {
   if (!next || !next.startsWith('/') || next.startsWith('//')) return '/'

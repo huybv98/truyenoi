@@ -1,5 +1,7 @@
+import type { PushSubscriptionInput } from '@/lib/api/schemas'
 import type { Me, Notification, NotifySettings, NotifySettingsInput } from '@/lib/api/types'
 import { AppError } from '@/server/http'
+import { rateLimit } from '@/server/rate-limit'
 import { getRepo } from '@/server/repo'
 import { notFound, nowIso, requireSession } from './shared'
 
@@ -28,4 +30,19 @@ export async function saveNotifySettings(viewer: Me | null, input: NotifySetting
     ...(emailDigest !== undefined && { digestAt: emailDigest ? cur.digestAt ?? nowIso() : null }),
   })
   return getNotifySettings(viewer)
+}
+
+export async function savePush(viewer: Me | null, sessionId: string | null, s: PushSubscriptionInput): Promise<void> {
+  const me = requireSession(viewer)
+  // The session ended between the viewer check and here.
+  if (!sessionId) throw new AppError('UNAUTHENTICATED', 401, 'Cần đăng nhập')
+  await rateLimit(`push:${me.id}`, 60, 3600)
+  await getRepo().savePushSubscription({ endpoint: s.endpoint, ...s.keys, userId: me.id, sessionId, now: nowIso() })
+}
+
+// Any signed-in user may remove an endpoint: it is a secret only that browser knows, and the browser may now belong to a
+// different account than the one that registered it.
+export async function deletePush(viewer: Me | null, endpoint: string): Promise<void> {
+  requireSession(viewer)
+  await getRepo().deletePushSubscription(endpoint)
 }
