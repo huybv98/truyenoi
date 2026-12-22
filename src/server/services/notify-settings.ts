@@ -1,8 +1,10 @@
 import type { PushSubscriptionInput } from '@/lib/api/schemas'
 import type { Me, Notification, NotifySettings, NotifySettingsInput } from '@/lib/api/types'
+import { serverEnv } from '@/server/env'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
-import { getRepo } from '@/server/repo'
+import { getRepo, isMockMode } from '@/server/repo'
+import { pushPublicKey } from './push'
 import { notFound, nowIso, requireSession } from './shared'
 
 const KINDS: Notification['kind'][] = ['new_chapter', 'reply', 'system']
@@ -18,6 +20,10 @@ export async function getNotifySettings(viewer: Me | null): Promise<NotifySettin
   const s = await load(viewer)
   return { kinds: KINDS.filter((k) => !s.mutedKinds.includes(k)), emailDigest: s.digestAt !== null, emailVerified: s.emailVerified }
 }
+
+// What this server can send with. Mock mode sends nothing but keeps the email row, so its screen can be seen and tested.
+export const notifyChannels = (): { pushKey: string | null; emailAvailable: boolean } =>
+  ({ pushKey: pushPublicKey(), emailAvailable: isMockMode() || serverEnv().smtp !== undefined })
 
 export async function saveNotifySettings(viewer: Me | null, input: NotifySettingsInput): Promise<NotifySettings> {
   const { kinds, emailDigest } = input

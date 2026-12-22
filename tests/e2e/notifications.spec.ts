@@ -42,3 +42,25 @@ test('web: bấm dòng thì dòng đó đã đọc và chuông trừ 1; đọc h
   await expect(unread).toHaveCount(0)
   await expect(badge).toHaveCount(0)
 })
+
+test('cài đặt thông báo ở màn Tôi: lưu được sau khi tải lại; chế độ giả không có dòng push', async ({ page }, info) => {
+  // Account-wide state, so one project only; put back at the end.
+  test.skip(info.project.name !== 'web')
+  const mail = page.getByRole('switch', { name: /Email tóm tắt mỗi ngày/ })
+  const system = page.getByRole('checkbox', { name: 'Hệ thống' })
+  await page.goto('/toi')
+  // Backend runs have no SMTP or VAPID keys, so the whole box is hidden there.
+  test.skip(process.env.MOCK === '0')
+  await expect(page.getByRole('switch', { name: /Thông báo trên thiết bị này/ })).toHaveCount(0)
+  await mail.click()
+  await expect(mail).toBeChecked()
+  await system.click()
+  await expect(system).not.toBeChecked()
+  await page.reload()
+  await expect(mail).toBeChecked()
+  await expect(system).not.toBeChecked()
+  await system.click()
+  await expect(system).toBeChecked()
+  await mail.click()
+  await expect(mail).not.toBeChecked()
+})

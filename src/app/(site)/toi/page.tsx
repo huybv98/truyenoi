@@ -3,10 +3,12 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { AdultSetting } from '@/components/me/AdultSetting'
+import { NotifySettings } from '@/components/me/NotifySettings'
 import { RoleSwitcher } from '@/components/me/RoleSwitcher'
 import { SignOutButton } from '@/components/me/SignOutButton'
 import { ThemePanel } from '@/components/me/ThemePanel'
 import { isMockMode } from '@/server/repo'
+import { getNotifySettings, notifyChannels } from '@/server/services/notify-settings'
 import { getViewer } from '@/server/session'
 
 export const metadata = { title: 'Tôi · Truyện Ơi', robots: { index: false, follow: false } }
@@ -21,6 +23,7 @@ function Item({ href, icon, children }: { href: string; icon: ReactNode; childre
 // The login wall keeps guests out; the guest branch below is no longer reachable.
 export default async function Page() {
   const viewer = await getViewer()
+  const notify = viewer && (await getNotifySettings(viewer))
   return (
     <div className="container-page pb-8">
       <h1 className="sr-only">Tài khoản</h1>
@@ -57,6 +60,7 @@ export default async function Page() {
             <SignOutButton backend={!isMockMode()} />
           </nav>
         )}
+        {viewer && notify && <NotifySettings userId={viewer.id} email={viewer.email} initial={notify} {...notifyChannels()} />}
         {viewer && <AdultSetting initial={viewer.showAdult} />}
       </div>
     </div>
