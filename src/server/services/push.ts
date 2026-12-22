@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { noticeText } from '@/lib/notice-text'
 import { serverEnv } from '@/server/env'
 import { sendPush, type PushTarget } from '@/server/push-send'
@@ -39,4 +40,14 @@ export async function deliverPushes({ budgetMs = BUDGET_MS, send }: { budgetMs?:
     claimed = await getRepo().claimPushes(BATCH, new Date(Date.now() - MAX_AGE_MS).toISOString())
     await Promise.all(claimed.flatMap((n) => { const payload = payloadOf(n); return n.targets.map((t) => deliverOne(sender, t, payload)) }))
   } while (claimed.length === BATCH && Date.now() - start < budgetMs)
+}
+
+// Call after a write that created notifications: sends once the response is out, so a slow push service never delays or
+// fails the request. Whatever is missed (after() is best effort) goes with the next publishDue or the daily cron.
+export function deliverSoon(): void {
+  try {
+    if (pushPublicKey()) after(() => deliverPushes().catch((e: unknown) => { console.error('deliverPushes failed', e) }))
+  } catch (e) {
+    console.error('deliverSoon failed', e)
+  }
 }

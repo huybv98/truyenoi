@@ -3,6 +3,7 @@ import { applicationErrors, normalizeApplication, reapplyAt, vnDateTime } from '
 import { AppError } from '@/server/http'
 import { getRepo, type ApplicationRow } from '@/server/repo'
 import { notPending, rejectNote, requireAdmin } from './admin'
+import { deliverSoon } from './push'
 import { invalid, notFound, nowIso, pageArgs, requireSession, toPaginated } from './shared'
 
 const toApplication = (a: ApplicationRow): AuthorApplication => ({
@@ -47,6 +48,7 @@ async function decide(id: string, viewer: Me, status: 'approved' | 'rejected', n
     ? { userId: a.userId, text: 'Đơn đăng ký tác giả của bạn đã được duyệt. Bạn có thể đăng truyện ngay.', href: '/tac-gia', now: nowIso() }
     : { userId: a.userId, text: `Đơn đăng ký tác giả của bạn bị từ chối: ${note}`, href: '/toi/dang-ky-tac-gia', now: nowIso() }
   if (!(await repo.decideApplication(a.id, { status, note, by: viewer.id, now: notice.now, notice }))) throw notPending('Đơn đăng ký')
+  deliverSoon()
 }
 
 export async function approveApplication(id: string, viewer: Me | null): Promise<void> {

@@ -3,6 +3,7 @@ import { claimErrors, normalizeClaim } from '@/lib/copyright-claim'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
 import { requireAdmin } from './admin'
+import { deliverSoon } from './push'
 import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireSession, toPaginated } from './shared'
 
 // The author area shows this as the rejection reason.
@@ -38,6 +39,7 @@ async function decide(id: string, viewer: Me | null, status: 'removed' | 'dismis
   const notice = s?.ownerId ? { userId: s.ownerId, text: `Truyện ${s.title} đã bị gỡ do khiếu nại bản quyền.`, href: '/tac-gia', now } : null
   const note = status === 'removed' ? TAKEDOWN_NOTE : null
   if (!(await repo.decideClaim(c.id, { status, by: me.id, now, note, notice }))) throw new AppError('CONFLICT', 409, 'Khiếu nại này đã được xử lý')
+  if (notice) deliverSoon()
 }
 
 export const removeClaimedStory = (id: string, viewer: Me | null) => decide(id, viewer, 'removed')

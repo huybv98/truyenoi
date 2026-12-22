@@ -1,6 +1,7 @@
 import type { Comment, Paginated } from '@/lib/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
 import { assertNotSpam } from './spam'
+import { deliverSoon } from './push'
 import { findStoryRow, fitsChapterN, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated } from './shared'
 
 const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment => ({
@@ -45,6 +46,7 @@ export async function addComment(slug: string, viewerId: string | null, input: {
     storyId: story.id, parentId: parent?.id ?? null, user: { id: user.id, name: user.name, avatarUrl: null },
     body, chapterN: parent ? parent.chapterN : input.chapterN ?? null, createdAt: nowIso(),
   })
+  if (parent) deliverSoon()
   return toComment(row, false, [])
 }
 

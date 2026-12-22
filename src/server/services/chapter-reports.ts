@@ -5,6 +5,7 @@ import { vnDay } from '@/lib/vn-day'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { getRepo } from '@/server/repo'
+import { deliverSoon } from './push'
 import { findStoryRow, fitsChapterN, invalid, notFound, nowIso, requireSession, requireStoryAccess, requireUser } from './shared'
 
 // "Báo lỗi chương" (spec 2026-12-19 B4). A reader may hold one open report per chapter; the owner, or a moderator in the
@@ -29,6 +30,7 @@ export async function reportChapter(slug: string, n: number, viewer: Me | null, 
   } : null
   const added = await getRepo().insertChapterReport({ chapterId: chapter.id, userId: user.id, reason: reason.data, note, createdAt: now }, notice)
   if (!added) throw new AppError('CONFLICT', 409, 'Bạn đã báo lỗi chương này, tác giả đang xử lý')
+  deliverSoon()
 }
 
 export async function listChapterReports(storyId: string, viewer: Me | null): Promise<AuthorChapterReport[]> {

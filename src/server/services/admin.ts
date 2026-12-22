@@ -2,6 +2,7 @@ import type { AdminOverview, AdminStory, AdminUser, DuplicateCandidate, Me, Mode
 import { norm } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, type StoryRow } from '@/server/repo'
+import { deliverSoon } from './push'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, toPaginated, toSummary } from './shared'
 import { storageUsage } from './usage'
 
@@ -99,6 +100,7 @@ async function decideStory(id: string, moderation: 'approved' | 'rejected', note
   // A seeded story without an owner has no one to tell.
   const notice = s.ownerId ? { userId: s.ownerId, now: nowIso(), ...said } : null
   if (!(await repo.decideStory(s.id, { moderation, note, notice }))) throw notPending('Truyện')
+  deliverSoon()
 }
 
 export async function approveStory(id: string, viewer: Me | null): Promise<void> {

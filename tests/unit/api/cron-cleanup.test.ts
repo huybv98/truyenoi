@@ -5,7 +5,9 @@ import type { UploadRow } from '@/server/repo'
 const storage = vi.hoisted(() => ({ deleteObjects: vi.fn<(keys: string[]) => Promise<string[]>>() }))
 vi.mock('@/server/env', () => ({ serverEnv: () => ({ cronSecret: 's' }) }))
 vi.mock('@/server/storage', () => storage)
-vi.mock('@/server/services/alerts', () => ({ checkUsageAlerts: async () => {} }))
+const steps = vi.hoisted(() => ({ order: [] as string[], deliverPushes: vi.fn<() => Promise<void>>() }))
+vi.mock('@/server/services/alerts', () => ({ checkUsageAlerts: async () => { steps.order.push('alerts') } }))
+vi.mock('@/server/services/push', () => ({ deliverPushes: steps.deliverPushes }))
 
 const keys = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `page/${tag}-${i}.webp`)
 const row = (key: string): UploadRow => ({ key, ownerId: 'u1', kind: 'page', sizeBytes: 10, status: 'orphaned', createdAt: '2026-01-01T00:00:00.000Z' })
@@ -17,6 +19,8 @@ const run = async () => {
 beforeEach(() => {
   vi.stubEnv('MOCK', '0')
   storage.deleteObjects.mockReset().mockResolvedValue([])
+  steps.order = []
+  steps.deliverPushes.mockReset().mockImplementation(async () => { steps.order.push('push') })
   vi.spyOn(pgRepo, 'deleteUploads').mockImplementation(async (ks) => ks.map(row))
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
@@ -27,6 +31,16 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
+})
+
+it('gửi push còn sót sau cảnh báo dung lượng; gửi lỗi thì cron vẫn trả kết quả', async () => {
+  vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
+  expect((await run()).status).toBe(200)
+  expect(steps.order).toEqual(['alerts', 'push'])
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  steps.deliverPushes.mockRejectedValue(new Error('db down'))
+  expect((await run()).status).toBe(200)
+  expect(log).toHaveBeenCalled()
 })
 
 it('dọn theo lô tới khi một lô ít hơn 1000 khóa', async () => {

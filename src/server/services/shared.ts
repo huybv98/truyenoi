@@ -5,6 +5,7 @@ import { MAX_CHAPTER_N } from '@/lib/api/schemas'
 import { AppError } from '@/server/http'
 import { getRepo, type ChapterRow, type PageArgs, type ReviewRow, type StoryRow } from '@/server/repo'
 import { getViewer } from '@/server/session'
+import { deliverSoon } from './push'
 
 export const nowIso = () => new Date().toISOString()
 
@@ -31,6 +32,8 @@ export async function publishDue(): Promise<void> {
   lastDueCheck = now
   // A failed publish must not break the page being read; the next check or the cron retries.
   try { await getRepo().publishDueChapters(new Date(now).toISOString()) } catch (e) { console.error('publishDueChapters failed', e) }
+  // Also when nothing was due: this is what drains notifications an earlier run had no time for.
+  deliverSoon()
 }
 
 // Reader lists (library, home "Đọc tiếp") link straight to the story: like queryStories, only approved stories with a published chapter.

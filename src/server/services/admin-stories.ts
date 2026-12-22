@@ -5,6 +5,7 @@ import { getRepo, type StoryRow } from '@/server/repo'
 import { requireAdmin, toAdminStory } from './admin'
 import { TAKEDOWN_NOTE } from './claims'
 import { BANNER_RATIO, BANNER_RATIO_SLACK } from '@/lib/upload'
+import { deliverSoon } from './push'
 import { invalid, notFound, nowIso, pageArgs, toPaginated } from './shared'
 import { payerFor, verifyNewKeys } from './uploads'
 
@@ -55,4 +56,5 @@ export async function restoreTakenDown(id: string, viewer: Me | null): Promise<v
   const s = await findOr404(id)
   const notice = s.ownerId ? { userId: s.ownerId, text: `Truyện ${s.title} đã được khôi phục và hiện công khai trở lại.`, href: `/truyen/${s.slug}`, now: nowIso() } : null
   if (!(await getRepo().restoreStory(s.id, { note: TAKEDOWN_NOTE, notice }))) throw new AppError('CONFLICT', 409, 'Truyện không ở trạng thái bị gỡ')
+  deliverSoon()
 }

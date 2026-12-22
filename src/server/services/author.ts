@@ -4,6 +4,7 @@ import { normalizeTags } from '@/lib/tags'
 import { authorRefOf, slugify } from '@/lib/text'
 import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
+import { deliverSoon } from './push'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 import { TAKEDOWN_NOTE } from './claims'
 import { payerFor, verifyNewKeys } from './uploads'
@@ -188,7 +189,9 @@ export async function updateChapter(chapterId: string, viewer: Me | null, patch:
 export async function publishChapter(chapterId: string, viewer: Me | null): Promise<AuthorChapter> {
   const { chapter } = await requireChapter(chapterId, viewer)
   if (chapter.status === 'published') return toAuthorChapter(chapter)
-  return toAuthorChapter(await getRepo().publishChapter(chapter.id, nowIso()))
+  const published = await getRepo().publishChapter(chapter.id, nowIso())
+  deliverSoon()
+  return toAuthorChapter(published)
 }
 
 const alreadyPublished = () => new AppError('CONFLICT', 409, 'Chương đã đăng')

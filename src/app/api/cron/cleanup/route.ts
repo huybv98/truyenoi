@@ -4,6 +4,7 @@ import { serverEnv } from '@/server/env'
 import { AppError, json, noContent, withRoute } from '@/server/http'
 import { getRepo, isMockMode } from '@/server/repo'
 import { checkUsageAlerts } from '@/server/services/alerts'
+import { deliverPushes } from '@/server/services/push'
 
 // Hashing first gives equal lengths, so the comparison leaks neither the secret nor its length through timing.
 const digest = (s: string) => createHash('sha256').update(s).digest()
@@ -55,5 +56,7 @@ export const GET = withRoute(async (req: Request) => {
   await repo.deleteDailyViews(vnDay(new Date(now), DAILY_VIEWS_RETENTION_DAYS))
   // Last, so a failure here never strands rows already deleted above with their objects still stored.
   await checkUsageAlerts(now)
+  // The cleanup above is done and committed; a delivery problem must not report it as failed.
+  await deliverPushes().catch((e: unknown) => { console.error('deliverPushes failed', e) })
   return json({ deleted })
 })
