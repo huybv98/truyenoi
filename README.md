@@ -135,7 +135,7 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.
-12. **Thông báo đẩy** (tùy chọn, miễn phí, không cần tài khoản): chạy `pnpm exec web-push generate-vapid-keys`, đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`. Giữ nguyên cặp khóa về sau: đổi khóa thì mọi người phải bật lại thông báo.
+12. **Thông báo đẩy** (tùy chọn, miễn phí, không cần tài khoản): chạy `pnpm dlx web-push generate-vapid-keys`, đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`. Giữ nguyên cặp khóa về sau: đổi khóa thì mọi người phải bật lại thông báo.
 
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
