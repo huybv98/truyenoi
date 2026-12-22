@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { PushSync } from '@/components/shell/PushSync'
 import { SessionRefresh } from '@/components/shell/SessionRefresh'
 import { SiteChrome } from '@/components/shell/SiteChrome'
 import { contactEmail } from '@/lib/info-pages'
@@ -16,7 +17,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const unread = await unreadCount(viewer.id)
   return (
     <SiteChrome viewer={viewer} genres={genres} unread={unread} contactEmail={contactEmail()}>
-      {!isMockMode() && viewer && <SessionRefresh />}
+      {!isMockMode() && <><SessionRefresh /><PushSync userId={viewer.id} /></>}
       {children}
     </SiteChrome>
   )
