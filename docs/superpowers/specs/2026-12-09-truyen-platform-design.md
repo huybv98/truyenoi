@@ -212,7 +212,7 @@ Thứ tự các phần:
 
 ### 6.11. Tôi, Đăng nhập
 
-- **Tôi:** avatar, tên, email, vai trò, link "Sửa hồ sơ" (thêm 2026-12-19: màn `/toi/ho-so` đổi tên hiển thị 2–50 ký tự và ảnh đại diện; ảnh cắt vuông 256px WebP tối đa 100KB, không tính hạn mức tác giả, có nút "Gỡ ảnh"; không có ảnh thì dùng ảnh Google rồi chữ cái đầu; ảnh hiện ở header, bình luận, đánh giá); khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất. Dưới danh sách là khung "Nội dung" với công tắc "Hiện truyện 18+" (mặc định tắt, lưu theo tài khoản; bật phải xác nhận "Tôi đã đủ 18 tuổi") (thêm 2026-12-13).
+- **Tôi:** avatar, tên, email, vai trò, link "Sửa hồ sơ" (thêm 2026-12-19: màn `/toi/ho-so` đổi tên hiển thị 2–50 ký tự và ảnh đại diện; ảnh cắt vuông 256px WebP tối đa 100KB, không tính hạn mức tác giả, có nút "Gỡ ảnh"; không có ảnh thì dùng ảnh Google rồi chữ cái đầu; ảnh hiện ở header, bình luận, đánh giá); khung Giao diện (Chế độ: Sáng / Tối / Theo hệ thống; Màu nhấn: 3 màu); danh sách mục: Tủ truyện, Thông báo (P1), Khu tác giả (chỉ tác giả), Quản trị (chỉ admin), Đăng xuất. Dưới danh sách là khung "Nội dung" với công tắc "Hiện truyện 18+" (mặc định tắt, lưu theo tài khoản; bật phải xác nhận "Tôi đã đủ 18 tuổi") (thêm 2026-12-13). Ngay trên khung đó là khung "Thông báo": thông báo đẩy theo thiết bị, email tóm tắt mỗi ngày, loại thông báo muốn nhận (thêm 2026-12-22, `2026-12-22-thong-bao-day-email-design.md`).
 - **Đăng nhập:** logo, "Tiếp tục với Google", hoặc email + mật khẩu, link Quên mật khẩu và Đăng ký. Màn Đăng ký và Quên mật khẩu theo cùng kiểu. Từ 2026-12-13 các màn này không có header, menu dưới hay footer (khách không vào được trang nào khác); thẻ đăng nhập nằm giữa màn, logo trong thẻ ở mọi bề rộng.
 
 ### 6.12. Khu tác giả
@@ -284,7 +284,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 **F. Tủ truyện và thông báo**
 - P0: theo dõi, đánh dấu, lịch sử đọc.
 - P1: thông báo chương mới trên web.
-- P2: thông báo đẩy (push), email.
+- P2: thông báo đẩy (push), email tóm tắt hằng ngày (đã làm 2026-12-22; email chờ chủ dự án đặt SMTP).
 
 **G. Cộng đồng**
 - P1: bình luận theo truyện và theo chương, trả lời, like, đánh giá sao, review, báo lỗi chương.

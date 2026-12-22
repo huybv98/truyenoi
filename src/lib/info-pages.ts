@@ -24,6 +24,7 @@ export const INFO_PAGES: InfoPage[] = [
       ] },
       { heading: 'Tủ truyện và thông báo', paras: [
         'Truyện bạn đọc nằm ở tab "Đang đọc" của Tủ truyện. Bấm "Theo dõi" ở trang truyện để nhận thông báo khi có chương mới; chuông ở đầu trang cho biết số thông báo chưa đọc.',
+        'Thông báo đẩy báo ngay cả khi bạn đã đóng site: ở màn Tôi, khung "Thông báo", bật "Thông báo trên thiết bị này". Trên iPhone, trước hết bấm Chia sẻ, chọn "Thêm vào MH chính", rồi mở Truyện Ơi từ đó. Khung này cũng cho chọn loại thông báo muốn nhận và, nếu có, bật email tóm tắt mỗi ngày.',
       ] },
       { heading: 'Bình luận và đánh giá', paras: [
         'Bạn bình luận cho cả truyện hoặc cho từng chương (ô viết ở cuối chương). Sau khi đọc hoặc nghe ít nhất một chương, bạn chấm điểm 1 đến 5 sao và viết nhận xét. Hãy đọc Quy định nội dung trước khi viết.',
@@ -77,15 +78,19 @@ export const INFO_PAGES: InfoPage[] = [
       { heading: '1. Dữ liệu chúng tôi thu thập', paras: [
         'Thông tin tài khoản: email, tên hiển thị, ảnh đại diện, mật khẩu (chỉ lưu dạng băm); khi đăng nhập bằng Google: tên, email và ảnh từ Google.',
         'Dữ liệu sử dụng: tiến độ đọc và nghe, cài đặt đọc, truyện theo dõi, bình luận, đánh giá, báo cáo, thông báo; với tác giả: truyện, chương và tệp đã tải lên.',
+        'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất.',
         'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ).',
       ] },
-      { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site và email cần thiết (đặt lại mật khẩu), chống spam và sao chép hàng loạt, sửa lỗi.'] },
+      { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site, thông báo đẩy và email tóm tắt nếu bạn bật, email cần thiết (đặt lại mật khẩu), chống spam và sao chép hàng loạt, sửa lỗi.'] },
       { heading: '3. Cookie và thống kê', paras: [
         'Site dùng cookie phiên để giữ bạn đăng nhập, và bộ nhớ trình duyệt để lưu giao diện sáng/tối và vài cài đặt nhỏ.',
         'Nếu được bật, Cloudflare Web Analytics đếm lượt truy cập mà không dùng cookie và không theo dõi bạn giữa các site. Lỗi kỹ thuật có thể được gửi tới dịch vụ báo lỗi (Sentry) sau khi đã lược bỏ thông tin cá nhân.',
       ] },
-      { heading: '4. Chia sẻ dữ liệu', paras: ['Chúng tôi không bán dữ liệu cá nhân. Dữ liệu được lưu tại nhà cung cấp hạ tầng của site (máy chủ, cơ sở dữ liệu, lưu trữ tệp, gửi email) chỉ để vận hành dịch vụ. Tên hiển thị, ảnh đại diện, bình luận và đánh giá của bạn hiện công khai cho người dùng khác.'] },
-      { heading: '5. Quyền của bạn', paras: ['Bạn sửa tên và ảnh ở "Sửa hồ sơ". Để nhận bản sao hoặc xóa tài khoản cùng dữ liệu, hãy gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây.'] },
+      { heading: '4. Chia sẻ dữ liệu', paras: [
+        'Chúng tôi không bán dữ liệu cá nhân. Dữ liệu được lưu tại nhà cung cấp hạ tầng của site (máy chủ, cơ sở dữ liệu, lưu trữ tệp, gửi email) chỉ để vận hành dịch vụ. Tên hiển thị, ảnh đại diện, bình luận và đánh giá của bạn hiện công khai cho người dùng khác.',
+        'Thông báo đẩy đi qua dịch vụ của hãng làm trình duyệt: Google (Chrome), Mozilla (Firefox), Apple (Safari) hoặc Microsoft (Edge). Nội dung được mã hóa, chỉ thiết bị của bạn đọc được. Với truyện 18+, thông báo đẩy và email tóm tắt không ghi tên truyện.',
+      ] },
+      { heading: '5. Quyền của bạn', paras: ['Bạn sửa tên và ảnh ở "Sửa hồ sơ", tắt thông báo đẩy và email tóm tắt ở màn Tôi; mỗi email tóm tắt cũng có link hủy. Để nhận bản sao hoặc xóa tài khoản cùng dữ liệu, hãy gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây.'] },
     ],
   },
   {

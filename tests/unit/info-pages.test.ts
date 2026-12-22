@@ -19,3 +19,13 @@ it('email liên hệ lấy từ CONTACT_EMAIL, rỗng thì null', () => {
   expect(contactEmail({ CONTACT_EMAIL: '' })).toBeNull()
   expect(contactEmail({})).toBeNull()
 })
+
+const textOf = (slug: string) => infoPage(slug)!.sections.flatMap((s) => s.paras).join('\n')
+it('trang bảo mật nói rõ thông báo đẩy đi qua hãng nào và email tóm tắt', () => {
+  const t = textOf('bao-mat')
+  for (const w of ['thông báo đẩy', 'Google', 'Mozilla', 'Apple', 'Microsoft', 'email tóm tắt']) expect(t).toContain(w)
+})
+it('trang hướng dẫn chỉ cách bật thông báo đẩy, kể cả trên iPhone', () => {
+  const t = textOf('huong-dan')
+  for (const w of ['Thông báo đẩy', 'Thêm vào MH chính']) expect(t).toContain(w)
+})

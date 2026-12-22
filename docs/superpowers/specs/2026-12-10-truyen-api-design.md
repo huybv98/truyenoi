@@ -122,6 +122,9 @@ export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
+// Thêm 2026-12-22. kinds: các loại đang nhận qua push và email; chuông trên site luôn hiện mọi loại.
+export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean }
+export interface NotifySettingsInput { kinds?: Notification['kind'][]; emailDigest?: boolean } // trường không gửi giữ nguyên
 
 export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
@@ -210,6 +213,11 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
+| GET | `/me/notify-settings` | reader | `NotifySettings` (thêm 2026-12-22) | Có |
+| PUT | `/me/notify-settings` | reader | body `NotifySettingsInput` → `NotifySettings`. Bật `emailDigest` khi email chưa xác minh → 409 `EMAIL_UNVERIFIED` (thêm 2026-12-22) | Có |
+| PUT | `/me/push` | reader | body `{ endpoint, keys: { p256dh, auth } }` của Web Push → 204; gắn với phiên hiện tại, mỗi người giữ 10 thiết bị mới nhất. `endpoint` phải thuộc Google, Mozilla, Apple hoặc Microsoft → khác thì 400; 429 khi quá 60 lần/giờ (thêm 2026-12-22) | Có |
+| DELETE | `/me/push` | reader | body `{ endpoint }` → 204, kể cả khi không có (thêm 2026-12-22) | Có |
+| POST | `/email/unsubscribe?u=…&t=…` | khách | Tắt email tóm tắt bằng chữ ký trong link của email, body bỏ qua → 204, gọi lại vẫn 204. Chữ ký sai → 400 (thêm 2026-12-22) | Có |
 | GET | `/me/author-application` | reader | `AuthorApplication` gần nhất của mình, hoặc `null` (thêm 2026-12-13) | Có |
 | POST | `/me/author-application` | reader | body `AuthorApplicationInput` → `AuthorApplication` 201 (`pending`). Bút danh 2–50, giới thiệu 10–1000 ký tự sau trim, `sampleUrl` rỗng là không có, khác thì phải là URL `http`/`https` tối đa 500 ký tự; sai → 400 với `fields.penName` / `fields.intro` / `fields.sampleUrl`. 409 `CONFLICT` khi đã là tác giả hoặc admin (theo phiên), khi có đơn đang chờ, khi đơn gần nhất bị từ chối chưa đủ 7 ngày. 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
 

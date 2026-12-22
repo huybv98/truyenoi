@@ -129,12 +129,13 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 3. **Worker media**: điền `bucket_name` trong `workers/media/wrangler.toml` rồi `wrangler deploy` trong `workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
 4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
 5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
-6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`.
+6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`. Email tóm tắt hằng ngày dùng chung hạn mức: dịch vụ cho ít hơn 100 thư mỗi ngày thì hạ `DIGEST_DAILY_MAX`.
 7. **Sentry**: tạo project, đặt `SENTRY_DSN` và `NEXT_PUBLIC_SENTRY_DSN` (cùng giá trị) trước khi build.
 8. **Vercel**: đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.
+12. **Thông báo đẩy** (tùy chọn, miễn phí, không cần tài khoản): chạy `pnpm exec web-push generate-vapid-keys`, đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`. Giữ nguyên cặp khóa về sau: đổi khóa thì mọi người phải bật lại thông báo.
 
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
@@ -151,7 +152,9 @@ Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách d
 | `MEDIA_BASE_URL` | Vercel | URL của Worker media |
 | `CRON_SECRET` | Vercel | bắt buộc khi `MOCK=0` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | tùy chọn, đủ cặp mới bật |
-| `SMTP_URL`, `MAIL_FROM` | Vercel | tùy chọn, thiếu thì in email ra log |
+| `SMTP_URL`, `MAIL_FROM` | Vercel | tùy chọn, thiếu thì in email ra log và ẩn email tóm tắt |
+| `DIGEST_DAILY_MAX` | Vercel | tùy chọn, số email tóm tắt tối đa mỗi ngày, mặc định 70, `0` là tắt |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | tùy chọn, đủ cặp mới bật thông báo đẩy |
 | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME` | Vercel | tùy chọn, thiếu thì coi request Worker là 0 |
 | `SENTRY_DSN` | Vercel | tùy chọn, thiếu thì tắt Sentry |
 | `NEXT_PUBLIC_SENTRY_DSN` | Vercel | tùy chọn, cùng giá trị `SENTRY_DSN`, báo lỗi trình duyệt; đóng cứng lúc build nên đổi xong phải build lại |
