@@ -15,7 +15,9 @@ self.addEventListener('push', (event) => {
 
 // Own pages only; anything else opens the notifications page.
 function targetOf(href) {
-  const url = typeof href === 'string' && URL.canParse(href, self.location.origin) ? new URL(href, self.location.origin) : null
+  let url = null
+  // Not URL.canParse: push works from iOS 16.4, and Safari 16 does not have it.
+  try { url = typeof href === 'string' ? new URL(href, self.location.origin) : null } catch { /* not an address */ }
   return url && url.origin === self.location.origin ? url.href : `${self.location.origin}/thong-bao`
 }
 

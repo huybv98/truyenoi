@@ -5,7 +5,7 @@ import vm from 'node:vm'
 const ORIGIN = 'https://truyen.example'
 interface Win { url: string; navigate: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> }
 
-function load(windows: Win[] = []) {
+function load(windows: Win[] = [], UrlClass: unknown = URL) {
   const handlers: Record<string, (e: unknown) => void> = {}
   const showNotification = vi.fn(async () => {})
   const openWindow = vi.fn(async () => null)
@@ -15,7 +15,7 @@ function load(windows: Win[] = []) {
     clients: { claim: vi.fn(), openWindow, matchAll: vi.fn(async () => windows) },
     addEventListener: (type: string, fn: (e: unknown) => void) => { handlers[type] = fn },
   }
-  vm.runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, clients: self.clients, URL, fetch: fetchMock, encodeURIComponent, Promise })
+  vm.runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, clients: self.clients, URL: UrlClass, fetch: fetchMock, encodeURIComponent, Promise })
   const fire = async (type: string, e: object) => {
     const waits: Promise<unknown>[] = []
     handlers[type]({ ...e, waitUntil: (p: Promise<unknown>) => waits.push(p) })
@@ -70,6 +70,13 @@ it.each(['https://evil.com/x', '//evil.com', 'javascript:alert(1)', undefined, 5
   const sw = load()
   await sw.click({ id: 'n1', href })
   expect(sw.openWindow).toHaveBeenCalledExactlyOnceWith(`${ORIGIN}/thong-bao`)
+})
+it('Safari 16 (chưa có URL.canParse): chạm vẫn mở đúng chương, href hỏng thì mở trang thông báo', async () => {
+  class OldUrl extends URL { static canParse = undefined as never }
+  const sw = load([], OldUrl)
+  await sw.click(payload)
+  await sw.click({ id: 'n1', href: 'http://[' })
+  expect(sw.openWindow.mock.calls).toEqual([[`${ORIGIN}${payload.href}`], [`${ORIGIN}/thong-bao`]])
 })
 it('không có dữ liệu: mở trang thông báo, không gọi API', async () => {
   const sw = load()
