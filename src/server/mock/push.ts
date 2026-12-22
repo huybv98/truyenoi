@@ -3,7 +3,7 @@ import { cp, st } from './state'
 
 const settingsOf = (userId: string) => st().notify.get(userId) ?? { mutedKinds: [], digestAt: null }
 
-export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription'> = {
+export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'claimPushes'> = {
   // Seeded users count as verified, as in the Postgres seed.
   async getNotifySettings(userId) {
     return st().users.some((u) => u.id === userId) ? { ...cp(settingsOf(userId)), emailVerified: true } : null
@@ -15,4 +15,5 @@ export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' 
   // Mock mode never sends push (pushPublicKey is null), so there is no device to remember.
   async savePushSubscription() {},
   async deletePushSubscription() {},
+  async claimPushes() { return [] },
 }

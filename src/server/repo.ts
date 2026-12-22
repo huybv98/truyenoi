@@ -1,4 +1,6 @@
 import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@/lib/api/types'
+import type { NoticeSource } from '@/lib/notice-text'
+import type { PushTarget } from '@/server/push-send'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
 
@@ -52,6 +54,8 @@ export interface DayCounts { day: string; users: number; stories: number; chapte
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface PushDevice { endpoint: string; userId: string; sessionId: string; p256dh: string; auth: string; now: string }
+// A claimed notification with the devices to send it to. storyId: the story its href opens, null when there is none.
+export type PendingPush = NoticeSource & { id: string; storyId: string | null; targets: PushTarget[] }
 
 export interface Repo {
   // Public lists (queryStories, relatedStories, searchAuthors, listRecentComments) hold approved stories only; queryStories,
@@ -173,6 +177,10 @@ export interface Repo {
   // Keyed by endpoint: registering again moves it to the given user and session. Keeps each user's 10 latest devices.
   savePushSubscription(s: PushDevice): Promise<void>
   deletePushSubscription(endpoint: string): Promise<void> // unknown endpoints are not an error
+
+  // Claims (marks as sent) and returns the oldest `limit` waiting notifications. Ones that must not be pushed are marked too
+  // but left out: read, of a muted kind, created before `since`, or whose user has no device. Concurrent calls never share a row.
+  claimPushes(limit: number, since: string): Promise<PendingPush[]>
 
   // Fixed window starting at floor(now / windowSec); returns the hits in that window including this one.
   // by 0 reads the window's count without adding a hit.

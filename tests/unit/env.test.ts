@@ -31,6 +31,10 @@ it('nhóm tùy chọn thiếu một biến thì tắt cả nhóm', () => {
 it('đủ nhóm Google thì bật', () => {
   expect(parseServerEnv({ ...valid, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 's' }).google).toEqual({ clientId: 'id', clientSecret: 's' })
 })
+it('khóa VAPID: đủ hai khóa mới bật push', () => {
+  expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub' }).vapid).toBeUndefined()
+  expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'pri' }).vapid).toEqual({ publicKey: 'pub', privateKey: 'pri' })
+})
 it('chế độ giả chạy không cần biến backend', async () => {
   vi.stubEnv('MOCK', undefined)
   vi.stubEnv('DATABASE_URL', undefined)
