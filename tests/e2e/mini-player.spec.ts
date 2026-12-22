@@ -70,3 +70,14 @@ test('thanh nhỏ không che menu đáy và thanh công cụ trình đọc', asy
   const tools = page.getByRole('button', { name: 'Mục lục' }).locator('xpath=ancestor::footer[1]')
   await expect.poll(() => overlap(tools)).toBe(false)
 })
+
+test('thanh nhỏ không che cuối footer khi cuộn hết trang (desktop)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'web', 'footer chỉ hiện trên màn rộng')
+  await listenThenLeave(page)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const footer = page.getByRole('contentinfo')
+  await expect.poll(async () => {
+    const [b, f] = [await bar(page).boundingBox(), await footer.getByText('© 2026').boundingBox()]
+    return !!b && !!f && f.y + f.height <= b.y
+  }).toBe(true)
+})

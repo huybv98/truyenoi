@@ -115,6 +115,8 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     if (cur && cur.slug === next.slug && cur.n === next.n) { setNowPlaying(next); return }
     // Saved before the switch, so the old story's position is never written under the new one.
     if (cur) save(true)
+    // The intent is keyed by chapter number only, and another story may have the same number.
+    if (cur?.slug !== next.slug) autoplayRef.current = null
     startSecRef.current = o.startSec
     npRef.current = next
     setTime(o.startSec); setFailedUrl(null); setBuffering(false); setPlaying(false); setNextError(false)
@@ -139,6 +141,9 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     audioRef.current?.pause()
     save(true)
     npRef.current = null
+    // Neither may outlive the session: they would start, or stop, whatever is played next.
+    autoplayRef.current = null
+    setTimer('off')
     setNowPlaying(null); setPlaying(false); setBuffering(false); setFailedUrl(null); setNextError(false)
   }, [save])
 

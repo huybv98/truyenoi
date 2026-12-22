@@ -178,3 +178,30 @@ it('isListenPath và isAuthPath', () => {
   expect(isAuthPath('/dat-lai-mat-khau')).toBe(true)
   expect(isAuthPath('/')).toBe(false)
 })
+
+it('đóng khi đang tải chương sau thì ý định tự phát không lọt sang truyện khác cùng số chương', async () => {
+  pathname = '/'
+  let resolve: (r: Response) => void = () => {}
+  fetchMock.mockImplementation(async (u) => (String(u).endsWith('/audio') ? new Promise<Response>((r) => { resolve = r }) : new Response(null, { status: 204 })))
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  await act(async () => { audio().dispatchEvent(new Event('ended')) })
+  act(() => s().close())
+  await act(async () => { resolve(json(next3)) })
+  play.mockClear()
+  act(() => s().start(np('B', 3), { startSec: 0 }))
+  expect(play).not.toHaveBeenCalled()
+  fetchMock.mockReset(); fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
+})
+
+it('đóng trình phát thì tắt hẹn giờ, không dừng truyện nghe sau đó', () => {
+  const { s } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  act(() => s().setTimer(15))
+  act(() => s().close())
+  expect(s().timer).toBe('off')
+  act(() => s().start(np('B', 1), { startSec: 0 }))
+  pause.mockClear()
+  act(() => { vi.advanceTimersByTime(15 * 60_000) })
+  expect(pause).not.toHaveBeenCalled()
+})
