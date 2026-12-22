@@ -17,7 +17,7 @@ services:
       retries: 30
   migrate:
     # The builder stage still has drizzle-kit and the migrations; the runner image does not.
-    build: { context: ., target: builder }
+    build: { context: ., dockerfile: apps/web/Dockerfile, target: builder }
     command: pnpm db:migrate
     environment:
       DATABASE_URL: postgres://truyen:${POSTGRES_PASSWORD:-truyen}@postgres:5432/truyen
@@ -25,7 +25,7 @@ services:
       postgres: { condition: service_healthy }
     restart: 'no'
   app:
-    build: .
+    build: { context: ., dockerfile: apps/web/Dockerfile }
     image: truyen
     # Set APP_PORT to publish elsewhere when 3000 is taken.
     ports:

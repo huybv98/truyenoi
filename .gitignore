@@ -2,7 +2,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,14 +12,14 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
-/build
+build
 
 # misc
 .DS_Store
@@ -52,5 +52,5 @@ playwright-report/
 # IDE
 .idea/
 
-# Playwright sessions saved by tests/e2e/global-setup.ts (MOCK=0)
-tests/e2e/.auth/
+# Playwright sessions saved by apps/web/tests/e2e/global-setup.ts (MOCK=0)
+apps/web/tests/e2e/.auth/

@@ -2,18 +2,20 @@
 
 Web đọc truyện (Next.js App Router, TypeScript, Tailwind v4, shadcn/ui).
 
+Repo là monorepo pnpm: web và API nằm trong `apps/web`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
+
 ## Chạy thử
 
 ```bash
 pnpm i
-cp .env.example .env.local
-node scripts/gen-mock-audio.mjs   # tạo public/mock/audio/sample.wav cho trang nghe
+cp apps/web/.env.example apps/web/.env.local
+node apps/web/scripts/gen-mock-audio.mjs   # tạo apps/web/public/mock/audio/sample.wav cho trang nghe
 pnpm dev
 ```
 
 ### Biến môi trường
 
-- `MOCK=1`: máy chủ dùng dữ liệu giả trong `src/server/mock/` (chưa có backend thật). Chế độ này cũng bật khối đổi vai trò và đăng nhập giả, và cookie `mock_role` chỉ có tác dụng khi chế độ này bật. Không đặt biến thì mặc định là bật.
+- `MOCK=1`: máy chủ dùng dữ liệu giả trong `apps/web/src/server/mock/` (chưa có backend thật). Chế độ này cũng bật khối đổi vai trò và đăng nhập giả, và cookie `mock_role` chỉ có tác dụng khi chế độ này bật. Không đặt biến thì mặc định là bật.
 - `SITE_URL`: địa chỉ gốc của site, dùng cho canonical, `baseURL` của Better Auth và kiểm `Origin` của request ghi. Bản deploy đặt `https://<tên>.vercel.app`; nếu bỏ trống thì dùng `http://localhost:3000`.
 
 ### Đổi vai trò giả
@@ -22,7 +24,7 @@ Cookie `mock_role` nhận `reader`, `author` hoặc `admin`. Cách đổi: vào 
 
 ### Danh sách đường dẫn để duyệt
 
-Web đóng với khách: `src/proxy.ts` chuyển mọi trang khác (trừ trang thông tin `/thong-tin/*`) sang `/dang-nhap?next=…`, layout kiểm lại phiên thật. `/api/v1` không đổi (đọc công khai vẫn công khai cho app di động).
+Web đóng với khách: `apps/web/src/proxy.ts` chuyển mọi trang khác (trừ trang thông tin `/thong-tin/*`) sang `/dang-nhap?next=…`, layout kiểm lại phiên thật. `/api/v1` không đổi (đọc công khai vẫn công khai cho app di động).
 
 | Đường dẫn | Màn | Vai trò cần |
 | --- | --- | --- |
@@ -57,7 +59,7 @@ SEO: không còn, vì mọi trang cần đăng nhập. `robots.txt` chặn hết
 - `pnpm lint`: ESLint
 - `pnpm typecheck`: kiểm tra kiểu TypeScript
 - `pnpm test`: test đơn vị (Vitest)
-- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm exec playwright install chromium`.
+- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm --filter @truyenoi/web exec playwright install chromium`.
 - Git hook trong `.githooks/` tự bật khi `pnpm install`. Lúc commit: lint các file đã stage, typecheck nếu có file TS (khoảng 20 giây), và kiểm tiêu đề theo Conventional Commits.
 
 ## Chênh lệch với bản mẫu
@@ -80,7 +82,7 @@ Chưa so được từng điểm ảnh: ảnh chụp bản mẫu bị cắt bở
 Cần Docker Desktop đang chạy. Postgres ở cổng 5434, kho S3 (RustFS) ở cổng 9000.
 
 ```bash
-cp .env.example .env              # điền BETTER_AUTH_SECRET (>= 32 ký tự) và CRON_SECRET; các giá trị dev khác đã đúng sẵn
+cp apps/web/.env.example apps/web/.env   # điền BETTER_AUTH_SECRET (>= 32 ký tự) và CRON_SECRET; các giá trị dev khác đã đúng sẵn
 docker compose up -d --wait       # Postgres 17 + RustFS
 pnpm db:migrate
 pnpm db:seed                      # nạp dữ liệu giả, tạo bucket và đưa ảnh/audio mẫu lên S3 (thêm --no-assets để bỏ qua tệp)
@@ -89,13 +91,13 @@ MOCK=0 pnpm dev
 
 - Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), admin của dữ liệu giả `thu-ha@example.com` và độc giả `kiem-khach@example.com`. Chỉ có khi seed DB cục bộ: seed DB ở xa (`--force`) không đặt mật khẩu cho ai, người dùng seed đăng nhập qua "Quên mật khẩu".
 - `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước.
-- e2e trên backend thật: `pnpm db:seed && MOCK=0 pnpm e2e` (Git Bash). Seed lại trước mỗi lần chạy vì test ghi vào DB dev. Playwright dùng lại server có sẵn ở cổng 3100, nên đừng để server chế độ giả nào chạy ở đó. `tests/e2e/global-setup.ts` đăng nhập độc giả, tác giả, admin ở trên rồi chờ 10 giây vì Better Auth chỉ cho 3 lần đăng nhập mỗi 10 giây.
-- `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `.env`).
+- e2e trên backend thật: `pnpm db:seed && MOCK=0 pnpm e2e` (Git Bash). Seed lại trước mỗi lần chạy vì test ghi vào DB dev. Playwright dùng lại server có sẵn ở cổng 3100, nên đừng để server chế độ giả nào chạy ở đó. `apps/web/tests/e2e/global-setup.ts` đăng nhập độc giả, tác giả, admin ở trên rồi chờ 10 giây vì Better Auth chỉ cho 3 lần đăng nhập mỗi 10 giây.
+- `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `apps/web/.env`).
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
 - Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng. Nó cũng đặt CORS cho trình duyệt PUT lên URL presign từ `SITE_URL` và từ server e2e `http://localhost:3100`.
-- Docker image: `docker build -t truyen .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
+- Docker image: `docker build -t truyen -f apps/web/Dockerfile .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
   - Bật: `docker compose -f docker-compose.prod.yml up -d --wait`. Tắt: `docker compose -f docker-compose.prod.yml down` (không thêm `-v`: `-v` xóa volume chứa dữ liệu Postgres).
-  - Compose tự đọc `.env` ở thư mục hiện tại để điền biến; `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
+  - Compose tự đọc `.env` ở gốc repo để điền biến (tệp này tách khỏi `apps/web/.env` mà web đọc); `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
 - Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `BACKUP_DATABASE_URL`.
 
 ## Việc của giai đoạn tích hợp
@@ -110,11 +112,11 @@ Ghi thêm từ review cuối giai đoạn backend:
 
 Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backend):
 
-- Chuyển repo thành monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (app hiện tại, gồm cả API), `apps/mobile` (Expo), `packages/api` (chuyển `src/lib/api` sang: kiểu, schema zod, client). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
+- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); còn lại `apps/mobile` (Expo) và `packages/api` (chuyển `apps/web/src/lib/api` sang: kiểu, schema zod, client). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
 - JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 - Đăng nhập trên app bằng token, web giữ cookie, cả hai gọi chung `/api/v1` (như Thi360; UniWork và Reap app cũng gửi Bearer). App native không có trình duyệt nên không có cookie `HttpOnly`, `SameSite`; cách chuẩn là token cất trong kho bảo mật của hệ điều hành.
-  - Server: thêm `plugins: [bearer()]` của Better Auth vào `createAuth` (`src/server/auth.ts`). `getViewer` đã chuyển nguyên header cho `getSession`, và `assertSameOrigin` (`src/server/http.ts`) đã cho qua request không có `Origin`, nên các route hiện có nhận `Authorization: Bearer <token>` mà không phải sửa.
+  - Server: thêm `plugins: [bearer()]` của Better Auth vào `createAuth` (`apps/web/src/server/auth.ts`). `getViewer` đã chuyển nguyên header cho `getSession`, và `assertSameOrigin` (`apps/web/src/server/http.ts`) đã cho qua request không có `Origin`, nên các route hiện có nhận `Authorization: Bearer <token>` mà không phải sửa.
   - App: gọi `/api/auth/sign-in/email`. Better Auth chỉ cho đăng nhập không có `Origin` khi request không mang cookie và không có header `Sec-Fetch-*`; app iOS có thể tự giữ cookie từ lần trước, nên dùng `@better-auth/expo` (gửi `expo-origin` từ scheme đã khai trong `trustedOrigins`). Lấy token ở header phản hồi `set-auth-token`, cất bằng `expo-secure-store`, gửi `Authorization: Bearer <token>` ở mọi request. Đăng xuất gọi `/api/auth/sign-out` rồi xóa token trên máy.
   - Token là phiên Better Auth lưu trong DB, tự gia hạn khi còn dùng: không có cặp access/refresh, gặp 401 thì về màn đăng nhập.
   - App chỉ cất token, không cất mật khẩu (Reap app cất cả tên đăng nhập và mật khẩu trong SecureStore; không làm theo). Điền lại mật khẩu để trình quản lý mật khẩu của hệ điều hành lo.
@@ -122,16 +124,16 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 
 ## Việc của chủ dự án lúc deploy
 
-Bản Vercel dữ liệu giả chỉ cần `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
+Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
 
 1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
 2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL` với header `content-type` (chữ ký presign gồm Content-Type); tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
-3. **Worker media**: điền `bucket_name` trong `workers/media/wrangler.toml` rồi `wrangler deploy` trong `workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
-4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
+3. **Worker media**: điền `bucket_name` trong `apps/web/workers/media/wrangler.toml` rồi `wrangler deploy` trong `apps/web/workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
+4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`apps/web/src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
 5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`. Email tóm tắt hằng ngày dùng chung hạn mức: dịch vụ cho ít hơn 100 thư mỗi ngày thì hạ `DIGEST_DAILY_MAX`.
 7. **Sentry**: tạo project, đặt `SENTRY_DSN` và `NEXT_PUBLIC_SENTRY_DSN` (cùng giá trị) trước khi build.
-8. **Vercel**: đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
+8. **Vercel**: đặt Root Directory của project thành `apps/web`, đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.

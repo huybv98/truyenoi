@@ -17,7 +17,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @truyenoi/web exec playwright install --with-deps chromium
       - run: pnpm e2e
   db:
     runs-on: ubuntu-latest
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      # Starts Postgres and the S3 server (service s3); vitest.db.config.ts holds the matching S3 env.
+      # Starts Postgres and the S3 server (service s3); apps/web/vitest.db.config.ts holds the matching S3 env.
       - run: docker compose up -d --wait
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:db

@@ -7,7 +7,9 @@ set -f
 filter='*.ts *.tsx *.mjs *.js'
 files=$(git diff --cached --name-only --diff-filter=ACMR -- $filter)
 [ -z "$files" ] && exit 0
-git diff --cached --name-only -z --diff-filter=ACMR -- $filter | xargs -0 pnpm exec eslint --no-warn-ignored
+# eslint reads its config from apps/web, so paths are made relative to it; -r skips the run when no web file is staged.
+# -s batches a big commit: cmd.exe on Windows refuses command lines over 8191 characters.
+git diff --cached --name-only -z --relative=apps/web/ --diff-filter=ACMR -- $filter | xargs -0 -r -s 6000 pnpm -C apps/web exec eslint --no-warn-ignored
 case "$files" in
   *.ts*) pnpm -s typecheck ;;
 esac
