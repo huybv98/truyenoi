@@ -4,6 +4,7 @@ import { serverEnv } from '@/server/env'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { getRepo, isMockMode } from '@/server/repo'
+import { isUnsubscribeToken } from '@/server/unsubscribe'
 import { pushPublicKey } from './push'
 import { notFound, nowIso, requireSession } from './shared'
 
@@ -36,6 +37,12 @@ export async function saveNotifySettings(viewer: Me | null, input: NotifySetting
     ...(emailDigest !== undefined && { digestAt: emailDigest ? cur.digestAt ?? nowIso() : null }),
   })
   return getNotifySettings(viewer)
+}
+
+// From the link in a digest email, so the signature stands in for a session. Mock mode has no secret and sends no such link.
+export async function unsubscribeEmail(userId: string, token: string): Promise<void> {
+  if (isMockMode() || !isUnsubscribeToken(userId, token)) throw new AppError('VALIDATION_ERROR', 400, 'Liên kết hủy không hợp lệ')
+  await getRepo().saveNotifySettings(userId, { digestAt: null })
 }
 
 export async function savePush(viewer: Me | null, sessionId: string | null, s: PushSubscriptionInput): Promise<void> {

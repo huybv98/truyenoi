@@ -13,6 +13,19 @@ test.describe('khách', () => {
     await expect(page.getByText('Bản nháp, chủ dự án cần rà lại trước khi ra mắt')).toHaveCount(0)
   })
 
+  test('link hủy nhận email: mở trang chưa hủy gì, bấm mới gửi; link hỏng thì báo', async ({ page }) => {
+    const calls: string[] = []
+    page.on('request', (r) => { if (r.url().includes('/api/v1/email/')) calls.push(r.method()) })
+    await page.goto('/huy-email?u=x&t=sai')
+    const button = page.getByRole('button', { name: 'Hủy nhận email' })
+    await expect(button).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(calls).toEqual([])
+    await button.click()
+    await expect(page.getByText('Liên kết hủy không hợp lệ')).toBeVisible()
+    expect(calls).toEqual(['POST'])
+  })
+
   test('trang khác vẫn đưa khách sang đăng nhập', async ({ page }) => {
     await page.goto('/kham-pha')
     await expect(page).toHaveURL(/\/dang-nhap\?next=%2Fkham-pha$/)

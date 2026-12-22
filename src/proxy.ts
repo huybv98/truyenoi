@@ -1,8 +1,9 @@
 import { getSessionCookie } from 'better-auth/cookies'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// The only pages a guest may open; every other page needs a session. Info pages (terms, privacy, contact) must be readable before signing up.
-const PUBLIC = new Set(['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau'])
+// The only pages a guest may open; every other page needs a session. Info pages (terms, privacy, contact) must be readable before signing up;
+// the unsubscribe link in an email must work signed out.
+const PUBLIC = new Set(['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau', '/huy-email'])
 const PUBLIC_PREFIX = '/thong-tin/'
 
 // Optimistic gate: it only sees whether a session cookie exists. The (site) and (reader) layouts check the session itself,

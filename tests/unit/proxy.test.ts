@@ -22,6 +22,11 @@ it('trang thông tin mở cho khách, đường khác vẫn cần đăng nhập'
   expect(loc('/thong-tin-gia')).toBe('http://x/dang-nhap?next=%2Fthong-tin-gia')
 })
 
+it('link hủy nhận email mở cho khách, chỉ đúng đường đó', () => {
+  expect(loc('/huy-email?u=x&t=y')).toBeNull()
+  expect(loc('/huy-email-khac')).toBe('http://x/dang-nhap?next=%2Fhuy-email-khac')
+})
+
 it('dữ liệu giả: có cookie vai trò thì cho qua', () => {
   expect(loc('/tu-truyen', 'mock_role=reader')).toBeNull()
 })
