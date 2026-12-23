@@ -1,0 +1,510 @@
+{
+  "hero": [
+    {
+      "id": "kiem-tam-id",
+      "slug": "kiem-tam-van-dao",
+      "title": "Kiếm Tâm Vấn Đạo",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-thanh-phong",
+        "name": "Thanh Phong"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        },
+        {
+          "slug": "hanh-dong",
+          "name": "Hành động"
+        }
+      ],
+      "chapterCount": 500,
+      "views": 1200000,
+      "rating": 4,
+      "ratingCount": 4,
+      "followers": 34000,
+      "hasAudio": true,
+      "translated": false,
+      "editorPick": true,
+      "adult": false,
+      "summary": "Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ \"tâm\".",
+      "createdAt": "2025-11-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:55:00.000Z",
+      "bannerUrl": "/mock/img/b-peaks.svg"
+    },
+    {
+      "id": "tho-san-id",
+      "slug": "tho-san-bong-dem",
+      "title": "Thợ Săn Bóng Đêm",
+      "type": "comic",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-city-0.svg",
+      "author": {
+        "id": "a-nhom-hac-anh",
+        "name": "Nhóm Hắc Ảnh"
+      },
+      "genres": [
+        {
+          "slug": "hanh-dong",
+          "name": "Hành động"
+        },
+        {
+          "slug": "kinh-di",
+          "name": "Kinh dị"
+        }
+      ],
+      "chapterCount": 132,
+      "views": 980000,
+      "rating": 4,
+      "ratingCount": 6,
+      "followers": 40000,
+      "hasAudio": false,
+      "translated": true,
+      "editorPick": true,
+      "adult": false,
+      "summary": "Khi mặt trời lặn, những sinh vật bóng tối thức dậy. Chỉ có hội thợ săn bí mật đứng giữa chúng và thành phố.",
+      "createdAt": "2026-04-04T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:30:00.000Z",
+      "bannerUrl": "/mock/img/b-city.svg"
+    }
+  ],
+  "editorPicks": [
+    {
+      "id": "kiem-tam-id",
+      "slug": "kiem-tam-van-dao",
+      "title": "Kiếm Tâm Vấn Đạo",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-thanh-phong",
+        "name": "Thanh Phong"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        },
+        {
+          "slug": "hanh-dong",
+          "name": "Hành động"
+        }
+      ],
+      "chapterCount": 500,
+      "views": 1200000,
+      "rating": 4,
+      "ratingCount": 4,
+      "followers": 34000,
+      "hasAudio": true,
+      "translated": false,
+      "editorPick": true,
+      "adult": false,
+      "summary": "Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ \"tâm\".",
+      "createdAt": "2025-11-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:55:00.000Z"
+    },
+    {
+      "id": "tho-san-id",
+      "slug": "tho-san-bong-dem",
+      "title": "Thợ Săn Bóng Đêm",
+      "type": "comic",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-city-0.svg",
+      "author": {
+        "id": "a-nhom-hac-anh",
+        "name": "Nhóm Hắc Ảnh"
+      },
+      "genres": [
+        {
+          "slug": "hanh-dong",
+          "name": "Hành động"
+        },
+        {
+          "slug": "kinh-di",
+          "name": "Kinh dị"
+        }
+      ],
+      "chapterCount": 132,
+      "views": 980000,
+      "rating": 4,
+      "ratingCount": 6,
+      "followers": 40000,
+      "hasAudio": false,
+      "translated": true,
+      "editorPick": true,
+      "adult": false,
+      "summary": "Khi mặt trời lặn, những sinh vật bóng tối thức dậy. Chỉ có hội thợ săn bí mật đứng giữa chúng và thành phố.",
+      "createdAt": "2026-04-04T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:30:00.000Z"
+    }
+  ],
+  "updated": [
+    {
+      "id": "gen-0-id",
+      "slug": "huyet-kiem-ca",
+      "title": "Huyết Kiếm Ca",
+      "type": "text",
+      "status": "completed",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-lang-van",
+        "name": "Lăng Vân"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        }
+      ],
+      "chapterCount": 30,
+      "views": 20000,
+      "rating": 5,
+      "ratingCount": 1,
+      "followers": 2000,
+      "hasAudio": true,
+      "translated": true,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Từ một đệ tử tạp dịch bị coi thường, hắn từng bước tu luyện, vượt qua thiên kiếp để tìm lại chân tướng thân thế.",
+      "createdAt": "2026-12-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:57:00.000Z"
+    },
+    {
+      "id": "kiem-tam-id",
+      "slug": "kiem-tam-van-dao",
+      "title": "Kiếm Tâm Vấn Đạo",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-thanh-phong",
+        "name": "Thanh Phong"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        },
+        {
+          "slug": "hanh-dong",
+          "name": "Hành động"
+        }
+      ],
+      "chapterCount": 500,
+      "views": 1200000,
+      "rating": 4,
+      "ratingCount": 4,
+      "followers": 34000,
+      "hasAudio": true,
+      "translated": false,
+      "editorPick": true,
+      "adult": false,
+      "summary": "Một thiếu niên ở trấn nhỏ biên giới mang theo thanh kiếm cũ của người thầy đã khuất, bước lên con đường tu đạo đầy sóng gió. Giữa thế giới kẻ mạnh làm vua, hắn chọn giữ lấy một chữ \"tâm\".",
+      "createdAt": "2025-11-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:55:00.000Z"
+    }
+  ],
+  "recentComments": [
+    {
+      "id": "c1002",
+      "userName": "Minh An",
+      "body": "Bình luận mẫu.",
+      "createdAt": "2026-12-23T13:44:04.681Z",
+      "story": {
+        "slug": "mua-ha-nam-ay",
+        "title": "Mùa Hạ Năm Ấy",
+        "coverUrl": "/mock/img/c-sunset-0.svg"
+      },
+      "chapterN": 2
+    },
+    {
+      "id": "c6",
+      "userName": "Minh An",
+      "body": "Chương mới đỉnh quá, hóng tiếp!",
+      "createdAt": "2026-12-10T07:59:00.000Z",
+      "story": {
+        "slug": "kiem-tam-van-dao",
+        "title": "Kiếm Tâm Vấn Đạo",
+        "coverUrl": "/mock/img/c-peaks-0.svg"
+      },
+      "chapterN": 500
+    }
+  ],
+  "newNovels": [
+    {
+      "id": "gen-59-id",
+      "slug": "mua-ha-nam-ay-2",
+      "title": "Mùa Hạ Năm Ấy",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-forest-1.svg",
+      "author": {
+        "id": "a-nhom-hat-de",
+        "name": "Nhóm Hạt Dẻ"
+      },
+      "genres": [
+        {
+          "slug": "ky-ao",
+          "name": "Kỳ ảo"
+        },
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        }
+      ],
+      "chapterCount": 1237,
+      "views": 167989,
+      "rating": 3,
+      "ratingCount": 2,
+      "followers": 21000,
+      "hasAudio": false,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Cánh cửa trong tiệm sách cũ mở ra một thế giới nơi chữ viết có thể biến thành phép thuật.",
+      "createdAt": "2026-12-07T08:00:00.000Z",
+      "updatedAt": "2026-12-08T03:50:00.000Z"
+    },
+    {
+      "id": "gen-0-id",
+      "slug": "huyet-kiem-ca",
+      "title": "Huyết Kiếm Ca",
+      "type": "text",
+      "status": "completed",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-lang-van",
+        "name": "Lăng Vân"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        }
+      ],
+      "chapterCount": 30,
+      "views": 20000,
+      "rating": 5,
+      "ratingCount": 1,
+      "followers": 2000,
+      "hasAudio": true,
+      "translated": true,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Từ một đệ tử tạp dịch bị coi thường, hắn từng bước tu luyện, vượt qua thiên kiếp để tìm lại chân tướng thân thế.",
+      "createdAt": "2026-12-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:57:00.000Z"
+    }
+  ],
+  "newComics": [
+    {
+      "id": "robot-meo-id",
+      "slug": "robot-va-meo",
+      "title": "Robot Và Mèo",
+      "type": "comic",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-desert-1.svg",
+      "author": {
+        "id": "a-nhom-banh-quy",
+        "name": "Nhóm Bánh Quy"
+      },
+      "genres": [
+        {
+          "slug": "hai-huoc",
+          "name": "Hài hước"
+        },
+        {
+          "slug": "doi-thuong",
+          "name": "Đời thường"
+        }
+      ],
+      "chapterCount": 40,
+      "views": 210000,
+      "rating": 3.3333333333333335,
+      "ratingCount": 3,
+      "followers": 8000,
+      "hasAudio": false,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Một robot dọn nhà vụng về và một con mèo khó tính sống chung dưới một mái nhà.",
+      "createdAt": "2026-11-30T08:00:00.000Z",
+      "updatedAt": "2026-12-09T20:00:00.000Z"
+    },
+    {
+      "id": "gen-1-id",
+      "slug": "thien-hoc-vien",
+      "title": "Thiên Học Viện",
+      "type": "comic",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-sunset-1.svg",
+      "author": {
+        "id": "a-ha-vy",
+        "name": "Hạ Vy"
+      },
+      "genres": [
+        {
+          "slug": "ngon-tinh",
+          "name": "Ngôn tình"
+        },
+        {
+          "slug": "ky-ao",
+          "name": "Kỳ ảo"
+        }
+      ],
+      "chapterCount": 57,
+      "views": 68271,
+      "rating": 3,
+      "ratingCount": 6,
+      "followers": 3000,
+      "hasAudio": false,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Hai con người tưởng chừng không liên quan lại bị số phận buộc vào nhau qua một bản hợp đồng kỳ lạ.",
+      "createdAt": "2026-11-06T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:04:00.000Z"
+    }
+  ],
+  "newAudio": [
+    {
+      "id": "gen-0-id",
+      "slug": "huyet-kiem-ca",
+      "title": "Huyết Kiếm Ca",
+      "type": "text",
+      "status": "completed",
+      "coverUrl": "/mock/img/c-peaks-0.svg",
+      "author": {
+        "id": "a-lang-van",
+        "name": "Lăng Vân"
+      },
+      "genres": [
+        {
+          "slug": "tien-hiep",
+          "name": "Tiên hiệp"
+        }
+      ],
+      "chapterCount": 30,
+      "views": 20000,
+      "rating": 5,
+      "ratingCount": 1,
+      "followers": 2000,
+      "hasAudio": true,
+      "translated": true,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Từ một đệ tử tạp dịch bị coi thường, hắn từng bước tu luyện, vượt qua thiên kiếp để tìm lại chân tướng thân thế.",
+      "createdAt": "2026-12-05T08:00:00.000Z",
+      "updatedAt": "2026-12-10T07:57:00.000Z"
+    },
+    {
+      "id": "hiep-khach-id",
+      "slug": "hiep-khach-phuong-nam",
+      "title": "Hiệp Khách Phương Nam",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-snow-0.svg",
+      "author": {
+        "id": "a-dong-son",
+        "name": "Đông Sơn"
+      },
+      "genres": [
+        {
+          "slug": "kiem-hiep",
+          "name": "Kiếm hiệp"
+        }
+      ],
+      "chapterCount": 310,
+      "views": 260000,
+      "rating": 3.8,
+      "ratingCount": 5,
+      "followers": 7000,
+      "hasAudio": true,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Giang hồ phương Nam loạn lạc, một kiếm khách vô danh dùng tre làm kiếm, đi qua chín châu để trả một món nợ ân tình.",
+      "createdAt": "2026-11-10T08:00:00.000Z",
+      "updatedAt": "2026-12-10T00:00:00.000Z"
+    }
+  ],
+  "continueReading": [
+    {
+      "story": {
+        "id": "mua-ha-id",
+        "slug": "mua-ha-nam-ay",
+        "title": "Mùa Hạ Năm Ấy",
+        "type": "text",
+        "status": "completed",
+        "coverUrl": "/mock/img/c-sunset-0.svg",
+        "author": {
+          "id": "a-lam-an",
+          "name": "Lam An"
+        },
+        "genres": [
+          {
+            "slug": "ngon-tinh",
+            "name": "Ngôn tình"
+          },
+          {
+            "slug": "hoc-duong",
+            "name": "Học đường"
+          }
+        ],
+        "chapterCount": 120,
+        "views": 2100000,
+        "rating": 4.5,
+        "ratingCount": 4,
+        "followers": 56000,
+        "hasAudio": true,
+        "translated": false,
+        "editorPick": true,
+        "adult": false,
+        "summary": "Mùa hè cuối cấp, hai người bạn thân cùng hứa sẽ thi chung một trường. Mười năm sau, lời hứa ấy vẫn còn dang dở.",
+        "createdAt": "2025-07-28T08:00:00.000Z",
+        "updatedAt": "2026-12-09T08:00:00.000Z"
+      },
+      "readChapter": 118
+    },
+    {
+      "story": {
+        "id": "tho-san-id",
+        "slug": "tho-san-bong-dem",
+        "title": "Thợ Săn Bóng Đêm",
+        "type": "comic",
+        "status": "ongoing",
+        "coverUrl": "/mock/img/c-city-0.svg",
+        "author": {
+          "id": "a-nhom-hac-anh",
+          "name": "Nhóm Hắc Ảnh"
+        },
+        "genres": [
+          {
+            "slug": "hanh-dong",
+            "name": "Hành động"
+          },
+          {
+            "slug": "kinh-di",
+            "name": "Kinh dị"
+          }
+        ],
+        "chapterCount": 132,
+        "views": 980000,
+        "rating": 4,
+        "ratingCount": 6,
+        "followers": 40000,
+        "hasAudio": false,
+        "translated": true,
+        "editorPick": true,
+        "adult": false,
+        "summary": "Khi mặt trời lặn, những sinh vật bóng tối thức dậy. Chỉ có hội thợ săn bí mật đứng giữa chúng và thành phố.",
+        "createdAt": "2026-04-04T08:00:00.000Z",
+        "updatedAt": "2026-12-10T07:30:00.000Z"
+      },
+      "readChapter": 20
+    }
+  ]
+}

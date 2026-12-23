@@ -1,0 +1,10 @@
+{
+  "n": 3,
+  "url": "/mock/audio/sample.wav",
+  "durationSec": 60,
+  "sizeBytes": 480044,
+  "narrator": "Lam An",
+  "title": "Đêm trăng",
+  "prevN": 2,
+  "nextN": 5
+}

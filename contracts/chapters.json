@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "n": 120,
+      "title": "Đêm trăng",
+      "publishedAt": "2026-12-09T08:00:00.000Z",
+      "locked": false,
+      "priceCoins": null,
+      "hasAudio": true,
+      "audioDurationSec": 60
+    },
+    {
+      "n": 119,
+      "title": "Kiếm khai thiên môn",
+      "publishedAt": "2026-12-05T04:12:00.000Z",
+      "locked": false,
+      "priceCoins": null,
+      "hasAudio": true,
+      "audioDurationSec": 60
+    }
+  ],
+  "page": 1,
+  "pageSize": 50,
+  "total": 120,
+  "hasMore": true
+}

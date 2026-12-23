@@ -1,0 +1,90 @@
+{
+  "id": "mua-ha-id",
+  "slug": "mua-ha-nam-ay",
+  "title": "Mùa Hạ Năm Ấy",
+  "type": "text",
+  "status": "completed",
+  "coverUrl": "/mock/img/c-sunset-0.svg",
+  "author": {
+    "id": "a-lam-an",
+    "name": "Lam An"
+  },
+  "genres": [
+    {
+      "slug": "ngon-tinh",
+      "name": "Ngôn tình"
+    },
+    {
+      "slug": "hoc-duong",
+      "name": "Học đường"
+    }
+  ],
+  "chapterCount": 120,
+  "views": 2100000,
+  "rating": 4.5,
+  "ratingCount": 4,
+  "followers": 56000,
+  "hasAudio": true,
+  "translated": false,
+  "editorPick": true,
+  "adult": false,
+  "summary": "Mùa hè cuối cấp, hai người bạn thân cùng hứa sẽ thi chung một trường. Mười năm sau, lời hứa ấy vẫn còn dang dở.",
+  "createdAt": "2025-07-28T08:00:00.000Z",
+  "updatedAt": "2026-12-09T08:00:00.000Z",
+  "description": "Mùa hè cuối cấp, hai người bạn thân cùng hứa sẽ thi chung một trường. Mười năm sau, lời hứa ấy vẫn còn dang dở.",
+  "bannerUrl": "/mock/img/b-sunset.svg",
+  "commentCount": 1202,
+  "latestChapters": [
+    {
+      "n": 120,
+      "title": "Đêm trăng",
+      "publishedAt": "2026-12-09T08:00:00.000Z",
+      "locked": false,
+      "priceCoins": null,
+      "hasAudio": true,
+      "audioDurationSec": 60
+    },
+    {
+      "n": 119,
+      "title": "Kiếm khai thiên môn",
+      "publishedAt": "2026-12-05T04:12:00.000Z",
+      "locked": false,
+      "priceCoins": null,
+      "hasAudio": true,
+      "audioDurationSec": 60
+    }
+  ],
+  "firstAudioN": 2,
+  "tags": [
+    {
+      "slug": "thanh-xuan",
+      "name": "thanh xuân"
+    },
+    {
+      "slug": "hai-huoc",
+      "name": "hài hước"
+    }
+  ],
+  "viewer": {
+    "following": true,
+    "readChapter": 118,
+    "listenChapter": 41,
+    "listenPositionSec": 12,
+    "readOffset": 0.5,
+    "readPage": 2,
+    "review": {
+      "id": "r1001",
+      "user": {
+        "id": "u1",
+        "name": "Minh An",
+        "avatarUrl": "/mock/img/c-desert-0.svg"
+      },
+      "stars": 5,
+      "body": "Đánh giá mẫu.",
+      "createdAt": "2026-12-23T13:44:04.659Z",
+      "updatedAt": "2026-12-23T13:44:04.659Z"
+    },
+    "canReview": true,
+    "isOwner": false
+  }
+}

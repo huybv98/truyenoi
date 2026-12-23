@@ -1,0 +1,74 @@
+{
+  "items": [
+    {
+      "id": "hiep-khach-id",
+      "slug": "hiep-khach-phuong-nam",
+      "title": "Hiệp Khách Phương Nam",
+      "type": "text",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-snow-0.svg",
+      "author": {
+        "id": "a-dong-son",
+        "name": "Đông Sơn"
+      },
+      "genres": [
+        {
+          "slug": "kiem-hiep",
+          "name": "Kiếm hiệp"
+        }
+      ],
+      "chapterCount": 310,
+      "views": 260000,
+      "rating": 3.8,
+      "ratingCount": 5,
+      "followers": 7000,
+      "hasAudio": true,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Giang hồ phương Nam loạn lạc, một kiếm khách vô danh dùng tre làm kiếm, đi qua chín châu để trả một món nợ ân tình.",
+      "createdAt": "2026-11-10T08:00:00.000Z",
+      "updatedAt": "2026-12-10T00:00:00.000Z",
+      "periodViews": 18000
+    },
+    {
+      "id": "robot-meo-id",
+      "slug": "robot-va-meo",
+      "title": "Robot Và Mèo",
+      "type": "comic",
+      "status": "ongoing",
+      "coverUrl": "/mock/img/c-desert-1.svg",
+      "author": {
+        "id": "a-nhom-banh-quy",
+        "name": "Nhóm Bánh Quy"
+      },
+      "genres": [
+        {
+          "slug": "hai-huoc",
+          "name": "Hài hước"
+        },
+        {
+          "slug": "doi-thuong",
+          "name": "Đời thường"
+        }
+      ],
+      "chapterCount": 40,
+      "views": 210000,
+      "rating": 3.3333333333333335,
+      "ratingCount": 3,
+      "followers": 8000,
+      "hasAudio": false,
+      "translated": false,
+      "editorPick": false,
+      "adult": false,
+      "summary": "Một robot dọn nhà vụng về và một con mèo khó tính sống chung dưới một mái nhà.",
+      "createdAt": "2026-11-30T08:00:00.000Z",
+      "updatedAt": "2026-12-09T20:00:00.000Z",
+      "periodViews": 5000
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "total": 72,
+  "hasMore": true
+}

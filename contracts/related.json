@@ -1,0 +1,70 @@
+[
+  {
+    "id": "gen-27-id",
+    "slug": "phong-tham-tu",
+    "title": "Phong Thám Tử",
+    "type": "text",
+    "status": "ongoing",
+    "coverUrl": "/mock/img/c-sunset-1.svg",
+    "author": {
+      "id": "a-moc-lan",
+      "name": "Mộc Lan"
+    },
+    "genres": [
+      {
+        "slug": "ngon-tinh",
+        "name": "Ngôn tình"
+      },
+      {
+        "slug": "ky-ao",
+        "name": "Kỳ ảo"
+      }
+    ],
+    "chapterCount": 201,
+    "views": 423317,
+    "rating": 3.3333333333333335,
+    "ratingCount": 3,
+    "followers": 29000,
+    "hasAudio": false,
+    "translated": true,
+    "editorPick": false,
+    "adult": false,
+    "summary": "Hai con người tưởng chừng không liên quan lại bị số phận buộc vào nhau qua một bản hợp đồng kỳ lạ.",
+    "createdAt": "2024-10-13T08:00:00.000Z",
+    "updatedAt": "2026-12-09T08:06:00.000Z"
+  },
+  {
+    "id": "co-gai-id",
+    "slug": "co-gai-doc-sao",
+    "title": "Cô Gái Đọc Sao",
+    "type": "comic",
+    "status": "completed",
+    "coverUrl": "/mock/img/c-sunset-1.svg",
+    "author": {
+      "id": "a-nhom-ngan-ha",
+      "name": "Nhóm Ngân Hà"
+    },
+    "genres": [
+      {
+        "slug": "ngon-tinh",
+        "name": "Ngôn tình"
+      },
+      {
+        "slug": "ky-ao",
+        "name": "Kỳ ảo"
+      }
+    ],
+    "chapterCount": 60,
+    "views": 1500000,
+    "rating": 0,
+    "ratingCount": 0,
+    "followers": 48000,
+    "hasAudio": false,
+    "translated": true,
+    "editorPick": true,
+    "adult": false,
+    "summary": "Cô có thể đọc được vận mệnh qua những vì sao, trừ vận mệnh của chàng trai mới chuyển đến nhà bên.",
+    "createdAt": "2025-11-25T08:00:00.000Z",
+    "updatedAt": "2026-12-07T08:00:00.000Z"
+  }
+]

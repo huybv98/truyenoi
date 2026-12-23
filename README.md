@@ -4,6 +4,8 @@ Web đọc truyện (Next.js App Router, TypeScript, Tailwind v4, shadcn/ui).
 
 Repo là monorepo pnpm: web và API nằm trong `apps/web`, kiểu, schema zod, client và luật thuần dùng chung với app di động nằm trong `packages/api`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
 
+`contracts/*.json` là mẫu phản hồi đã phát hành cho app di động: chỉ thêm trường, không sửa hay bỏ trường cũ. `pnpm --filter @truyenoi/web contracts:write` chỉ tạo tệp chưa có; thêm trường vào mẫu cũ thì sửa tay.
+
 ## Chạy thử
 
 ```bash

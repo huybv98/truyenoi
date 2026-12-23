@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "r1001",
+      "user": {
+        "id": "u1",
+        "name": "Minh An",
+        "avatarUrl": "/mock/img/c-desert-0.svg"
+      },
+      "stars": 5,
+      "body": "Đánh giá mẫu.",
+      "createdAt": "2026-12-23T13:44:04.659Z",
+      "updatedAt": "2026-12-23T13:44:04.659Z"
+    },
+    {
+      "id": "r12",
+      "user": {
+        "id": "u-tuan-kiet",
+        "name": "Tuấn Kiệt",
+        "avatarUrl": null
+      },
+      "stars": 5,
+      "body": "Văn mượt, cốt truyện chặt chẽ.",
+      "createdAt": "2026-12-09T22:46:00.000Z",
+      "updatedAt": "2026-12-09T22:46:00.000Z"
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "total": 4,
+  "hasMore": false
+}

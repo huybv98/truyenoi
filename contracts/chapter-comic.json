@@ -1,0 +1,26 @@
+{
+  "story": {
+    "slug": "hai-tac-bien-suong",
+    "title": "Hải Tặc Biển Sương",
+    "type": "comic",
+    "chapterCount": 88
+  },
+  "n": 2,
+  "title": "Kiếm khai thiên môn",
+  "prevN": 1,
+  "nextN": 3,
+  "commentCount": 0,
+  "kind": "comic",
+  "pages": [
+    {
+      "url": "/mock/img/c-snow-0.svg",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "url": "/mock/img/c-snow-1.svg",
+      "width": 360,
+      "height": 480
+    }
+  ]
+}

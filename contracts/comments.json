@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "c1002",
+      "user": {
+        "id": "u1",
+        "name": "Minh An",
+        "avatarUrl": "/mock/img/c-desert-0.svg"
+      },
+      "body": "Bình luận mẫu.",
+      "chapterN": 2,
+      "likes": 0,
+      "likedByViewer": false,
+      "createdAt": "2026-12-23T13:44:04.681Z",
+      "replies": [
+        {
+          "id": "c1003",
+          "user": {
+            "id": "u1",
+            "name": "Minh An",
+            "avatarUrl": "/mock/img/c-desert-0.svg"
+          },
+          "body": "Trả lời mẫu.",
+          "chapterN": 2,
+          "likes": 0,
+          "likedByViewer": false,
+          "createdAt": "2026-12-23T13:44:04.682Z",
+          "replies": []
+        }
+      ]
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "total": 1,
+  "hasMore": false
+}

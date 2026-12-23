@@ -1,0 +1,28 @@
+{
+  "id": "u1",
+  "name": "Minh An",
+  "email": "minhan@example.com",
+  "avatarUrl": "/mock/img/c-desert-0.svg",
+  "role": "reader",
+  "showAdult": false,
+  "readerSettings": {
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "text": {
+      "fontSize": 18,
+      "font": "serif",
+      "lineHeight": 1.8,
+      "bg": "paper",
+      "width": "md"
+    },
+    "textUpdatedAt": "2026-12-10T08:00:00.000Z",
+    "comic": {
+      "gap": false,
+      "quality": "auto",
+      "bg": "black",
+      "width": "md",
+      "mode": "scroll",
+      "direction": "ltr"
+    },
+    "comicUpdatedAt": "2026-12-10T08:00:00.000Z"
+  }
+}
