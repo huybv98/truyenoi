@@ -64,6 +64,13 @@ async function findStoryBy(where: SQL): Promise<StoryRow | null> {
   return r ? toStoryRow(r) : null
 }
 
+// Chapters, genres, comments (with likes and reports), follows, progress and claims go with it by FK cascade; its files are released.
+export async function removeStory(tx: Db, id: string): Promise<void> {
+  const keys = await storyKeys(tx, id)
+  await tx.delete(stories).where(eq(stories.id, id))
+  await releaseKeys(tx, keys)
+}
+
 async function setGenres(tx: Db, storyId: string, slugs: string[]) {
   await tx.delete(storyGenres).where(eq(storyGenres.storyId, storyId))
   if (slugs.length) await tx.insert(storyGenres).values(slugs.map((genreSlug) => ({ storyId, genreSlug })))
@@ -160,13 +167,8 @@ export const storyMethods: StoryMethods = {
       }
     }).catch(genreGone)
   },
-  // Chapters, genres, comments (with likes and reports), follows and progress go with it by FK cascade; its files are released.
   async deleteStory(id) {
-    await db().transaction(async (tx) => {
-      const keys = await storyKeys(tx, id)
-      await tx.delete(stories).where(eq(stories.id, id))
-      await releaseKeys(tx, keys)
-    })
+    await db().transaction((tx) => removeStory(tx, id))
   },
   async mergeStory(id, intoId) {
     await db().transaction(async (tx) => {
@@ -186,10 +188,7 @@ export const storyMethods: StoryMethods = {
       await tx.execute(sql`insert into ${storyDailyViews} (story_id, day, views)
         select ${intoId}, day, views from ${storyDailyViews} where story_id = ${id}
         on conflict (story_id, day) do update set views = ${storyDailyViews}.views + excluded.views`)
-      // Progress, chapters and the source's follows go with the source row by FK cascade; its files are released.
-      const keys = await storyKeys(tx, id)
-      await tx.delete(stories).where(eq(stories.id, id))
-      await releaseKeys(tx, keys)
+      await removeStory(tx, id)
     })
   },
   async queryModeration(o) {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { reviewReports, reviews, stories, user } from '@/server/db/schema'
 import type { Repo, ReviewRow } from '@/server/repo'
@@ -28,14 +28,16 @@ const one = async (q: Promise<ReviewSel[]>) => {
 }
 const byUser = (storyId: string, userId: string) => and(eq(reviews.storyId, storyId), eq(reviews.userId, userId))
 
-// Re-aggregated rather than adjusted by the change, so the numbers cannot drift from the rows. The caller holds the story lock,
+// Re-aggregated rather than adjusted by the change, so the numbers cannot drift from the rows. The caller holds the story locks,
 // so this statement's snapshot already sees every review committed by an earlier writer.
 // Float division, like mock mode's sum / count, so both give the same double.
-export async function recount(tx: Db, storyId: string) {
+// Plain "stories.id" for the outer row: inside the subqueries it must not bind to the reviews table.
+export async function recount(tx: Db, storyIds: string[]) {
+  if (!storyIds.length) return
   await tx.update(stories).set({
-    rating: sql`coalesce((select sum(r.stars)::float8 / count(*) from reviews r where r.story_id = ${storyId}), 0)`,
-    ratingCount: sql`(select count(*) from reviews r where r.story_id = ${storyId})`,
-  }).where(eq(stories.id, storyId))
+    rating: sql`coalesce((select sum(r.stars)::float8 / count(*) from reviews r where r.story_id = stories.id), 0)`,
+    ratingCount: sql`(select count(*) from reviews r where r.story_id = stories.id)`,
+  }).where(inArray(stories.id, storyIds))
 }
 
 export const reviewMethods: ReviewMethods = {
@@ -55,7 +57,7 @@ export const reviewMethods: ReviewMethods = {
       await lockStory(tx, r.storyId)
       await tx.insert(reviews).values({ id: randomUUID(), storyId: r.storyId, userId: r.user.id, stars: r.stars, body: r.body, createdAt: now, updatedAt: now })
         .onConflictDoUpdate({ target: [reviews.storyId, reviews.userId], set: { stars: r.stars, body: r.body, updatedAt: now } })
-      await recount(tx, r.storyId)
+      await recount(tx, [r.storyId])
       const row = await one(selectReviews(tx).where(byUser(r.storyId, r.user.id)).limit(1))
       if (!row) throw new Error('saveReview: row missing after upsert')
       return row
@@ -65,7 +67,7 @@ export const reviewMethods: ReviewMethods = {
     await db().transaction(async (tx) => {
       await lockStory(tx, storyId)
       const gone = await tx.delete(reviews).where(byUser(storyId, userId)).returning({ id: reviews.id })
-      if (gone.length) await recount(tx, storyId)
+      if (gone.length) await recount(tx, [storyId])
     })
   },
   async insertReviewReport(r) {

@@ -7,6 +7,7 @@ import { mockNotifications } from './notifications'
 import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { moderationMethods } from './moderation'
 import { userMethods } from './users'
+import { accountMethods } from './account'
 import { adminStoryMethods } from './admin'
 import { blockMethods, commentsSeenBy, hasBlocked } from './blocks'
 import { genreMethods } from './genres'
@@ -15,7 +16,7 @@ import { pushMethods } from './push'
 import { spamMethods } from './spam'
 import { tagMethods } from './tags'
 import { TXT } from './data'
-import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, st, storyRow } from './state'
+import { cp, dayKey, must, pageOf, pushNotice, recount, resetMockState, reviewsOf, splitDayKey, st, storyRow } from './state'
 import { storyBytes } from './usage'
 import { chapterRow, chaptersOf, seedChapters } from './chapters'
 import { chapterReportMethods } from './chapter-reports'
@@ -53,7 +54,6 @@ const replaceById = <T extends { id: string }>(list: T[], row: T) => {
   if (i >= 0) list[i] = row
 }
 const likeKey = (c: string, u: string) => `${c}|${u}`
-const splitDayKey = (k: string) => { const i = k.lastIndexOf('|'); return { storyId: k.slice(0, i), day: k.slice(i + 1) } }
 // Reads per story on days >= since; YYYY-MM-DD strings compare like dates.
 const readsSince = (since: string) => {
   const out = new Map<string, number>()
@@ -84,6 +84,7 @@ export const mockRepo: Repo = {
   ...pushMethods,
   ...chapterReportMethods,
   ...blockMethods,
+  ...accountMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -157,24 +158,6 @@ export const mockRepo: Repo = {
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),
       ...(p.bannerKey !== undefined && { bannerUrl: p.bannerKey === null ? null : resolveUploadKey('banner', p.bannerKey) }),
     })
-  },
-  async deleteStory(id) {
-    st().stories = st().stories.filter((s) => s.id !== id)
-    st().chapters.delete(id)
-    const gone = new Set(st().comments.filter((c) => c.storyId === id).map((c) => c.id))
-    st().comments = st().comments.filter((c) => c.storyId !== id)
-    // Drop rows that point at the deleted story or its comments so nothing dangles.
-    st().reports = st().reports.filter((r) => !gone.has(r.commentId))
-    for (const l of [...st().likes]) if (gone.has(l.slice(0, l.indexOf('|')))) st().likes.delete(l)
-    const goneReviews = new Set(st().reviews.filter((r) => r.storyId === id).map((r) => r.id))
-    st().reviews = st().reviews.filter((r) => r.storyId !== id)
-    st().reviewReports = st().reviewReports.filter((r) => !goneReviews.has(r.reviewId))
-    st().claims = st().claims.filter((c) => c.storyId !== id)
-    st().storyTags.delete(id)
-    st().chapterReports = st().chapterReports.filter((r) => !r.chapterId.startsWith(`${id}:`))
-    for (const set of st().follows.values()) set.delete(id)
-    for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
-    for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)
   },
   // shortcut: merge only moves daily reads and removes the duplicate; moving its followers and comments waits for the real backend.
   async mergeStory(id, intoId) {

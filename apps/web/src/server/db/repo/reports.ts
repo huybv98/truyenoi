@@ -75,7 +75,7 @@ export const reportMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismis
         await tx.update(stories).set({ commentCount: sql`greatest(${stories.commentCount} - ${gone.length}, 0)` }).where(eq(stories.id, item.storyId))
       } else {
         await tx.delete(reviews).where(eq(reviews.id, id))
-        await recount(tx, item.storyId)
+        await recount(tx, [item.storyId])
       }
       // greatest() skips a null, and keeps a longer mute already in place.
       if (muteUntil) await tx.update(user).set({ mutedUntil: sql`greatest(${user.mutedUntil}, ${muteUntil}::timestamptz)` }).where(eq(user.id, item.userId))

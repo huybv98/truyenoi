@@ -98,6 +98,7 @@ export const must = <T>(row: T | undefined, what: string): T => {
 export const storyRow = (id: string) => st().stories.find((s) => s.id === id)
 
 export const dayKey = (storyId: string, day: string) => `${storyId}|${day}`
+export const splitDayKey = (k: string) => { const i = k.lastIndexOf('|'); return { storyId: k.slice(0, i), day: k.slice(i + 1) } }
 
 export const reviewsOf = (storyId: string) => st().reviews.filter((r) => r.storyId === storyId)
 // Same aggregate as the Postgres repo: sum / count as a double, 0 without reviews.
