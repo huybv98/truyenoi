@@ -9,7 +9,7 @@ files=$(git diff --cached --name-only --diff-filter=ACMR -- $filter)
 [ -z "$files" ] && exit 0
 # eslint reads its config from each package, so paths are made relative to it; -r skips the run when no file there is staged.
 # -s batches a big commit: cmd.exe on Windows refuses command lines over 8191 characters.
-for dir in apps/web packages/api; do
+for dir in apps/web apps/mobile packages/api; do
   git diff --cached --name-only -z --relative="$dir/" --diff-filter=ACMR -- $filter | xargs -0 -r -s 6000 pnpm -C "$dir" exec eslint --no-warn-ignored
 done
 case "$files" in

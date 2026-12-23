@@ -11,3 +11,4 @@
 **/coverage
 **/*.tsbuildinfo
 **/*.log
+apps/mobile

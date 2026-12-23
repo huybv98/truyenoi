@@ -13,12 +13,32 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+      # Every package except the app, which the job "mobile" checks.
+      - run: pnpm --filter '!@truyenoi/mobile' run lint
+      - run: pnpm --filter '!@truyenoi/mobile' run typecheck
+      - run: pnpm --filter '!@truyenoi/mobile' run test
       - run: pnpm build
       - run: pnpm --filter @truyenoi/web exec playwright install --with-deps chromium
       - run: pnpm e2e
+  mobile:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @truyenoi/mobile...
+      - run: pnpm --filter @truyenoi/mobile lint
+      - run: pnpm --filter @truyenoi/mobile typecheck
+      - run: pnpm --filter @truyenoi/mobile test
+      # Proves both bundles build; nothing is published, so the address only has to be present.
+      - run: pnpm --filter @truyenoi/mobile export
+        env:
+          EXPO_PUBLIC_API_URL: https://example.com
   db:
     runs-on: ubuntu-latest
     steps:

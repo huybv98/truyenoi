@@ -2,7 +2,7 @@
 
 Web đọc truyện (Next.js App Router, TypeScript, Tailwind v4, shadcn/ui).
 
-Repo là monorepo pnpm: web và API nằm trong `apps/web`, kiểu, schema zod, client và luật thuần dùng chung với app di động nằm trong `packages/api`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
+Repo là monorepo pnpm: web và API nằm trong `apps/web`, app Android/iOS (Expo) trong `apps/mobile`, kiểu, schema zod, client và luật thuần dùng chung nằm trong `packages/api`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
 
 `contracts/*.json` là mẫu phản hồi đã phát hành cho app di động: chỉ thêm trường, không sửa hay bỏ trường cũ. `pnpm --filter @truyenoi/web contracts:write` chỉ tạo tệp chưa có; thêm trường vào mẫu cũ thì sửa tay.
 
@@ -53,6 +53,18 @@ SEO: không còn, vì mọi trang cần đăng nhập. `robots.txt` chặn hết
 - Giới hạn tốc độ (bình luận, đọc chương 60/phút và 600/giờ mỗi tài khoản, khách 120 GET `/api/v1` mỗi phút mỗi IP) chỉ chạy khi `MOCK=0`; dữ liệu giả không bao giờ chặn.
 - Vercel: dữ liệu giả nằm trong bộ nhớ của từng instance serverless và mất khi cold start, nên theo dõi, bình luận và thay đổi ở trang quản trị có thể không giữ lại, hoặc khác nhau giữa các lần tải. Giới hạn body 4,5 MB của Vercel chặn tải lên audio giả lớn hơn mức đó.
 - Cookie `mock_role` có cờ `secure` khi `NODE_ENV=production`, nên trình duyệt bỏ nó qua HTTP thường. Ví dụ `pnpm start` rồi mở từ điện thoại qua `http://<IP máy>:3000` sẽ không đổi được vai trò. Dùng `pnpm dev` hoặc HTTPS (như bản Vercel). Cố ý không nới cờ này ở production.
+
+## App di động
+
+Cần JDK (đã build bằng 21), Android SDK (`ANDROID_HOME`) và một máy Android bật gỡ lỗi USB hoặc máy ảo. Trên Windows phải bật đường dẫn dài (`LongPathsEnabled`), vì tệp build nằm sâu hơn 260 ký tự. App là bản build riêng, không chạy trong Expo Go.
+
+```bash
+pnpm --filter @truyenoi/mobile android   # tạo apps/mobile/android, build, cài và mở app
+pnpm --filter @truyenoi/mobile start     # các lần sau, khi chỉ sửa TypeScript
+adb reverse tcp:3000 tcp:3000            # để app trên máy Android gọi được pnpm dev
+```
+
+`EXPO_PUBLIC_API_URL` là địa chỉ server của app, mặc định `http://localhost:3000`. Bản release thiếu biến này thì build dừng. `apps/mobile/android` và `ios` được tạo ra khi build: không commit, đổi cấu hình native ở `app.config.ts` rồi chạy `pnpm --filter @truyenoi/mobile exec expo prebuild --clean`.
 
 ## Lệnh
 
@@ -114,7 +126,7 @@ Ghi thêm từ review cuối giai đoạn backend:
 
 Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backend):
 
-- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); `packages/api` giữ kiểu, schema zod, client và luật thuần (đã tách); còn lại `apps/mobile` (Expo). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
+- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); `packages/api` giữ kiểu, schema zod, client và luật thuần (đã tách); `apps/mobile` là app Expo (đã có khung). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
 - JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 - Đăng nhập trên app dùng cookie phiên như web, cả hai gọi chung `/api/v1`. `@better-auth/expo` cất cookie trong `expo-secure-store`, app gửi nó bằng header `Cookie`; không gửi `Authorization: Bearer`, không dùng plugin `bearer`. Lý do (spec `docs/superpowers/specs/2026-12-22-app-di-dong-design.md` mục 5): đăng nhập Google trả phiên dạng cookie, không có header `set-auth-token`; `limitGuestApi` nhận ra người đã đăng nhập nhờ cookie, gửi Bearer thì mọi người dùng app bị tính là khách.

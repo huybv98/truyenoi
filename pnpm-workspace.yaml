@@ -2,6 +2,21 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  '@parcel/watcher': false
   esbuild: false
   sharp: false
   unrs-resolver: false
+# pnpm links an optional peer everywhere once any workspace package installs it, so the app's packages would reach the web
+# (drizzle-orm would bring in react-native and a second React). A range nothing satisfies stops that; a package that
+# installs the module itself, like apps/mobile, still gets it linked.
+overrides:
+  '@better-auth/expo>expo-constants': <0
+  '@better-auth/expo>expo-linking': <0
+  '@better-auth/expo>expo-network': <0
+  '@better-auth/expo>expo-secure-store': <0
+  '@better-auth/expo>expo-web-browser': <0
+  '@vitejs/plugin-react>babel-plugin-react-compiler': <0
+  better-auth>drizzle-orm: <0
+  drizzle-orm>expo-sqlite: <0
+  next>babel-plugin-react-compiler: <0
+  vite>terser: <0
