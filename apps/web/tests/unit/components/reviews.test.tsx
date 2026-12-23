@@ -169,4 +169,10 @@ describe('trang tất cả đánh giá', () => {
     expect(screen.getByText('Trang hai')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xem thêm đánh giá' })).not.toBeInTheDocument()
   })
+
+  it('mọi người đánh giá đều bị chặn: tiêu đề đếm 0, điểm sao của truyện vẫn hiện', () => {
+    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={0} initial={{ items: [], page: 1, pageSize: 20, total: 0, hasMore: false }} loggedIn now={NOW} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Đánh giá (0)')
+    expect(screen.getByText('Truyện thử · ★ 4.0')).toBeInTheDocument()
+  })
 })

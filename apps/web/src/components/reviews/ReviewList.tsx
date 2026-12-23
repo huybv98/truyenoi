@@ -50,7 +50,7 @@ export function ReviewList({ slug, title, rating, total, initial, loggedIn, now 
     <div className="container-page pb-8">
       <div className="pt-4">
         <h1 className="text-xl font-extrabold tracking-tight">Đánh giá ({total})</h1>
-        <div className="text-body text-mu">{title}{total ? ` · ★ ${rating.toFixed(1)}` : ''}</div>
+        <div className="text-body text-mu">{title}{rating > 0 ? ` · ★ ${rating.toFixed(1)}` : ''}</div>
       </div>
       {items.length === 0 && <p className="py-6 text-mu">Chưa có đánh giá nào.</p>}
       {items.map((r) => <ReviewItem key={r.id} review={r} now={now} onReport={() => void report(r)} />)}
