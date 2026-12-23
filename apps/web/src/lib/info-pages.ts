@@ -140,6 +140,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Khiếu nại bản quyền bạn đã gửi về truyện của người khác (họ tên, email liên hệ, nội dung và link bằng chứng), vì đó là hồ sơ xử lý tranh chấp. Khiếu nại không còn gắn với tài khoản.',
         'Bản sao lưu cơ sở dữ liệu còn chứa dữ liệu cũ tối đa 7 ngày rồi bị xóa.',
         'Thông báo đã gửi cho người khác khi bạn trả lời bình luận của họ có ghi tên hiển thị của bạn; thông báo tự xóa sau 90 ngày.',
+        'Thông báo chương mới đã gửi cho người theo dõi truyện của bạn vẫn ghi tên truyện; các thông báo này cũng tự xóa sau 90 ngày.',
       ] },
       { heading: 'Khi không đăng nhập được', paras: [
         'Hãy thử "Quên mật khẩu" ở trang đăng nhập trước. Nếu vẫn không vào được, gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây và ghi rõ bạn muốn xóa tài khoản.',
