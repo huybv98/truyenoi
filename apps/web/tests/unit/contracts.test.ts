@@ -13,12 +13,15 @@ beforeAll(async () => {
   await prepare()
 })
 
-// missingFields passes an empty list or a null object, so a response like that would leave the sample below it unchecked.
-function unchecked(sample: unknown, actual: unknown, at: string): string[] {
+// Paths where a filled sample value came back null or empty. Stricter than missingFields, which accepts null on either side:
+// the mock data is controlled. A null breaks a released app's schema, and an empty list or object leaves the sample below it
+// unchecked. Only the first item of a list is compared: later items hold legitimate nulls (a chapter without audio).
+function emptied(sample: unknown, actual: unknown, at: string): string[] {
+  if (sample !== null && actual === null) return [at]
   if (typeof sample !== 'object' || sample === null || Object.keys(sample).length === 0) return []
   if (typeof actual !== 'object' || actual === null || Object.keys(actual).length === 0) return [at]
   const entries = Array.isArray(sample) ? Object.entries(sample.slice(0, 1)) : Object.entries(sample)
-  return entries.flatMap(([k, v]) => unchecked(v, (actual as Record<string, unknown>)[k], `${at}.${k}`))
+  return entries.flatMap(([k, v]) => emptied(v, (actual as Record<string, unknown>)[k], `${at}.${k}`))
 }
 
 it('mỗi endpoint trong bảng có đúng một tệp mẫu', () => {
@@ -31,5 +34,5 @@ it.each(Object.entries(samples))('%s còn đủ mọi trường của mẫu', as
   expect(res.status).toBe(200)
   const actual: unknown = await res.json()
   expect(missingFields(sample, actual)).toEqual([])
-  expect(unchecked(sample, actual, name)).toEqual([])
+  expect(emptied(sample, actual, name)).toEqual([])
 })
