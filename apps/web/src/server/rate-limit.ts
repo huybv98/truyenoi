@@ -1,5 +1,5 @@
 import { getSessionCookie } from 'better-auth/cookies'
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { getRepo, isMockMode } from '@/server/repo'
 
 const TOO_FAST = 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút'

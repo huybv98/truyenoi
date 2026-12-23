@@ -1,4 +1,4 @@
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { getRepo } from '@/server/repo'
 
 const WINDOW_MS = 10 * 60_000

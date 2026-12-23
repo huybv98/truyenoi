@@ -3,8 +3,8 @@
 import { CheckCircle, Globe, SquaresFour, Trophy } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useState } from 'react'
-import type { Genre } from '@/lib/api/types'
-import { listHref } from '@/lib/story-query'
+import type { Genre } from '@truyenoi/api/types'
+import { listHref } from '@truyenoi/api/story-query'
 import { GenreSheet } from './GenreSheet'
 
 const cell = 'group flex min-h-11 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ac'

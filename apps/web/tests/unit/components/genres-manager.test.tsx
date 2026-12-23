@@ -4,7 +4,7 @@ import { GenresManager } from '@/components/admin/GenresManager'
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 beforeEach(() => { refresh.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue(undefined) })
 
 const GENRES = [{ slug: 'tien-hiep', name: 'Tiên hiệp' }, { slug: 'kiem-hiep', name: 'Kiếm hiệp' }, { slug: 'do-thi', name: 'Đô thị' }]

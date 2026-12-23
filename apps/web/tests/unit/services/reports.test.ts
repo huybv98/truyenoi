@@ -1,4 +1,4 @@
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { addComment, listComments, reportComment } from '@/server/services/comments'

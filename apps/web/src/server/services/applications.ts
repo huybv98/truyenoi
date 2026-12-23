@@ -1,5 +1,5 @@
-import type { AdminAuthorApplication, AuthorApplication, AuthorApplicationInput, Me, Moderation, Paginated } from '@/lib/api/types'
-import { applicationErrors, normalizeApplication, reapplyAt, vnDateTime } from '@/lib/author-application'
+import type { AdminAuthorApplication, AuthorApplication, AuthorApplicationInput, Me, Moderation, Paginated } from '@truyenoi/api/types'
+import { applicationErrors, normalizeApplication, reapplyAt, vnDateTime } from '@truyenoi/api/author-application'
 import { AppError } from '@/server/http'
 import { getRepo, type ApplicationRow } from '@/server/repo'
 import { notPending, rejectNote, requireAdmin } from './admin'

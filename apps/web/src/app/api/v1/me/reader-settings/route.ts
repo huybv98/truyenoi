@@ -1,4 +1,4 @@
-import { readerSettingsSchema } from '@/lib/api/schemas'
+import { readerSettingsSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { readBody, requireViewer } from '@/server/route'
 import { saveReaderSettings } from '@/server/services/users'

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, FileZip, Trash, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { MAX_CHAPTER_PAGES } from '@/lib/api/schemas'
+import { MAX_CHAPTER_PAGES } from '@truyenoi/api/schemas'
 import { Button } from '@/components/ui/button'
 import { compressImage } from './compress'
 import { errText, uploadFile } from './uploadFile'

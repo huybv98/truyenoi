@@ -1,4 +1,4 @@
-import type { Notification } from '@/lib/api/types'
+import type { Notification } from '@truyenoi/api/types'
 
 // storyVisible: href opens a story that still exists and is not 18+. Only then may its title leave the site.
 export interface NoticeSource { kind: Notification['kind']; text: string; href: string; storyVisible: boolean }

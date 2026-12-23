@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AuthorApplicationForm } from '@/components/me/AuthorApplicationForm'
-import { ApiClientError } from '@/lib/api/client'
-import type { AuthorApplication } from '@/lib/api/types'
+import { ApiClientError } from '@truyenoi/api/client'
+import type { AuthorApplication } from '@truyenoi/api/types'
 
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', async (orig) => ({ ...(await orig<typeof import('@truyenoi/api/client')>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 beforeEach(() => { apiFetch.mockReset() })
 
 const NOW = '2026-12-13T10:00:00.000Z'

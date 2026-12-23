@@ -9,12 +9,12 @@ const RULES: [string, RegExp][] = [
   ['cỡ chữ viết tay', /text-\[\d+(\.\d+)?px\]/g],
   ['mã màu viết tay', /#[0-9a-fA-F]{6}\b/g],
 ]
-// The accent palette (lib/theme.ts) is data for the picker swatches; reader backgrounds are their own palette (spec 6.7).
-const ALLOW_HEX = /lib[\\/](reader-settings|theme)\.ts$/
+// The accent palette (theme.ts) is data for the picker swatches; reader backgrounds are their own palette (spec 6.7).
+const ALLOW_HEX = /packages[\\/]api[\\/]src[\\/](reader-settings|theme)\.ts$/
 
-it('không còn bo góc, cỡ chữ, mã màu viết tay trong src', () => {
+it('không còn bo góc, cỡ chữ, mã màu viết tay trong src và packages/api', () => {
   const bad: string[] = []
-  for (const f of walk('src')) {
+  for (const f of [...walk('src'), ...walk('../../packages/api/src')]) {
     const src = readFileSync(f, 'utf8')
     for (const [name, re] of RULES) {
       if (name === 'mã màu viết tay' && ALLOW_HEX.test(f)) continue

@@ -1,6 +1,6 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { getRepo, isMockMode } from '@/server/repo'
 
 export const ROLE_COOKIE = 'mock_role'

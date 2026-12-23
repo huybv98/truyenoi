@@ -1,4 +1,4 @@
-import type { ComicSettings, ReaderSettings, TextSettings } from '@/lib/api/types'
+import type { ComicSettings, ReaderSettings, TextSettings } from './types'
 
 // Shared by the reader's localStorage copy, the API schema (request bodies and responses) and the server (spec 2026-12-13-dong-bo-cai-dat-doc).
 

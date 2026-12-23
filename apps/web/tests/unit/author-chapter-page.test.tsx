@@ -1,4 +1,4 @@
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 
 const nav = vi.hoisted(() => ({
   redirect: (u: string) => { throw new Error(`REDIRECT ${u}`) },

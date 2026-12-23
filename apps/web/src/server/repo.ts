@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@/lib/api/types'
+import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@truyenoi/api/types'
 import type { NoticeSource } from '@/lib/notice-text'
 import type { PushTarget } from '@/server/push-send'
 import { pgRepo } from '@/server/db/repo'

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { PAGE_SIZE, type View } from '@/components/explore/config'
 import { ExploreView } from '@/components/explore/ExploreView'
-import type { StoryQuery } from '@/lib/api/types'
-import { PRESETS, exploreCanonical, parseStoryQuery, type ListKey } from '@/lib/story-query'
+import type { StoryQuery } from '@truyenoi/api/types'
+import { PRESETS, parseStoryQuery, type ListKey } from '@truyenoi/api/story-query'
+import { exploreCanonical } from '@/lib/explore-canonical'
 import { listGenres, queryStories } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 

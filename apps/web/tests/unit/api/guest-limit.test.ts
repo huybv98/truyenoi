@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 
 const limit = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@/server/rate-limit', () => ({ limitGuestApi: limit }))

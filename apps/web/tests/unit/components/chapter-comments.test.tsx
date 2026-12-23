@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ChapterComments } from '@/components/reader/ChapterComments'
-import type { Comment } from '@/lib/api/types'
+import type { Comment } from '@truyenoi/api/types'
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))

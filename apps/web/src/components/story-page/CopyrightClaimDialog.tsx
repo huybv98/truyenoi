@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { ApiClientError, apiFetch } from '@/lib/api/client'
-import { copyrightClaimSchema } from '@/lib/api/schemas'
-import { claimErrors } from '@/lib/copyright-claim'
+import { ApiClientError, apiFetch } from '@truyenoi/api/client'
+import { copyrightClaimSchema } from '@truyenoi/api/schemas'
+import { claimErrors } from '@truyenoi/api/copyright-claim'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'

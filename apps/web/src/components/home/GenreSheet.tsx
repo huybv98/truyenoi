@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { BottomSheet } from '@/components/common/BottomSheet'
-import type { Genre } from '@/lib/api/types'
+import type { Genre } from '@truyenoi/api/types'
 
 export function GenreSheet({ open, onOpenChange, genres }: { open: boolean; onOpenChange: (open: boolean) => void; genres: Genre[] }) {
   return (

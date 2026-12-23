@@ -3,7 +3,7 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useState, type TouchEvent } from 'react'
-import type { StorySummary } from '@/lib/api/types'
+import type { StorySummary } from '@truyenoi/api/types'
 import { useAutoplay } from '@/lib/use-autoplay'
 
 type Slide = StorySummary & { bannerUrl?: string | null }

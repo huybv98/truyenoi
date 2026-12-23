@@ -1,4 +1,4 @@
-import type { Notification, NotificationPage } from '@/lib/api/types'
+import type { Notification, NotificationPage } from '@truyenoi/api/types'
 import { getRepo } from '@/server/repo'
 import { notFound, pageArgs, requireUser, toPaginated } from './shared'
 

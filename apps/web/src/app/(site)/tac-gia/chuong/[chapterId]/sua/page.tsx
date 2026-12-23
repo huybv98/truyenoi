@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Crumbs } from '@/components/author/Crumbs'
 import { ChapterForm } from '@/components/author/ChapterForm'
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { decodeParam } from '@/lib/params'
 import { previewUrl } from '@/server/preview-url'
 import { getAuthorChapterContext, getStoryQuotas } from '@/server/services/author'

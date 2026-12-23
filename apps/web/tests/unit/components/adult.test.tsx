@@ -8,7 +8,7 @@ const back = vi.fn()
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, back, push }) }))
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 beforeEach(() => { refresh.mockClear(); back.mockClear(); push.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue({ showAdult: true }) })
 
 it('bìa truyện 18+ có nhãn, truyện thường không', () => {

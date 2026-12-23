@@ -1,6 +1,6 @@
 import { CaretLeft, CaretRight, ChatCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
-import type { Chapter } from '@/lib/api/types'
+import type { Chapter } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 import { ChapterComments } from './ChapterComments'
 

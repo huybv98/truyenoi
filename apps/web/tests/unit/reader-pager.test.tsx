@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComicPager, pageStep } from '@/components/reader/ComicPager'
 import { clampPan, zoomAt } from '@/components/reader/usePageGestures'
-import type { Chapter, ComicSettings } from '@/lib/api/types'
-import { DEFAULT_COMIC_SETTINGS } from '@/lib/reader-settings'
+import type { Chapter, ComicSettings } from '@truyenoi/api/types'
+import { DEFAULT_COMIC_SETTINGS } from '@truyenoi/api/reader-settings'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))

@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExploreView } from '@/components/explore/ExploreView'
-import type { Paginated, StorySummary } from '@/lib/api/types'
-import { listHref } from '@/lib/story-query'
+import type { Paginated, StorySummary } from '@truyenoi/api/types'
+import { listHref } from '@truyenoi/api/story-query'
 
 const replace = vi.fn()
 const apiFetch = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push() {}, back() {} }) }))
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 
 const observers: ((e: { isIntersecting: boolean }[]) => void)[] = []
 beforeEach(() => {

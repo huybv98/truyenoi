@@ -1,5 +1,5 @@
 import { getRepo } from '@/server/repo'
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
 import { approveStory, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, unmuteUser, updateUser } from '@/server/services/admin'

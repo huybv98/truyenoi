@@ -1,5 +1,5 @@
-import type { Period, SortKey, StoryQuery, StoryStatus } from '@/lib/api/types'
-import { AppError } from '@/lib/errors'
+import type { Period, SortKey, StoryQuery, StoryStatus } from './types'
+import { AppError } from './errors'
 
 export type ListKey = 'all' | 'hot' | 'rank' | 'done' | 'updated' | 'dich' | 'comic' | 'audio' | 'btv' | 'novelNew' | 'comicNew' | 'audioNew'
 
@@ -92,9 +92,4 @@ export function listHref(key: ListKey): string {
   const sp = new URLSearchParams({ list: key })
   toSearchParams(PRESETS[key].query).forEach((v, k) => sp.set(k, v))
   return `/kham-pha?${sp}`
-}
-
-// Canonical for the explore screen keeps only the preset: filters, sort and page would split one list into many URLs.
-export function exploreCanonical(list: string | null | undefined): string {
-  return list && Object.hasOwn(PRESETS, list) ? `/kham-pha?list=${list}` : '/kham-pha'
 }

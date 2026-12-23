@@ -1,4 +1,4 @@
-import type { UploadKind } from '@/lib/api/types'
+import type { UploadKind } from '@truyenoi/api/types'
 
 export const LIMITS = { cover: 2 * 1024 ** 2, page: 1024 ** 2, audio: 30 * 1024 ** 2, banner: 1024 ** 2, avatar: 100 * 1024 }
 export const CONTENT_TYPES: Record<UploadKind, string> = { cover: 'image/webp', page: 'image/webp', audio: 'audio/mpeg', banner: 'image/webp', avatar: 'image/webp' }

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images are unoptimized by project rule */
-import { initials } from '@/lib/format'
+import { initials } from '@truyenoi/api/format'
 import { cn } from '@/lib/utils'
 
 // The user's picture when they have one (uploaded or Google), else their initials. Decorative: the name is always shown beside it.

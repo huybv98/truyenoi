@@ -1,5 +1,5 @@
-import type { HomeFeed, StorySummary } from '@/lib/api/types'
-import { PRESETS } from '@/lib/story-query'
+import type { HomeFeed, StorySummary } from '@truyenoi/api/types'
+import { PRESETS } from '@truyenoi/api/story-query'
 import { getRepo } from '@/server/repo'
 import { queryStories } from './stories'
 import { isListed, toSummary } from './shared'

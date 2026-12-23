@@ -1,4 +1,4 @@
-import { meSettingsSchema } from '@/lib/api/schemas'
+import { meSettingsSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { readBody, requireViewer } from '@/server/route'
 import { setShowAdult } from '@/server/services/users'

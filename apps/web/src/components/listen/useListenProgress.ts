@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { z } from 'zod'
-import { apiFetch } from '@/lib/api/client'
+import { apiFetch } from '@truyenoi/api/client'
 import { useFlushOnLeave } from '@/lib/use-flush-on-leave'
 
 const EVERY_MS = 10_000

@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { notifySettingsSchema } from '@/lib/api/schemas'
-import type { NotifySettings as Settings, NotifySettingsInput } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { notifySettingsSchema } from '@truyenoi/api/schemas'
+import type { NotifySettings as Settings, NotifySettingsInput } from '@truyenoi/api/types'
 import { disablePush, enablePush, readPushState, type PushState } from '@/lib/push-client'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Checkbox } from '@/components/ui/checkbox'

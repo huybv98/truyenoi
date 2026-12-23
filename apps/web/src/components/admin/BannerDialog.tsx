@@ -3,9 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- images are unoptimized by project rule */
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import type { AdminStory } from '@/lib/api/types'
-import { apiFetch } from '@/lib/api/client'
-import { adminStorySchema } from '@/lib/api/schemas'
+import type { AdminStory } from '@truyenoi/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { adminStorySchema } from '@truyenoi/api/schemas'
 import { compressImage } from '@/components/author/compress'
 import { errText, uploadFile } from '@/components/author/uploadFile'
 import { Button } from '@/components/ui/button'

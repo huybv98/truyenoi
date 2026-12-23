@@ -4,9 +4,9 @@ import { MagnifyingGlass, User, X } from '@phosphor-icons/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { z } from 'zod'
-import { apiFetch } from '@/lib/api/client'
-import { authorRefSchema, paginated, storySummarySchema } from '@/lib/api/schemas'
-import type { AuthorRef, StorySummary } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { authorRefSchema, paginated, storySummarySchema } from '@truyenoi/api/schemas'
+import type { AuthorRef, StorySummary } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 
 const DEBOUNCE_MS = 250

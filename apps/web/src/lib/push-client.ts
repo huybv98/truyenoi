@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { apiFetch } from '@/lib/api/client'
+import { apiFetch } from '@truyenoi/api/client'
 
 // ios-install: Safari on iPhone and iPad offers push only to a site opened from the home screen.
 export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on'

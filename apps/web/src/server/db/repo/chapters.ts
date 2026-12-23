@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, inArray, lte, sql, type SQL } from 'drizzle-orm'
-import { norm } from '@/lib/text'
+import { norm } from '@truyenoi/api/text'
 import { db, type Db } from '@/server/db/client'
 import { chapterAudio, chapterPages, chapters, notifications, readingProgress, stories } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'

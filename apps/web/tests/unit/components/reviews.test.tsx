@@ -4,7 +4,7 @@ import { AuthorDashboard } from '@/components/author/AuthorDashboard'
 import { ReviewList } from '@/components/reviews/ReviewList'
 import { ReviewSection } from '@/components/reviews/ReviewSection'
 import { InfoTab } from '@/components/story-page/InfoTab'
-import type { Review, StoryDetail } from '@/lib/api/types'
+import type { Review, StoryDetail } from '@truyenoi/api/types'
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav, usePathname: () => '/truyen/x', useSearchParams: () => new URLSearchParams() }))

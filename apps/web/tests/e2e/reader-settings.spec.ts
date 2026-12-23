@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@/lib/reader-settings'
+import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@truyenoi/api/reader-settings'
 import { asRole } from './roles'
 
 // Reader settings belong to the shared reader account (mock: every role is u1; backend: the seeded reader) and every new context

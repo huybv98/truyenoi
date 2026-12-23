@@ -4,14 +4,14 @@ import { ArrowDown, ArrowUp } from '@phosphor-icons/react'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { z } from 'zod'
-import type { Genre } from '@/lib/api/types'
-import { apiFetch } from '@/lib/api/client'
+import type { Genre } from '@truyenoi/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { genreSchema } from '@truyenoi/api/schemas'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const genreSchema = z.object({ slug: z.string(), name: z.string() })
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra')
 const path = (slug: string) => `/api/v1/admin/genres/${encodeURIComponent(slug)}`
 

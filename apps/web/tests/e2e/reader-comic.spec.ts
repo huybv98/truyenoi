@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chapterSchema } from '@/lib/api/schemas'
+import { chapterSchema } from '@truyenoi/api/schemas'
 
 test('ảnh tải khi cuộn tới', async ({ page }) => {
   await page.goto('/truyen/hai-tac-bien-suong/chuong/60')

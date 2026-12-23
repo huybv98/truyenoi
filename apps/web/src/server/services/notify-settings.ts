@@ -1,5 +1,5 @@
-import type { PushSubscriptionInput } from '@/lib/api/schemas'
-import type { Me, Notification, NotifySettings, NotifySettingsInput } from '@/lib/api/types'
+import type { PushSubscriptionInput } from '@truyenoi/api/schemas'
+import type { Me, Notification, NotifySettings, NotifySettingsInput } from '@truyenoi/api/types'
 import { serverEnv } from '@/server/env'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'

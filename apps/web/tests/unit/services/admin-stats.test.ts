@@ -1,4 +1,4 @@
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'

@@ -7,6 +7,7 @@ WORKDIR /app
 FROM base AS builder
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
+COPY packages/api/package.json packages/api/
 RUN pnpm install --frozen-lockfile --filter @truyenoi/web...
 COPY . .
 # Also where the compose service "migrate" runs pnpm db:migrate.

@@ -1,5 +1,5 @@
 import { DELETE, PUT } from '@/app/api/v1/me/push/route'
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { getRepo } from '@/server/repo'
 
 let viewer: Me | null = null

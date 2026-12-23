@@ -1,5 +1,5 @@
 import { getRepo, isMockMode } from '@/server/repo'
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
 import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'

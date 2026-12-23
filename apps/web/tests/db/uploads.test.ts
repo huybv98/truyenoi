@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { z } from 'zod'
 import { sql } from 'drizzle-orm'
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'

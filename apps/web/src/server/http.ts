@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs'
 import { ZodError } from 'zod'
 
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { serverEnv } from '@/server/env'
 import { limitGuestApi } from '@/server/rate-limit'
 import { isMockMode } from '@/server/repo'

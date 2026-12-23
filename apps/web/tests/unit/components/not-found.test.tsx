@@ -7,7 +7,7 @@ import NotFound from '@/app/not-found'
 const apiFetch = vi.fn()
 let pathname = '/truyen/kiem-tam-van-dao-x'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 
 beforeEach(() => { apiFetch.mockReset(); pathname = '/truyen/kiem-tam-van-dao-x' })
 

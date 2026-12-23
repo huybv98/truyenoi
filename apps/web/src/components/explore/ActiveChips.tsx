@@ -1,7 +1,7 @@
 'use client'
 
 import { Chip } from '@/components/common/Chip'
-import type { Genre, StoryQuery } from '@/lib/api/types'
+import type { Genre, StoryQuery } from '@truyenoi/api/types'
 
 export const TYPE_LABEL = { text: 'Tiểu thuyết', comic: 'Truyện tranh', audio: 'Audio' } as const
 export const STATUS_LABEL = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import * as admin from '@/server/services/admin'
 import { restoreTakenDown } from '@/server/services/admin-stories'

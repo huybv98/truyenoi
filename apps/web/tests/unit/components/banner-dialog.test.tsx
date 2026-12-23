@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BannerDialog } from '@/components/admin/BannerDialog'
-import type { AdminStory } from '@/lib/api/types'
+import type { AdminStory } from '@truyenoi/api/types'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 const h = vi.hoisted(() => ({ compress: vi.fn(), upload: vi.fn() }))
 vi.mock('@/components/author/compress', () => ({ compressImage: h.compress }))
 vi.mock('@/components/author/uploadFile', () => ({ uploadFile: h.upload, errText: (e: unknown) => (e instanceof Error ? e.message : 'x') }))

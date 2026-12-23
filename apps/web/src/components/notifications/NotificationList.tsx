@@ -9,9 +9,9 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { useUnread } from '@/components/shell/unread'
 import { Button } from '@/components/ui/button'
-import { apiFetch } from '@/lib/api/client'
-import type { Notification } from '@/lib/api/types'
-import { timeAgo } from '@/lib/format'
+import { apiFetch } from '@truyenoi/api/client'
+import type { Notification } from '@truyenoi/api/types'
+import { timeAgo } from '@truyenoi/api/format'
 import { cn } from '@/lib/utils'
 
 const ICON = { new_chapter: BookOpen, reply: ChatCircle, system: Info } as const

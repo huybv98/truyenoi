@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { claimStatusSchema } from '@/lib/api/schemas'
+import { claimStatusSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { optInt, readQuery, requireRole } from '@/server/route'
 import { listClaims } from '@/server/services/claims'

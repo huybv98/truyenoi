@@ -1,5 +1,5 @@
-import type { AdminCopyrightClaim, ClaimStatus, CopyrightClaim, CopyrightClaimInput, Me, Paginated } from '@/lib/api/types'
-import { claimErrors, normalizeClaim } from '@/lib/copyright-claim'
+import type { AdminCopyrightClaim, ClaimStatus, CopyrightClaim, CopyrightClaimInput, Me, Paginated } from '@truyenoi/api/types'
+import { claimErrors, normalizeClaim } from '@truyenoi/api/copyright-claim'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
 import { requireAdmin } from './admin'

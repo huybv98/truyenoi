@@ -1,4 +1,4 @@
-import { storyInputSchema } from '@/lib/api/schemas'
+import { storyInputSchema } from '@truyenoi/api/schemas'
 import { json, noContent, withRoute } from '@/server/http'
 import { readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'

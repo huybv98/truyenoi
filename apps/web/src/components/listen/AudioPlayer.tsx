@@ -7,10 +7,10 @@ import { Cover } from '@/components/story/Cover'
 import { ChapterReportForm } from '@/components/reader/ChapterReportForm'
 import { ReaderPanel } from '@/components/reader/ReaderShell'
 import { Slider } from '@/components/ui/slider'
-import type { ChapterAudio } from '@/lib/api/types'
-import { formatDuration } from '@/lib/format'
+import type { ChapterAudio } from '@truyenoi/api/types'
+import { formatDuration } from '@truyenoi/api/format'
 import { ListenToc } from './ListenToc'
-import { nextRate, nextTimer, TIMER_LABEL } from './useSleepTimer'
+import { nextRate, nextTimer, TIMER_LABEL } from '@truyenoi/api/listen'
 import { useListenSession } from './ListenSession'
 
 interface Props {

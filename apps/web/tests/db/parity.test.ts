@@ -1,4 +1,4 @@
-import { PRESETS } from '@/lib/story-query'
+import { PRESETS } from '@truyenoi/api/story-query'
 import { vnDay } from '@/lib/vn-day'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo, resetMockState } from '@/server/mock/repo'

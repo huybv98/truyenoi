@@ -2,7 +2,7 @@
 
 import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
-import type { ReadMode, StoryDetail } from '@/lib/api/types'
+import type { ReadMode, StoryDetail } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 import { FollowButton } from './FollowButton'
 

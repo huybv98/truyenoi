@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { LIGHT_BG } from '@/lib/theme'
+import { LIGHT_BG } from '@truyenoi/api/theme'
 
 // Installable from the browser (spec 2026-12-13-pwa-18). Icons are PNGs made once from src/app/icon.svg; the maskable one has
 // the artwork inside the safe zone on a full-bleed square.

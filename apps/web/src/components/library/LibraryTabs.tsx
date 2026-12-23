@@ -1,6 +1,6 @@
 'use client'
 
-import type { LibraryItem } from '@/lib/api/types'
+import type { LibraryItem } from '@truyenoi/api/types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LibraryList } from './LibraryList'
 

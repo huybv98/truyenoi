@@ -1,5 +1,5 @@
-import type { AdminOverview, AdminStory, AdminUser, DuplicateCandidate, Me, Moderation, Paginated, Role } from '@/lib/api/types'
-import { norm } from '@/lib/text'
+import type { AdminOverview, AdminStory, AdminUser, DuplicateCandidate, Me, Moderation, Paginated, Role } from '@truyenoi/api/types'
+import { norm } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { deliverSoon } from './push'

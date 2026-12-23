@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { chapterSchema } from '@/lib/api/schemas'
-import type { Chapter } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { chapterSchema } from '@truyenoi/api/schemas'
+import type { Chapter } from '@truyenoi/api/types'
 
 // Older chapters beyond this are unmounted so a long session does not grow the DOM without bound.
 export const MAX_MOUNTED = 5

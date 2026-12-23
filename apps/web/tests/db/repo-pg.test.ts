@@ -1,4 +1,4 @@
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { deleteStory, listUsers, mergeStory } from '@/server/services/admin'

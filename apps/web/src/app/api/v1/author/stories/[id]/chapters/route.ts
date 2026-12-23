@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { chapterInputSchema } from '@/lib/api/schemas'
+import { chapterInputSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { optInt, readBody, readQuery, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'

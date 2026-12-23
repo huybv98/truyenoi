@@ -1,4 +1,4 @@
-import { pushEndpointSchema, pushSubscriptionSchema } from '@/lib/api/schemas'
+import { pushEndpointSchema, pushSubscriptionSchema } from '@truyenoi/api/schemas'
 import { noContent, withRoute } from '@/server/http'
 import { readBody, requireViewer } from '@/server/route'
 import { deletePush, savePush } from '@/server/services/notify-settings'

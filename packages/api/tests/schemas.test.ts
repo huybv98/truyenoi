@@ -1,0 +1,50 @@
+import { homeFeedSchema, lenientArray, libraryItemSchema, notificationPageSchema, notificationSchema } from '../src/schemas'
+
+const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
+const story = (id: string) => ({
+  id, slug: id, title: id, type: 'text', status: 'ongoing', coverUrl: '/c.webp', author: { id: 'a', name: 'A' }, genres: [{ slug: 'g', name: 'G' }],
+  chapterCount: 1, views: 1, followers: 1, rating: 0, ratingCount: 0, hasAudio: false, translated: false, editorPick: false, adult: false, summary: '',
+  createdAt: '2026-12-22T00:00:00.000Z', updatedAt: '2026-12-22T00:00:00.000Z',
+})
+
+let warn: ReturnType<typeof vi.spyOn>
+beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}) })
+afterEach(() => vi.restoreAllMocks())
+
+it('lenientArray bỏ mục sai, giữ mục đúng và thứ tự', () => {
+  const list = lenientArray(notificationSchema)
+  expect(list.parse([notice('1'), notice('2', 'gift'), notice('3'), { ...notice('4'), read: 'bí mật' }, null]).map((n) => n.id)).toEqual(['1', '3'])
+  // One warning per call, with the count and the field paths but none of the content.
+  expect(warn).toHaveBeenCalledTimes(1)
+  const logged = JSON.stringify(warn.mock.calls[0])
+  expect(logged).toContain('3')
+  expect(logged).toContain('kind')
+  expect(logged).toContain('read')
+  expect(logged).not.toMatch(/gift|bí mật/)
+})
+it('lenientArray: đúng hết thì không cảnh báo, không phải mảng thì lỗi như thường', () => {
+  const list = lenientArray(notificationSchema)
+  expect(list.parse([notice('1')])).toEqual([notice('1')])
+  expect(list.safeParse({ items: [] }).success).toBe(false)
+  expect(list.safeParse(undefined).success).toBe(false)
+  expect(warn).not.toHaveBeenCalled()
+})
+it('trang thông báo: loại lạ bị bỏ, số chưa đọc giữ nguyên', () => {
+  const page = { items: [notice('1', 'gift'), notice('2')], page: 1, pageSize: 20, total: 2, hasMore: false, unreadCount: 2 }
+  expect(notificationPageSchema.parse(page)).toEqual({ ...page, items: [notice('2')] })
+  expect(notificationPageSchema.safeParse({ ...page, unreadCount: undefined }).success).toBe(false)
+})
+it('trang chủ: một truyện sai không làm mất khối; thiếu khối là lỗi', () => {
+  const comment = { id: 'c', userName: 'U', body: 'b', createdAt: '2026-12-22T00:00:00.000Z', story: { slug: 's', title: 'S', coverUrl: '/c.webp' }, chapterN: null }
+  const feed = {
+    hero: [{ ...story('h'), bannerUrl: null }], editorPicks: [story('a'), { ...story('b'), type: 'video' }, story('c')], updated: [], recentComments: [comment],
+    newNovels: [story('n')], newComics: [], newAudio: [],
+  }
+  expect(homeFeedSchema.parse(feed)).toEqual({ ...feed, editorPicks: [story('a'), story('c')] })
+  expect(homeFeedSchema.safeParse({ ...feed, updated: undefined }).success).toBe(false)
+})
+it('mục tủ truyện', () => {
+  const item = { story: story('s'), readChapter: null, lastReadAt: null, newChapters: 2 }
+  expect(libraryItemSchema.parse(item)).toEqual(item)
+  expect(libraryItemSchema.safeParse({ ...item, newChapters: '2' }).success).toBe(false)
+})

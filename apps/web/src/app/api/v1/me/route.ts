@@ -1,4 +1,4 @@
-import { profileInputSchema } from '@/lib/api/schemas'
+import { profileInputSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { readBody, requireRole, requireViewer } from '@/server/route'
 import { updateProfile } from '@/server/services/profile'

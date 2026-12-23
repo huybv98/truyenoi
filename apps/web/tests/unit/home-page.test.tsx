@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import type { StorySummary } from '@/lib/api/types'
+import type { StorySummary } from '@truyenoi/api/types'
 
 const story = (id: string, hasAudio: boolean): StorySummary => ({
   id, slug: id, title: `Truyện ${id}`, type: 'text', status: 'ongoing', coverUrl: '/c.svg', author: { id: 'a', name: 'A' }, genres: [],

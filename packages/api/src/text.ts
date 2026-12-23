@@ -1,4 +1,4 @@
-import type { AuthorRef } from '@/lib/api/types'
+import type { AuthorRef } from './types'
 
 // Strip Vietnamese diacritics so search and slugs ignore accents and case.
 export function norm(s: string): string {

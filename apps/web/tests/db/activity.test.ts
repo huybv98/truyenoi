@@ -1,5 +1,5 @@
 import { inArray } from 'drizzle-orm'
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as reportRoute } from '@/app/api/v1/comments/[id]/report/route'
 import { DELETE as unlikeRoute, PUT as likeRoute } from '@/app/api/v1/comments/[id]/like/route'

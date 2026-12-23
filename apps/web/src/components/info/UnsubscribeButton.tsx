@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { z } from 'zod'
-import { apiFetch } from '@/lib/api/client'
+import { apiFetch } from '@truyenoi/api/client'
 import { Button } from '@/components/ui/button'
 
 // A button, not an action on page load: mail scanners open links, and must not unsubscribe anyone.

@@ -1,4 +1,4 @@
-import { scheduleInputSchema } from '@/lib/api/schemas'
+import { scheduleInputSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { chapterIdParam, readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'

@@ -1,7 +1,7 @@
 'use client'
 
 import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
-import type { ReadMode, StoryDetail } from '@/lib/api/types'
+import type { ReadMode, StoryDetail } from '@truyenoi/api/types'
 import { Cover } from '@/components/story/Cover'
 import { cn } from '@/lib/utils'
 import { FollowButton } from './FollowButton'

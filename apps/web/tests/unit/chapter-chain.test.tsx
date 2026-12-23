@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useChapterChain } from '@/components/reader/useChapterChain'
-import type { Chapter } from '@/lib/api/types'
+import type { Chapter } from '@truyenoi/api/types'
 
 const ch = (n: number): Chapter => ({ kind: 'text', story: { slug: 's', title: 'T', type: 'text', chapterCount: 50 }, n, title: 't', prevN: null, nextN: n + 1, commentCount: 0, paragraphs: ['a'] })
 let signals: (AbortSignal | undefined)[] = []

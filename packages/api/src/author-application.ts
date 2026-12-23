@@ -1,4 +1,4 @@
-import type { AuthorApplicationInput } from '@/lib/api/types'
+import type { AuthorApplicationInput } from './types'
 
 // A rejected applicant may apply again this many days after the decision.
 export const REAPPLY_DAYS = 7

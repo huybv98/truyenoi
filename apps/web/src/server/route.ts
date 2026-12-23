@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { decodeParam } from '@/lib/params'
 import { AppError } from '@/server/http'
 import { clientIp } from '@/server/rate-limit'

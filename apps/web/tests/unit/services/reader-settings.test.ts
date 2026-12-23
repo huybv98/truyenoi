@@ -1,5 +1,5 @@
-import type { Me, ReaderSettings } from '@/lib/api/types'
-import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@/lib/reader-settings'
+import type { Me, ReaderSettings } from '@truyenoi/api/types'
+import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@truyenoi/api/reader-settings'
 import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
 import { saveReaderSettings } from '@/server/services/users'

@@ -1,5 +1,5 @@
-import type { AdminStory, Me, Moderation, Paginated } from '@/lib/api/types'
-import { norm } from '@/lib/text'
+import type { AdminStory, Me, Moderation, Paginated } from '@truyenoi/api/types'
+import { norm } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { requireAdmin, toAdminStory } from './admin'

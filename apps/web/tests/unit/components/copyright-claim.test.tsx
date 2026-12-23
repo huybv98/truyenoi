@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { CopyrightClaimDialog } from '@/components/story-page/CopyrightClaimDialog'
-import { ApiClientError } from '@/lib/api/client'
+import { ApiClientError } from '@truyenoi/api/client'
 
 const apiFetch = vi.fn()
 const nav = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav, usePathname: () => '/truyen/kiem-tam' }))
-vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', async (orig) => ({ ...(await orig<typeof import('@truyenoi/api/client')>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 // Radix sizes the hidden form input of a checkbox inside a form; jsdom has no ResizeObserver.
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
 beforeEach(() => { nav.push.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue({ id: 'k9', status: 'open', createdAt: '2026-12-13T00:00:00Z' }) })

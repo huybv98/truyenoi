@@ -2,11 +2,11 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { chapterAudioWithNavSchema } from '@/lib/api/schemas'
-import type { ChapterAudio } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { chapterAudioWithNavSchema } from '@truyenoi/api/schemas'
+import type { ChapterAudio } from '@truyenoi/api/types'
 import { useListenProgress } from './useListenProgress'
-import { afterEnded, type Rate, type Timer } from './useSleepTimer'
+import { afterEnded, type Rate, type Timer } from '@truyenoi/api/listen'
 
 // What the one app-wide player is playing (spec 2026-12-20-trinh-phat-nho 5.1).
 export interface NowPlaying {

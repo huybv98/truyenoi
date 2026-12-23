@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ApiClientError, apiFetch } from '@/lib/api/client'
+import { ApiClientError, apiFetch } from '../src/client'
 
 afterEach(() => vi.unstubAllGlobals())
 const stub = (res: Response) => vi.stubGlobal('fetch', vi.fn(async () => res))

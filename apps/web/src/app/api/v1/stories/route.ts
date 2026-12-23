@@ -1,4 +1,4 @@
-import { parseStoryQuery } from '@/lib/story-query'
+import { parseStoryQuery } from '@truyenoi/api/story-query'
 import { json, withRoute } from '@/server/http'
 import { queryStories } from '@/server/services/stories'
 import { getViewer } from '@/server/session'

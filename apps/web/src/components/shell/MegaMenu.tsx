@@ -3,8 +3,8 @@
 import { CaretDown } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useId, useState } from 'react'
-import type { Genre } from '@/lib/api/types'
-import { PRESETS, type ListKey } from '@/lib/story-query'
+import type { Genre } from '@truyenoi/api/types'
+import { PRESETS, type ListKey } from '@truyenoi/api/story-query'
 import { cn } from '@/lib/utils'
 
 const LISTS: (ListKey | '-')[] = ['hot', 'done', 'updated', 'dich', '-', 'comic', 'audio']

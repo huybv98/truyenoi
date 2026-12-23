@@ -1,4 +1,4 @@
-import type { AdminUser, Genre, Notification, ReaderSettings, Tag } from '@/lib/api/types'
+import type { AdminUser, Genre, Notification, ReaderSettings, Tag } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import type { ApplicationRow, ChapterReportRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryRow } from '@/server/repo'
 import { mockDb, type MockComment, MOCK_USER_ID } from './data'

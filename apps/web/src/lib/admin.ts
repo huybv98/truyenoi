@@ -1,4 +1,4 @@
-import type { StorageUsage, UploadKind } from '@/lib/api/types'
+import type { StorageUsage, UploadKind } from '@truyenoi/api/types'
 
 const GB = 1024 ** 3
 

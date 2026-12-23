@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChapterChain } from '@/components/reader/useChapterChain'
 import { useReadProgress } from '@/components/reader/useReadProgress'
-import type { Chapter } from '@/lib/api/types'
+import type { Chapter } from '@truyenoi/api/types'
 
 const puts = (f: ReturnType<typeof vi.fn>) => f.mock.calls.map(([, init]) => JSON.parse(init.body as string).n as number)
 

@@ -1,4 +1,4 @@
-import { chapterReportInputSchema } from '@/lib/api/schemas'
+import { chapterReportInputSchema } from '@truyenoi/api/schemas'
 import { noContent, withRoute } from '@/server/http'
 import { intParam, readBody, requireViewer } from '@/server/route'
 import { reportChapter } from '@/server/services/chapter-reports'

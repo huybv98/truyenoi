@@ -1,7 +1,7 @@
 import { Headphones } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import type { StorySummary } from '@/lib/api/types'
+import type { StorySummary } from '@truyenoi/api/types'
 import { Cover } from './Cover'
 
 // `audioIcon` is off on the "Đang đọc" cards, which show only cover, title, progress text and bar.

@@ -10,7 +10,7 @@ import {
   resolveTheme,
   type Accent,
   type ThemePref,
-} from '@/lib/theme'
+} from '@truyenoi/api/theme'
 
 type ThemeCtx = {
   pref: ThemePref

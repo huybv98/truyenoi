@@ -1,4 +1,4 @@
-import { MAX_TAGS, normalizeTags, tagOf } from '@/lib/tags'
+import { MAX_TAGS, normalizeTags, tagOf } from '../src/tags'
 
 it('chuẩn hóa: cắt khoảng trắng, gộp khoảng trắng, chữ thường; slug không dấu', () => {
   expect(tagOf('  Xuyên   Không ')).toEqual({ slug: 'xuyen-khong', name: 'xuyên không' })

@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mergeUrls, useNextPrefetch } from '@/components/reader/useNextPrefetch'
-import type { Chapter } from '@/lib/api/types'
+import type { Chapter } from '@truyenoi/api/types'
 
 const pages = (n: number) => [1, 2, 3, 4].map((i) => ({ url: `/c${n}p${i}.svg`, width: 360, height: 480 }))
 const ch = (n: number): Chapter => ({ kind: 'comic', story: { slug: 's', title: 'T', type: 'comic', chapterCount: 5 }, n, title: 't', prevN: null, nextN: n + 1, commentCount: 0, pages: pages(n) })

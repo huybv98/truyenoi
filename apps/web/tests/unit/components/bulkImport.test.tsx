@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { BulkImport } from '@/components/author/BulkImport'
-import { ApiClientError } from '@/lib/api/client'
+import { ApiClientError } from '@truyenoi/api/client'
 
 const h = vi.hoisted(() => ({ apiFetch: vi.fn() }))
-vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', async (orig) => ({ ...(await orig<typeof import('@truyenoi/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
 
 beforeEach(() => { h.apiFetch.mockReset().mockResolvedValue({ id: 'x' }) })
 

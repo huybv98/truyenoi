@@ -1,6 +1,6 @@
 import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
-import { PRESETS } from '@/lib/story-query'
+import { PRESETS } from '@truyenoi/api/story-query'
 import { getHomeFeed } from '@/server/services/home'
 import { queryStories } from '@/server/services/stories'
 

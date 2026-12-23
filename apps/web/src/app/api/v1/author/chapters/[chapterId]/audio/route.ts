@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { uploadKeySchema } from '@/lib/api/schemas'
+import { uploadKeySchema } from '@truyenoi/api/schemas'
 import { json, noContent, withRoute } from '@/server/http'
 import { chapterIdParam, readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'

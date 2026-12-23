@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import type { ReaderSettings } from '@/lib/api/types'
-import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@/lib/reader-settings'
+import type { ReaderSettings } from '@truyenoi/api/types'
+import { DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS } from '@truyenoi/api/reader-settings'
 
 // Spec 2026-12-13-dong-bo-cai-dat-doc: the device copy and the account copy, newest edit wins; changes go up 1 s after the last one.
 type Mod = typeof import('@/components/reader/readerSettings')

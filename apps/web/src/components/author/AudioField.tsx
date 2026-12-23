@@ -2,7 +2,7 @@
 
 import { Headphones, UploadSimple } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
-import { formatDuration } from '@/lib/format'
+import { formatDuration } from '@truyenoi/api/format'
 import { LIMITS } from '@/lib/upload'
 import { Button } from '@/components/ui/button'
 import { compressAudio, MAX_AUDIO_SEC, readDuration } from './compress'

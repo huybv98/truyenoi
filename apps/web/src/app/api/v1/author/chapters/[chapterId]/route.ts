@@ -1,4 +1,4 @@
-import { chapterInputSchema } from '@/lib/api/schemas'
+import { chapterInputSchema } from '@truyenoi/api/schemas'
 import { json, noContent, withRoute } from '@/server/http'
 import { chapterIdParam, readBody, requireAuthorRole } from '@/server/route'
 import { getViewer } from '@/server/session'

@@ -1,4 +1,4 @@
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { getRepo } from '@/server/repo'
 import { resetMockState } from '@/server/mock/repo'
 import { createStory, getAuthorDashboard, getAuthorStory, updateStory } from '@/server/services/author'

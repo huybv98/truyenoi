@@ -1,4 +1,4 @@
-import type { Notification } from '@/lib/api/types'
+import type { Notification } from '@truyenoi/api/types'
 
 // Seed rows, shared by every mock user; per-user read state lives in the mock repo. scripts/seed.ts inserts them for the backend too.
 export const mockNotifications: Notification[] = [

@@ -3,9 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { chapterListItemSchema, paginated } from '@/lib/api/schemas'
-import type { ChapterListItem, Paginated } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { chapterListItemSchema, paginated } from '@truyenoi/api/schemas'
+import type { ChapterListItem, Paginated } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 50

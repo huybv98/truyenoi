@@ -12,7 +12,7 @@ import { UnreadProvider } from '@/components/shell/unread'
 import { GenreTags } from '@/components/story/GenreTags'
 import { HeroCarousel } from '@/components/story/HeroCarousel'
 import { StoryListItem } from '@/components/story/StoryListItem'
-import type { StorySummary } from '@/lib/api/types'
+import type { StorySummary } from '@truyenoi/api/types'
 
 const nav = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))

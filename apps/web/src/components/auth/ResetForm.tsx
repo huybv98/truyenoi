@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { authClient } from '@/lib/auth-client'
-import { authErrorText } from '@/lib/auth-errors'
+import { authErrorText } from '@truyenoi/api/auth-errors'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

@@ -5,9 +5,9 @@ import { z } from 'zod'
 import { Chip } from '@/components/common/Chip'
 import { Segmented } from '@/components/common/Segmented'
 import { Input } from '@/components/ui/input'
-import { apiFetch } from '@/lib/api/client'
-import { authorRefSchema } from '@/lib/api/schemas'
-import type { Genre, SortKey, StoryQuery } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { authorRefSchema } from '@truyenoi/api/schemas'
+import type { Genre, SortKey, StoryQuery } from '@truyenoi/api/types'
 
 const TYPES = [{ value: 'all', label: 'Tất cả' }, { value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }, { value: 'audio', label: 'Audio' }] as const
 const STATUSES = [{ value: 'all', label: 'Tất cả' }, { value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }] as const

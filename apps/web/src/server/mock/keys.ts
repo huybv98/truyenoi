@@ -1,4 +1,4 @@
-import { MOCK_ASSET, UPLOAD_KEY } from '@/lib/api/schemas'
+import { MOCK_ASSET, UPLOAD_KEY } from '@truyenoi/api/schemas'
 
 const SCENES = ['blood', 'city', 'desert', 'forest', 'galaxy', 'lake', 'peaks', 'sea', 'snow', 'sunset']
 // 20 cover SVGs (all 360x480) reused as comic pages.

@@ -6,12 +6,12 @@ import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
 import { ModerationQueue } from '@/components/admin/ModerationQueue'
 import { UsersTable } from '@/components/admin/UsersTable'
 import { StorageUsage } from '@/components/admin/StorageUsage'
-import type { AdminUser, DuplicateCandidate, StorageUsage as Usage, StorySummary } from '@/lib/api/types'
+import type { AdminUser, DuplicateCandidate, StorageUsage as Usage, StorySummary } from '@truyenoi/api/types'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 beforeEach(() => { refresh.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue(undefined) })
 
 const sum = (id: string, title: string) => ({ id, slug: id, title }) as unknown as StorySummary

@@ -1,4 +1,4 @@
-import { norm } from '@/lib/text'
+import { norm } from '@truyenoi/api/text'
 import { vnDay } from '@/lib/vn-day'
 import type { DayCounts, Repo } from '@/server/repo'
 import { chaptersOf } from './chapters'

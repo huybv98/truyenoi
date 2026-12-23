@@ -1,5 +1,5 @@
-import type { Genre, Me } from '@/lib/api/types'
-import { norm, slugify } from '@/lib/text'
+import type { Genre, Me } from '@truyenoi/api/types'
+import { norm, slugify } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
 import { requireAdmin } from './admin'

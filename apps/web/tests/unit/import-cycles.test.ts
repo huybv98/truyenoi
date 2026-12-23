@@ -2,8 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
 // Turbopack dev evaluated a route through media-url -> repo -> db/repo -> media-url with a half-built module and every
-// story route answered 500, while tests and the production build passed. Static imports in src/server must form no cycle.
+// story route answered 500, while tests and the production build passed. Static imports in src/server and in packages/api,
+// which src/server imports, must form no cycle.
 const ROOT = join(process.cwd(), 'src')
+const API = join(process.cwd(), '../../packages/api/src')
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n)
   return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(n) ? [p] : []
@@ -16,8 +18,8 @@ const resolve = (from: string, spec: string): string | null => {
 // Static imports only (`import type` is erased; `await import()` is lazy and breaks no evaluation order).
 const deps = (f: string) => [...readFileSync(f, 'utf8').matchAll(/^import (?!type )[^'"]*from '(@\/server\/[^']+|\.\.?\/[^']+)'/gm)].map((m) => resolve(f, m[1])).filter((p): p is string => p !== null)
 
-it('src/server không có vòng import tĩnh', () => {
-  const graph = new Map(files(join(ROOT, 'server')).map((f) => [f, deps(f)]))
+it('src/server và packages/api không có vòng import tĩnh', () => {
+  const graph = new Map([...files(join(ROOT, 'server')), ...files(API)].map((f) => [f, deps(f)]))
   const state = new Map<string, 'open' | 'done'>()
   const cycles: string[] = []
   const visit = (f: string, path: string[]) => {

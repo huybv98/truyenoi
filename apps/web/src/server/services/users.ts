@@ -1,4 +1,4 @@
-import type { AdminUser, Me, ReaderSettings } from '@/lib/api/types'
+import type { AdminUser, Me, ReaderSettings } from '@truyenoi/api/types'
 import { getRepo } from '@/server/repo'
 import { notFound, requireSession } from './shared'
 

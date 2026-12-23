@@ -1,5 +1,5 @@
-import type { ReportKind } from '@/lib/api/types'
-import { reportKindSchema } from '@/lib/api/schemas'
+import type { ReportKind } from '@truyenoi/api/types'
+import { reportKindSchema } from '@truyenoi/api/schemas'
 import { AppError } from '@/server/http'
 
 export type ItemCtx = { params: Promise<{ kind: string; id: string }> }

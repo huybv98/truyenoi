@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-import { ApiClientError, apiFetch } from '@/lib/api/client'
-import { meSchema } from '@/lib/api/schemas'
-import type { ProfileInput } from '@/lib/api/types'
+import { ApiClientError, apiFetch } from '@truyenoi/api/client'
+import { meSchema } from '@truyenoi/api/schemas'
+import type { ProfileInput } from '@truyenoi/api/types'
 import { compressImage } from '@/components/author/compress'
 import { errText, uploadFile } from '@/components/author/uploadFile'
 import { UserAvatar } from '@/components/common/UserAvatar'

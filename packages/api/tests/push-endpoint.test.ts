@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { isPushEndpoint, pushSubscriptionSchema } from '@/lib/api/schemas'
+import { isPushEndpoint, pushSubscriptionSchema } from '../src/schemas'
 
 it.each([
   'https://fcm.googleapis.com/fcm/send/x',

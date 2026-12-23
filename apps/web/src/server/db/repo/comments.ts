@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { db } from '@/server/db/client'
 import { commentLikes, commentReports, comments, reviews, stories } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'

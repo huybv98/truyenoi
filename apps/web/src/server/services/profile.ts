@@ -1,4 +1,4 @@
-import type { Me, ProfileInput } from '@/lib/api/types'
+import type { Me, ProfileInput } from '@truyenoi/api/types'
 import { AVATAR_SIZE } from '@/lib/upload'
 import { getRepo } from '@/server/repo'
 import { invalid, requireSession, requireUser } from './shared'

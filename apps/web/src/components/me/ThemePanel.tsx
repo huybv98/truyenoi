@@ -2,7 +2,7 @@
 
 import { Segmented } from '@/components/common/Segmented'
 import { useTheme } from '@/components/theme/ThemeProvider'
-import { ACCENTS, type Accent, type ThemePref } from '@/lib/theme'
+import { ACCENTS, type Accent, type ThemePref } from '@truyenoi/api/theme'
 import { cn } from '@/lib/utils'
 
 const PREFS: { value: ThemePref; label: string }[] = [

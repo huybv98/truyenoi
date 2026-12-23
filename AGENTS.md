@@ -1,12 +1,13 @@
 ## Quy tắc dự án
 
-Monorepo pnpm: web và API ở `apps/web`. Lệnh `pnpm` chạy ở gốc repo. Trước khi viết code Next.js, đọc `apps/web/AGENTS.md` (`next dev` tự ghi tệp đó).
+Monorepo pnpm: web và API ở `apps/web`, hợp đồng và luật thuần dùng chung với app di động ở `packages/api` (import `@truyenoi/api/<tên file>`). Lệnh `pnpm` chạy ở gốc repo. Trước khi viết code Next.js, đọc `apps/web/AGENTS.md` (`next dev` tự ghi tệp đó).
 
 Chỉ ghi luật khó suy ra từ code. Kế hoạch và spec ở `docs/superpowers/` là nguồn gốc; luật ở đây không thay chúng.
 
 ### Kiến trúc
 
 - Trang (Server Component) gọi hàm trong `apps/web/src/server/services/*`; thành phần tương tác gọi `/api/v1/*`. Cả hai đi qua `Repo` (`apps/web/src/server/repo.ts`). Không import ngược chiều, không đọc dữ liệu giả ngoài `apps/web/src/server/mock/`.
+- `packages/api` không import React, Next hay `@/`, không dùng API chỉ có ở DOM hoặc Node, và không chứa lớp Tailwind (Tailwind chỉ quét `apps/web`).
 - `/api/v1` chỉ đổi theo kiểu thêm (trường, endpoint, tham số không bắt buộc) vì app di động bản cũ còn gọi nó; thay đổi phá vỡ đi vào `/api/v2` (spec API mục 2).
 - JSON nhận từ mạng là `unknown`. Chỉ `apiFetch` và route handler định hình nó bằng schema zod; không ép kiểu `as T`.
 - Theo mẫu có sẵn trong repo trước khi thêm lớp trừu tượng mới. Không refactor rộng, không lớp tương thích hay shim nếu task không yêu cầu.

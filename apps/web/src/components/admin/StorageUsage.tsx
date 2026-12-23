@@ -1,4 +1,4 @@
-import type { StorageUsage as Usage, UploadKind } from '@/lib/api/types'
+import type { StorageUsage as Usage, UploadKind } from '@truyenoi/api/types'
 import { formatGb as gb, r2UsedBytes, usageLevel } from '@/lib/admin'
 
 const BLOCKED: Record<UploadKind, string> = { cover: 'ảnh bìa', page: 'ảnh trang truyện', audio: 'audio', banner: 'banner', avatar: 'ảnh đại diện' }

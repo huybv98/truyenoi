@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { readerSettingsSchema } from '@/lib/api/schemas'
-import type { ComicSettings, ReaderSettings, TextSettings } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { readerSettingsSchema } from '@truyenoi/api/schemas'
+import type { ComicSettings, ReaderSettings, TextSettings } from '@truyenoi/api/types'
 import { safeGet, safeSet } from '@/lib/storage'
-import { parseJson, partEditedAt, toComicSettings, toTextSettings } from '@/lib/reader-settings'
+import { parseJson, partEditedAt, toComicSettings, toTextSettings } from '@truyenoi/api/reader-settings'
 
 export const TEXT_SETTINGS_KEY = 'truyen-reader-text'
 export const COMIC_SETTINGS_KEY = 'truyen-reader-comic'

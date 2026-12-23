@@ -1,4 +1,4 @@
-import type { Me, Role } from '@/lib/api/types'
+import type { Me, Role } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo, isMockMode } from '@/server/repo'
 import { closeChapterReports, listChapterReports, reportChapter } from '@/server/services/chapter-reports'

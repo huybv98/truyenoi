@@ -1,5 +1,5 @@
-import type { StoryQuery } from '@/lib/api/types'
-import { parseStoryQuery, toSearchParams } from '@/lib/story-query'
+import type { StoryQuery } from '../src/types'
+import { parseStoryQuery, toSearchParams } from '../src/story-query'
 
 const sp = (s: string) => new URLSearchParams(s)
 

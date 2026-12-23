@@ -1,4 +1,4 @@
-import type { CopyrightClaimInput } from '@/lib/api/types'
+import type { CopyrightClaimInput } from './types'
 import { isWebUrl } from './author-application'
 
 export function normalizeClaim(i: CopyrightClaimInput): { name: string; email: string; description: string; evidenceUrl: string | null } {

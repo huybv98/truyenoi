@@ -1,4 +1,4 @@
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { getNotifySettings, saveNotifySettings } from '@/server/services/notify-settings'

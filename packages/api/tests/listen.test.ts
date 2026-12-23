@@ -1,4 +1,4 @@
-import { afterEnded, nextRate, nextTimer, RATES, TIMERS } from '@/components/listen/useSleepTimer'
+import { afterEnded, nextRate, nextTimer, RATES, TIMERS } from '../src/listen'
 
 it('vòng tốc độ', () => { expect(nextRate(2)).toBe(0.75); expect(nextRate(0.75)).toBe(1); expect(RATES).toEqual([1, 1.25, 1.5, 2, 0.75]) })
 it('vòng hẹn giờ', () => {

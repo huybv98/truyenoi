@@ -6,8 +6,8 @@ import { useState } from 'react'
 import { Chip } from '@/components/common/Chip'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Button } from '@/components/ui/button'
-import type { LibraryItem, StoryType } from '@/lib/api/types'
-import { norm } from '@/lib/text'
+import type { LibraryItem, StoryType } from '@truyenoi/api/types'
+import { norm } from '@truyenoi/api/text'
 import { LibraryRow, type Shelf } from './LibraryList'
 
 type View = 'all' | Shelf

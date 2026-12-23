@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Rail } from '@/components/story/Rail'
-import type { RecentComment } from '@/lib/api/types'
-import { initials, timeAgo } from '@/lib/format'
+import type { RecentComment } from '@truyenoi/api/types'
+import { initials, timeAgo } from '@truyenoi/api/format'
 
 // `now` comes from the server so server and client markup agree.
 export function RecentComments({ comments, now }: { comments: RecentComment[]; now: Date }) {

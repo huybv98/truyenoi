@@ -1,4 +1,4 @@
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import type { Repo } from '@/server/repo'
 import { st } from './state'
 

@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
-import type { Genre, Me } from '@/lib/api/types'
+import type { Genre, Me } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 import { BottomNav, activeNavKey } from './BottomNav'
 import { Footer } from './Footer'

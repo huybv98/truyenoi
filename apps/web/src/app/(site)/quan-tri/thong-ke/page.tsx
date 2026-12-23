@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { AdminNav } from '@/components/admin/AdminNav'
-import { formatCount } from '@/lib/format'
+import { formatCount } from '@truyenoi/api/format'
 import { getAdminStats, STATS_DAYS } from '@/server/services/admin-stats'
 import { requireViewer } from '@/server/session'
 

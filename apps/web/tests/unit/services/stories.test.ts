@@ -1,5 +1,5 @@
 import { getRepo } from '@/server/repo'
-import { PRESETS } from '@/lib/story-query'
+import { PRESETS } from '@truyenoi/api/story-query'
 import { resetMockState } from '@/server/mock/repo'
 import { getRelated, getStory, queryStories } from '@/server/services/stories'
 

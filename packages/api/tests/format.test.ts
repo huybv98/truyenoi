@@ -1,4 +1,4 @@
-import { formatCount, formatDuration, initials, timeAgo } from '@/lib/format'
+import { formatCount, formatDuration, initials, timeAgo } from '../src/format'
 
 it('formatCount', () => { expect(formatCount(1200000)).toBe('1.2M'); expect(formatCount(1000000)).toBe('1M'); expect(formatCount(34000)).toBe('34k'); expect(formatCount(999)).toBe('999') })
 it('formatDuration', () => { expect(formatDuration(65)).toBe('01:05'); expect(formatDuration(3723)).toBe('1:02:03') })

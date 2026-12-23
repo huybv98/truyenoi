@@ -3,8 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
-import { apiFetch, ApiClientError } from '@/lib/api/client'
-import { followResultSchema } from '@/lib/api/schemas'
+import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { followResultSchema } from '@truyenoi/api/schemas'
 
 // Optimistic toggle, last tap wins, one request at a time. Guests and 401s go to login.
 export function useFollow(slug: string, initial: boolean, loggedIn: boolean) {

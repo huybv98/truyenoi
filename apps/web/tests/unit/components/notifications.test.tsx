@@ -3,11 +3,11 @@ import Page from '@/app/(site)/thong-bao/page'
 import { ToastProvider } from '@/components/common/Toast'
 import { NotificationList } from '@/components/notifications/NotificationList'
 import { UnreadProvider, useUnread } from '@/components/shell/unread'
-import type { Notification } from '@/lib/api/types'
+import type { Notification } from '@truyenoi/api/types'
 
 const apiFetch = vi.hoisted(() => vi.fn())
 const router = vi.hoisted(() => ({ refresh: vi.fn() }))
-vi.mock('@/lib/api/client', () => ({ apiFetch }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/server/session', () => ({ requireViewer: async () => ({ id: 'u' }) }))
 vi.mock('@/server/services/notifications', () => ({

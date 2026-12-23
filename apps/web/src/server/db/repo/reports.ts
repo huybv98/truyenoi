@@ -1,5 +1,5 @@
 import { eq, or, sql, type SQL } from 'drizzle-orm'
-import type { AdminReport, ReportKind } from '@/lib/api/types'
+import type { AdminReport, ReportKind } from '@truyenoi/api/types'
 import { db, type Db } from '@/server/db/client'
 import { chapterReports, chapters, commentReports, comments, reviewReports, reviews, stories, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'

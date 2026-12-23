@@ -1,4 +1,4 @@
-import type { Comment, Paginated } from '@/lib/api/types'
+import type { Comment, Paginated } from '@truyenoi/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
 import { assertNotSpam } from './spam'
 import { deliverSoon } from './push'

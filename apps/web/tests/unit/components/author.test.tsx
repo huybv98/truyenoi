@@ -6,14 +6,14 @@ import { AuthorDashboard } from '@/components/author/AuthorDashboard'
 import { ChapterForm } from '@/components/author/ChapterForm'
 import { PageUploader, type PageItem } from '@/components/author/PageUploader'
 import { StoryForm } from '@/components/author/StoryForm'
-import { ApiClientError } from '@/lib/api/client'
-import type { AuthorStory } from '@/lib/api/types'
+import { ApiClientError } from '@truyenoi/api/client'
+import type { AuthorStory } from '@truyenoi/api/types'
 import { fromVnInput, toVnInput } from '@/lib/schedule'
 
 const h = vi.hoisted(() => ({ apiFetch: vi.fn(), readChapterFile: vi.fn(), uploadFile: vi.fn(), compressImage: vi.fn(), compressAudio: vi.fn(), readDuration: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
-vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', async (orig) => ({ ...(await orig<typeof import('@truyenoi/api/client')>()), apiFetch: (...a: unknown[]) => h.apiFetch(...a) }))
 vi.mock('@/components/author/chapterFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/chapterFile')>()), readChapterFile: (...a: unknown[]) => h.readChapterFile(...a) }))
 vi.mock('@/components/author/uploadFile', async (orig) => ({ ...(await orig<typeof import('@/components/author/uploadFile')>()), uploadFile: (...a: unknown[]) => h.uploadFile(...a) }))
 vi.mock('@/components/author/compress', async (orig) => ({ ...(await orig<typeof import('@/components/author/compress')>()), compressImage: (...a: unknown[]) => h.compressImage(...a), compressAudio: (...a: unknown[]) => h.compressAudio(...a), readDuration: (...a: unknown[]) => h.readDuration(...a) }))

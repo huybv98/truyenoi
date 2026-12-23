@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Me } from '@/lib/api/types'
+import type { Me } from '@truyenoi/api/types'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { getRepo } from '@/server/repo'
 import { checkUsageAlerts } from '@/server/services/alerts'

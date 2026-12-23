@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CommentList } from '@/components/comments/CommentList'
-import type { Comment, Paginated } from '@/lib/api/types'
+import type { Comment, Paginated } from '@truyenoi/api/types'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => '/truyen/x/binh-luan' }))
 

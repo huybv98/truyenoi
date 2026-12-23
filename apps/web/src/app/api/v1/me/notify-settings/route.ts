@@ -1,4 +1,4 @@
-import { notifySettingsInputSchema } from '@/lib/api/schemas'
+import { notifySettingsInputSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { readBody, requireViewer } from '@/server/route'
 import { getNotifySettings, saveNotifySettings } from '@/server/services/notify-settings'

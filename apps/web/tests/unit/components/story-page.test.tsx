@@ -7,7 +7,7 @@ import { ReadMore } from '@/components/story-page/ReadMore'
 import { useGuestRead } from '@/components/story-page/use-guest-read'
 import { pageList } from '@/components/story-page/Pager'
 import { isListen, primaryAction } from '@/components/story-page/StoryActionBar'
-import type { StoryDetail } from '@/lib/api/types'
+import type { StoryDetail } from '@truyenoi/api/types'
 
 const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, readOffset: null, readPage: null, review: null, canReview: false, isOwner: false }
 function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; firstAudioN?: number | null; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {

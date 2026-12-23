@@ -1,5 +1,5 @@
 import { formatGb } from '@/lib/admin'
-import type { Quota } from '@/lib/api/types'
+import type { Quota } from '@truyenoi/api/types'
 
 const GB = 1024 ** 3
 const MB = 1024 ** 2

@@ -3,12 +3,12 @@ import { db } from '@/server/db/client'
 import { mediaUrl } from '@/server/media-url'
 import { user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
-import { mergeReaderSettings } from '@/lib/reader-settings'
-import type { AdminUser } from '@/lib/api/types'
+import { mergeReaderSettings } from '@truyenoi/api/reader-settings'
+import type { AdminUser } from '@truyenoi/api/types'
 import { escapeLike, iso } from './map'
 import { attachKeys, releaseKeys } from './uploads'
 
-// The same steps as norm() in src/lib/text.ts, in SQL: Better Auth writes user rows, so there is no stored normalized column.
+// The same steps as norm() in packages/api/src/text.ts, in SQL: Better Auth writes user rows, so there is no stored normalized column.
 // shortcut: no index behind it, so it scans the user table; add a normalized column if the admin list grows large.
 const normSql = (col: SQLWrapper) =>
   sql`btrim(regexp_replace(lower(translate(regexp_replace(normalize(${col}, NFD), ${'[̀-ͯ]'}, '', 'g'), 'đĐ', 'dD')), '\\s+', ' ', 'g'))`

@@ -1,4 +1,4 @@
-import type { Role } from '@/lib/api/types'
+import type { Role } from '@truyenoi/api/types'
 import { getViewer, requireViewer } from '@/server/session'
 
 let cookie: string | undefined

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import type { ReaderSettings } from '@/lib/api/types'
+import type { ReaderSettings } from '@truyenoi/api/types'
 import {
   type AnyPgColumn, bigint, bigserial, boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex,
 } from 'drizzle-orm/pg-core'

@@ -1,4 +1,4 @@
-import type { UploadKind } from '@/lib/api/types'
+import type { UploadKind } from '@truyenoi/api/types'
 import type { ChapterRow, StoryRow } from '@/server/repo'
 
 // Rough mock sizes so quota bars and the storage panel have plausible numbers; audio is the sample WAV every mock chapter plays.

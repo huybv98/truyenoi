@@ -1,6 +1,6 @@
-import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@/lib/api/types'
-import { tagOf } from '@/lib/tags'
-import { authorRefOf, slugify } from '@/lib/text'
+import type { AdminUser, Comment, Genre, Moderation, Review, StoryDetail, StoryType } from '@truyenoi/api/types'
+import { tagOf } from '@truyenoi/api/tags'
+import { authorRefOf, slugify } from '@truyenoi/api/text'
 import type { ApplicationRow, ClaimRow, ReportRow, ReviewReportRow } from '@/server/repo'
 
 // Fixed clock so mock data and tests are stable.

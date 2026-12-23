@@ -1,4 +1,4 @@
-import { claimErrors, normalizeClaim } from '@/lib/copyright-claim'
+import { claimErrors, normalizeClaim } from '../src/copyright-claim'
 
 const ok = { name: 'Trần Văn Bản', email: 'ban@example.com', description: 'Tôi là tác giả gốc.', evidenceUrl: '', confirm: true }
 

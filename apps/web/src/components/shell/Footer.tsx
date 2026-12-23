@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
-import { PRESETS } from '@/lib/story-query'
+import { PRESETS } from '@truyenoi/api/story-query'
 
 const info = (title: string, slug: string): [string, string] => [title, `/thong-tin/${slug}`]
 const COLUMNS: { title: string; links: [string, string][] }[] = [

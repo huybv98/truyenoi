@@ -1,4 +1,4 @@
-import type { AdminReport, AuthorChapterReport } from '@/lib/api/types'
+import type { AdminReport, AuthorChapterReport } from '@truyenoi/api/types'
 import type { ChapterReportRow, Repo } from '@/server/repo'
 import { chapterRow } from './chapters'
 import { cp, pushNotice, st, storyRow } from './state'

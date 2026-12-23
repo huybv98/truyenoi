@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampFontSize, DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS, parseComicSettings, parseSettings, toComicSettings, toTextSettings } from '@/lib/reader-settings'
+import { clampFontSize, DEFAULT_COMIC_SETTINGS, DEFAULT_TEXT_SETTINGS, parseComicSettings, parseSettings, toComicSettings, toTextSettings } from '@truyenoi/api/reader-settings'
 import { isDoubleTap } from '@/components/reader/useDoubleTap'
 import { shouldPrefetch } from '@/components/reader/useNextPrefetch'
 
@@ -50,7 +50,7 @@ describe('shouldPrefetch', () => {
 })
 
 describe('prefetchOnce', () => {
-  const comic = { kind: 'comic', pages: [1, 2, 3, 4].map((i) => ({ url: `/p${i}.svg`, width: 1, height: 1 })) } as unknown as import('@/lib/api/types').Chapter
+  const comic = { kind: 'comic', pages: [1, 2, 3, 4].map((i) => ({ url: `/p${i}.svg`, width: 1, height: 1 })) } as unknown as import('@truyenoi/api/types').Chapter
   it('retries after a failed load, then stops', async () => {
     const { prefetchOnce } = await import('@/components/reader/useNextPrefetch')
     const done = new Set<number>()

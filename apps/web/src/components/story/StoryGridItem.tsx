@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { StorySummary } from '@/lib/api/types'
+import type { StorySummary } from '@truyenoi/api/types'
 import { Cover } from './Cover'
 
 export function StoryGridItem({ story }: { story: StorySummary }) {

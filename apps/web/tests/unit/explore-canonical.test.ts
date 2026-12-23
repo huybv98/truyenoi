@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exploreCanonical } from '@/lib/story-query'
+import { exploreCanonical } from '@/lib/explore-canonical'
 
 describe('exploreCanonical', () => {
   it('giữ danh sách hợp lệ, bỏ giá trị lạ hoặc rỗng', () => {

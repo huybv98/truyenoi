@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { storyDetailSchema } from '@/lib/api/schemas'
+import { apiFetch } from '@truyenoi/api/client'
+import { storyDetailSchema } from '@truyenoi/api/schemas'
 import { Checkbox } from '@/components/ui/checkbox'
 
 // Lets an admin mark a story 18+ while reviewing it, when its author forgot (spec 2026-12-13-pwa-18). Goes through the author

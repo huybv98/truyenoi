@@ -1,6 +1,6 @@
-import type { AdminUser } from '@/lib/api/types'
-import { mergeReaderSettings } from '@/lib/reader-settings'
-import { norm } from '@/lib/text'
+import type { AdminUser } from '@truyenoi/api/types'
+import { mergeReaderSettings } from '@truyenoi/api/reader-settings'
+import { norm } from '@truyenoi/api/text'
 import type { Repo } from '@/server/repo'
 import { cp, pageOf, st } from './state'
 

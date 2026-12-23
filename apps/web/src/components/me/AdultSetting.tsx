@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { meSettingsSchema } from '@/lib/api/schemas'
+import { apiFetch } from '@truyenoi/api/client'
+import { meSettingsSchema } from '@truyenoi/api/schemas'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'

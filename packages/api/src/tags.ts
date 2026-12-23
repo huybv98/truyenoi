@@ -1,5 +1,5 @@
-import type { Tag } from '@/lib/api/types'
-import { slugify } from '@/lib/text'
+import type { Tag } from './types'
+import { slugify } from './text'
 
 // Free tags an author adds to a story (spec 2026-12-19 B3). Shared by the story form (early feedback) and the service.
 export const MAX_TAGS = 10

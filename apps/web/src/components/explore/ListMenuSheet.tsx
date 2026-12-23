@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { BottomSheet } from '@/components/common/BottomSheet'
-import type { Genre } from '@/lib/api/types'
-import { listHref, PRESETS, type ListKey } from '@/lib/story-query'
+import type { Genre } from '@truyenoi/api/types'
+import { listHref, PRESETS, type ListKey } from '@truyenoi/api/story-query'
 
 // Same order and grouping as the prototype's MENU_L.
 const MENU: (ListKey | '-')[] = ['hot', 'done', 'updated', 'dich', '-', 'comic', 'audio']

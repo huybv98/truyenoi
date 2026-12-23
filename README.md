@@ -2,7 +2,7 @@
 
 Web đọc truyện (Next.js App Router, TypeScript, Tailwind v4, shadcn/ui).
 
-Repo là monorepo pnpm: web và API nằm trong `apps/web`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
+Repo là monorepo pnpm: web và API nằm trong `apps/web`, kiểu, schema zod, client và luật thuần dùng chung với app di động nằm trong `packages/api`. Mọi lệnh dưới đây chạy ở gốc repo, trừ khi ghi khác.
 
 ## Chạy thử
 
@@ -112,7 +112,7 @@ Ghi thêm từ review cuối giai đoạn backend:
 
 Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backend):
 
-- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); còn lại `apps/mobile` (Expo) và `packages/api` (chuyển `apps/web/src/lib/api` sang: kiểu, schema zod, client). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
+- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); `packages/api` giữ kiểu, schema zod, client và luật thuần (đã tách); còn lại `apps/mobile` (Expo). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
 - JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 - Đăng nhập trên app bằng token, web giữ cookie, cả hai gọi chung `/api/v1` (như Thi360; UniWork và Reap app cũng gửi Bearer). App native không có trình duyệt nên không có cookie `HttpOnly`, `SameSite`; cách chuẩn là token cất trong kho bảo mật của hệ điều hành.

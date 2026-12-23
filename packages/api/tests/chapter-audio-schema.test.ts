@@ -1,4 +1,4 @@
-import { chapterAudioWithNavSchema } from '@/lib/api/schemas'
+import { chapterAudioWithNavSchema } from '../src/schemas'
 
 it('audio từ server cũ (chưa có title, prevN, nextN) vẫn đọc được với giá trị mặc định', () => {
   expect(chapterAudioWithNavSchema.parse({ n: 3, url: 'u', durationSec: 60, sizeBytes: 1, narrator: 'N' }))

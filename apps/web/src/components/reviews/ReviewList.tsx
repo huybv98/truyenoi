@@ -4,9 +4,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { CommentSkeleton } from '@/components/common/Skeleton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
-import { apiFetch, ApiClientError } from '@/lib/api/client'
-import { paginated, reviewSchema } from '@/lib/api/schemas'
-import type { Paginated, Review } from '@/lib/api/types'
+import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { paginated, reviewSchema } from '@truyenoi/api/schemas'
+import type { Paginated, Review } from '@truyenoi/api/types'
 import { ReviewItem, useReviewReport } from './ReviewItem'
 
 const pageSchema = paginated(reviewSchema)

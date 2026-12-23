@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { json, withRoute } from '@/server/http'
 import { optInt, readQuery, requireRole } from '@/server/route'
-import { reportKindSchema } from '@/lib/api/schemas'
+import { reportKindSchema } from '@truyenoi/api/schemas'
 import { listReports } from '@/server/services/reports'
 
 // kinds: comma-separated, e.g. comment,review,chapter. Omitted: comment and review only, as before chapter reports existed.

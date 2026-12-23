@@ -3,8 +3,8 @@
 import { ShieldWarning } from '@phosphor-icons/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { meSettingsSchema } from '@/lib/api/schemas'
+import { apiFetch } from '@truyenoi/api/client'
+import { meSettingsSchema } from '@truyenoi/api/schemas'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Button } from '@/components/ui/button'
 

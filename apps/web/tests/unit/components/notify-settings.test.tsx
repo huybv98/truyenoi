@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NotifySettings } from '@/components/me/NotifySettings'
-import type { NotifySettings as Settings } from '@/lib/api/types'
+import type { NotifySettings as Settings } from '@truyenoi/api/types'
 
 const client = vi.hoisted(() => ({ readPushState: vi.fn(), enablePush: vi.fn(), disablePush: vi.fn() }))
 vi.mock('@/lib/push-client', () => client)
 const apiFetch = vi.fn()
-vi.mock('@/lib/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
+vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 const toast = vi.fn()
 vi.mock('@/components/common/Toast', () => ({ useToast: () => toast, TOAST_FAILED: 'Có lỗi' }))
 

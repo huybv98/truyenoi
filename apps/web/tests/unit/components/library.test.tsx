@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { LibraryItem } from '@/lib/api/types'
+import type { LibraryItem } from '@truyenoi/api/types'
 import { LibraryList } from '@/components/library/LibraryList'
 import { LibraryBrowser } from '@/components/library/LibraryBrowser'
 

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { moderationSchema } from '@/lib/api/schemas'
+import { moderationSchema } from '@truyenoi/api/schemas'
 import { json, withRoute } from '@/server/http'
 import { optInt, readQuery, requireRole } from '@/server/route'
 import { listAuthorApplications } from '@/server/services/applications'

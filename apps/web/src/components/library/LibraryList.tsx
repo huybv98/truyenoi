@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
-import type { LibraryItem } from '@/lib/api/types'
+import type { LibraryItem } from '@truyenoi/api/types'
 
 const TYPE = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
 const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const

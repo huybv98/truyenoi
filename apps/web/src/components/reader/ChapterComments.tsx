@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { CommentComposer } from '@/components/comments/CommentComposer'
 import { UserAvatar } from '@/components/common/UserAvatar'
-import { apiFetch, ApiClientError } from '@/lib/api/client'
-import { commentSchema, paginated } from '@/lib/api/schemas'
-import type { Comment } from '@/lib/api/types'
-import { timeAgo } from '@/lib/format'
+import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { commentSchema, paginated } from '@truyenoi/api/schemas'
+import type { Comment } from '@truyenoi/api/types'
+import { timeAgo } from '@truyenoi/api/format'
 
 const SHOWN = 3
 const pageSchema = paginated(commentSchema)

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { toComicSettings, toTextSettings } from '@/lib/reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Me, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import { toComicSettings, toTextSettings } from './reader-settings'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -15,11 +15,22 @@ export const copyrightClaimSchema: z.ZodType<CopyrightClaim> = z.object({ id: z.
 export const paginated = <T>(item: z.ZodType<T>): z.ZodType<Paginated<T>> =>
   z.object({ items: z.array(item), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean() })
 
+// For an app older than the server: items this build cannot read are dropped and the rest still shows (spec 2026-12-22 6.6).
+// The warning names fields only, because the items can hold private text.
+export const lenientArray = <T>(item: z.ZodType<T>): z.ZodType<T[], unknown> =>
+  z.array(z.unknown()).transform((raw) => {
+    const results = raw.map((v) => item.safeParse(v))
+    const bad = results.flatMap((r) => (r.success ? [] : [r.error]))
+    if (bad.length) console.warn(`lenientArray: bỏ ${bad.length} mục sai schema`, [...new Set(bad.flatMap((e) => e.issues.map((i) => i.path.join('.') || '(cả mục)')))])
+    return results.flatMap((r) => (r.success ? [r.data] : []))
+  })
+
+export const genreSchema: z.ZodType<Genre> = z.object({ slug: z.string(), name: z.string() })
 export const authorRefSchema: z.ZodType<AuthorRef> = z.object({ id: z.string(), name: z.string() })
 
 const storySummaryShape = {
   id: z.string(), slug: z.string(), title: z.string(), type: storyType, status: storyStatus, coverUrl: z.string(),
-  author: authorRefSchema, genres: z.array(z.object({ slug: z.string(), name: z.string() })),
+  author: authorRefSchema, genres: z.array(genreSchema),
   chapterCount: z.number(), views: z.number(), rating: z.number(), ratingCount: z.number(), followers: z.number(),
   hasAudio: z.boolean(), translated: z.boolean(), editorPick: z.boolean(), summary: z.string(), createdAt: z.string(), updatedAt: z.string(),
   periodViews: z.number().optional(),
@@ -32,6 +43,21 @@ export const reviewSchema: z.ZodType<Review> = z.object({
 })
 
 export const storySummarySchema: z.ZodType<StorySummary> = z.object(storySummaryShape)
+
+export const recentCommentSchema: z.ZodType<RecentComment> = z.object({
+  id: z.string(), userName: z.string(), body: z.string(), createdAt: z.string(),
+  story: z.object({ slug: z.string(), title: z.string(), coverUrl: z.string() }), chapterN: z.number().nullable(),
+})
+// Read over the network by the mobile app only (the web renders both on the server), so the lists here and in
+// notificationPageSchema are lenient.
+const stories = lenientArray(storySummarySchema)
+export const homeFeedSchema: z.ZodType<HomeFeed, unknown> = z.object({
+  hero: lenientArray(z.object({ ...storySummaryShape, bannerUrl: z.string().nullable() })), editorPicks: stories, updated: stories,
+  recentComments: lenientArray(recentCommentSchema), newNovels: stories, newComics: stories, newAudio: stories,
+})
+export const libraryItemSchema: z.ZodType<LibraryItem> = z.object({
+  story: storySummarySchema, readChapter: z.number().nullable(), lastReadAt: z.string().nullable(), newChapters: z.number(),
+})
 
 // bannerUrl added later: a server without the field has no banners.
 export const adminStorySchema: z.ZodType<AdminStory> = z.object({ ...storySummaryShape, moderation: moderationSchema, moderationNote: z.string().nullable(), bannerUrl: z.string().nullable().default(null) })
@@ -100,7 +126,14 @@ export const meSchema: z.ZodType<Me> = z.object({
 })
 export const tagListSchema = z.array(z.object({ slug: z.string(), name: z.string() }))
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
-const noticeKinds = z.array(z.enum(['new_chapter', 'reply', 'system']))
+const noticeKind = z.enum(['new_chapter', 'reply', 'system'])
+export const notificationSchema: z.ZodType<Notification> = z.object({
+  id: z.string(), kind: noticeKind, text: z.string(), href: z.string(), read: z.boolean(), createdAt: z.string(),
+})
+export const notificationPageSchema: z.ZodType<NotificationPage, unknown> = z.object({
+  items: lenientArray(notificationSchema), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean(), unreadCount: z.number(),
+})
+const noticeKinds = z.array(noticeKind)
 export const notifySettingsSchema: z.ZodType<NotifySettings> = z.object({ kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean() })
 export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
 

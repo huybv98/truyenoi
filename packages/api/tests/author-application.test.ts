@@ -1,4 +1,4 @@
-import { applicationErrors, normalizeApplication, reapplyAt } from '@/lib/author-application'
+import { applicationErrors, normalizeApplication, reapplyAt } from '../src/author-application'
 
 const ok = { penName: 'Ngọc Bảo', intro: 'Tôi viết truyện ngắn.', sampleUrl: '' }
 

@@ -1,4 +1,4 @@
-import type { Me, StorySummary } from '@/lib/api/types'
+import type { Me, StorySummary } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo, type DayCounts } from '@/server/repo'
 import { requireAdmin } from './admin'

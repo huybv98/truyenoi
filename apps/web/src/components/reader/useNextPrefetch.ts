@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { apiFetch } from '@/lib/api/client'
-import { chapterSchema } from '@/lib/api/schemas'
-import type { Chapter } from '@/lib/api/types'
+import { apiFetch } from '@truyenoi/api/client'
+import { chapterSchema } from '@truyenoi/api/schemas'
+import type { Chapter } from '@truyenoi/api/types'
 
 // Once per chapter, never on data-saver.
 export function shouldPrefetch(done: Set<number>, n: number, nextN: number | null, quality: 'auto' | 'save'): boolean {

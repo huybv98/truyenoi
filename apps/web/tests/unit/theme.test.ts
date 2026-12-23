@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { ACCENTS, contrastRatio, resolveTheme } from '@/lib/theme'
+import { ACCENTS, contrastRatio, resolveTheme } from '@truyenoi/api/theme'
 import { safeGet } from '@/lib/storage'
 
 afterEach(() => vi.restoreAllMocks())

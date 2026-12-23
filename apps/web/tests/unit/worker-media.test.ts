@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { UPLOAD_KEY } from '@/lib/api/schemas'
+import { UPLOAD_KEY } from '@truyenoi/api/schemas'
 import worker, { MEDIA_KEY, handleMedia } from '../../workers/media/src/index'
 
 type Range = { offset?: number; length?: number; suffix?: number }

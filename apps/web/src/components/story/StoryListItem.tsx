@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import type { Period, SortKey, StorySummary } from '@/lib/api/types'
-import { formatCount, timeAgo } from '@/lib/format'
+import type { Period, SortKey, StorySummary } from '@truyenoi/api/types'
+import { formatCount, timeAgo } from '@truyenoi/api/format'
 import { Cover } from './Cover'
 import { GenreTags } from './GenreTags'
 

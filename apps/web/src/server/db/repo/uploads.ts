@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { AppError } from '@/lib/errors'
+import { AppError } from '@truyenoi/api/errors'
 import { NOT_UPLOADED } from '@/lib/upload'
 import { db, type Db } from '@/server/db/client'
 import { uploads } from '@/server/db/schema'

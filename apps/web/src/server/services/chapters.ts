@@ -1,4 +1,4 @@
-import type { Chapter, ChapterAudio, ChapterAudioWithNav, ChapterListItem, Paginated } from '@/lib/api/types'
+import type { Chapter, ChapterAudio, ChapterAudioWithNav, ChapterListItem, Paginated } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
 import { findStoryRow, fitsChapterN, pageArgs, toChapterItem, toPaginated } from './shared'

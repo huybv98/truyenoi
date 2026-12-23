@@ -1,6 +1,6 @@
 import { Eye } from '@phosphor-icons/react/dist/ssr'
 import { Paragraph } from '@/components/reader/inline'
-import { DEFAULT_TEXT_SETTINGS, RBG } from '@/lib/reader-settings'
+import { DEFAULT_TEXT_SETTINGS, RBG } from '@truyenoi/api/reader-settings'
 import type { PageItem } from './PageUploader'
 
 // Mirrors the reader's default look (same colours, font, inline renderer) so authors see what readers see.

@@ -1,4 +1,4 @@
-import type { LibraryItem, ReadMode } from '@/lib/api/types'
+import type { LibraryItem, ReadMode } from '@truyenoi/api/types'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { findStoryRow, invalid, isListed, notFound, nowIso, requireUser, toSummary } from './shared'
 

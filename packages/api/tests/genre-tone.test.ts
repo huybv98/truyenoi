@@ -1,5 +1,5 @@
-import { genreTone } from '@/lib/genre-tone'
-import { slugify } from '@/lib/text'
+import { genreTone } from '../src/genre-tone'
+import { slugify } from '../src/text'
 
 const FIXED: [string, number][] = [['Tiên hiệp', 1], ['Huyền huyễn', 6], ['Kiếm hiệp', 5], ['Ngôn tình', 2], ['Đô thị', 5], ['Học đường', 4],
   ['Hành động', 3], ['Phiêu lưu', 4], ['Kỳ ảo', 6], ['Kinh dị', 3], ['Trinh thám', 6], ['Hài hước', 4], ['Đời thường', 1]]

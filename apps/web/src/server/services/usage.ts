@@ -1,4 +1,4 @@
-import type { Quota, StorageUsage } from '@/lib/api/types'
+import type { Quota, StorageUsage } from '@truyenoi/api/types'
 import { atBlockLevel, blockedKinds, DEFAULT_AUDIO_LIMIT, DEFAULT_IMAGE_LIMIT, r2UsedBytes } from '@/lib/admin'
 import { workerRequestsToday } from '@/server/cloudflare'
 import { getRepo, isMockMode } from '@/server/repo'

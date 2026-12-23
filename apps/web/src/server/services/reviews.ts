@@ -1,4 +1,4 @@
-import type { Paginated, Review } from '@/lib/api/types'
+import type { Paginated, Review } from '@truyenoi/api/types'
 import { AppError } from '@/server/http'
 import { getRepo, type ProgressRow, type StoryRow } from '@/server/repo'
 import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireNotMuted, requireUser, toPaginated, toReview } from './shared'

@@ -1,4 +1,4 @@
-import { authErrorText } from '@/lib/auth-errors'
+import { authErrorText } from '../src/auth-errors'
 
 it.each([
   ['INVALID_EMAIL_OR_PASSWORD', 'Email hoặc mật khẩu không đúng.'],

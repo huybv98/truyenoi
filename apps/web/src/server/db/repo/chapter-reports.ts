@@ -1,5 +1,5 @@
 import { and, eq, gte, sql } from 'drizzle-orm'
-import type { AuthorChapterReport, ChapterReportReason } from '@/lib/api/types'
+import type { AuthorChapterReport, ChapterReportReason } from '@truyenoi/api/types'
 import { db } from '@/server/db/client'
 import { chapterReports, chapters, notifications } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'

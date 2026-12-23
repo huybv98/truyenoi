@@ -1,5 +1,6 @@
-import type { Genre } from '@/lib/api/types'
-import { GENRE_TONE_CLASS, genreTone } from '@/lib/genre-tone'
+import type { Genre } from '@truyenoi/api/types'
+import { genreTone } from '@truyenoi/api/genre-tone'
+import { GENRE_TONE_CLASS } from '@/lib/genre-tone-class'
 import { cn } from '@/lib/utils'
 
 // App rows fit 2 chips, web rows 3. Chips wrap into a hidden second line rather than
