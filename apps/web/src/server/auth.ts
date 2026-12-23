@@ -35,10 +35,14 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
+        // The caller picks redirectTo without logging in, and truyenoi:// is trusted: any app claiming that scheme
+        // would receive the live token. The mail always opens the web page.
+        const link = new URL(url)
+        link.searchParams.set('callbackURL', '/dat-lai-mat-khau')
         await sendMail({
           to: user.email,
           subject: 'Đặt lại mật khẩu Truyện Ơi',
-          text: `Chào ${user.name},\n\nBấm vào liên kết sau để đặt lại mật khẩu (hết hạn sau 1 giờ):\n${url}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
+          text: `Chào ${user.name},\n\nBấm vào liên kết sau để đặt lại mật khẩu (hết hạn sau 1 giờ):\n${link.href}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
         })
       },
       // A squatter who signed up first is signed in; the owner's reset must end that session, or the

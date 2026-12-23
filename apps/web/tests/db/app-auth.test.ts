@@ -2,6 +2,7 @@ import { eq, like } from 'drizzle-orm'
 import { getAuth } from '@/server/auth'
 import { db } from '@/server/db/client'
 import { rateLimit, user, verification } from '@/server/db/schema'
+import * as mail from '@/server/mail'
 
 // Better Auth switches its Origin and callbackURL checks off under NODE_ENV=test or TEST, and reads both once when
 // it is imported, so they have to change before the imports above run.
@@ -39,6 +40,8 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  const [u] = await db().select({ id: user.id }).from(user).where(eq(user.email, EMAIL))
+  if (u) await db().delete(verification).where(eq(verification.value, u.id)) // unused reset tokens
   await db().delete(user).where(eq(user.email, EMAIL)) // cascades to session and account
   await db().delete(verification).where(like(verification.value, '%truyenoi://%'))
   await db().delete(rateLimit).where(like(rateLimit.key, `${IPS}%`))
@@ -87,4 +90,22 @@ it('request của trang khác vẫn bị chặn như trước (Origin https://ev
   // First login from another site, before any cookie exists.
   expect(await code(await signIn({ origin: 'https://evil.com', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors' }))).toEqual(refused)
   expect((await signIn({ origin: SITE, cookie: 'cu=1' })).status).toBe(200)
+})
+
+// Any Android app can claim truyenoi://, and this endpoint needs no login: the mailed token must stay on the web.
+it('thư đặt lại mật khẩu: redirectTo truyenoi:// bị bỏ, link luôn mở trang web', async () => {
+  const sent = vi.spyOn(mail, 'sendMail').mockResolvedValue()
+  try {
+    expect((await post('/request-password-reset', { email: EMAIL, redirectTo: 'truyenoi://x' }, {})).status).toBe(200)
+    expect(sent).toHaveBeenCalledOnce()
+    const link = /https?:\/\/\S+/.exec(sent.mock.calls[0][0].text)![0]
+    const follow = async (url: string) =>
+      (await getAuth().handler(new Request(url, { headers: { 'x-forwarded-for': `${IPS}${++requests}` } }))).headers.get('location')
+    const token = /\/reset-password\/([\w-]+)/.exec(link)![1]
+    expect(await follow(link)).toBe(`${SITE}/dat-lai-mat-khau?token=${token}`)
+    // A link that no longer works lands on the same page, which says so.
+    expect(await follow(link.replace(token, 'het-han'))).toBe(`${SITE}/dat-lai-mat-khau?error=INVALID_TOKEN`)
+  } finally {
+    sent.mockRestore()
+  }
 })
