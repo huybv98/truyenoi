@@ -126,7 +126,9 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 
 ## Việc của chủ dự án lúc deploy
 
-Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
+Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Include source files outside of the Root Directory" (như bước 8), `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
+
+**Mỗi lần phát hành** bản backend thật: chạy migration trên DB production trước, xong mới deploy (Vercel tự deploy khi push thì chạy trước khi push). Trong Git Bash: `DATABASE_URL='<chuỗi kết nối production>' pnpm db:migrate`. Làm ngược, code mới đọc bảng chưa có và trả lỗi 500. Docker Compose đã tự chạy đúng thứ tự.
 
 1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
 2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL` với header `content-type` (chữ ký presign gồm Content-Type); tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
@@ -135,7 +137,7 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, `MOCK=1` v
 5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`. Email tóm tắt hằng ngày dùng chung hạn mức: dịch vụ cho ít hơn 100 thư mỗi ngày thì hạ `DIGEST_DAILY_MAX`.
 7. **Sentry**: tạo project, đặt `SENTRY_DSN` và `NEXT_PUBLIC_SENTRY_DSN` (cùng giá trị) trước khi build.
-8. **Vercel**: đặt Root Directory của project thành `apps/web`, đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
+8. **Vercel**: đặt Root Directory của project thành `apps/web` và bật "Include source files outside of the Root Directory" (tắt thì bản build thiếu `packages/api` cùng lockfile và deploy lỗi). Đổi Root Directory cùng lúc với lần push đưa monorepo lên, vì bố cục cũ không build được với cài đặt này. Phần này chưa được kiểm chứng bằng một lần build thật trên Vercel. Sau đó đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.
