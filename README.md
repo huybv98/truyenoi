@@ -117,7 +117,8 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 - Đăng nhập trên app dùng cookie phiên như web, cả hai gọi chung `/api/v1`. `@better-auth/expo` cất cookie trong `expo-secure-store`, app gửi nó bằng header `Cookie`; không gửi `Authorization: Bearer`, không dùng plugin `bearer`. Lý do (spec `docs/superpowers/specs/2026-12-22-app-di-dong-design.md` mục 5): đăng nhập Google trả phiên dạng cookie, không có header `set-auth-token`; `limitGuestApi` nhận ra người đã đăng nhập nhờ cookie, gửi Bearer thì mọi người dùng app bị tính là khách.
   - Server (đã làm): `createAuth` (`apps/web/src/server/auth.ts`) có plugin `expo()` và tin scheme `truyenoi://`, không tin `exp://` (app dùng bản build riêng, không dùng Expo Go).
-  - App: dùng `expoClient` của `@better-auth/expo/client` với scheme `truyenoi`; nó gửi `expo-origin` (app native không có `Origin`) và lo deep link quay về sau đăng nhập Google. Đăng xuất gọi `/api/auth/sign-out`.
+  - App: dùng `expoClient` của `@better-auth/expo/client` với scheme `truyenoi`; nó gửi `expo-origin` (app native không có `Origin`). Đăng xuất gọi `/api/auth/sign-out`.
+  - Đăng nhập Google qua trình duyệt trên app đang tắt ở server (`disabledPaths` chặn `/api/auth/expo-authorization-proxy`) cho tới khi chốt cách làm, vì endpoint đó cho phép dụ người dùng đăng nhập vào tài khoản của kẻ tấn công.
   - Cookie là phiên Better Auth lưu trong DB, tự gia hạn khi còn dùng: không có cặp access/refresh, gặp 401 thì về màn đăng nhập.
   - App chỉ cất phiên, không cất mật khẩu (Reap app cất cả tên đăng nhập và mật khẩu trong SecureStore; không làm theo). Điền lại mật khẩu để trình quản lý mật khẩu của hệ điều hành lo.
 

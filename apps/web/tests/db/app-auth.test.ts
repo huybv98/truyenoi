@@ -69,6 +69,16 @@ it('đăng nhập Google từ app: callbackURL truyenoi:// được nhận, evil
     expect(await code(await google(url)), url).toEqual({ status: 403, code: 'INVALID_CALLBACK_URL' })
 })
 
+// The proxy signs a state cookie for whoever opens the link, so an attacker's Google callback would sign them in.
+it('endpoint trung gian của plugin Expo: 404, không đặt cookie state', async () => {
+  const flow = await post('/sign-in/social', { provider: 'google', callbackURL: 'truyenoi://' }, fromApp())
+  const { url } = (await flow.json()) as { url: string }
+  const r = await getAuth().handler(new Request(`${SITE}/api/auth/expo-authorization-proxy?authorizationURL=${encodeURIComponent(url)}`, {
+    headers: { 'x-forwarded-for': `${IPS}${++requests}` },
+  }))
+  expect({ status: r.status, cookies: r.headers.getSetCookie() }).toEqual({ status: 404, cookies: [] })
+})
+
 it('request của trang khác vẫn bị chặn như trước (Origin https://evil.com)', async () => {
   const refused = { status: 403, code: 'INVALID_ORIGIN' }
   expect(await code(await signIn({ origin: 'https://evil.com', cookie: 'cu=1' }))).toEqual(refused)

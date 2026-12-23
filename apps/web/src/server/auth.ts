@@ -25,8 +25,11 @@ function createAuth() {
     secret: env.betterAuthSecret,
     trustedOrigins: [env.siteUrl, 'truyenoi://'],
     // The app has no Origin header; the plugin takes it from expo-origin. Its init only adds exp:// (Expo Go) to
-    // the trusted origins in development, and the app ships as its own build, so it is dropped.
+    // the trusted origins in development, and the app ships as its own build, so it is dropped. Recheck on upgrade.
     plugins: [{ ...expo(), init: undefined }],
+    // The plugin's proxy signs an OAuth state cookie for whoever opens the link, which undoes the browser binding
+    // of the state (login CSRF).
+    disabledPaths: ['/expo-authorization-proxy'],
     // baseDb(): this instance outlives any test transaction that is open when it is first built.
     database: drizzleAdapter(baseDb(), { provider: 'pg', schema }),
     emailAndPassword: {
