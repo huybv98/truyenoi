@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { ensureMockUser } from '@/server/mock/account'
 import { isMockMode } from '@/server/repo'
 import { COOKIE_ROLES, ROLE_COOKIE, safeNext, type MockRole } from '@/server/session'
 
@@ -9,6 +10,7 @@ import { COOKIE_ROLES, ROLE_COOKIE, safeNext, type MockRole } from '@/server/ses
 export interface AuthState { error: string | null; email: string; name?: string }
 
 async function setRole(role: MockRole) {
+  ensureMockUser()
   ;(await cookies()).set(ROLE_COOKIE, role, {
     httpOnly: true,
     sameSite: 'lax',

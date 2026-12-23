@@ -195,6 +195,10 @@ export const chapterInputSchema = z.object({
 }) satisfies z.ZodType<ChapterInput>
 export const profileInputSchema = z.object({ name: z.string().optional(), avatarKey: uploadKeySchema('avatar').nullable().optional() }) satisfies z.ZodType<ProfileInput>
 
+// Added 2026-12-23 (account deletion). stories: how many of the user's own stories go with the account.
+export const deletePreviewSchema = z.object({ stories: z.number() })
+export const deleteAccountInputSchema = z.object({ confirmEmail: z.string() })
+
 // Added 2026-12-19 (chapter error reports).
 export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: z.string().max(2000).nullable().optional() })
 export const authorChapterReportSchema = z.object({

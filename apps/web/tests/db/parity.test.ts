@@ -410,3 +410,44 @@ it('chống spam: bình luận và nhận xét gần đây của một người 
   expect(got).toEqual(await run(mockRepo))
   expect(got).toEqual(['comment|kiem-tam-id|mới', 'review|kiem-tam-id|nhận xét'])
 })
+it('xóa tài khoản: truyện, số đếm, bình luận, đánh giá, đơn, khiếu nại và danh sách người dùng còn lại giống nhau', async () => {
+  const now = '2026-12-20T00:00:00.000Z'
+  const run = async (r: typeof pgRepo) => {
+    const user = (id: string) => ({ id, name: id, avatarUrl: null })
+    const say = async (by: string, parentId: string | null = null) => (await r.insertComment({ storyId: 'mua-ha-id', parentId, user: user(by), body: `${by} viết`, chapterN: 2, createdAt: now })).id
+    const root = await say('u1')
+    await say('u-khac', root)
+    const other = await say('u-khac')
+    await say('u1', other)
+    for (const id of ['u1', 'u-mai-chi']) await r.setLike(other, id, true)
+    await r.saveReview({ storyId: 'mua-ha-id', user: user('u1'), stars: 1, body: '', now })
+    await r.insertReport({ commentId: other, userId: 'u1', reason: 'x', createdAt: now })
+    await r.setBlocked('u-mai-chi', 'u1', true, now)
+    await r.setFollowing('u-khac', 'mua-ha-id', true)
+    const a = await r.insertApplication({ userId: 'u-khac', penName: 'x', intro: 'x', sampleUrl: null, now })
+    await r.decideApplication(a.id, { status: 'rejected', note: null, by: 'u1', now, notice: { userId: 'u-khac', text: 'x', href: '/', now } })
+    const claim = (userId: string, storyId: string) => r.insertClaim({ storyId, userId, name: 'x', email: 'x@example.com', description: 'x', evidenceUrl: null, now })
+    const sent = await claim('u1', 'mua-ha-id')
+    const decided = await claim('u-khac', 'mua-ha-id')
+    const onMine = await claim('u-khac', 'kiem-tam-id')
+    await r.decideClaim(decided.id, { status: 'dismissed', by: 'u1', now, note: null, notice: null })
+
+    const results = [await r.deleteAccount('u1'), await r.deleteAccount('u1'), await r.deleteAccount('khong-co')]
+    const stories = (await r.queryAdminStories({ page: 1, pageSize: 100 })).rows.map((s) => [s.id, s.ownerId, s.followers, s.commentCount, s.rating, s.ratingCount, s.chapterCount])
+    const p = { page: 1, pageSize: 50 }
+    const page = await r.listCommentPage('mua-ha-id', { sort: 'new', viewerId: 'u-mai-chi', ...p })
+    const strip = (c: Awaited<ReturnType<typeof r.findClaim>>) => c && [c.userId, c.name, c.email, c.status, c.decidedAt, c.decidedBy]
+    return {
+      results, stories, comments: [...page.roots, ...page.replies].map((c) => [c.body, c.likes, c.user.name]), total: page.total, recent: (await r.listRecentComments(20)).map((c) => c.body),
+      reviews: await r.listReviewPage('mua-ha-id', { ...p, viewerId: null }), users: await r.queryUsers(p), user: await r.findUser('u1'),
+      blocked: await r.listBlocked('u-mai-chi'), following: await r.listFollowing('u1'), progress: await r.listProgress('u1'), notify: await r.getNotifySettings('u1'),
+      application: [(await r.findApplication(a.id))?.status, (await r.findApplication(a.id))?.decidedBy], claims: [strip(await r.findClaim(sent.id)), strip(await r.findClaim(decided.id)), await r.findClaim(onMine.id)],
+      reports: (await r.queryReports(p)).rows.map((x) => [x.body, x.reportCount]), counts: await r.adminCounts(),
+    }
+  }
+  const pg = await run(pgRepo)
+  expect(pg).toEqual(await run(mockRepo))
+  expect(pg.results).toEqual([true, false, false])
+  expect(pg.claims).toEqual([[null, 'x', 'x@example.com', 'open', null, null], ['u-khac', 'x', 'x@example.com', 'dismissed', now, null], null])
+  expect(pg.stories.some((s) => s[0] === 'kiem-tam-id')).toBe(false)
+})

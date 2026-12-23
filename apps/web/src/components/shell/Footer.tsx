@@ -6,7 +6,7 @@ const info = (title: string, slug: string): [string, string] => [title, `/thong-
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: 'Khám phá', links: (['hot', 'done', 'updated', 'dich'] as const).map((k) => [PRESETS[k].title, `/kham-pha?list=${k}`]) },
   { title: 'Hỗ trợ', links: [info('Hướng dẫn sử dụng', 'huong-dan'), info('Câu hỏi thường gặp', 'cau-hoi'), ['Đăng ký làm tác giả', '/toi/dang-ky-tac-gia'], info('Liên hệ', 'lien-he')] },
-  { title: 'Chính sách', links: [info('Điều khoản sử dụng', 'dieu-khoan'), info('Chính sách bảo mật', 'bao-mat'), info('Bản quyền và khiếu nại', 'ban-quyen'), info('Quy định nội dung', 'quy-dinh')] },
+  { title: 'Chính sách', links: [info('Điều khoản sử dụng', 'dieu-khoan'), info('Chính sách bảo mật', 'bao-mat'), info('Bản quyền và khiếu nại', 'ban-quyen'), info('Quy định nội dung', 'quy-dinh'), info('Xóa tài khoản', 'xoa-tai-khoan')] },
 ]
 
 // contactEmail: CONTACT_EMAIL, read on the server; null when it is not set.

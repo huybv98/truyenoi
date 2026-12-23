@@ -13,6 +13,14 @@ test.describe('khách', () => {
     await expect(page.getByText('Bản nháp, chủ dự án cần rà lại trước khi ra mắt')).toHaveCount(0)
   })
 
+  test('khách mở được trang xóa tài khoản, có trong mục lục, không phải bản nháp', async ({ page }) => {
+    await page.goto('/thong-tin/xoa-tai-khoan')
+    await expect(page).toHaveURL(/\/thong-tin\/xoa-tai-khoan$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Xóa tài khoản' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Trang thông tin' }).getByRole('link', { name: 'Xóa tài khoản' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByText('Bản nháp, chủ dự án cần rà lại trước khi ra mắt')).toHaveCount(0)
+  })
+
   test('link hủy nhận email: mở trang chưa hủy gì, bấm mới gửi; link hỏng thì báo', async ({ page }) => {
     const calls: string[] = []
     page.on('request', (r) => { if (r.url().includes('/api/v1/email/')) calls.push(r.method()) })

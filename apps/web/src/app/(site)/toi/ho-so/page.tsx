@@ -1,4 +1,7 @@
+import { DeleteAccount } from '@/components/me/DeleteAccount'
 import { ProfileForm } from '@/components/me/ProfileForm'
+import { isMockMode } from '@/server/repo'
+import { countOwnStories } from '@/server/services/account'
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Sửa hồ sơ · Truyện Ơi', robots: { index: false, follow: false } }
@@ -11,6 +14,7 @@ export default async function Page() {
         {/* The app header already says "Sửa hồ sơ". */}
         <h1 className="pt-3.5 text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Sửa hồ sơ</h1>
         <ProfileForm name={viewer.name} avatarUrl={viewer.avatarUrl} />
+        <DeleteAccount email={viewer.email} stories={await countOwnStories(viewer.id)} isAdmin={viewer.role === 'admin'} backend={!isMockMode()} />
       </div>
     </div>
   )

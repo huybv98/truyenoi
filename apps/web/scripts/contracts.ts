@@ -33,6 +33,7 @@ export const samples: Record<string, () => Promise<Response>> = {
   notifications: async () => (await import('@/app/api/v1/me/notifications/route')).GET(req('me/notifications')),
   'notify-settings': async () => (await import('@/app/api/v1/me/notify-settings/route')).GET(),
   blocks: async () => (await import('@/app/api/v1/me/blocks/route')).GET(),
+  'delete-preview': async () => (await import('@/app/api/v1/me/delete-preview/route')).GET(),
   authors: async () => (await import('@/app/api/v1/authors/route')).GET(req('authors?q=an')),
   tags: async () => (await import('@/app/api/v1/tags/route')).GET(req('tags?q=h')),
 }

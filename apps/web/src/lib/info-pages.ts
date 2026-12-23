@@ -90,7 +90,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Chúng tôi không bán dữ liệu cá nhân. Dữ liệu được lưu tại nhà cung cấp hạ tầng của site (máy chủ, cơ sở dữ liệu, lưu trữ tệp, gửi email) chỉ để vận hành dịch vụ. Tên hiển thị, ảnh đại diện, bình luận và đánh giá của bạn hiện công khai cho người dùng khác.',
         'Thông báo đẩy đi qua dịch vụ của hãng làm trình duyệt: Google (Chrome), Mozilla (Firefox), Apple (Safari) hoặc Microsoft (Edge). Nội dung được mã hóa, chỉ thiết bị của bạn đọc được. Với truyện 18+, thông báo đẩy và email tóm tắt không ghi tên truyện.',
       ] },
-      { heading: '5. Quyền của bạn', paras: ['Bạn sửa tên và ảnh ở "Sửa hồ sơ", tắt thông báo đẩy và email tóm tắt ở màn Tôi; mỗi email tóm tắt cũng có link hủy. Để nhận bản sao hoặc xóa tài khoản cùng dữ liệu, hãy gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây.'] },
+      { heading: '5. Quyền của bạn', paras: ['Bạn sửa tên và ảnh ở "Sửa hồ sơ", tắt thông báo đẩy và email tóm tắt ở màn Tôi; mỗi email tóm tắt cũng có link hủy. Bạn tự xóa tài khoản cùng dữ liệu ở cuối màn "Sửa hồ sơ"; trang "Xóa tài khoản" ghi rõ các bước, dữ liệu bị xóa và dữ liệu được giữ lại. Khiếu nại bản quyền bạn đã gửi được giữ lại sau khi xóa tài khoản. Để nhận bản sao dữ liệu, hãy gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây.'] },
     ],
   },
   {
@@ -119,6 +119,30 @@ export const INFO_PAGES: InfoPage[] = [
       ] },
       { heading: 'Báo cáo và xử lý', paras: [
         'Bấm "Báo cáo" dưới bình luận hoặc đánh giá vi phạm. Quản trị viên và điều hành viên xem báo cáo, có thể ẩn nội dung và tạm khóa quyền bình luận, đánh giá của người vi phạm trong một thời gian; vi phạm nặng hoặc lặp lại có thể bị khóa tài khoản.',
+      ] },
+    ],
+  },
+  {
+    // The app stores ask for a public page that tells how to delete an account, so this one is not a draft.
+    slug: 'xoa-tai-khoan', title: 'Xóa tài khoản', draft: false, contact: true,
+    sections: [
+      { heading: 'Cách xóa', paras: [
+        'Trên web: đăng nhập, mở màn Tôi, chọn "Sửa hồ sơ", kéo xuống cuối và bấm "Xóa tài khoản". Gõ email của tài khoản để xác nhận, rồi bấm "Xóa vĩnh viễn".',
+        'Trong ứng dụng Truyện Ơi trên điện thoại: mở màn Tôi, chọn "Sửa hồ sơ", rồi "Xóa tài khoản" và xác nhận như trên.',
+        'Tài khoản bị xóa ngay, mọi thiết bị bị đăng xuất và không khôi phục được. Tài khoản quản trị không tự xóa được: cần quản trị viên khác hạ vai trò trước.',
+      ] },
+      { heading: 'Dữ liệu bị xóa', paras: [
+        'Hồ sơ (tên, email, ảnh đại diện, mật khẩu, liên kết với Google), cài đặt, tiến độ đọc và nghe, truyện theo dõi, thông báo, danh sách chặn, đơn đăng ký tác giả và các báo cáo bạn đã gửi.',
+        'Mọi bình luận của bạn, kèm các trả lời bên dưới, cùng lượt thích và đánh giá của bạn.',
+        'Nếu bạn là tác giả: mọi truyện của bạn cùng các chương, bình luận, đánh giá và khiếu nại về truyện đó. Ảnh và audio đã tải lên được xóa khỏi kho lưu trữ trong lần dọn tự động hằng ngày.',
+      ] },
+      { heading: 'Dữ liệu được giữ lại', paras: [
+        'Khiếu nại bản quyền bạn đã gửi về truyện của người khác (họ tên, email liên hệ, nội dung và link bằng chứng), vì đó là hồ sơ xử lý tranh chấp. Khiếu nại không còn gắn với tài khoản.',
+        'Bản sao lưu cơ sở dữ liệu còn chứa dữ liệu cũ tối đa 7 ngày rồi bị xóa.',
+        'Thông báo đã gửi cho người khác khi bạn trả lời bình luận của họ có ghi tên hiển thị của bạn; thông báo tự xóa sau 90 ngày.',
+      ] },
+      { heading: 'Khi không đăng nhập được', paras: [
+        'Hãy thử "Quên mật khẩu" ở trang đăng nhập trước. Nếu vẫn không vào được, gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây và ghi rõ bạn muốn xóa tài khoản.',
       ] },
     ],
   },

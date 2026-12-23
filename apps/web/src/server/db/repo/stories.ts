@@ -18,9 +18,10 @@ const SORTS: Record<SortKey, SQL[]> = {
   rating: [desc(sql`${stories.ratingCount} >= ${MIN_RATINGS}`), desc(stories.rating), desc(stories.views), asc(stories.seq)],
 }
 
-// Serializes writers that recompute a story's derived fields; held until the caller's transaction ends.
-export async function lockStory(tx: Db, storyId: string): Promise<void> {
-  await tx.select({ id: stories.id }).from(stories).where(eq(stories.id, storyId)).for('update')
+// Serializes writers that recompute a story's derived fields; held until the caller's transaction ends. Several stories are
+// locked in id order, so that two writers never wait for each other.
+export async function lockStory(tx: Db, ...storyIds: string[]): Promise<void> {
+  await tx.select({ id: stories.id }).from(stories).where(inArray(stories.id, storyIds)).orderBy(asc(stories.id)).for('update')
 }
 
 // Stories with nothing published yet, or not approved, stay visible only in the author area.
@@ -173,7 +174,7 @@ export const storyMethods: StoryMethods = {
   async mergeStory(id, intoId) {
     await db().transaction(async (tx) => {
       // The follower recount below must see follows committed by concurrent writers, so wait for them first.
-      await lockStory(tx, intoId)
+      await lockStory(tx, id, intoId)
       await tx.execute(sql`insert into ${follows} (user_id, story_id, created_at)
         select user_id, ${intoId}, created_at from ${follows} where story_id = ${id} on conflict do nothing`)
       await tx.update(stories)

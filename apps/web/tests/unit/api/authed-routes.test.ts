@@ -10,13 +10,15 @@ import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/rout
 import { GET as listReviewsRoute } from '@/app/api/v1/stories/[slug]/reviews/route'
 import { DELETE as deleteReviewRoute, PUT as putReview } from '@/app/api/v1/me/reviews/[slug]/route'
 import { POST as reportReviewRoute } from '@/app/api/v1/reviews/[id]/report/route'
+import { DELETE as deleteMe } from '@/app/api/v1/me/route'
+import { GET as deletePreview } from '@/app/api/v1/me/delete-preview/route'
 import { GET as listBlocks } from '@/app/api/v1/me/blocks/route'
 import { DELETE as unblock, PUT as block } from '@/app/api/v1/me/blocks/[userId]/route'
 import { GET as getHome } from '@/app/api/v1/home/route'
 import { GET as listCommentsRoute } from '@/app/api/v1/stories/[slug]/comments/route'
 import { GET as getChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]/route'
 import { resetMockState } from '@/server/mock/repo'
-import { blockedUserSchema } from '@truyenoi/api/schemas'
+import { blockedUserSchema, deletePreviewSchema } from '@truyenoi/api/schemas'
 
 let role: 'reader' | 'author' | 'admin' | null = 'author'
 vi.mock('@/server/session', () => ({
@@ -91,6 +93,25 @@ it('đánh giá: liệt kê, chấm, sai dữ liệu 400, chấm truyện của 
   const report = (id: string) => reportReviewRoute(post({ reason: 'Nội dung không phù hợp' }), { params: Promise.resolve({ id }) })
   expect((await report(page.items[0].id)).status).toBe(204)
   expect((await report('khong-co')).status).toBe(404)
+})
+
+describe('xóa tài khoản', () => {
+  const del = (body: string) => deleteMe(new Request('http://x/api/v1/me', { method: 'DELETE', body }))
+  const email = (confirmEmail: string) => JSON.stringify({ confirmEmail })
+
+  it('khách 401 ở cả hai endpoint, kể cả khi body hỏng', async () => {
+    role = null
+    for (const r of [await deletePreview(), await del('{'), await del(email('x@x'))]) expect(r.status).toBe(401)
+  })
+  it('xem trước số truyện; body hỏng 400, đúng email 204 không có nội dung, gọi lại 401', async () => {
+    const before = await deletePreview()
+    expect(before.status).toBe(200)
+    expect(deletePreviewSchema.parse(await before.json())).toEqual({ stories: 2 })
+    for (const body of ['', '{', '{}', '{"confirmEmail":1}']) expect((await del(body)).status).toBe(400)
+    const ok = await del(email('minhan@example.com'))
+    expect([ok.status, await ok.text()]).toEqual([204, ''])
+    expect((await del(email('minhan@example.com'))).status).toBe(401)
+  })
 })
 
 describe('chặn người dùng', () => {

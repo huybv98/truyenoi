@@ -1,7 +1,7 @@
 import { contactEmail, INFO_PAGES, infoPage } from '@/lib/info-pages'
 
-it('đủ 7 trang thông tin của footer, slug không trùng', () => {
-  expect(INFO_PAGES.map((p) => p.slug)).toEqual(['huong-dan', 'cau-hoi', 'lien-he', 'dieu-khoan', 'bao-mat', 'ban-quyen', 'quy-dinh'])
+it('đủ 8 trang thông tin của footer, slug không trùng', () => {
+  expect(INFO_PAGES.map((p) => p.slug)).toEqual(['huong-dan', 'cau-hoi', 'lien-he', 'dieu-khoan', 'bao-mat', 'ban-quyen', 'quy-dinh', 'xoa-tai-khoan'])
   for (const p of INFO_PAGES) expect(p.sections.length, p.slug).toBeGreaterThan(0)
 })
 
@@ -28,4 +28,14 @@ it('trang bảo mật nói rõ thông báo đẩy đi qua hãng nào và email t
 it('trang hướng dẫn chỉ cách bật thông báo đẩy, kể cả trên iPhone', () => {
   const t = textOf('huong-dan')
   for (const w of ['Thông báo đẩy', 'Thêm vào MH chính']) expect(t).toContain(w)
+})
+it('trang xóa tài khoản: không phải bản nháp, đủ các bước, dữ liệu bị xóa, dữ liệu giữ lại và cách gửi email', () => {
+  expect(infoPage('xoa-tai-khoan')).toMatchObject({ title: 'Xóa tài khoản', draft: false, contact: true })
+  const t = textOf('xoa-tai-khoan')
+  for (const w of ['Sửa hồ sơ', 'ứng dụng', 'tiến độ', 'bình luận', 'đánh giá', 'chương', 'Khiếu nại bản quyền', 'tối đa 7 ngày', 'gửi email', 'quản trị']) expect(t).toContain(w)
+})
+it('mục 5 của chính sách bảo mật trỏ tới trang xóa tài khoản và nói khiếu nại được giữ lại', () => {
+  const s = infoPage('bao-mat')!.sections.find((x) => x.heading.startsWith('5.'))!.paras.join('\n')
+  expect(s).toContain('trang "Xóa tài khoản"')
+  expect(s).toContain('Khiếu nại bản quyền')
 })

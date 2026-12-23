@@ -3,6 +3,7 @@ import { db } from '@/server/db/client'
 import { follows, readingProgress, stories } from '@/server/db/schema'
 import type { ProgressRow, Repo } from '@/server/repo'
 import { iso } from './map'
+import { lockStory } from './stories'
 
 type LibraryMethods = Pick<Repo, 'isFollowing' | 'setFollowing' | 'listFollowing' | 'getProgress' | 'setProgress' | 'advanceProgress' | 'listProgress'>
 
@@ -18,6 +19,8 @@ export const libraryMethods: LibraryMethods = {
   // The follow row decides whether anything changed, so a double click or a stale unfollow never moves the counter twice.
   async setFollowing(userId, storyId, on) {
     await db().transaction(async (tx) => {
+      // Before the follow row, as in account deletion: the other way round the two would wait for each other.
+      await lockStory(tx, storyId)
       const changed = on
         ? await tx.insert(follows).values({ userId, storyId }).onConflictDoNothing().returning({ s: follows.storyId })
         : await tx.delete(follows).where(followOf(userId, storyId)).returning({ s: follows.storyId })
