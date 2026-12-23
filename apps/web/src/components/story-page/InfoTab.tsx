@@ -21,7 +21,7 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
 
 const link = 'rounded font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac'
 
-export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: Review[]; now: string }) {
+export function InfoTab({ story, reviews, reviewTotal, now }: { story: StoryDetail; reviews: Review[]; reviewTotal?: number; now: string }) {
   return (
     <div className="pt-4">
       <div className="flex gap-2.5 md:gap-3.5">
@@ -52,7 +52,7 @@ export function InfoTab({ story, reviews, now }: { story: StoryDetail; reviews: 
         </div>
       )}
       <ReadMore text={story.description} />
-      <ReviewSection story={story} reviews={reviews} now={now} />
+      <ReviewSection story={story} reviews={reviews} reviewTotal={reviewTotal} now={now} />
       <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} signedIn={story.viewer !== null} /></div>
     </div>
   )

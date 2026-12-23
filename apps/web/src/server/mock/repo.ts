@@ -8,6 +8,7 @@ import { PAGE_IMAGES, resolveUploadKey } from './keys'
 import { moderationMethods } from './moderation'
 import { userMethods } from './users'
 import { adminStoryMethods } from './admin'
+import { blockMethods, commentsSeenBy, hasBlocked } from './blocks'
 import { genreMethods } from './genres'
 import { profileMethods, withProfile } from './profile'
 import { pushMethods } from './push'
@@ -82,6 +83,7 @@ export const mockRepo: Repo = {
   ...spamMethods,
   ...pushMethods,
   ...chapterReportMethods,
+  ...blockMethods,
   async queryStories(f, sort, p, since) {
     const reads = since === undefined ? null : readsSince(since)
     const of = (s: StoryRow) => reads?.get(s.id) ?? 0
@@ -310,7 +312,7 @@ export const mockRepo: Repo = {
   },
 
   async listCommentPage(storyId, o) {
-    const rows = st().comments.filter((c) => c.storyId === storyId)
+    const rows = commentsSeenBy(storyId, o.viewerId)
     const roots = rows
       .filter((c) => c.parentId === null && (o.chapterN === undefined || c.chapterN === o.chapterN))
       .sort(o.sort === 'top' ? (a, b) => b.likes - a.likes : (a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -321,9 +323,9 @@ export const mockRepo: Repo = {
     const likedIds = viewer ? [...page.rows, ...replies].filter((c) => st().likes.has(likeKey(c.id, viewer))).map((c) => c.id) : []
     return { roots: page.rows.map(withProfile), replies: replies.map(cp).map(withProfile), likedIds, total: page.total }
   },
-  async countComments(storyId, n) { return st().comments.filter((c) => c.storyId === storyId && c.chapterN === n).length },
-  async listRecentComments(limit, showAdult) {
-    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId) && (showAdult || !storyRow(c.storyId)?.adult)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp).map(withProfile)
+  async countComments(storyId, o) { return commentsSeenBy(storyId, o.viewerId).filter((c) => o.chapterN === undefined || c.chapterN === o.chapterN).length },
+  async listRecentComments(limit, showAdult, viewerId = null) {
+    return st().comments.filter((c) => c.parentId === null && isApproved(c.storyId) && (showAdult || !storyRow(c.storyId)?.adult) && !hasBlocked(viewerId, c.user.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(cp).map(withProfile)
   },
   async findComment(id) { const c = st().comments.find((x) => x.id === id); return c ? withProfile(cp(c)) : null },
   async insertComment(input) {
@@ -333,9 +335,9 @@ export const mockRepo: Repo = {
     st().comments.push(row)
     const s = must(storyRow(row.storyId), `story ${row.storyId}`)
     s.commentCount += 1
-    // Same reply notice as the Postgres repo's notifyReply: to the parent's writer, unless they reply to themselves.
+    // Same reply notice as the Postgres repo's notifyReply: to the parent's writer, unless they reply to themselves or blocked the replier.
     const parent = row.parentId ? st().comments.find((c) => c.id === row.parentId) : undefined
-    if (parent && parent.user.id !== row.user.id) {
+    if (parent && parent.user.id !== row.user.id && !hasBlocked(parent.user.id, row.user.id)) {
       st().notices.push({ id: `n${++st().seq}`, userId: parent.user.id, kind: 'reply', text: `${row.user.name} đã trả lời bình luận của bạn ở ${s.title}.`, href: `/truyen/${s.slug}/binh-luan`, read: false, createdAt: new Date(row.createdAt).toISOString() })
     }
     return withProfile(cp(row))
@@ -359,7 +361,7 @@ export const mockRepo: Repo = {
   },
 
   // Stable sort: equal times keep insertion order (seeded times never tie within a story).
-  async listReviewPage(storyId, p) { const page = pageOf(reviewsOf(storyId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p); return { ...page, rows: page.rows.map(withProfile) } },
+  async listReviewPage(storyId, p) { const page = pageOf(reviewsOf(storyId).filter((r) => !hasBlocked(p.viewerId, r.user.id)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), p); return { ...page, rows: page.rows.map(withProfile) } },
   async findReview(storyId, userId) { const r = st().reviews.find((x) => x.storyId === storyId && x.user.id === userId); return r ? withProfile(cp(r)) : null },
   async findReviewById(id) { const r = st().reviews.find((x) => x.id === id); return r ? withProfile(cp(r)) : null },
   async saveReview(input) {

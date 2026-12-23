@@ -50,7 +50,7 @@ describe('số quá lớn trong URL', () => {
     expect(await getChapterAudio(S, HUGE)).toBeNull()
     expect(await getAudioNeighbours(S, HUGE)).toEqual({ prevN: null, nextN: null })
     expect((await listComments(S, { chapter: HUGE }))!.items).toEqual([])
-    expect(await countChapterComments('kiem-tam-id', HUGE)).toBe(0)
+    expect(await countChapterComments('kiem-tam-id', HUGE, null)).toBe(0)
   })
   it('trang quá xa và số chương lọc quá lớn cho danh sách rỗng', async () => {
     const { queryStories } = await import('@/server/services/stories')

@@ -22,7 +22,15 @@ export async function listComments(slug: string, opts: ListOpts = {}): Promise<P
 }
 
 // Replies inherit their root's chapter, so this counts them too, matching the reader's "Bình luận chương N (x)" link.
-export const countChapterComments = async (storyId: string, n: number): Promise<number> => (fitsChapterN(n) ? getRepo().countComments(storyId, n) : 0)
+export const countChapterComments = async (storyId: string, n: number, viewerId: string | null): Promise<number> =>
+  (fitsChapterN(n) ? getRepo().countComments(storyId, { chapterN: n, viewerId }) : 0)
+
+// The number beside the story's comment list: the public count less what this viewer's blocks hide from the list.
+export async function countVisibleComments(story: { id: string; commentCount: number }, viewerId: string): Promise<number> {
+  const repo = getRepo()
+  const [all, seen] = await Promise.all([repo.countComments(story.id, { viewerId: null }), repo.countComments(story.id, { viewerId })])
+  return story.commentCount - (all - seen)
+}
 
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {
   const repo = getRepo()

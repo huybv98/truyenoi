@@ -46,6 +46,15 @@ const rv = (id: string, userId: string, stars = 4, body = ''): Review => ({ id, 
 const viewer = (o: Partial<NonNullable<StoryDetail['viewer']>> = {}): StoryDetail['viewer'] =>
   ({ following: false, readChapter: 3, listenChapter: null, listenPositionSec: null, readOffset: null, readPage: null, review: null, canReview: true, isOwner: false, ...o })
 const section = (s: StoryDetail, reviews: Review[] = []) => render(<ReviewSection story={s} reviews={reviews} now={NOW} />)
+it('liên kết "Xem tất cả" ghi số đánh giá người xem thấy được, dòng số sao vẫn là số của truyện', () => {
+  const s = story({ ratingCount: 6 })
+  const list = [rv('a', 'u-a'), rv('b', 'u-b'), rv('c', 'u-c')]
+  const { rerender } = render(<ReviewSection story={s} reviews={list} reviewTotal={5} now={NOW} />)
+  expect(screen.getByRole('link', { name: 'Xem tất cả 5 đánh giá' })).toBeInTheDocument()
+  expect(screen.getByRole('heading')).toHaveTextContent('6 lượt')
+  rerender(<ReviewSection story={s} reviews={list} reviewTotal={3} now={NOW} />)
+  expect(screen.queryByRole('link')).toBeNull()
+})
 const reply = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
 
 describe('khối đánh giá', () => {

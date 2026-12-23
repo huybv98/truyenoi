@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ReviewsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const viewer = await getViewer()
-  const [story, initial] = await Promise.all([getStory(slug, null), listReviews(slug)])
+  const [story, initial] = await Promise.all([getStory(slug, null), listReviews(slug, { viewerId: viewer?.id ?? null })])
   if (!story || !initial) notFound()
   return <ReviewList slug={slug} title={story.title} rating={story.rating} total={initial.total} initial={initial} loggedIn={viewer !== null} now={new Date().toISOString()} />
 }

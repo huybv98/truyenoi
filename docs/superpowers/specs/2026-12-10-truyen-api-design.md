@@ -119,6 +119,7 @@ export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; up
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13); readerSettings: null khi chưa lưu lần nào (thêm 2026-12-13); avatarUrl (từ 2026-12-19): ảnh đại diện tự tải lên, không có thì ảnh Google, không có nữa thì null
 // PATCH /me (thêm 2026-12-19): name 2–50 ký tự sau trim; avatarKey là khóa presign kind avatar, null gỡ ảnh. Trường không gửi giữ nguyên.
 export interface ProfileInput { name?: string; avatarKey?: string | null }
+export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
@@ -171,6 +172,8 @@ Truyện chưa được duyệt (`moderation` khác `approved`, thêm 2026-12-13
 
 Truyện 18+ (`adult: true`, thêm 2026-12-13) không có trong `/home` (mọi mục trừ "Đọc tiếp", kể cả bình luận gần đây), `/stories` và `/stories/{slug}/related` khi người gọi là khách hoặc chưa bật `Me.showAdult`. `/stories/{slug}…` của truyện 18+ vẫn trả dữ liệu như thường: màn chắn là việc của client (web chắn ở trang truyện, đọc, nghe). Tủ truyện (`/me/library`) không lọc.
 
+Chặn người dùng (thêm 2026-12-23, spec app di động 6.10): với người gọi đã đăng nhập, `/home` (`recentComments`), `/stories/{slug}/comments` và `/stories/{slug}/reviews` bỏ bình luận, trả lời, đánh giá của người họ đã chặn (bình luận gốc bị ẩn thì ẩn cả nhánh trả lời). Lọc trước khi phân trang, nên `total`, `hasMore` và `Chapter.commentCount` khớp với danh sách họ thấy. `commentCount`, `rating`, `ratingCount` của truyện không đổi. Phản hồi vì vậy phụ thuộc người gọi: không lưu cache dùng chung.
+
 | Method | Đường dẫn | Quyền | Trả về | FE |
 |---|---|---|---|---|
 | GET | `/home` | guest | `HomeFeed` | Chỉ hàm |
@@ -210,6 +213,9 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | DELETE | `/me/reviews/{slug}` | reader | → 204, kể cả khi chưa có review (thêm 2026-12-13) | Có |
 | POST | `/reviews/{id}/report` | reader | body `{ reason: string }` → 204, như báo cáo bình luận (thêm 2026-12-13) | Có |
 | POST | `/stories/{slug}/copyright-claims` | reader | body `CopyrightClaimInput` → `CopyrightClaim` 201 (`open`). Sai → 400 với `fields.name` / `fields.email` / `fields.description` / `fields.evidenceUrl` / `fields.confirm`; truyện không mở được → 404; 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |
+| GET | `/me/blocks` | reader | `BlockedUser[]` người mình đã chặn, mới trước, tối đa 500 (thêm 2026-12-23) | Không |
+| PUT | `/me/blocks/{userId}` | reader | → 204, gọi lại vẫn 204 và giữ `blockedAt` cũ. Tự chặn mình → 400 `VALIDATION_ERROR`; không có người này → 404 `NOT_FOUND`; đã chặn 500 người → 409 `CONFLICT`; 429 khi quá 30 lần/phút (tính chung với DELETE). Người bị chặn không được báo; trả lời của họ không tạo thông báo cho người chặn (thêm 2026-12-23) | Không |
+| DELETE | `/me/blocks/{userId}` | reader | Bỏ chặn → 204, kể cả khi chưa chặn (thêm 2026-12-23) | Không |
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |

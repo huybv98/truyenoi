@@ -17,7 +17,8 @@ import { ReviewItem, reviewAction, useReviewReport } from './ReviewItem'
 const SHOWN = 3
 
 // reviews: the newest page from the server; the viewer's own review is shown on its own, so it is left out of the latest three.
-export function ReviewSection({ story, reviews, now }: { story: StoryDetail; reviews: Review[]; now: string }) {
+// reviewTotal: how many the full list shows this viewer, which their blocks can make fewer than the story's ratingCount.
+export function ReviewSection({ story, reviews, reviewTotal = story.ratingCount, now }: { story: StoryDetail; reviews: Review[]; reviewTotal?: number; now: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const toast = useToast()
@@ -97,9 +98,9 @@ export function ReviewSection({ story, reviews, now }: { story: StoryDetail; rev
       <div>
         {others.map((r) => <ReviewItem key={r.id} review={r} now={now} onReport={() => void report(r)} />)}
       </div>
-      {story.ratingCount > SHOWN && (
+      {reviewTotal > SHOWN && (
         <Link href={`/truyen/${story.slug}/danh-gia`} className="inline-flex min-h-11 items-center gap-1 rounded-sm font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">
-          Xem tất cả {story.ratingCount} đánh giá <CaretRight size={14} aria-hidden />
+          Xem tất cả {reviewTotal} đánh giá <CaretRight size={14} aria-hidden />
         </Link>
       )}
       <ReviewForm key={form.key} open={form.open} onOpenChange={(open) => setForm((f) => ({ ...f, open }))} initial={mine} onSubmit={submit} />

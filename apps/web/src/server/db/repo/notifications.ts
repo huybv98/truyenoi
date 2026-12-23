@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, lt, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
-import { comments, follows, notifications, stories } from '@/server/db/schema'
+import { comments, follows, notifications, stories, userBlocks } from '@/server/db/schema'
 import type { NewNotice, Repo } from '@/server/repo'
 import { escapeLike, iso } from './map'
 
@@ -18,11 +18,12 @@ export async function notifyNewChapter(tx: Db, storyId: string, n: number, at: D
     from ${follows} where story_id = ${storyId} and user_id is distinct from ${s.ownerId}`)
 }
 
-// The parent comment's author, unless they are replying to themselves.
+// The parent comment's author, unless they are replying to themselves or have blocked the replier.
 export async function notifyReply(tx: Db, parentId: string, replier: { id: string; name: string }, story: { title: string; slug: string }, at: Date): Promise<void> {
   await tx.execute(sql`insert into ${notifications} (id, user_id, kind, text, href, created_at)
     select gen_random_uuid()::text, user_id, 'reply', ${`${replier.name} đã trả lời bình luận của bạn ở ${story.title}.`}, ${`/truyen/${story.slug}/binh-luan`}, ${at}::timestamptz
-    from ${comments} where id = ${parentId} and user_id <> ${replier.id}`)
+    from ${comments} where id = ${parentId} and user_id <> ${replier.id}
+      and not exists (select 1 from ${userBlocks} b where b.user_id = ${comments.userId} and b.blocked_id = ${replier.id})`)
 }
 
 export async function insertNotice(tx: Db, n: NewNotice): Promise<void> {

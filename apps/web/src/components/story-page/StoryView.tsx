@@ -13,7 +13,7 @@ import { StoryHeader } from './StoryHeader'
 import { useFollow } from './use-follow'
 import { useGuestRead } from './use-guest-read'
 
-export function StoryView({ story, chapters, reviews, now, children }: { story: StoryDetail; chapters: Paginated<ChapterListItem>; reviews: Review[]; now: string; children: ReactNode }) {
+export function StoryView({ story, chapters, reviews, reviewTotal, now, children }: { story: StoryDetail; chapters: Paginated<ChapterListItem>; reviews: Review[]; reviewTotal?: number; now: string; children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
@@ -40,7 +40,7 @@ export function StoryView({ story, chapters, reviews, now, children }: { story: 
             <TabsTrigger key={k} value={k}>{label}</TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="info" className="text-base"><InfoTab story={story} reviews={reviews} now={now} /></TabsContent>
+        <TabsContent value="info" className="text-base"><InfoTab story={story} reviews={reviews} reviewTotal={reviewTotal} now={now} /></TabsContent>
         <TabsContent value="chapters" className="text-base">
           <ChapterTab slug={story.slug} initial={chapters} latest={story.latestChapters} mode={mode} current={current} now={now} />
         </TabsContent>

@@ -12,6 +12,7 @@ const req = (url: string, method = 'GET', body?: unknown) => new Request(`http:/
 const ctx = <T>(params: T) => ({ params: Promise.resolve(params) })
 const STORY = 'mua-ha-nam-ay' // has audio and tags, and the mock reader does not own it, so it can be reviewed
 const story = ctx({ slug: STORY })
+const BLOCKED = 'u-khac' // writes no comment or review, so blocking them changes no other sample
 const chapter = (slug: string, n: number) => ctx({ slug, n: String(n) })
 
 // One line per sample: contracts/<name>.json.
@@ -31,6 +32,7 @@ export const samples: Record<string, () => Promise<Response>> = {
   library: async () => (await import('@/app/api/v1/me/library/route')).GET(req('me/library')),
   notifications: async () => (await import('@/app/api/v1/me/notifications/route')).GET(req('me/notifications')),
   'notify-settings': async () => (await import('@/app/api/v1/me/notify-settings/route')).GET(),
+  blocks: async () => (await import('@/app/api/v1/me/blocks/route')).GET(),
   authors: async () => (await import('@/app/api/v1/authors/route')).GET(req('authors?q=an')),
   tags: async () => (await import('@/app/api/v1/tags/route')).GET(req('tags?q=h')),
 }
@@ -58,6 +60,10 @@ export async function prepare(): Promise<void> {
   const post = async (body: unknown) => (await ok(comments.POST(req(`stories/${STORY}/comments`, 'POST', body), story))).json() as Promise<{ id: string }>
   const root = await post({ body: 'Bình luận mẫu.', chapterN: 2 })
   await post({ body: 'Trả lời mẫu.', parentId: root.id })
+  // Only the mock reader can sign in here, so the blocked person's avatar is set through the Repo.
+  await (await import('@/server/repo')).getRepo().updateProfile(BLOCKED, { avatarKey: 'avatar/contract-sample.webp' })
+  const blocks = await import('@/app/api/v1/me/blocks/[userId]/route')
+  await ok(blocks.PUT(req(`me/blocks/${BLOCKED}`, 'PUT'), ctx({ userId: BLOCKED })))
 }
 
 // Lists are cut to two items: the check reads only the first one.

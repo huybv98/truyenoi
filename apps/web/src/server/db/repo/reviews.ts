@@ -4,6 +4,7 @@ import { db, type Db } from '@/server/db/client'
 import { reviewReports, reviews, stories, user } from '@/server/db/schema'
 import type { Repo, ReviewRow } from '@/server/repo'
 import { mediaUrl } from '@/server/media-url'
+import { notBlockedBy } from './blocks'
 import { iso } from './map'
 import { lockStory } from './stories'
 
@@ -39,7 +40,7 @@ export async function recount(tx: Db, storyId: string) {
 
 export const reviewMethods: ReviewMethods = {
   async listReviewPage(storyId, p) {
-    const where = eq(reviews.storyId, storyId)
+    const where = and(eq(reviews.storyId, storyId), notBlockedBy(p.viewerId, reviews.userId))
     const [rows, [{ total }]] = await Promise.all([
       selectReviews().where(where).orderBy(desc(reviews.updatedAt), asc(reviews.id)).limit(p.pageSize).offset((p.page - 1) * p.pageSize),
       db().select({ total: count() }).from(reviews).where(where),

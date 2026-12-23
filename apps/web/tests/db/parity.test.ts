@@ -103,7 +103,7 @@ it('bình luận theo trang và bình luận gần đây giống nhau', async ()
     expect(b).toEqual(a)
   }
   expect(await pgRepo.listRecentComments(10)).toEqual(await mockRepo.listRecentComments(10))
-  expect(await pgRepo.countComments('kiem-tam-id', 312)).toBe(await mockRepo.countComments('kiem-tam-id', 312))
+  for (const o of [{ chapterN: 312, viewerId: null }, { viewerId: 'u1' }]) expect(await pgRepo.countComments('kiem-tam-id', o)).toBe(await mockRepo.countComments('kiem-tam-id', o))
 })
 it('người dùng, tiến độ, theo dõi, đếm quản trị giống nhau', async () => {
   for (const o of [{ page: 1, pageSize: 20 }, { nq: 'a', page: 2, pageSize: 3 }, { role: 'reader' as const, page: 1, pageSize: 50 }]) {
@@ -129,13 +129,41 @@ it('khóa bình luận hiện ở danh sách người dùng, gỡ khóa giống 
   expect(await pgRepo.updateUser('khong-co', { mutedUntil: null })).toBeNull()
 })
 it('đánh giá theo trang và đánh giá của một người giống nhau', async () => {
-  for (const p of [{ page: 1, pageSize: 3 }, { page: 2, pageSize: 3 }]) {
+  for (const p of [{ page: 1, pageSize: 3, viewerId: null }, { page: 2, pageSize: 3, viewerId: 'u1' }]) {
     expect(await pgRepo.listReviewPage('kiem-tam-id', p)).toEqual(await mockRepo.listReviewPage('kiem-tam-id', p))
   }
-  const [first] = (await mockRepo.listReviewPage('kiem-tam-id', { page: 1, pageSize: 1 })).rows
+  const [first] = (await mockRepo.listReviewPage('kiem-tam-id', { page: 1, pageSize: 1, viewerId: null })).rows
   expect(await pgRepo.findReview('kiem-tam-id', first.user.id)).toEqual(first)
   expect(await pgRepo.findReviewById(first.id)).toEqual(first)
   expect(await pgRepo.findReview('kiem-tam-id', 'u1')).toBeNull()
+})
+it('chặn người dùng: danh sách, số đếm, đánh giá, bình luận gần đây và thông báo trả lời giống nhau', async () => {
+  const at = (s: number) => new Date(Date.UTC(2030, 0, 1, 0, 0, s)).toISOString()
+  const run = async (r: typeof pgRepo) => {
+    // c1's writer is u1, with a reply by Thu Hà: blocking her hides a reply, blocking u1 a whole thread.
+    await r.setBlocked('u-mai-chi', 'u-thu-ha', true, at(1))
+    await r.setBlocked('u-mai-chi', 'u1', true, at(2))
+    await r.setBlocked('u-mai-chi', 'u-thu-ha', true, at(3))
+    await r.setBlocked('u1', 'u-thu-ha', true, at(4))
+    const notified = (await r.listNotificationPage('u1', { page: 1, pageSize: 1 })).total
+    for (const id of ['u-thu-ha', 'u-lam-nhi']) await r.insertComment({ storyId: 'kiem-tam-id', parentId: 'c1', user: { id, name: id, avatarUrl: null }, body: id, chapterN: 312, createdAt: at(5) })
+    const views = []
+    for (const viewerId of ['u-mai-chi', 'u1', 'u-thu-ha', null]) {
+      const page = await r.listCommentPage('kiem-tam-id', { sort: 'new', viewerId, page: 1, pageSize: 3 })
+      views.push([
+        page.roots.map((c) => c.body), page.replies.map((c) => c.body), page.total,
+        await r.countComments('kiem-tam-id', { viewerId }), await r.countComments('kiem-tam-id', { chapterN: 312, viewerId }),
+        await r.listReviewPage('kiem-tam-id', { page: 1, pageSize: 2, viewerId }), await r.listRecentComments(10, false, viewerId),
+        viewerId && await r.listBlocked(viewerId),
+      ])
+    }
+    const added = (await r.listNotificationPage('u1', { page: 1, pageSize: 1 })).total - notified
+    await r.setBlocked('u-mai-chi', 'u1', false, at(6))
+    return [views, added, await r.listBlocked('u-mai-chi'), await r.isBlocked('u1', 'u-mai-chi'), await r.isBlocked('u-thu-ha', 'u-mai-chi')]
+  }
+  const pg = await run(pgRepo)
+  expect(pg).toEqual(await run(mockRepo))
+  expect(pg.slice(1)).toEqual([1, [{ id: 'u-thu-ha', name: 'Thu Hà', avatarUrl: null, blockedAt: at(1) }], false, true])
 })
 it('truyện chờ duyệt: chỉ chủ, mod và admin tìm thấy theo slug, không danh sách công khai nào có nó', async () => {
   const slugs = await Promise.all([mockRepo, pgRepo].map(async (r) => {

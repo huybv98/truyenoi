@@ -13,7 +13,8 @@ import { storyOpenToViewer } from '@/server/services/stories'
 import { getViewer } from '@/server/session'
 
 // generateMetadata and the page both need the chapter; cache() makes it one lookup per request.
-const getChapter = cache(loadChapter)
+// The viewer is read in here, so both callers always share the same entry and the view is counted once.
+const getChapter = cache(async (slug: string, n: number) => loadChapter(slug, n, (await getViewer())?.id ?? null))
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; n: string }> }): Promise<Metadata> {
   const { slug, n } = await params

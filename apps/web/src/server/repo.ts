@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@truyenoi/api/types'
+import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, BlockedUser, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@truyenoi/api/types'
 import type { NoticeSource } from '@/lib/notice-text'
 import type { PushTarget } from '@/server/push-send'
 import { pgRepo } from '@/server/db/repo'
@@ -122,17 +122,18 @@ export interface Repo {
   deleteChapter(id: string): Promise<void>
   getChapterBody(story: StoryRow, chapter: ChapterRow): Promise<ChapterBody>
 
+  // viewerId: comments and reviews by people this viewer has blocked are left out, a blocked root comment with its replies.
   listCommentPage(storyId: string, o: { chapterN?: number; sort: 'new' | 'top'; viewerId: string | null } & PageArgs): Promise<{ roots: CommentRow[]; replies: CommentRow[]; likedIds: string[]; total: number }>
-  countComments(storyId: string, chapterN: number): Promise<number>
-  listRecentComments(limit: number, showAdult?: boolean): Promise<CommentRow[]> // top-level only, on approved stories, newest first
+  countComments(storyId: string, o: { chapterN?: number; viewerId: string | null }): Promise<number> // replies included
+  listRecentComments(limit: number, showAdult?: boolean, viewerId?: string | null): Promise<CommentRow[]> // top-level only, on approved stories, newest first
   findComment(id: string): Promise<CommentRow | null>
-  insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1
+  insertComment(c: Omit<CommentRow, 'id' | 'likes'>): Promise<CommentRow> // story.commentCount + 1; a reply notifies the parent's writer unless they blocked the replier
   // Anti-spam: this user's comments created and non-empty reviews updated at or after `since`, in no particular order.
   recentUserTexts(userId: string, since: string): Promise<{ kind: 'comment' | 'review'; storyId: string; body: string }[]>
   setLike(commentId: string, userId: string, on: boolean): Promise<number> // likes after; no change when already in that state
   insertReport(r: ReportRow): Promise<void>
 
-  listReviewPage(storyId: string, p: PageArgs): Promise<Rows<ReviewRow>> // updatedAt newest first
+  listReviewPage(storyId: string, p: PageArgs & { viewerId: string | null }): Promise<Rows<ReviewRow>> // updatedAt newest first
   findReview(storyId: string, userId: string): Promise<ReviewRow | null>
   findReviewById(id: string): Promise<ReviewRow | null>
   // Creates or updates this user's review; story.rating and ratingCount are recomputed from all its reviews in the same transaction.
@@ -154,6 +155,11 @@ export interface Repo {
   // user already has a notice with the same href created at or after `since`. false when this user already has an open report.
   insertChapterReport(r: ChapterReportRow, notice: (NewNotice & { since: string }) | null): Promise<boolean>
   listChapterReports(storyId: string): Promise<AuthorChapterReport[]> // chapters with open reports: latest report first, then n
+
+  // Blocking again keeps the first date. A 501st person is a 409, also when two requests race; an account that is gone is a 404.
+  setBlocked(userId: string, blockedId: string, on: boolean, now: string): Promise<void>
+  listBlocked(userId: string): Promise<BlockedUser[]> // newest first
+  isBlocked(userId: string, byId: string): Promise<boolean>
 
   isFollowing(userId: string, storyId: string): Promise<boolean>
   setFollowing(userId: string, storyId: string, on: boolean): Promise<void> // followers ± 1 only when state changes

@@ -260,6 +260,14 @@ export const chapterReports = pgTable('chapter_reports', {
   check('chapter_reports_reason_check', sql`${t.reason} in ('typo','missing','order','media','other')`),
 ])
 
+// userId no longer sees blockedId's comments, replies and reviews (spec 2026-12-22 6.10). The key serves every filter lookup;
+// the index serves the cascade when the blocked account is deleted.
+export const userBlocks = pgTable('user_blocks', {
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  blockedId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.blockedId] }), index().on(t.blockedId)])
+
 export const follows = pgTable('follows', {
   userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
   storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),

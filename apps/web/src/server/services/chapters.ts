@@ -13,7 +13,8 @@ export async function listChapters(slug: string, opts: ListOpts = {}): Promise<P
   return toPaginated(rows.map(toChapterItem), total, p)
 }
 
-export async function getChapter(slug: string, n: number): Promise<Chapter | null> {
+// viewerId only shapes commentCount: it leaves out what the viewer's blocks hide, like the list it stands beside.
+export async function getChapter(slug: string, n: number, viewerId: string | null = null): Promise<Chapter | null> {
   const repo = getRepo()
   const story = await findStoryRow(slug)
   if (!story || !fitsChapterN(n)) return null
@@ -22,7 +23,7 @@ export async function getChapter(slug: string, n: number): Promise<Chapter | nul
   const base = {
     story: { slug: story.slug, title: story.title, type: story.type, chapterCount: story.chapterCount },
     n, title: ch.title, ...(await repo.chapterNeighbours(story.id, n, false)),
-    commentCount: await repo.countComments(story.id, n),
+    commentCount: await repo.countComments(story.id, { chapterN: n, viewerId }),
   }
   const body = await repo.getChapterBody(story, ch)
   // Every served chapter counts, prefetch and bots included (spec 6.8: de-duplication waits for P1).

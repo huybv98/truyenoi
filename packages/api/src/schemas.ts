@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from './reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -124,6 +124,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   // Added later: a server without the field reads as nothing synced.
   readerSettings: readerSettingsSchema.nullable().default(null),
 })
+export const blockedUserSchema: z.ZodType<BlockedUser> = z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable(), blockedAt: z.string() })
 export const tagListSchema = z.array(z.object({ slug: z.string(), name: z.string() }))
 export const meSettingsSchema = z.object({ showAdult: z.boolean() })
 const noticeKind = z.enum(['new_chapter', 'reply', 'system'])

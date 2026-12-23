@@ -91,6 +91,7 @@ export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; up
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null }
 // PATCH /me (thêm 2026-12-19): name 2–50 ký tự; avatarKey từ presign kind avatar, null gỡ ảnh (tài khoản Google quay về ảnh Google). Trường không gửi giữ nguyên.
 export interface ProfileInput { name?: string; avatarKey?: string | null }
+export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean } // kinds: what push and email send; the bell always shows every kind

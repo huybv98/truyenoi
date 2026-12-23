@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { z } from 'zod'
 import { POST as postComment } from '@/app/api/v1/stories/[slug]/comments/route'
 import { PUT as putProgress } from '@/app/api/v1/me/progress/[slug]/route'
 import { GET as getNotifications } from '@/app/api/v1/me/notifications/route'
@@ -9,11 +10,17 @@ import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/rout
 import { GET as listReviewsRoute } from '@/app/api/v1/stories/[slug]/reviews/route'
 import { DELETE as deleteReviewRoute, PUT as putReview } from '@/app/api/v1/me/reviews/[slug]/route'
 import { POST as reportReviewRoute } from '@/app/api/v1/reviews/[id]/report/route'
+import { GET as listBlocks } from '@/app/api/v1/me/blocks/route'
+import { DELETE as unblock, PUT as block } from '@/app/api/v1/me/blocks/[userId]/route'
+import { GET as getHome } from '@/app/api/v1/home/route'
+import { GET as listCommentsRoute } from '@/app/api/v1/stories/[slug]/comments/route'
+import { GET as getChapterRoute } from '@/app/api/v1/stories/[slug]/chapters/[n]/route'
 import { resetMockState } from '@/server/mock/repo'
+import { blockedUserSchema } from '@truyenoi/api/schemas'
 
-let role: 'reader' | 'author' | 'admin' = 'author'
+let role: 'reader' | 'author' | 'admin' | null = 'author'
 vi.mock('@/server/session', () => ({
-  getViewer: async () => ({ id: role === 'admin' ? 'u-khac' : 'u1', name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null }),
+  getViewer: async () => role && ({ id: role === 'admin' ? 'u-khac' : 'u1', name: 'x', email: 'x@x', avatarUrl: null, role, showAdult: false, readerSettings: null }),
 }))
 
 beforeEach(() => { resetMockState(); role = 'author' })
@@ -84,4 +91,43 @@ it('đánh giá: liệt kê, chấm, sai dữ liệu 400, chấm truyện của 
   const report = (id: string) => reportReviewRoute(post({ reason: 'Nội dung không phù hợp' }), { params: Promise.resolve({ id }) })
   expect((await report(page.items[0].id)).status).toBe(204)
   expect((await report('khong-co')).status).toBe(404)
+})
+
+describe('chặn người dùng', () => {
+  const ctx = (userId: string) => ({ params: Promise.resolve({ userId }) })
+  const put = (id: string) => block(new Request('http://x', { method: 'PUT' }), ctx(id))
+  const del = (id: string) => unblock(new Request('http://x', { method: 'DELETE' }), ctx(id))
+  const error = async (r: Response) => [r.status, (await r.json()).error.message]
+
+  it('PUT và DELETE 204, gọi lại vẫn 204; GET trả danh sách đúng schema', async () => {
+    for (let i = 0; i < 2; i++) expect((await put('u-lam-nhi')).status).toBe(204)
+    const list = await listBlocks()
+    expect(list.status).toBe(200)
+    expect(z.array(blockedUserSchema).parse(await list.json())).toEqual([{ id: 'u-lam-nhi', name: 'Lam Nhi', avatarUrl: null, blockedAt: expect.any(String) }])
+    for (let i = 0; i < 2; i++) expect((await del('u-lam-nhi')).status).toBe(204)
+    expect(await (await listBlocks()).json()).toEqual([])
+  })
+
+  it('khách 401, tự chặn 400, id lạ hoặc hỏng 404', async () => {
+    expect(await error(await put('u1'))).toEqual([400, 'Bạn không thể tự chặn mình'])
+    for (const id of ['khong-co', '%00', '\u0000', '%E0%A4%A', 'a b', '']) expect(await error(await put(id))).toEqual([404, 'Không tìm thấy người dùng'])
+    expect((await del('\u0000')).status).toBe(404)
+    role = null
+    for (const r of [await listBlocks(), await put('u-lam-nhi'), await del('u-lam-nhi'), await put('%00')]) expect(r.status).toBe(401)
+  })
+
+  it('mọi GET có chữ của người khác đều theo người gọi: người chặn không thấy, khách vẫn thấy', async () => {
+    const slug = { params: Promise.resolve({ slug: 'kiem-tam-van-dao' }) }
+    const texts = async () => Promise.all([getHome(), listCommentsRoute(new Request('http://x'), slug), listReviewsRoute(new Request('http://x'), slug)].map(async (r) => { const j = await (await r).json(); return JSON.stringify(j.items ?? j.recentComments) }))
+    const count = async () => (await (await getChapterRoute(new Request('http://x'), { params: Promise.resolve({ slug: 'kiem-tam-van-dao', n: '298' }) })).json()).commentCount
+    const reviews = await (await listReviewsRoute(new Request('http://x'), slug)).json()
+    const names = ['Hoàng Long', reviews.items[0].user.name]
+    const [guestTexts, guestCount] = [await texts(), await count()]
+    for (const id of ['u-hoang-long', reviews.items[0].user.id]) expect((await put(id)).status).toBe(204)
+    for (const t of await texts()) for (const name of names) expect(t).not.toContain(`"${name}"`)
+    expect(await count()).toBe(guestCount - 1) // Hoàng Long's comment is the one on chapter 298
+    role = null
+    expect(await texts()).toEqual(guestTexts)
+    expect(await count()).toBe(guestCount)
+  })
 })

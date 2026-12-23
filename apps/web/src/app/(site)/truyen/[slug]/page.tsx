@@ -27,11 +27,11 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   const story = await getStory(slug, viewer?.id ?? null)
   if (!story) notFound()
   // One more than the block shows, in case the viewer's own review is among the newest and is shown separately.
-  const [chapters, related, reviews] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug, viewer?.showAdult ?? false), listReviews(slug, { pageSize: 4 })])
+  const [chapters, related, reviews] = await Promise.all([listChapters(slug, { pageSize: 50 }), getRelated(slug, viewer?.showAdult ?? false), listReviews(slug, { pageSize: 4, viewerId: viewer?.id ?? null })])
   if (!chapters) notFound()
 
   return (
-    <StoryView story={story} chapters={chapters} reviews={reviews?.items ?? []} now={new Date().toISOString()}>
+    <StoryView story={story} chapters={chapters} reviews={reviews?.items ?? []} reviewTotal={reviews?.total} now={new Date().toISOString()}>
       {related.length > 0 && (
         <section>
           <SectionHeader title="Cùng tác giả, cùng thể loại" />

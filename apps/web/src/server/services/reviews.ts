@@ -8,11 +8,11 @@ import { assertNotSpam } from './spam'
 export const canReview = (s: StoryRow, userId: string, p: ProgressRow | null): boolean =>
   s.ownerId !== userId && p !== null && (p.read !== null || p.listen !== null)
 
-export async function listReviews(slug: string, opts: { page?: number; pageSize?: number } = {}): Promise<Paginated<Review> | null> {
+export async function listReviews(slug: string, opts: { page?: number; pageSize?: number; viewerId?: string | null } = {}): Promise<Paginated<Review> | null> {
   const story = await findStoryRow(slug)
   if (!story) return null
   const p = pageArgs(opts.page, opts.pageSize, 20, 50)
-  const { rows, total } = await getRepo().listReviewPage(story.id, p)
+  const { rows, total } = await getRepo().listReviewPage(story.id, { ...p, viewerId: opts.viewerId ?? null })
   return toPaginated(rows.map(toReview), total, p)
 }
 

@@ -17,6 +17,7 @@ export interface State {
   dailyViews: Map<string, number> // `${storyId}|${day}`
   users: Omit<AdminUser, 'mutedUntil'>[] // mutedUntil comes from mutes
   applications: ApplicationRow[]
+  blocks: { userId: string; blockedId: string; createdAt: string }[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
@@ -59,6 +60,7 @@ function initState(): State {
     dailyViews: new Map(mockDb.dailyViews.map((r) => [dayKey(r.storyId, vnDay(new Date(), r.daysAgo)), r.views])),
     users: mockDb.users.map((u) => ({ ...u })),
     applications: mockDb.authorApplications.map((a) => ({ ...a })),
+    blocks: [],
     follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
     progress,
     notificationReads: new Map(),

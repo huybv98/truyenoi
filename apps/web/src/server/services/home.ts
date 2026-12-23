@@ -8,7 +8,7 @@ import { isListed, toSummary } from './shared'
 export async function getHomeFeed(viewerId: string | null, showAdult = false): Promise<HomeFeed & { continueReading: { story: StorySummary; readChapter: number }[] }> {
   const repo = getRepo()
   const list = async (key: keyof typeof PRESETS, pageSize: number) => (await queryStories({ ...PRESETS[key].query, pageSize }, showAdult)).items
-  const recent = await repo.listRecentComments(10, showAdult)
+  const recent = await repo.listRecentComments(10, showAdult, viewerId)
   const progress = viewerId ? (await repo.listProgress(viewerId)).filter((p) => p.progress.read !== null && p.progress.lastReadAt !== null) : []
   const hot = await list('hot', 5)
   const editorPicks = await list('btv', 50)

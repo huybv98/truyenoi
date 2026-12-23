@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { AppError } from '@truyenoi/api/errors'
 import { db } from '@/server/db/client'
-import { commentLikes, commentReports, comments, reviews, stories } from '@/server/db/schema'
+import { commentLikes, commentReports, comments, reviews, stories, userBlocks } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
+import { notBlockedBy } from './blocks'
 import { missingOn, selectComments, toCommentRow } from './map'
 import { notifyReply } from './notifications'
 
@@ -14,7 +15,7 @@ type CommentMethods = Pick<Repo, 'listCommentPage' | 'countComments' | 'listRece
 
 export const commentMethods: CommentMethods = {
   async listCommentPage(storyId, o) {
-    const where = and(eq(comments.storyId, storyId), isNull(comments.parentId), o.chapterN === undefined ? undefined : eq(comments.chapterN, o.chapterN))
+    const where = and(eq(comments.storyId, storyId), isNull(comments.parentId), o.chapterN === undefined ? undefined : eq(comments.chapterN, o.chapterN), notBlockedBy(o.viewerId, comments.userId))
     // Ties fall back to insertion order (seq), like mock mode's stable sort.
     const order = o.sort === 'top' ? [desc(comments.likes), asc(comments.seq)] : [desc(comments.createdAt), asc(comments.seq)]
     const [roots, [{ total }]] = await Promise.all([
@@ -23,7 +24,7 @@ export const commentMethods: CommentMethods = {
     ])
     const rootIds = roots.map((r) => r.id)
     const replies = rootIds.length
-      ? await selectComments().where(inArray(comments.parentId, rootIds)).orderBy(asc(comments.createdAt), asc(comments.seq))
+      ? await selectComments().where(and(inArray(comments.parentId, rootIds), notBlockedBy(o.viewerId, comments.userId))).orderBy(asc(comments.createdAt), asc(comments.seq))
       : []
     const shown = [...roots, ...replies]
     const liked = o.viewerId && shown.length
@@ -33,14 +34,18 @@ export const commentMethods: CommentMethods = {
     return { roots: roots.map(toCommentRow), replies: replies.map(toCommentRow), likedIds: shown.filter((c) => liked.has(c.id)).map((c) => c.id), total }
   },
   // Replies inherit their root's chapter, so they count too, as in mock mode.
-  async countComments(storyId, n) {
-    const [{ total }] = await db().select({ total: count() }).from(comments).where(and(eq(comments.storyId, storyId), eq(comments.chapterN, n)))
+  async countComments(storyId, o) {
+    // A blocked root hides the whole thread, so replies are also checked by their root's writer.
+    const rootNotBlocked = o.viewerId === null ? undefined : sql`not exists (select 1 from ${comments} root join ${userBlocks} b on b.blocked_id = root.user_id
+      where root.id = ${comments.parentId} and b.user_id = ${o.viewerId})`
+    const [{ total }] = await db().select({ total: count() }).from(comments).where(and(
+      eq(comments.storyId, storyId), o.chapterN === undefined ? undefined : eq(comments.chapterN, o.chapterN), notBlockedBy(o.viewerId, comments.userId), rootNotBlocked))
     return total
   },
-  async listRecentComments(limit, showAdult) {
+  async listRecentComments(limit, showAdult, viewerId = null) {
     // The home page lists these publicly, so a story waiting for approval, or an 18+ one the viewer hides, must not show through its comments.
     const approved = sql`exists (select 1 from ${stories} where ${stories.id} = ${comments.storyId} and ${stories.moderation} = 'approved'${showAdult ? sql`` : sql` and not ${stories.adult}`})`
-    return (await selectComments().where(and(isNull(comments.parentId), approved)).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
+    return (await selectComments().where(and(isNull(comments.parentId), approved, notBlockedBy(viewerId, comments.userId))).orderBy(desc(comments.createdAt), asc(comments.seq)).limit(limit)).map(toCommentRow)
   },
   async findComment(id) {
     const [r] = await selectComments().where(eq(comments.id, id)).limit(1)
