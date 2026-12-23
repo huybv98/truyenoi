@@ -1,3 +1,4 @@
+import { expo } from '@better-auth/expo'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
@@ -22,7 +23,10 @@ function createAuth() {
   return betterAuth({
     baseURL: env.siteUrl,
     secret: env.betterAuthSecret,
-    trustedOrigins: [env.siteUrl],
+    trustedOrigins: [env.siteUrl, 'truyenoi://'],
+    // The app has no Origin header; the plugin takes it from expo-origin. Its init only adds exp:// (Expo Go) to
+    // the trusted origins in development, and the app ships as its own build, so it is dropped.
+    plugins: [{ ...expo(), init: undefined }],
     // baseDb(): this instance outlives any test transaction that is open when it is first built.
     database: drizzleAdapter(baseDb(), { provider: 'pg', schema }),
     emailAndPassword: {
