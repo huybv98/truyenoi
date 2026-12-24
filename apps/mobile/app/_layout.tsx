@@ -1,25 +1,55 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router'
-import { StatusBar } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
+import { useEffect } from 'react'
+import { StatusBar, StyleSheet, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
+import { SessionProvider, useSession } from '@/api/session'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
+import { GUTTER } from '@/theme/tokens'
+import { ErrorState } from '@/ui/ErrorState'
 import { ToastProvider } from '@/ui/Toast'
+
+void SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <Screens />
-      </ToastProvider>
+      <SessionProvider>
+        <ToastProvider>
+          <Screens />
+        </ToastProvider>
+      </SessionProvider>
     </ThemeProvider>
   )
 }
 
 function Screens() {
   const { c, dark } = useTheme()
+  const { status, refresh } = useSession()
+  const reduced = useReducedMotion()
+  useEffect(() => { if (status !== 'loading') SplashScreen.hide() }, [status])
+
+  // Still behind the splash screen.
+  if (status === 'loading') return null
   const base = dark ? DarkTheme : DefaultTheme
   return (
     <NavigationTheme value={{ ...base, colors: { primary: c.ac, background: c.bg, card: c.sf, text: c.fg, border: c.bd, notification: c.destructive } }}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <Stack screenOptions={{ headerShown: false }} />
+      {status === 'offline' ? (
+        <View style={[styles.offline, { backgroundColor: c.bg }]}><ErrorState onRetry={() => void refresh()} /></View>
+      ) : (
+        // A screen that is not listed here is open to guests: every new one goes into the first group.
+        <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default' }}>
+          <Stack.Protected guard={status === 'in'}>
+            <Stack.Screen name="index" />
+          </Stack.Protected>
+          <Stack.Protected guard={status === 'out'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      )}
     </NavigationTheme>
   )
 }
+
+const styles = StyleSheet.create({ offline: { flex: 1, justifyContent: 'center', padding: GUTTER } })

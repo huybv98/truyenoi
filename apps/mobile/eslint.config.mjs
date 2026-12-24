@@ -9,7 +9,7 @@ export default defineConfig([
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   // Metro and Jest read these as CommonJS.
-  { files: ['metro.config.js', 'tests/setup.js'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
+  { files: ['metro.config.js', 'jest.config.js', 'tests/setup.js'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
   {
     files: ['app/**', 'src/**'],
     ignores: ['src/ui/Text.tsx'],

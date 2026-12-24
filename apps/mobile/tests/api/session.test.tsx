@@ -1,0 +1,207 @@
+import { AN, BINH, count, hold, json, offline, on, online, renewals, requests, stored, storedCookie, unauthenticated } from '../server'
+import { useQuery } from '@tanstack/react-query'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { tagListSchema } from '@truyenoi/api/schemas'
+import { renderRouter } from 'expo-router/testing-library'
+import * as SplashScreen from 'expo-splash-screen'
+import { AppState } from 'react-native'
+import { onSignOut, signIn } from '@/api/auth'
+import { api } from '@/api/client'
+import { qk } from '@/api/queries'
+import { SessionProvider, useSession } from '@/api/session'
+import { Button } from '@/ui/Button'
+import { Text } from '@/ui/Text'
+import { Wrapper } from '../ui/wrapper'
+
+jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => true), hide: jest.fn() }))
+
+/** Opens the app as after a cold start. */
+const open = () => renderRouter('./app')
+const loginScreen = () => screen.findByRole('header', { name: 'Đăng nhập' })
+const home = (name: string) => screen.findByText(`Xin chào, ${name}`)
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+const login = async (email: string) => {
+  await fireEvent.changeText(screen.getByLabelText('Email'), email)
+  await fireEvent.changeText(screen.getByLabelText('Mật khẩu'), 'mat-khau')
+  await press('Đăng nhập')
+}
+const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0) })
+const comeBack = () => act(async () => {
+  for (const [, handler] of jest.mocked(AppState.addEventListener).mock.calls) { handler('background'); handler('active') }
+  await jest.advanceTimersByTimeAsync(0)
+})
+
+beforeEach(() => jest.useFakeTimers())
+
+it('không có cookie: vào thẳng Đăng nhập, không gọi server', async () => {
+  await open()
+  await loginScreen()
+  expect(requests).toEqual([])
+  expect(screen).toHavePathname('/dang-nhap')
+})
+
+it('có cookie: màn chờ giữ tới khi biết ai đang dùng, rồi vào app', async () => {
+  await stored('minhan')
+  const slow = hold('GET /api/v1/me')
+  await open()
+  await settle()
+  expect(screen.queryByRole('header')).toBeNull()
+  expect(SplashScreen.hide).not.toHaveBeenCalled()
+  await act(() => slow(json(AN)))
+  await home('Minh An')
+  expect(SplashScreen.hide).toHaveBeenCalled()
+})
+
+it.each([
+  ['mất mạng', offline],
+  ['server lỗi 5xx', () => on('GET /api/v1/me', () => json({}, 503))],
+  ['phản hồi không đọc được', () => on('GET /api/v1/me', () => json({ id: 1 }))],
+])('mở app khi %s: status offline, có Thử lại, không về đăng nhập', async (_, fail) => {
+  await stored('minhan')
+  fail()
+  await open()
+  await screen.findByRole('button', { name: 'Thử lại' })
+  expect(screen.queryByRole('header', { name: 'Đăng nhập' })).toBeNull()
+  expect(await storedCookie()).toContain('"minhan"')
+
+  online()
+  on('GET /api/v1/me', () => json(AN))
+  await press('Thử lại')
+  await home('Minh An')
+})
+
+it('server không trả lời: hết giờ chờ thì báo lỗi, không kẹt ở màn chờ', async () => {
+  await stored('minhan')
+  // React Native's version runs on setTimeout, which the test moves forward; Node's does not.
+  jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(), ms)
+    return controller.signal
+  })
+  jest.mocked(fetch).mockImplementation((_, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+  }))
+  await open()
+  await act(async () => { await jest.advanceTimersByTimeAsync(15_000) })
+  await screen.findByRole('button', { name: 'Thử lại' })
+  expect(SplashScreen.hide).toHaveBeenCalled()
+})
+
+it('gia hạn phiên lúc mở app không giữ màn đầu lại', async () => {
+  await stored('minhan')
+  hold('GET /api/auth/get-session')
+  await open()
+  await home('Minh An')
+  expect(renewals()).toBe(1)
+})
+
+it('phiên đã hết ở server: về đăng nhập, SecureStore trống', async () => {
+  await stored('minhan')
+  on('GET /api/v1/me', unauthenticated)
+  await open()
+  await loginScreen()
+  expect(await storedCookie()).toBeNull()
+})
+
+it('đang trong app mà API trả 401: về đăng nhập', async () => {
+  await stored('minhan')
+  await open()
+  await home('Minh An')
+  on('GET /api/v1/library', unauthenticated)
+  await act(async () => { await expect(api('/api/v1/library', tagListSchema)).rejects.toMatchObject({ status: 401 }) })
+  await loginScreen()
+  expect(await storedCookie()).toBeNull()
+})
+
+it('đăng xuất khi mất mạng: vẫn về đăng nhập và SecureStore trống; người khác đăng nhập được ngay', async () => {
+  await stored('minhan')
+  await open()
+  await home('Minh An')
+  offline()
+  await press('Đăng xuất')
+  await loginScreen()
+  expect(await storedCookie()).toBeNull()
+
+  online()
+  await login(BINH.email)
+  await home('Bình')
+  expect(screen.queryByText(/Minh An/)).toBeNull()
+})
+
+it('trở lại trước mặt: gọi getSession, không quá một lần mỗi giờ, không tải lại dữ liệu', async () => {
+  await stored('minhan')
+  await open()
+  await home('Minh An')
+  expect(renewals()).toBe(1)
+  await comeBack()
+  expect(renewals()).toBe(1)
+  jest.setSystemTime(Date.now() + 3600_000)
+  await comeBack()
+  await comeBack()
+  expect(renewals()).toBe(2)
+  expect(count('GET /api/v1/me')).toBe(1)
+})
+
+// A stand-in for the later screens: one that reads through React Query and one that signs in.
+const story = (name: string) => [{ slug: 'x', name }]
+function Library() {
+  const { me, status, refresh, signOut } = useSession()
+  const { data } = useQuery({ queryKey: qk.library, queryFn: () => api('/api/v1/library', tagListSchema), enabled: status === 'in' })
+  return (
+    <>
+      <Text>{`${status} ${me?.name ?? '-'} ${data?.map((t) => t.name).join() ?? '-'}`}</Text>
+      <Button onPress={() => void refresh()}>Tải lại</Button>
+      <Button onPress={() => void signOut()}>Ra</Button>
+      <Button onPress={() => void signIn(BINH.email, 'mat-khau').then(refresh)}>Bình vào</Button>
+    </>
+  )
+}
+const probe = () => render(<Library />, { wrapper: ({ children }) => <Wrapper><SessionProvider>{children}</SessionProvider></Wrapper> })
+
+it('đổi tài khoản: cache cũ mất, tiến độ đang chờ của tài khoản cũ không được gửi', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', ({ cookie }) => json(cookie?.includes('minhan') ? story('truyện của An') : []))
+  on('PUT /api/v1/me/progress', () => json({}))
+  await probe()
+  await screen.findByText('in Minh An truyện của An')
+
+  const timer = setTimeout(() => void api('/api/v1/me/progress', tagListSchema, { method: 'PUT' }), 2000)
+  const off = onSignOut(() => clearTimeout(timer))
+  const slow = hold('GET /api/v1/library')
+  await press('Ra')
+  await screen.findByText('out - -')
+  await press('Bình vào')
+  await screen.findByText('in Bình -')
+  await act(() => slow(json(story('truyện của Bình'))))
+  await screen.findByText('in Bình truyện của Bình')
+  await act(async () => { await jest.advanceTimersByTimeAsync(5000) })
+  expect(count('PUT /api/v1/me/progress')).toBe(0)
+  off()
+})
+
+it('đang trong phiên mà mất mạng thì vẫn trong phiên; tên mới hiện sau refresh', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', () => json([]))
+  await probe()
+  await screen.findByText('in Minh An')
+  offline()
+  await press('Tải lại')
+  await settle()
+  await screen.findByText('in Minh An')
+  online()
+  on('GET /api/v1/me', () => json({ ...AN, name: 'An mới' }))
+  await press('Tải lại')
+  await screen.findByText('in An mới')
+})
+
+it('đăng nhập xong mà chưa tải được hồ sơ: giữ phiên, có Thử lại', async () => {
+  await open()
+  await loginScreen()
+  on('GET /api/v1/me', () => json({}, 503))
+  await login(AN.email)
+  await screen.findByRole('button', { name: 'Thử lại' })
+  on('GET /api/v1/me', () => json(AN))
+  await press('Thử lại')
+  await home('Minh An')
+  expect(await storedCookie()).toContain('"minhan"')
+})

@@ -1,0 +1,34 @@
+import { QueryClient } from '@tanstack/react-query'
+import { ApiClientError } from '@truyenoi/api/client'
+import type { StoryQuery } from '@truyenoi/api/types'
+
+/** Cache keys. They do not nest: invalidating a story must not reload its open chapter, each load of which counts as a read. */
+export const qk = {
+  home: ['home'],
+  story: (slug: string) => ['story', slug],
+  chapters: (slug: string, page: number, sort: 'asc' | 'desc', q: string) => ['chapters', slug, page, sort, q],
+  chapter: (slug: string, n: number) => ['chapter', slug, n],
+  /** n is null for the comments on the story itself. */
+  comments: (slug: string, n: number | null) => ['comments', slug, n],
+  reviews: (slug: string) => ['reviews', slug],
+  library: ['library'],
+  notifications: ['notifications'],
+  explore: (query: StoryQuery) => ['explore', query],
+  me: ['me'],
+  blocks: ['blocks'],
+} as const
+
+/** One per session (src/api/auth.ts). Screens reach it with useQueryClient(), so they cannot write into another person's cache. */
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Asking again does not change a 4xx.
+        retry: (failures, error) => failures < 3 && !(error instanceof ApiClientError && error.status >= 400 && error.status < 500),
+        // Coming back to the app must not reload a chapter: each load counts as a read.
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+      },
+    },
+  })
+}
