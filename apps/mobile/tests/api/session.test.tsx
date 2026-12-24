@@ -1,5 +1,5 @@
 import { AN, BINH, count, hold, json, offline, on, online, renewals, requests, stored, storedCookie, unauthenticated } from '../server'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { tagListSchema } from '@truyenoi/api/schemas'
 import { renderRouter } from 'expo-router/testing-library'
@@ -142,17 +142,22 @@ it('trở lại trước mặt: gọi getSession, không quá một lần mỗi 
   expect(count('GET /api/v1/me')).toBe(1)
 })
 
-// A stand-in for the later screens: one that reads through React Query and one that signs in.
+// A stand-in for the later screens, which stays on screen while people come and go: it reads, changes and signs in.
 const story = (name: string) => [{ slug: 'x', name }]
 function Library() {
   const { me, status, refresh, signOut } = useSession()
   const { data } = useQuery({ queryKey: qk.library, queryFn: () => api('/api/v1/library', tagListSchema), enabled: status === 'in' })
+  const queries = useQueryClient()
+  const save = useMutation({ mutationFn: () => api('/api/v1/me/progress', tagListSchema, { method: 'PUT' }), retry: 3, retryDelay: 1000 })
   return (
     <>
       <Text>{`${status} ${me?.name ?? '-'} ${data?.map((t) => t.name).join() ?? '-'}`}</Text>
       <Button onPress={() => void refresh()}>Tải lại</Button>
       <Button onPress={() => void signOut()}>Ra</Button>
+      <Button onPress={() => void signIn(AN.email, 'mat-khau').then(refresh)}>An vào</Button>
       <Button onPress={() => void signIn(BINH.email, 'mat-khau').then(refresh)}>Bình vào</Button>
+      <Button onPress={() => void queries.invalidateQueries({ queryKey: qk.library })}>Làm mới</Button>
+      <Button onPress={() => save.mutate()}>Lưu</Button>
     </>
   )
 }
@@ -177,6 +182,43 @@ it('đổi tài khoản: cache cũ mất, tiến độ đang chờ của tài kh
   await act(async () => { await jest.advanceTimersByTimeAsync(5000) })
   expect(count('PUT /api/v1/me/progress')).toBe(0)
   off()
+})
+
+it('màn còn đứng đó khi đổi người: không ai thấy tủ truyện của người khác, làm mới tác động đúng thứ đang hiện', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', ({ cookie }) => json(story(cookie?.includes('minhan') ? 'của An' : 'của Bình')))
+  await probe()
+  await screen.findByText('in Minh An của An')
+  await press('Ra')
+  await screen.findByText('out - -')
+  await press('Bình vào')
+  await screen.findByText('in Bình của Bình')
+  await press('Ra')
+  await screen.findByText('out - -')
+  const slow = hold('GET /api/v1/library')
+  await press('An vào')
+  await screen.findByText('in Minh An -')
+  await act(() => slow(json(story('của An'))))
+  await screen.findByText('in Minh An của An')
+  on('GET /api/v1/library', () => json(story('mới của An')))
+  await press('Làm mới')
+  await screen.findByText('in Minh An mới của An')
+})
+
+it('màn còn đứng đó khi đổi người: thay đổi đang chờ gửi lại của người cũ không đi bằng phiên của người mới', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', () => json([]))
+  on('PUT /api/v1/me/progress', () => json({}, 503))
+  await probe()
+  await screen.findByText('in Minh An')
+  await press('Lưu')
+  await settle()
+  await press('Ra')
+  await screen.findByText('out - -')
+  await press('Bình vào')
+  await screen.findByText('in Bình')
+  await act(async () => { await jest.advanceTimersByTimeAsync(10_000) })
+  expect(requests.filter((r) => r.route === 'PUT /api/v1/me/progress').map((r) => r.cookie)).toEqual([expect.stringContaining('=minhan')])
 })
 
 it('đang trong phiên mà mất mạng thì vẫn trong phiên; tên mới hiện sau refresh', async () => {

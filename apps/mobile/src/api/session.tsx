@@ -9,13 +9,13 @@ import { api } from './client'
 type State = { me: Me | null; status: 'loading' | 'in' | 'out' | 'offline' }
 type Session = State & { signOut(): Promise<void>; refresh(): Promise<void> }
 
-const withCache = (state: State) => ({ ...state, queries: currentSession().queries })
+const withCache = (state: State) => ({ ...state, session: currentSession() })
 
 const SessionContext = createContext<Session | null>(null)
 
 /** Who is signed in, and the cache that belongs to them. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [{ me, status, queries }, setState] = useState(() => withCache({ me: null, status: 'loading' }))
+  const [{ me, status, session: { id, queries } }, setState] = useState(() => withCache({ me: null, status: 'loading' }))
 
   /** Asks the server who this is. Also call it after a sign-in and after a change of profile. */
   const refresh = useCallback(async () => {
@@ -45,7 +45,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ me, status, signOut, refresh }), [me, status, refresh])
   return (
     <SessionContext.Provider value={value}>
-      <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+      {/* The key mounts every screen anew for the next person: React Query's hooks keep the client they were mounted with. */}
+      <QueryClientProvider key={id} client={queries}>{children}</QueryClientProvider>
     </SessionContext.Provider>
   )
 }

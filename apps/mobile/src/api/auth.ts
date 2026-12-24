@@ -47,6 +47,7 @@ function openJar() {
   return { jar, close, used: () => rows.size > 0 }
 }
 
+let opened = 0
 /** Everything that belongs to one signed-in person. Ending the session replaces all of it at once. */
 function openSession() {
   const { jar, close, used } = openJar()
@@ -57,7 +58,7 @@ function openSession() {
     // disableCache: the person comes from /api/v1/me, so no second copy of their data goes to SecureStore.
     plugins: [expoClient({ scheme: 'truyenoi', storagePrefix: 'truyenoi', storage: jar, disableCache: true })],
   })
-  return { client, close, used, queries: createQueryClient() }
+  return { id: ++opened, client, close, used, queries: createQueryClient() }
 }
 export type AuthSession = ReturnType<typeof openSession>
 
@@ -76,7 +77,8 @@ function replaceSession(): AuthSession {
   const { close, queries } = current
   current = openSession()
   void close()
-  // Without its options a waiting change is not sent again, and its callbacks do not run.
+  // Without its options a waiting change is not sent again, and its callbacks do not run. A mounted useMutation would put
+  // them back at its next render; SessionProvider unmounts it first.
   for (const mutation of queries.getMutationCache().getAll()) mutation.setOptions({})
   queries.clear()
   return current

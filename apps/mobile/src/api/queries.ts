@@ -18,7 +18,7 @@ export const qk = {
   blocks: ['blocks'],
 } as const
 
-/** One per session (src/api/auth.ts). Screens reach it with useQueryClient(), so they cannot write into another person's cache. */
+/** One per session (src/api/auth.ts). SessionProvider gives it to the screens and mounts them anew with the next one. */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {

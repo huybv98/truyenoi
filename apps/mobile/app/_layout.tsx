@@ -14,11 +14,12 @@ void SplashScreen.preventAutoHideAsync()
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <SessionProvider>
-        <ToastProvider>
+      {/* Outside the session, which mounts everything in it anew when the person changes: a toast stays its full time. */}
+      <ToastProvider>
+        <SessionProvider>
           <Screens />
-        </ToastProvider>
-      </SessionProvider>
+        </SessionProvider>
+      </ToastProvider>
     </ThemeProvider>
   )
 }
@@ -38,10 +39,10 @@ function Screens() {
       {status === 'offline' ? (
         <View style={[styles.offline, { backgroundColor: c.bg }]}><ErrorState onRetry={() => void refresh()} /></View>
       ) : (
-        // A screen that is not listed here is open to guests: every new one goes into the first group.
+        // The router leaves a route that is not listed here open to guests, so no screen stands in app/ itself (tests/routes.test.tsx).
         <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default' }}>
           <Stack.Protected guard={status === 'in'}>
-            <Stack.Screen name="index" />
+            <Stack.Screen name="(app)" />
           </Stack.Protected>
           <Stack.Protected guard={status === 'out'}>
             <Stack.Screen name="(auth)" />
