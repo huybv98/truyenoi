@@ -6,9 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { REVIEW_MAX } from '@truyenoi/api/review'
 import type { Review } from '@truyenoi/api/types'
-
-const MAX = 2000
 
 // Mounted afresh for each opening (the parent changes its key), so the fields always start from the saved review.
 export function ReviewForm({ open, onOpenChange, initial, onSubmit }: {
@@ -50,8 +49,8 @@ export function ReviewForm({ open, onOpenChange, initial, onSubmit }: {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="review-body">Nhận xét (không bắt buộc)</Label>
-            <Textarea id="review-body" value={body} maxLength={MAX} rows={4} onChange={(e) => setBody(e.target.value)} />
-            {body.length > MAX - 200 && <div className="text-right text-xs text-mu tabular-nums">{body.length}/{MAX}</div>}
+            <Textarea id="review-body" value={body} maxLength={REVIEW_MAX} rows={4} onChange={(e) => setBody(e.target.value)} />
+            {body.length > REVIEW_MAX - 200 && <div className="text-right text-xs text-mu tabular-nums">{body.length}/{REVIEW_MAX}</div>}
           </div>
           {error && <p role="status" className="text-body text-ac">{error}</p>}
           <DialogFooter>

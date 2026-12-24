@@ -6,18 +6,13 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
 import { apiFetch } from '@truyenoi/api/client'
+import { addressWords, findSimilar } from '@truyenoi/api/not-found'
 import { paginated, storySummarySchema } from '@truyenoi/api/schemas'
 import { useHydrated } from '@/lib/use-hydrated'
 import './not-found.css'
 
 const pageSchema = paginated(storySummarySchema)
 interface Hit { slug: string; title: string }
-
-// The last path segment, dashes as spaces: /truyen/kiem-tam-van-dao-x → "kiem tam van dao x".
-function keyword(pathname: string): string {
-  const last = pathname.split('/').filter(Boolean).pop() ?? ''
-  try { return decodeURIComponent(last).replace(/-/g, ' ').trim() } catch { return last.replace(/-/g, ' ').trim() }
-}
 
 const DIGIT = (
   <span className="u089-d" aria-hidden="true"><span className="u089-col" style={{ '--v': 4 } as CSSProperties}><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></span></span>
@@ -27,7 +22,7 @@ export function NotFoundSuggest() {
   // An unmatched URL gets the prerendered /_not-found HTML, so the server cannot know the address: read it only after hydration.
   const live = usePathname() ?? ''
   const pathname = useHydrated() ? live : ''
-  const q = keyword(pathname)
+  const q = addressWords(pathname)
   const [hits, setHits] = useState<{ q: string; items: Hit[] } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const numRef = useRef<HTMLDivElement>(null)
@@ -37,12 +32,8 @@ export function NotFoundSuggest() {
   useEffect(() => {
     if (!q) return
     let stale = false
-    const find = (k: string) => apiFetch(`/api/v1/stories?${new URLSearchParams({ q: k, pageSize: '3' })}`, pageSchema)
-    const words = q.split(/\s+/)
-    // A typo usually sits at the end of a slug ("…-van-dao-x"), so one retry drops the last word.
-    find(q)
-      .then((r) => (r.items.length || words.length < 2 ? r : find(words.slice(0, -1).join(' '))))
-      .then((r) => { if (!stale) setHits({ q, items: r.items.slice(0, 3) }) })
+    findSimilar(q, async (k) => (await apiFetch(`/api/v1/stories?${new URLSearchParams({ q: k, pageSize: '3' })}`, pageSchema)).items)
+      .then((items) => { if (!stale) setHits({ q, items: items.slice(0, 3) }) })
       // A failed lookup only hides the suggestions; the page still offers the way home.
       .catch(() => {})
     return () => { stale = true }

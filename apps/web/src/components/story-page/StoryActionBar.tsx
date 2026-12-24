@@ -2,24 +2,10 @@
 
 import { Headphones, Heart } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
+import { isListen, primaryAction } from '@truyenoi/api/story-action'
 import type { ReadMode, StoryDetail } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
 import { FollowButton } from './FollowButton'
-
-// Mode only matters for text stories that have audio; everything else is plain reading.
-// guestRead is the on-device reading position of a guest; only reading has one.
-export const isListen = (mode: ReadMode, story: StoryDetail): boolean => mode === 'listen' && story.hasAudio && story.type === 'text'
-
-export function primaryAction(mode: ReadMode, story: StoryDetail, guestRead: number | null = null): { label: string; href: string } {
-  const listen = isListen(mode, story)
-  const n = (listen ? story.viewer?.listenChapter : (story.viewer?.readChapter ?? guestRead)) ?? null
-  const verb = listen ? 'Nghe' : 'Đọc'
-  return {
-    label: n ? `${verb} tiếp chương ${n}` : `${verb} từ đầu`,
-    // ?tiep=1: the reader opens at the saved place inside the chapter; any other way in starts at its top.
-    href: `/truyen/${story.slug}/${listen ? 'nghe' : 'chuong'}/${n ?? (listen ? story.firstAudioN : null) ?? 1}${n && !listen ? '?tiep=1' : ''}`,
-  }
-}
 
 export function PrimaryLink({ mode, story, guestRead, className }: { mode: ReadMode; story: StoryDetail; guestRead: number | null; className?: string }) {
   const { label, href } = primaryAction(mode, story, guestRead)

@@ -9,6 +9,7 @@ import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { reviewPrompt } from '@truyenoi/api/review'
 import { reviewSchema } from '@truyenoi/api/schemas'
 import type { Review, StoryDetail } from '@truyenoi/api/types'
 import { ReviewForm } from './ReviewForm'
@@ -71,8 +72,7 @@ export function ReviewSection({ story, reviews, reviewTotal = story.ratingCount,
 
   // src as well as mine: right after a delete the page's list may still hold the old review until the refresh lands.
   const others = reviews.filter((r) => r.id !== mine?.id && r.id !== src?.id).slice(0, SHOWN)
-  // The owner can never rate their own story, so reading a chapter would not help them.
-  const unread = viewer !== null && !viewer.isOwner && viewer.readChapter === null && viewer.listenChapter === null
+  const prompt = reviewPrompt(viewer)
 
   return (
     <section aria-labelledby="reviews-title" className="mt-6">
@@ -90,9 +90,9 @@ export function ReviewSection({ story, reviews, reviewTotal = story.ratingCount,
             </>}
           />
         </div>
-      ) : !viewer || viewer.canReview ? (
+      ) : prompt === 'write' ? (
         <Button type="button" variant="outline" onClick={openForm} className="mt-2"><Star aria-hidden />Chấm điểm của bạn</Button>
-      ) : unread ? (
+      ) : prompt === 'read-first' ? (
         <p className="mt-2 text-body text-mu">Đọc ít nhất 1 chương để chấm điểm.</p>
       ) : null}
       <div>

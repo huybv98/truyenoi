@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { copyrightClaimSchema } from '@truyenoi/api/schemas'
-import { claimErrors } from '@truyenoi/api/copyright-claim'
+import { CLAIM_MAX, claimErrors } from '@truyenoi/api/copyright-claim'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -77,15 +77,15 @@ export function CopyrightClaimDialog({ slug, signedIn }: { slug: string; signedI
             </>
           ) : (
             <form onSubmit={submit} noValidate className="grid gap-3.5">
-              <Field id="cc-name" label="Họ tên" error={fields.name}><Input {...a11y('name')} value={v.name} maxLength={100} autoComplete="name" onChange={set('name')} /></Field>
+              <Field id="cc-name" label="Họ tên" error={fields.name}><Input {...a11y('name')} value={v.name} maxLength={CLAIM_MAX.name} autoComplete="name" onChange={set('name')} /></Field>
               <Field id="cc-email" label="Email liên hệ" error={fields.email}>
-                <Input {...a11y('email')} type="email" inputMode="email" autoComplete="email" value={v.email} maxLength={200} onChange={set('email')} />
+                <Input {...a11y('email')} type="email" inputMode="email" autoComplete="email" value={v.email} maxLength={CLAIM_MAX.email} onChange={set('email')} />
               </Field>
               <Field id="cc-description" label="Mô tả vi phạm" error={fields.description}>
-                <Textarea {...a11y('description')} value={v.description} maxLength={2000} placeholder="Tác phẩm gốc của bạn là gì, đăng ở đâu, từ khi nào" onChange={set('description')} />
+                <Textarea {...a11y('description')} value={v.description} maxLength={CLAIM_MAX.description} placeholder="Tác phẩm gốc của bạn là gì, đăng ở đâu, từ khi nào" onChange={set('description')} />
               </Field>
               <Field id="cc-evidenceUrl" label="Link bằng chứng (không bắt buộc)" error={fields.evidenceUrl}>
-                <Input {...a11y('evidenceUrl')} type="url" inputMode="url" value={v.evidenceUrl} maxLength={500} placeholder="https://" onChange={set('evidenceUrl')} />
+                <Input {...a11y('evidenceUrl')} type="url" inputMode="url" value={v.evidenceUrl} maxLength={CLAIM_MAX.evidenceUrl} placeholder="https://" onChange={set('evidenceUrl')} />
               </Field>
               <div className="grid gap-1.5">
                 <div className="flex min-h-11 items-center gap-2.5">

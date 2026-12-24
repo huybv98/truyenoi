@@ -5,45 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChapterTab } from '@/components/story-page/ChapterTab'
 import { ReadMore } from '@/components/story-page/ReadMore'
 import { useGuestRead } from '@/components/story-page/use-guest-read'
-import { pageList } from '@/components/story-page/Pager'
-import { isListen, primaryAction } from '@/components/story-page/StoryActionBar'
-import type { StoryDetail } from '@truyenoi/api/types'
-
-const viewer: NonNullable<StoryDetail['viewer']> = { following: false, readChapter: null, listenChapter: null, listenPositionSec: null, readOffset: null, readPage: null, review: null, canReview: false, isOwner: false }
-function s(o: { type?: 'text' | 'comic'; hasAudio?: boolean; firstAudioN?: number | null; viewer?: Partial<typeof viewer> | null } = {}): StoryDetail {
-  return { slug: 'kt', type: o.type ?? 'text', hasAudio: o.hasAudio ?? true, firstAudioN: o.firstAudioN ?? 1, viewer: o.viewer === null ? null : { ...viewer, ...o.viewer } } as StoryDetail
-}
-
-describe('primaryAction', () => {
-  it('nhãn nút chính', () => {
-    expect(primaryAction('read', s({ viewer: null })).label).toBe('Đọc từ đầu')
-    expect(primaryAction('read', s({ viewer: { readChapter: 312 } })).label).toBe('Đọc tiếp chương 312')
-    expect(primaryAction('listen', s({ viewer: { listenChapter: 305 } })).label).toBe('Nghe tiếp chương 305')
-    expect(primaryAction('listen', s({ type: 'comic' })).label).toBe('Đọc từ đầu')
-  })
-  it('đường dẫn đọc và nghe', () => {
-    expect(primaryAction('read', s({ viewer: { readChapter: 312 } })).href).toBe('/truyen/kt/chuong/312?tiep=1')
-    expect(primaryAction('read', s({ viewer: null })).href).toBe('/truyen/kt/chuong/1')
-    expect(primaryAction('listen', s()).href).toBe('/truyen/kt/nghe/1')
-  })
-  it('nghe từ đầu mở chương có audio đầu tiên', () => {
-    // Chapter 1 without narration made "Nghe từ đầu" a 404.
-    expect(primaryAction('listen', s({ firstAudioN: 4 }))).toEqual({ label: 'Nghe từ đầu', href: '/truyen/kt/nghe/4' })
-    expect(primaryAction('listen', s({ firstAudioN: 4, viewer: { listenChapter: 9 } })).href).toBe('/truyen/kt/nghe/9')
-    expect(primaryAction('read', s({ firstAudioN: 4 })).href).toBe('/truyen/kt/chuong/1')
-  })
-  it('truyện không có audio luôn là Đọc', () => {
-    expect(primaryAction('listen', s({ hasAudio: false })).label).toBe('Đọc từ đầu')
-  })
-})
-
-describe('pageList', () => {
-  it('1 2 3 … n quanh trang hiện tại', () => {
-    expect(pageList(1, 10)).toEqual([1, 2, 'gap', 10])
-    expect(pageList(5, 10)).toEqual([1, 'gap', 4, 5, 6, 'gap', 10])
-    expect(pageList(2, 3)).toEqual([1, 2, 3])
-  })
-})
 
 describe('FollowButton', () => {
   it('khách: HTML tĩnh là form GET sang đăng nhập, chạy được khi chưa hydrate', () => {
@@ -69,11 +30,6 @@ describe('FollowButton', () => {
 
 describe('khách đọc tiếp từ vị trí lưu trên máy', () => {
   afterEach(() => localStorage.clear())
-  it('primaryAction dùng chương của khách khi chưa đăng nhập', () => {
-    expect(primaryAction('read', s({ viewer: null }), 7)).toEqual({ label: 'Đọc tiếp chương 7', href: '/truyen/kt/chuong/7?tiep=1' })
-    expect(primaryAction('listen', s({ viewer: null }), 7).label).toBe('Nghe từ đầu')
-    expect(primaryAction('read', s({ viewer: { readChapter: 3 } }), 7).label).toBe('Đọc tiếp chương 3')
-  })
   it.each([['7', 7], ['1', 1], ['10', 10], ['0', null], ['11', null], ['-2', null], ['1.5', null], ['abc', null], ['', null]])('đọc "%s" -> %s', (raw, want) => {
     localStorage.setItem('truyen-progress-kt', raw)
     expect(renderHook(() => useGuestRead('kt', true, 10)).result.current).toBe(want)
@@ -82,14 +38,6 @@ describe('khách đọc tiếp từ vị trí lưu trên máy', () => {
     expect(renderHook(() => useGuestRead('kt', true, 10)).result.current).toBeNull()
     localStorage.setItem('truyen-progress-kt', '7')
     expect(renderHook(() => useGuestRead('kt', false, 10)).result.current).toBeNull()
-  })
-})
-
-describe('isListen', () => {
-  it('chế độ nghe lấy từ props, không đọc href', () => {
-    expect(isListen('listen', s())).toBe(true)
-    expect(isListen('read', s())).toBe(false)
-    expect(isListen('listen', s({ type: 'comic' }))).toBe(false)
   })
 })
 

@@ -4,6 +4,7 @@ import { ChatCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { currentChapter } from '@truyenoi/api/story-action'
 import type { ChapterListItem, Paginated, ReadMode, Review, StoryDetail } from '@truyenoi/api/types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChapterTab } from './ChapterTab'
@@ -28,7 +29,7 @@ export function StoryView({ story, chapters, reviews, reviewTotal, now, children
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }
   const guestRead = useGuestRead(story.slug, story.viewer === null, story.chapterCount)
-  const current = (mode === 'listen' ? story.viewer?.listenChapter : (story.viewer?.readChapter ?? guestRead)) ?? null
+  const current = currentChapter(mode, story, guestRead)
 
   return (
     <div className="container-page pb-24 md:pb-8">

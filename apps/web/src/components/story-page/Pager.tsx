@@ -2,18 +2,8 @@
 
 import { CaretLeft, CaretRight } from '@phosphor-icons/react/dist/ssr'
 import { useState } from 'react'
+import { pageList } from '@truyenoi/api/page-list'
 import { cn } from '@/lib/utils'
-
-// 1, the neighbours of the current page, and the last page; 'gap' marks skipped numbers.
-export function pageList(current: number, total: number): (number | 'gap')[] {
-  const nums = [...new Set([1, current - 1, current, current + 1, total])].filter((x) => x >= 1 && x <= total).sort((a, b) => a - b)
-  const out: (number | 'gap')[] = []
-  nums.forEach((x, i) => {
-    if (i > 0 && x - nums[i - 1] > 1) out.push('gap')
-    out.push(x)
-  })
-  return out
-}
 
 const pg = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-bd px-2 text-body tabular-nums focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-40 md:min-h-9 md:pointer-coarse:min-h-11 md:min-w-9 md:pointer-coarse:min-w-11'
 
