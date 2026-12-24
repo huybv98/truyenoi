@@ -85,14 +85,50 @@ describe('bật trên web trong lúc app đang mở', () => {
     expect(link('Đọc từ đầu')).toBeOnTheScreen()
   })
 
-  it('màn chắn đã đi rồi thì không hỏi nữa', async () => {
+  it('màn chắn đang hiện: mỗi lần quay lại app chỉ hỏi một lần', async () => {
     serve({ adult: true })
     await open()
-    await press('Quay lại')
-    await settle(600)
     const before = count(ME)
     await leaveApp(5000)
-    expect(count(ME)).toBe(before)
+    expect(count(ME)).toBe(before + 1)
+  })
+})
+
+describe('tắt trên web trong lúc app đang mở', () => {
+  it.each([['trang truyện', PAGE], ['mọi đánh giá', `${PAGE}/danh-gia`]])('%s 18+ đang mở: quay lại app thì thành màn chắn; bật lại thì mở', async (_, page) => {
+    showAdult(true)
+    serve({ adult: true }, { reviews: [review(1)] })
+    await open(page)
+    expect(screen.queryByText(GATE)).toBeNull()
+    showAdult(false)
+    await leaveApp(5000)
+    await settle(200)
+    expect(screen.getByText(GATE)).toBeOnTheScreen()
+    expect(screen.queryByText('Nhận xét 1')).toBeNull()
+    showAdult(true)
+    await leaveApp(5000)
+    await settle(200)
+    expect(screen.queryByText(GATE)).toBeNull()
+  })
+
+  it('mất mạng khi quay lại, rồi có mạng mà không có gì đổi: truyện vẫn mở, màn không dựng lại', async () => {
+    showAdult(true)
+    serve({ adult: true })
+    await open(`${PAGE}?tab=chapters`)
+    const typed = () => screen.getByLabelText('Tìm chương').props.value as string
+    await fireEvent.changeText(screen.getByLabelText('Tìm chương'), 'đang gõ')
+    offline()
+    await leaveApp(5000)
+    await settle(8000)
+    expect(screen).toHavePathname(PAGE)
+    // A new screen would start with an empty field.
+    expect(typed()).toBe('đang gõ')
+    online()
+    const before = count(ME)
+    await leaveApp(5000)
+    await settle(200)
+    expect(count(ME)).toBe(before + 1)
+    expect(typed()).toBe('đang gõ')
   })
 })
 

@@ -1,16 +1,17 @@
-import { AN, BINH, count, hold, json, offline, on, online, renewals, requests, stored, storedCookie, unauthenticated } from '../server'
+import { AN, BINH, count, hold, json, offline, on, online, renewals, requests, session, stored, storedCookie, unauthenticated } from '../server'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { tagListSchema } from '@truyenoi/api/schemas'
 import { renderRouter } from 'expo-router/testing-library'
 import * as SplashScreen from 'expo-splash-screen'
-import { AppState } from 'react-native'
+import { useEffect } from 'react'
 import { onSignOut, signIn } from '@/api/auth'
 import { api } from '@/api/client'
 import { qk } from '@/api/queries'
 import { SessionProvider, useSession } from '@/api/session'
 import { Button } from '@/ui/Button'
 import { Text } from '@/ui/Text'
+import { leaveApp } from '../lists'
 import { Wrapper } from '../ui/wrapper'
 
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => true), hide: jest.fn() }))
@@ -26,10 +27,6 @@ const login = async (email: string) => {
   await press('Đăng nhập')
 }
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0) })
-const comeBack = () => act(async () => {
-  for (const [, handler] of jest.mocked(AppState.addEventListener).mock.calls) { handler('background'); handler('active') }
-  await jest.advanceTimersByTimeAsync(0)
-})
 
 beforeEach(() => jest.useFakeTimers())
 
@@ -129,18 +126,84 @@ it('đăng xuất khi mất mạng: vẫn về đăng nhập và SecureStore tr�
   expect(screen.queryByText(/Minh An/)).toBeNull()
 })
 
-it('trở lại trước mặt: gọi getSession, không quá một lần mỗi giờ, không tải lại dữ liệu', async () => {
+it('trở lại trước mặt: gọi getSession không quá một lần mỗi giờ, hỏi lại hồ sơ mỗi lần', async () => {
   await stored('minhan')
   await open()
   await home('Minh An')
   expect(renewals()).toBe(1)
-  await comeBack()
+  await leaveApp(0)
   expect(renewals()).toBe(1)
-  jest.setSystemTime(Date.now() + 3600_000)
-  await comeBack()
-  await comeBack()
+  await leaveApp(3600_000)
+  await leaveApp(0)
   expect(renewals()).toBe(2)
-  expect(count('GET /api/v1/me')).toBe(1)
+  expect(count('GET /api/v1/me')).toBe(4)
+})
+
+describe('hỏi lại hồ sơ khi trở lại trước mặt', () => {
+  const ME = 'GET /api/v1/me'
+
+  it('chưa ai đăng nhập: không hỏi, không phá lần đăng nhập đang chờ', async () => {
+    const SIGN_IN = 'POST /api/auth/sign-in/email'
+    await open()
+    await loginScreen()
+    let answer = hold(SIGN_IN)
+    await login(AN.email)
+    await leaveApp(5000)
+    await act(async () => answer(json({ code: 'INVALID_EMAIL_OR_PASSWORD', message: '' }, 401)))
+    await settle()
+    // The same form: its text and the reason of the refusal are there.
+    expect(screen.getByLabelText('Email').props.value).toBe(AN.email)
+    expect(screen.getByText('Email hoặc mật khẩu không đúng.')).toBeOnTheScreen()
+
+    answer = hold(SIGN_IN)
+    await press('Đăng nhập')
+    await leaveApp(5000)
+    expect(count(ME)).toBe(0)
+    await act(async () => answer(session('minhan')))
+    await home('Minh An')
+    expect(await storedCookie()).toContain('"minhan"')
+    expect(count(ME)).toBe(1)
+  })
+
+  it.each([['trước', false], ['sau', true]])('câu trả lời tới sau khi đăng xuất, %s khi người khác đăng nhập: không hiện người trước', async (_, next) => {
+    await stored('minhan')
+    await open()
+    await home('Minh An')
+    const answer = hold(ME)
+    await leaveApp(5000)
+    expect(count(ME)).toBe(2)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Tôi' }))
+    await press('Đăng xuất')
+    await loginScreen()
+    on(ME, () => json(BINH))
+    if (next) {
+      await login(BINH.email)
+      await home('Bình')
+    }
+    await act(async () => answer(json(AN)))
+    await settle()
+    if (next) await home('Bình')
+    else expect(screen).toHavePathname('/dang-nhap')
+    expect(screen.queryByText(/Minh An/)).toBeNull()
+  })
+
+  it('hồ sơ không đổi thì không màn nào vẽ lại vì nó; đổi thì thấy ngay', async () => {
+    await stored('minhan')
+    const seen: (string | undefined)[] = []
+    function Who() {
+      const { me } = useSession()
+      useEffect(() => { seen.push(me?.name) }, [me])
+      return null
+    }
+    await render(<Who />, { wrapper: ({ children }) => <Wrapper><SessionProvider>{children}</SessionProvider></Wrapper> })
+    await settle()
+    await leaveApp(5000)
+    expect(count(ME)).toBe(2)
+    expect(seen.slice(-2)).toEqual([undefined, 'Minh An'])
+    on(ME, () => json({ ...AN, name: 'An mới' }))
+    await leaveApp(5000)
+    expect(seen.slice(-2)).toEqual(['Minh An', 'An mới'])
+  })
 })
 
 // A stand-in for the later screens, which stays on screen while people come and go: it reads, changes and signs in.

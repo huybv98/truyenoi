@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, replaceEqualDeep } from '@tanstack/react-query'
 import { meSchema } from '@truyenoi/api/schemas'
 import type { Me } from '@truyenoi/api/types'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -20,7 +20,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /** Asks the server who this is. Also call it after a sign-in and after a change of profile. */
   const refresh = useCallback(async () => {
     const session = currentSession()
-    const show = (next: State) => { if (session === currentSession()) setState(withCache(next)) }
+    // The same answer keeps the same `me`, so that asking again renders no screen anew.
+    const show = (next: State) => { if (session === currentSession()) setState((s) => ({ ...next, me: replaceEqualDeep(s.me, next.me), session })) }
     if (!(await session.client.getCookie())) {
       endSession(session)
       return show({ me: null, status: 'out' })
@@ -41,6 +42,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') void renewSession() })
     return () => { stopListening(); app.remove() }
   }, [refresh])
+
+  // What was changed on the web meanwhile counts at once, above all "Hiện truyện 18+" switched off. Only while someone is in:
+  // without a cookie `refresh` ends the session, and that may be the one of a sign-in that waits for its answer.
+  useEffect(() => {
+    if (status !== 'in') return
+    const app = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh() })
+    return () => app.remove()
+  }, [status, refresh])
 
   const value = useMemo(() => ({ me, status, signOut, refresh }), [me, status, refresh])
   return (

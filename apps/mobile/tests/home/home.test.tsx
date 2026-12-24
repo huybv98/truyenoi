@@ -194,7 +194,7 @@ describe('tải và tải lại', () => {
     expect(count(HOME)).toBe(2)
     await leaveApp(9 * 3600_000)
     expect(count(HOME)).toBe(3)
-    expect([count('GET /api/v1/genres'), count('GET /api/v1/me')]).toEqual([1, 1])
+    expect(count('GET /api/v1/genres')).toBe(1)
   })
 
   it.each(['/thong-bao', '/toi'])('quay lại app khi đang mở %s: trang chủ chưa tải, về tới nó mới tải', async (other) => {
