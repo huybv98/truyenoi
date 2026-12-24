@@ -3,10 +3,13 @@ import { Text as NativeText, StyleSheet, unstable_TextAncestorContext as TextAnc
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT, FONT_SIZE } from '@/theme/tokens'
 
+/** How much text grows with the phone's setting, at most 1.3 times. For boxes that keep room for a number of lines. */
+export const useTextScale = (): number => Math.min(useWindowDimensions().fontScale, 1.3)
+
 /** The only text component. Defaults to 16/24 in the interface font; `fontWeight` picks the font file. */
 export function Text({ style, allowFontScaling = true, ...props }: Omit<TextProps, 'maxFontSizeMultiplier'>) {
   const { c } = useTheme()
-  const { fontScale } = useWindowDimensions()
+  const scale = useTextScale()
   // Text inside text inherits, as on the web; defaults here would reset the colour and size of the outer one.
   const nested = useContext(TextAncestorContext)
   const own = StyleSheet.flatten(style) ?? {}
@@ -17,7 +20,7 @@ export function Text({ style, allowFontScaling = true, ...props }: Omit<TextProp
       {...props}
       // Scaled here: on Android maxFontSizeMultiplier limits the letters but not the line height.
       allowFontScaling={false}
-      style={[!nested && { color: c.fg, fontFamily: FONT.ui }, style, scaled(size, allowFontScaling ? Math.min(fontScale, 1.3) : 1), !nested && accentRoom(own)]}
+      style={[!nested && { color: c.fg, fontFamily: FONT.ui }, style, scaled(size, allowFontScaling ? scale : 1), !nested && accentRoom(own)]}
     />
   )
 }

@@ -1,6 +1,6 @@
 // First, so that its cleanup unmounts the screens before the one below signs out.
 import '@testing-library/react-native'
-import type { Me } from '@truyenoi/api/types'
+import type { HomeFeed, Me } from '@truyenoi/api/types'
 import * as SecureStore from 'expo-secure-store'
 import { RENEWED_KEY, signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
@@ -12,6 +12,10 @@ type Answer = Response | Promise<Response>
 const person = (id: string, name: string): Me => ({ id, name, email: `${id}@example.com`, avatarUrl: null, role: 'reader', showAdult: false, readerSettings: null })
 export const AN = person('minhan', 'Minh An')
 export const BINH = person('binh', 'Bình')
+
+/** What the home screen asks for, unless a test answers itself: nothing to read, nothing new. */
+export const FEED: HomeFeed = { hero: [], editorPicks: [], updated: [], recentComments: [], newNovels: [], newComics: [], newAudio: [], continueReading: [] }
+export const notices = (unreadCount: number) => ({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false, unreadCount })
 
 export const requests: Req[] = []
 const routes = new Map<string, (req: Req) => Answer>()
@@ -72,6 +76,9 @@ beforeEach(() => {
   on('POST /api/auth/sign-out', () => json({ success: true }, 200, { 'set-cookie': `${COOKIE}=; Max-Age=0; Path=/` }))
   on('GET /api/auth/get-session', ({ cookie }) => { const user = owner(cookie); return json(user ? { user, session: { id: cookie } } : null) })
   on('GET /api/v1/me', ({ cookie }) => { const me = owner(cookie); return me ? json(me) : unauthenticated() })
+  on('GET /api/v1/home', () => json(FEED))
+  on('GET /api/v1/genres', () => json([{ slug: 'tien-hiep', name: 'Tiên hiệp' }]))
+  on('GET /api/v1/me/notifications', () => json(notices(0)))
   online()
 })
 

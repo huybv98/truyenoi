@@ -35,7 +35,8 @@ const config: ExpoConfig = {
   },
   ios: { bundleIdentifier: 'com.truyenoi.app' },
   plugins: [
-    'expo-router',
+    // Without this a release build lists every screen at /_sitemap.
+    ['expo-router', { sitemap: false }],
     // Embedded at build time, so the first frame already has them. Android takes the family name from here, iOS from
     // the font file; both then pick the file by fontWeight.
     ['expo-font', { android: { fonts: FONTS }, ios: { fonts: FONTS.flatMap((f) => f.fontDefinitions.map((d) => d.path)) } }],

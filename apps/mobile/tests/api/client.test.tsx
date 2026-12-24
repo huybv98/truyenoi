@@ -34,6 +34,65 @@ describe('gửi request', () => {
   })
 })
 
+describe('server nhận kết nối rồi im', () => {
+  // Ended by hand: Node's own version does not run on setTimeout.
+  const limits: { ms: number; end(): void }[] = []
+  // All of them: the auth client's last call of the test before may have one too.
+  const expire = () => limits.forEach((limit) => limit.end())
+  beforeEach(async () => {
+    limits.length = 0
+    jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController()
+      limits.push({ ms, end: () => controller.abort() })
+      return controller.signal
+    })
+    await stored('minhan')
+  })
+  afterEach(() => jest.restoreAllMocks())
+  const silent = () => jest.mocked(fetch).mockImplementation((_, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+  }))
+
+  it('mọi lời gọi hết giờ sau 15 giây', async () => {
+    silent()
+    const call = me()
+    await settle()
+    expect(new Set(limits.map((limit) => limit.ms))).toEqual(new Set([15_000]))
+    expire()
+    await expect(call).rejects.toMatchObject({ name: 'ApiClientError', status: 0, code: 'TIMEOUT' })
+  })
+
+  it('thân phản hồi không tới cũng hết giờ', async () => {
+    jest.mocked(fetch).mockImplementation(async (_, init) => {
+      const body = () => new Promise<never>((_resolve, reject) => { init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))) })
+      return Object.assign(json({}), { json: body })
+    })
+    const call = me()
+    await settle()
+    expire()
+    await expect(call).rejects.toMatchObject({ code: 'TIMEOUT' })
+  })
+
+  it('React Query gửi kèm signal của nó: vẫn có hạn, và hết giờ thì báo lỗi ngay, không thử lại', async () => {
+    silent()
+    const query = currentSession().queries.fetchQuery({ queryKey: ['x'], queryFn: ({ signal }) => list('/api/v1/x', { signal }) })
+    const failed = expect(query).rejects.toMatchObject({ code: 'TIMEOUT' })
+    await settle()
+    expire()
+    await failed
+    expect(jest.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/api/v1/x'))).toHaveLength(1)
+  })
+
+  it('người gọi tự hủy: request dừng ngay, không phải lỗi hết giờ', async () => {
+    silent()
+    const caller = new AbortController()
+    const call = list('/api/v1/x', { signal: caller.signal })
+    await settle()
+    caller.abort()
+    await expect(call).rejects.toMatchObject({ code: 'NETWORK' })
+  })
+})
+
 it('SecureStore ghi hỏng: vẫn dùng được phiên tới khi đóng app', async () => {
   jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('keystore'))
   expect(await signIn('minhan@example.com', 'mat-khau')).toBeNull()

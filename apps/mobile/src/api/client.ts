@@ -1,10 +1,11 @@
 import { ApiClientError, createApiFetch, type apiFetch } from '@truyenoi/api/client'
-import { currentSession, endSession } from './auth'
+import { TIMEOUT, currentSession, endSession } from './auth'
 import { API_URL } from './url'
 
 /**
  * The web's `apiFetch` with the session of the moment it is called. If that session ends before the answer comes, the call
  * fails and touches nothing. Work that waits before calling (a timer, a queue) must be dropped in `onSignOut`.
+ * A server that stays silent fails with the code TIMEOUT; `signal` can only end a call sooner.
  */
 export const api: typeof apiFetch = async (path, schema, init) => {
   const session = currentSession()
@@ -17,7 +18,11 @@ export const api: typeof apiFetch = async (path, schema, init) => {
     },
     onUnauthenticated: () => endSession(session),
   })
-  const answer = await send(path, schema, init)
+  const limit = AbortSignal.timeout(TIMEOUT)
+  const signal = init?.signal ? AbortSignal.any([init.signal, limit]) : limit
+  const answer = await send(path, schema, { ...init, signal }).catch((error: unknown) => {
+    throw limit.aborted ? new ApiClientError(0, 'TIMEOUT', 'Không kết nối được máy chủ') : error
+  })
   if (session !== currentSession()) throw new ApiClientError(401, 'SESSION_ENDED', 'Phiên đăng nhập đã kết thúc')
   return answer
 }

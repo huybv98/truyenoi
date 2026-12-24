@@ -11,7 +11,7 @@ export function Avatar({ name, url, size }: { name: string; url: string | null; 
   if (url) return <Image aria-hidden source={url} contentFit="cover" style={circle} />
   return (
     <View aria-hidden style={[styles.box, circle]}>
-      <Text allowFontScaling={false} style={{ color: c.mu, fontSize: Math.round(size * 0.35), fontWeight: 700 }}>{initials(name)}</Text>
+      <Text allowFontScaling={false} style={{ color: c.mu, fontSize: Math.max(11, Math.round(size * 0.35)), fontWeight: 700 }}>{initials(name)}</Text>
     </View>
   )
 }

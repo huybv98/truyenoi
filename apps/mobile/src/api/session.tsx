@@ -3,7 +3,7 @@ import { meSchema } from '@truyenoi/api/schemas'
 import type { Me } from '@truyenoi/api/types'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { TIMEOUT, currentSession, endSession, onSignOut, renewSession, signOut } from './auth'
+import { currentSession, endSession, onSignOut, renewSession, signOut } from './auth'
 import { api } from './client'
 
 type State = { me: Me | null; status: 'loading' | 'in' | 'out' | 'offline' }
@@ -26,7 +26,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return show({ me: null, status: 'out' })
     }
     try {
-      show({ me: await api('/api/v1/me', meSchema, { signal: AbortSignal.timeout(TIMEOUT) }), status: 'in' })
+      show({ me: await api('/api/v1/me', meSchema), status: 'in' })
     } catch {
       // A 401 has ended the session already. Anything else says nothing about it, so whoever is in stays in.
       if (session === currentSession()) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))

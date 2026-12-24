@@ -117,6 +117,7 @@ it('đăng xuất khi mất mạng: vẫn về đăng nhập và SecureStore tr�
   await stored('minhan')
   await open()
   await home('Minh An')
+  await fireEvent.press(screen.getByRole('tab', { name: 'Tôi' }))
   offline()
   await press('Đăng xuất')
   await loginScreen()

@@ -5,6 +5,7 @@ import type { StoryQuery } from '@truyenoi/api/types'
 /** Cache keys. They do not nest: invalidating a story must not reload its open chapter, each load of which counts as a read. */
 export const qk = {
   home: ['home'],
+  genres: ['genres'],
   story: (slug: string) => ['story', slug],
   chapters: (slug: string, page: number, sort: 'asc' | 'desc', q: string) => ['chapters', slug, page, sort, q],
   chapter: (slug: string, n: number) => ['chapter', slug, n],
@@ -23,8 +24,8 @@ export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        // Asking again does not change a 4xx.
-        retry: (failures, error) => failures < 3 && !(error instanceof ApiClientError && error.status >= 400 && error.status < 500),
+        // Asking again does not change a 4xx, and after a full time limit the person has waited long enough.
+        retry: (failures, error) => failures < 3 && !(error instanceof ApiClientError && (error.code === 'TIMEOUT' || (error.status >= 400 && error.status < 500))),
         // Coming back to the app must not reload a chapter: each load counts as a read.
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,

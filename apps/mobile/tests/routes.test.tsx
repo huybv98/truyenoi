@@ -16,6 +16,32 @@ it('gốc app/ không có màn nào: màn cần đăng nhập nằm trong (app),
   expect(readdirSync(`${__dirname}/../app`).filter((name) => !guarded.includes(name))).toEqual([])
 })
 
+describe('địa chỉ không có trong app', () => {
+  // The router's own page would list every screen of the app.
+  const names = /kham-pha|thong-bao|truyen|toi|dang-nhap|sitemap|unmatched/i
+  const lost = async () => {
+    await screen.findByRole('header', { name: 'Không tìm thấy trang' })
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByRole('link')).toBeNull()
+    for (const text of screen.getAllByText(/./)) expect(text.children.join('')).not.toMatch(names)
+    await fireEvent.press(screen.getByRole('button', { name: 'Về trang chủ' }))
+  }
+
+  it.each(['/abc', '/_sitemap', '/truyen/x/y/z'])('%s, khách: nói không tìm thấy, về Đăng nhập', async (initialUrl) => {
+    await renderRouter('./app', { initialUrl })
+    await lost()
+    await screen.findByRole('header', { name: 'Đăng nhập' })
+  })
+
+  it.each(['/abc', '/_sitemap', '/truyen/x/y/z'])('%s, người đã đăng nhập: nói không tìm thấy, về trang chủ', async (initialUrl) => {
+    await stored('minhan')
+    await renderRouter('./app', { initialUrl })
+    await lost()
+    await screen.findByText('Xin chào, Minh An')
+    expect(screen).toHavePathname('/')
+  })
+})
+
 describe('một màn bất kỳ trong (app), không khai báo ở đâu', () => {
   const opened = jest.fn()
   const closed = jest.fn()

@@ -27,5 +27,7 @@ jest.mock('expo-secure-store', () => {
 // No test reaches the network: tests/server.ts answers.
 global.fetch = jest.fn(() => Promise.reject(new Error('no server in this test')))
 
-// The build puts app.config.ts here; expo-linking makes the origin the server checks from it.
-Object.assign(require('expo-constants').default, { executionEnvironment: 'bare', __rawManifest_TEST: { scheme: 'truyenoi' } })
+// The build puts app.config.ts here; expo-linking makes the origin the server checks from it, expo-router reads its options.
+const { scheme, plugins } = require('../app.config').default
+const [, router] = plugins.find(([name]) => name === 'expo-router')
+Object.assign(require('expo-constants').default, { executionEnvironment: 'bare', __rawManifest_TEST: { scheme, extra: { router } } })

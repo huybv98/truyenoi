@@ -1,0 +1,54 @@
+import { formatCount, timeAgo } from '@truyenoi/api/format'
+import type { Period, SortKey, StorySummary } from '@truyenoi/api/types'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { openHref } from '@/nav/href'
+import { useTheme } from '@/theme/ThemeProvider'
+import { FONT_SIZE, RADIUS } from '@/theme/tokens'
+import { Text } from '@/ui/Text'
+import { Cover } from './Cover'
+import { GenreTags } from './GenreTags'
+
+export const TYPE_LABEL = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
+const STATUS = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
+// The windows slide (today and the 6 or 29 days before), so "7 ngày qua" is truer than "tuần này".
+const PERIOD = { day: 'hôm nay', week: '7 ngày qua', month: '30 ngày qua' } as const
+
+function metaText(s: StorySummary, kind: SortKey, period: Period | undefined, now: Date): string {
+  switch (kind) {
+    case 'views': return period && s.periodViews !== undefined ? `${formatCount(s.periodViews)} lượt đọc ${PERIOD[period]}` : `${formatCount(s.views)} lượt đọc`
+    case 'rating': return s.ratingCount ? `★ ${s.rating.toFixed(1)}` : 'Chưa có đánh giá'
+    case 'newest': return new Date(s.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    case 'updated': return `${timeAgo(s.updatedAt, now)} trước`
+  }
+}
+
+/** A row of a list; `metaKind` is what the list is sorted by, and decides what the last line says. */
+export function StoryListItem({ story, metaKind, period, now }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date }) {
+  const { c, shadow } = useTheme()
+  const mu = { color: c.mu }
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => openHref(`/truyen/${story.slug}`)}
+      style={[styles.row, { backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }]}
+    >
+      <Cover src={story.coverUrl} adult={story.adult} radius={RADIUS.md} style={styles.cover} />
+      <View style={styles.body}>
+        <Text numberOfLines={1} style={styles.title}>{story.title}</Text>
+        <Text numberOfLines={1} style={[FONT_SIZE.xs, mu]}>{TYPE_LABEL[story.type]} · {story.chapterCount} chương · {STATUS[story.status]}</Text>
+        <GenreTags genres={story.genres} />
+        <Text numberOfLines={2} style={[styles.summary, mu]}>{story.summary}</Text>
+        <Text numberOfLines={1} style={[FONT_SIZE.xs, mu]}>{story.author.name} · {metaText(story, metaKind, period, now)}</Text>
+      </View>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 12, padding: 12, borderWidth: 1, borderRadius: RADIUS['2xl'] },
+  cover: { width: 96, height: 128 },
+  // As high as the cover, but not fixed: large system text must not be cut.
+  body: { flex: 1, minHeight: 128, justifyContent: 'space-between', gap: 4 },
+  title: { fontSize: FONT_SIZE.base.fontSize, lineHeight: 22, fontWeight: 700 },
+  summary: { flexGrow: 1, fontSize: FONT_SIZE.body.fontSize, lineHeight: 19 },
+})
