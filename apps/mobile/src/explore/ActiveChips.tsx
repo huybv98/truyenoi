@@ -11,7 +11,7 @@ export function ActiveChips({ filters, onChange, onReset }: {
   filters: ActiveFilter[]; onChange: (update: (q: StoryQuery) => StoryQuery) => void; onReset?: () => void
 }) {
   const { c } = useTheme()
-  if (!filters.length) return null
+  if (!filters.length && !onReset) return null
   return (
     <View style={styles.row}>
       {filters.map((f) => <Chip key={f.key} selected removable onPress={() => onChange(f.clear)}>{f.label}</Chip>)}

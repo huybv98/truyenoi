@@ -42,6 +42,32 @@ it('bộ lọc: số trên nút, chip bỏ từng mục, Xóa lọc về preset'
   expect(button('Truyện tranh')).toBeOnTheScreen()
 })
 
+it('không còn chip nào mà vẫn khác danh sách đang mở: "Xóa hết" đưa về danh sách đó', async () => {
+  await open('/truyen-tranh')
+  await press('Bỏ Truyện tranh')
+  await settle(100)
+  expect(asked().at(-1)).toEqual({})
+  await press('Xóa hết')
+  await settle(100)
+  expect(asked().at(-1)).toEqual({ type: 'comic' })
+  expect(button('Truyện tranh')).toBeOnTheScreen()
+  expect(button('Bỏ Truyện tranh')).toBeOnTheScreen()
+  await screen.unmount()
+
+  // The ranking has no chip at all, only a sort.
+  await open('/kham-pha?list=rank')
+  expect(screen.queryByRole('button', { name: 'Xóa hết' })).toBeNull()
+  await press('Bộ lọc')
+  await press('Đánh giá cao')
+  await press(APPLY)
+  await settle(100)
+  expect(button('Khám phá')).toBeOnTheScreen()
+  await press('Xóa hết')
+  await settle(100)
+  expect(asked().at(-1)).toEqual({ sort: 'views', period: 'week' })
+  expect(button('Bảng xếp hạng')).toBeOnTheScreen()
+})
+
 it('đóng bảng lọc mà không áp dụng: bỏ các lựa chọn', async () => {
   await open('/kham-pha')
   await press('Bộ lọc')
