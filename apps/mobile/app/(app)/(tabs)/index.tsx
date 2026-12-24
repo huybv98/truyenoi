@@ -3,6 +3,7 @@ import { useScrollToTop } from 'expo-router'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View, type ListViewToken } from 'react-native'
 import { qk } from '@/api/queries'
+import { GenreSheet } from '@/home/GenreSheet'
 import { HomeSkeleton } from '@/home/HomeSkeleton'
 import { homeSections, type Section } from '@/home/sections'
 import { useHomeFeed } from '@/home/use-home-feed'
@@ -12,6 +13,18 @@ import { GUTTER } from '@/theme/tokens'
 import { ErrorState } from '@/ui/ErrorState'
 
 export default function HomeScreen() {
+  // Up here: the quick links work while the page loads, and the sheet must not close when it has.
+  const [genres, setGenres] = useState(false)
+  const openGenres = useCallback(() => setGenres(true), [])
+  return (
+    <>
+      <Feed onOpenGenres={openGenres} />
+      <GenreSheet open={genres} onClose={() => setGenres(false)} />
+    </>
+  )
+}
+
+function Feed({ onOpenGenres }: { onOpenGenres: () => void }) {
   const { c } = useTheme()
   const { data: feed, dataUpdatedAt, errorUpdateCount, refetch } = useHomeFeed()
   const queries = useQueryClient()
@@ -21,11 +34,11 @@ export default function HomeScreen() {
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => setInView(viewableItems.map(({ key }) => key)), [])
   const list = useRef<FlatList<Section>>(null)
   useScrollToTop(list)
-  const sections = useMemo(() => feed && homeSections(feed, new Date(dataUpdatedAt)), [feed, dataUpdatedAt])
+  const sections = useMemo(() => feed && homeSections(feed, new Date(dataUpdatedAt), onOpenGenres), [feed, dataUpdatedAt, onOpenGenres])
 
   // Stays during a retry, which it reports itself.
   if (!sections && errorUpdateCount > 0) return <View style={styles.failed}><ErrorState onRetry={() => void refetch()} /></View>
-  if (!sections) return <HomeSkeleton />
+  if (!sections) return <HomeSkeleton onOpenGenres={onOpenGenres} />
 
   const pull = async () => {
     setPulled(true)

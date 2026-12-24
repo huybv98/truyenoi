@@ -1,4 +1,4 @@
-import { json, notices, on, stored } from '../server'
+import { count, json, notices, on, stored } from '../server'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library'
@@ -7,7 +7,7 @@ import { FlatList } from 'react-native'
 import { API_URL } from '@/api/url'
 import { openHref } from '@/nav/href'
 import { SubHeader } from '@/nav/SubHeader'
-import { settle } from '../lists'
+import { leaveApp, settle } from '../lists'
 
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })) }))
 
@@ -78,6 +78,34 @@ describe('thanh trên', () => {
     await act(async () => router.back())
     await settle()
     expect(screen.getByRole('button', { name: 'Thông báo, 2 chưa đọc' })).toBeOnTheScreen()
+  })
+
+  describe('quay lại app', () => {
+    const NOTICES = 'GET /api/v1/me/notifications'
+
+    it('hơn 60 giây thì số trên chuông mới lại, sớm hơn thì không', async () => {
+      await open()
+      on(NOTICES, () => json(notices(2)))
+      await leaveApp(50_000)
+      expect(count(NOTICES)).toBe(1)
+      await leaveApp(15_000)
+      expect(count(NOTICES)).toBe(2)
+      expect(screen.getByRole('button', { name: 'Thông báo, 2 chưa đọc' })).toBeOnTheScreen()
+    })
+
+    it('chuông của màn đang mở lo việc đó: một lời gọi, dù chuông của trang chủ còn ở dưới', async () => {
+      await open()
+      await go('/truyen/a')
+      await leaveApp(3600_000)
+      expect(count(NOTICES)).toBe(2)
+    })
+
+    it('màn đang mở không có chuông: chưa tải', async () => {
+      await open()
+      await go('/thong-bao')
+      await leaveApp(3600_000)
+      expect(count(NOTICES)).toBe(1)
+    })
   })
 
   it('kính lúp mở Khám phá; nút sáng/tối đổi giao diện và nói đang ở chế độ nào', async () => {

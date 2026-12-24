@@ -4,13 +4,15 @@ import { api } from './client'
 import { useRefetchOnFocus } from './focus'
 import { qk } from './queries'
 
+const MINUTE = 60_000
+
 /** The number on the bell. */
 export function useUnread(): number {
   const { data } = useQuery({
     queryKey: qk.notifications,
     queryFn: ({ signal }) => api('/api/v1/me/notifications', notificationPageSchema, { signal }),
-    staleTime: 60_000,
+    staleTime: MINUTE,
   })
-  useRefetchOnFocus(qk.notifications)
+  useRefetchOnFocus(qk.notifications, MINUTE)
   return data?.unreadCount ?? 0
 }

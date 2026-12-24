@@ -6,12 +6,12 @@ import { Skeleton } from '@/ui/Skeleton'
 import { QuickLinks } from './QuickLinks'
 
 /** Same footprint as the top of the home screen. The quick links need no data, so they work already. */
-export function HomeSkeleton() {
+export function HomeSkeleton({ onOpenGenres }: { onOpenGenres: () => void }) {
   const width = railCardWidth(useWindowDimensions().width)
   return (
     <View style={styles.page}>
       <View accessible accessibilityLabel="Đang tải"><Skeleton style={styles.hero} /></View>
-      <QuickLinks />
+      <QuickLinks onOpenGenres={onOpenGenres} />
       {['a', 'b'].map((section) => (
         <View key={section} aria-hidden>
           <Skeleton style={styles.title} />

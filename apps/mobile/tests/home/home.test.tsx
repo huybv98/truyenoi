@@ -4,7 +4,7 @@ import { listHref } from '@truyenoi/api/story-query'
 import { router } from 'expo-router'
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library'
 import { FlatList } from 'react-native'
-import { layOut, settle } from '../lists'
+import { appState, layOut, leaveApp, settle } from '../lists'
 import home from '../../../../contracts/home.json'
 
 const HOME = 'GET /api/v1/home'
@@ -136,6 +136,21 @@ describe('mỗi khối nói và dẫn tới đúng như web', () => {
 })
 
 describe('tải và tải lại', () => {
+  it.each([
+    ['tải xong', () => json(home), () => screen.findByRole('header', { name: 'Đang đọc' })],
+    ['tải hỏng', () => json({}, 400), () => screen.findByRole('button', { name: 'Thử lại' })],
+  ])('mở bảng Thể loại lúc trang chủ còn đang tải: %s thì bảng vẫn mở và chọn được', async (_, result, shown) => {
+    await stored('minhan')
+    const slow = hold(HOME)
+    app = await renderRouter('./app')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Thể loại' }))
+    await screen.findByRole('link', { name: 'Tiên hiệp' })
+    await act(async () => slow(result()))
+    await shown()
+    await fireEvent.press(screen.getByRole('link', { name: 'Tiên hiệp' }))
+    expect(app.getPathnameWithParams()).toBe('/kham-pha?genres=tien-hiep')
+  })
+
   it('đang tải: khung chờ, lối tắt dùng được ngay; lỗi: Thử lại; tải được thì hiện', async () => {
     await stored('minhan')
     const slow = hold(HOME)
@@ -162,6 +177,34 @@ describe('tải và tải lại', () => {
     await leaveAndReturn(15_000)
     expect(count(HOME)).toBe(2)
     expect(titles()).toEqual(['Mới cập nhật'])
+  })
+
+  it('quay lại app: hơn 60 giây thì tải lại trang chủ, sớm hơn thì không; dữ liệu khác không tải lại', async () => {
+    await open()
+    await leaveApp(50_000)
+    expect(count(HOME)).toBe(1)
+    answer({ updated: home.updated })
+    await leaveApp(15_000)
+    expect(count(HOME)).toBe(2)
+    expect(titles()).toEqual(['Mới cập nhật'])
+    // Read for an hour, then put away until the next morning: leaving loads nothing.
+    jest.setSystemTime(Date.now() + 3600_000)
+    await appState('background')
+    await settle()
+    expect(count(HOME)).toBe(2)
+    await leaveApp(9 * 3600_000)
+    expect(count(HOME)).toBe(3)
+    expect([count('GET /api/v1/genres'), count('GET /api/v1/me')]).toEqual([1, 1])
+  })
+
+  it.each(['/thong-bao', '/toi'])('quay lại app khi đang mở %s: trang chủ chưa tải, về tới nó mới tải', async (other) => {
+    await open()
+    await act(async () => router.navigate(other as '/toi'))
+    await leaveApp(3600_000)
+    expect(count(HOME)).toBe(1)
+    await act(async () => router.back())
+    await settle()
+    expect(count(HOME)).toBe(2)
   })
 
   it('kéo xuống: tải lại trang chủ và số trên chuông', async () => {

@@ -7,10 +7,12 @@ import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
 
-/** The home screen's data: loaded again on return after a minute. A failed reload keeps the old data and says so. */
+const MINUTE = 60_000
+
+/** The home screen's data: loaded again on return, to the screen or to the app, after a minute. A failed reload keeps the old data and says so. */
 export function useHomeFeed() {
-  const feed = useQuery({ queryKey: qk.home, queryFn: ({ signal }) => api('/api/v1/home', homeFeedSchema, { signal }), staleTime: 60_000 })
-  useRefetchOnFocus(qk.home)
+  const feed = useQuery({ queryKey: qk.home, queryFn: ({ signal }) => api('/api/v1/home', homeFeedSchema, { signal }), staleTime: MINUTE })
+  useRefetchOnFocus(qk.home, MINUTE)
 
   const toast = useToast()
   const navigation = useNavigation()

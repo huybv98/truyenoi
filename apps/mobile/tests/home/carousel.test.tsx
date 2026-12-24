@@ -3,13 +3,13 @@ import type { HomeFeed } from '@truyenoi/api/types'
 import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { useState, type ReactElement } from 'react'
-import { AccessibilityInfo, AppState, Dimensions, FlatList } from 'react-native'
+import { AccessibilityInfo, Dimensions, FlatList } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { HeroCarousel } from '@/story/HeroCarousel'
 import { Rail, railCardWidth } from '@/story/Rail'
 import { Button } from '@/ui/Button'
 import { Text } from '@/ui/Text'
-import { settle } from '../lists'
+import { appState, settle } from '../lists'
 import { Wrapper } from '../ui/wrapper'
 import home from '../../../../contracts/home.json'
 
@@ -40,9 +40,6 @@ const list = () => {
   return node
 }
 const swipeTo = (x: number) => fireEvent(list(), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x, y: 0 } } })
-const appState = (state: 'active' | 'inactive' | 'background') => act(async () => {
-  for (const [, handler] of jest.mocked(AppState.addEventListener).mock.calls) handler(state)
-})
 
 beforeEach(() => { jest.clearAllMocks(); reducedMotion.mockReturnValue(false) })
 

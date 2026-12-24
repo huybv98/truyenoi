@@ -1,4 +1,5 @@
 import { act, fireEvent, type screen } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 
 type Node = ReturnType<typeof screen.getByText>
 const views = (node: Node) => node.children.filter((child) => typeof child !== 'string')
@@ -6,6 +7,20 @@ const views = (node: Node) => node.children.filter((child) => typeof child !== '
 /** Lets waiting timers, answers and renders run for `ms`. In steps: React renders between them, and a timer set by a render counts. */
 export async function settle(ms = 0): Promise<void> {
   for (let left = ms; left >= 0; left -= 500) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(left, 500)) })
+}
+
+/** The phone tells whoever still listens that the app went to the back or came to the front. */
+export const appState = (state: AppStateStatus) => act(async () => {
+  const { calls, results } = jest.mocked(AppState.addEventListener).mock
+  calls.forEach(([, handler], i) => { if (jest.mocked((results[i].value as { remove(): void }).remove).mock.calls.length === 0) handler(state) })
+})
+
+/** Leaves the app for `ms` and comes back. Meanwhile the clock runs but no timer does, as on a phone. */
+export async function leaveApp(ms: number): Promise<void> {
+  await appState('background')
+  jest.setSystemTime(Date.now() + ms)
+  await appState('active')
+  await settle()
 }
 
 /**

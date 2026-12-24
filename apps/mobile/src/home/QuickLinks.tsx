@@ -4,13 +4,11 @@ import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle'
 import { GlobeIcon } from 'phosphor-react-native/src/icons/Globe'
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour'
 import { TrophyIcon } from 'phosphor-react-native/src/icons/Trophy'
-import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
-import { GenreSheet } from './GenreSheet'
 
 const LINKS = [
   { href: listHref('rank'), label: 'Xếp hạng', icon: TrophyIcon },
@@ -19,13 +17,11 @@ const LINKS = [
 ]
 
 /** There is no Explore tab, so these are the way into its lists. */
-export function QuickLinks() {
-  const [open, setOpen] = useState(false)
+export function QuickLinks({ onOpenGenres }: { onOpenGenres: () => void }) {
   return (
     <View style={styles.row}>
       {LINKS.map(({ href, label, icon }) => <Cell key={label} role="link" label={label} icon={icon} onPress={() => openHref(href)} />)}
-      <Cell role="button" label="Thể loại" icon={SquaresFourIcon} onPress={() => setOpen(true)} />
-      <GenreSheet open={open} onClose={() => setOpen(false)} />
+      <Cell role="button" label="Thể loại" icon={SquaresFourIcon} onPress={onOpenGenres} />
     </View>
   )
 }

@@ -15,13 +15,13 @@ import { RecentComments } from './RecentComments'
 export interface Section { key: string; title?: string; href?: string; body(visible: boolean): ReactElement }
 
 /** The blocks of the home screen in the web's order, without the empty ones. */
-export function homeSections(feed: HomeFeed, now: Date): Section[] {
+export function homeSections(feed: HomeFeed, now: Date, onOpenGenres: () => void): Section[] {
   const rail = (key: string, title: string, href: string, stories: StorySummary[], card: (s: StorySummary) => ReactElement) =>
     stories.length > 0 && { key, title, href, body: (visible: boolean) => <Rail data={stories} keyOf={(s) => s.id} renderItem={card} visible={visible} /> }
   const { hero, continueReading, updated, recentComments } = feed
   return [
     hero.length > 0 && { key: 'hero', body: (visible: boolean) => <HeroCarousel stories={hero} visible={visible} /> },
-    { key: 'links', body: () => <QuickLinks /> },
+    { key: 'links', body: () => <QuickLinks onOpenGenres={onOpenGenres} /> },
     continueReading.length > 0 && {
       key: 'reading', title: 'Đang đọc', href: '/tu-truyen',
       body: (visible: boolean) => <Rail data={continueReading} keyOf={(r) => r.story.id} renderItem={(r) => <ReadingCard {...r} />} visible={visible} />,
