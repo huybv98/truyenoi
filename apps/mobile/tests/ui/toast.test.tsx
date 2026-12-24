@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native'
 import { Button } from '@/ui/Button'
 import { Sheet } from '@/ui/Sheet'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
@@ -58,4 +58,20 @@ it('toast nằm trong Sheet đang mở, về lại màn khi Sheet đóng, không
   await fireEvent(modalOf(screen.getByLabelText('Bảng'))!, 'requestClose')
   expect(modalOf(screen.getByText(TOAST_FAILED))).toBeNull()
   expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledTimes(1)
+})
+
+it('toast trong Sheet nằm sát mép trên màn hình, không che nút ở chân bảng; ngoài Sheet nằm trên thanh tab', async () => {
+  // The Wrapper's phone has 24 above and below.
+  const place = (): ViewStyle => {
+    for (let node = screen.getByText('Đã lưu').parent; node; node = node.parent) {
+      const style = StyleSheet.flatten(node.props.style as ViewStyle | undefined)
+      if (style?.justifyContent?.startsWith('flex-')) return style
+    }
+    throw new Error('the toast stands in no list')
+  }
+  await act(() => toast('Đã lưu'))
+  expect(place()).toMatchObject({ justifyContent: 'flex-end', paddingBottom: 104 })
+  await fireEvent.press(screen.getByText('Mở'))
+  expect(place()).toMatchObject({ justifyContent: 'flex-start', paddingTop: 32 })
+  expect(place().paddingBottom).toBeUndefined()
 })

@@ -3,7 +3,7 @@ import { ExclamationMarkIcon } from 'phosphor-react-native/src/icons/Exclamation
 import { XIcon } from 'phosphor-react-native/src/icons/X'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AccessibilityInfo, KeyboardAvoidingView, StyleSheet, View } from 'react-native'
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated'
+import Animated, { FadeInDown, FadeInUp, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/ThemeProvider'
 import { GUTTER, RADIUS } from '@/theme/tokens'
@@ -23,7 +23,7 @@ type Host = (id: string) => () => void
 
 // Outside a provider (isolated component tests) toasts are a no-op.
 const ShowContext = createContext<Show>(() => {})
-const ListContext = createContext<{ list: ReactNode; top: string | undefined; addHost: Host } | null>(null)
+const ListContext = createContext<{ items: Item[]; dismiss: (id: number) => void; top: string | undefined; addHost: Host } | null>(null)
 
 export function useToast(): Show {
   return useContext(ShowContext)
@@ -47,13 +47,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const top = hosts.at(-1)
-  const list = useMemo(() => <ToastList items={items} onClose={dismiss} />, [items, dismiss])
-  const value = useMemo(() => ({ list, top, addHost }), [list, top, addHost])
+  const value = useMemo(() => ({ items, dismiss, top, addHost }), [items, dismiss, top, addHost])
   return (
     <ShowContext.Provider value={show}>
       <ListContext.Provider value={value}>
         {children}
-        {top === undefined && list}
+        {top === undefined && <ToastList items={items} onClose={dismiss} />}
       </ListContext.Provider>
     </ShowContext.Provider>
   )
@@ -65,20 +64,20 @@ export function ToastHost() {
   const context = useContext(ListContext)
   const addHost = context?.addHost
   useEffect(() => addHost?.(id), [addHost, id])
-  return context?.top === id ? context.list : null
+  return context?.top === id ? <ToastList inSheet items={context.items} onClose={context.dismiss} /> : null
 }
 
-function ToastList({ items, onClose }: { items: Item[]; onClose: (id: number) => void }) {
+function ToastList({ inSheet = false, items, onClose }: { inSheet?: boolean; items: Item[]; onClose: (id: number) => void }) {
   const { c, dark, shadow } = useTheme()
-  const { bottom } = useSafeAreaInsets()
+  const { top, bottom } = useSafeAreaInsets()
   return (
     <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {/* 80: above the tab bar, as on the web. */}
-      <View pointerEvents="box-none" style={[styles.list, { paddingBottom: 80 + bottom }]}>
+      {/* 80: above the tab bar, as on the web. A sheet has its buttons down there, so its toasts stand at the top of the screen. */}
+      <View pointerEvents="box-none" style={[styles.list, inSheet ? { justifyContent: 'flex-start', paddingTop: 8 + top } : { justifyContent: 'flex-end', paddingBottom: 80 + bottom }]}>
         {items.map((t) => (
           <Animated.View
             key={t.id}
-            entering={FadeInDown}
+            entering={inSheet ? FadeInUp : FadeInDown}
             exiting={FadeOut}
             style={[styles.toast, { backgroundColor: dark ? c.sf2 : c.sf, borderColor: c.bd, ...shadow(2) }]}
           >
@@ -95,7 +94,7 @@ function ToastList({ items, onClose }: { items: Item[]; onClose: (id: number) =>
 }
 
 const styles = StyleSheet.create({
-  list: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: GUTTER },
+  list: { flex: 1, alignItems: 'center', gap: 8, paddingHorizontal: GUTTER },
   toast: { width: '100%', maxWidth: 340, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 14, paddingRight: 8, borderRadius: RADIUS.xl, borderWidth: 1 },
   icon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 13.5, lineHeight: 20, letterSpacing: -0.135, fontWeight: 600 },
