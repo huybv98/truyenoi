@@ -25,8 +25,11 @@ let last = { href: '', at: 0 }
 // The next person's first tap is not this one's second.
 onSignOut(() => { last = { href: '', at: 0 } })
 
-/** Opens a link from the server, on the right screen or in the browser; a link that is not ours does nothing. */
-export function openHref(href: string): void {
+/**
+ * Opens a link from the server, on the right screen or in the browser; a link that is not ours does nothing.
+ * With 'replace' the new screen takes the place of the open one, so that going back skips that one.
+ */
+export function openHref(href: string, how: 'push' | 'replace' = 'push'): void {
   const to = resolveHref(href)
   if (!to) return
   // A quick double tap must not open it twice: each load of a chapter counts as a read.
@@ -36,5 +39,5 @@ export function openHref(href: string): void {
   if (to.kind === 'web') void openBrowserAsync(to.url).catch(() => {})
   // The tabs are there already, below the open screen: go back to them instead of putting a second set on top.
   else if (TABS.includes(to.path.split(/[?#]/, 1)[0])) router.dismissTo(to.path as Href)
-  else router.push(to.path as Href)
+  else router[how](to.path as Href)
 }

@@ -15,6 +15,10 @@ export const qk = {
   library: ['library'],
   notifications: ['notifications'],
   explore: (query: StoryQuery) => ['explore', query],
+  /** How many stories match, without the stories. */
+  storyCount: (query: StoryQuery) => ['story-count', query],
+  authors: (q: string) => ['authors', q],
+  search: (q: string) => ['search', q],
   me: ['me'],
   blocks: ['blocks'],
 } as const

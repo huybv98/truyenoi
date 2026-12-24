@@ -7,6 +7,7 @@ import { FlatList } from 'react-native'
 import { API_URL } from '@/api/url'
 import { openHref } from '@/nav/href'
 import { SubHeader } from '@/nav/SubHeader'
+import { depth } from '../depth'
 import { leaveApp, settle } from '../lists'
 
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })) }))
@@ -20,13 +21,6 @@ const open = async (initialUrl = '/') => {
 }
 const go = (href: string) => act(async () => openHref(href))
 const press = (role: 'tab' | 'button' | 'link', name: string) => fireEvent.press(screen.getByRole(role, { name }))
-/** How many screens lie on top of the first one. */
-function depth(): number {
-  let above = 0
-  type State = ReturnType<typeof app.getRouterState>
-  for (let state = app.getRouterState(); state; state = state.routes[state.index ?? 0].state as State) if (state.type === 'stack') above += state.routes.length - 1
-  return above
-}
 
 describe('thanh dưới', () => {
   it('năm mục như web, đúng thứ tự, mục đang mở được đánh dấu', async () => {
@@ -108,7 +102,7 @@ describe('thanh trên', () => {
     })
   })
 
-  it('kính lúp mở Khám phá; nút sáng/tối đổi giao diện và nói đang ở chế độ nào', async () => {
+  it('kính lúp mở màn tìm kiếm; nút sáng/tối đổi giao diện và nói đang ở chế độ nào', async () => {
     await open()
     const toggle = () => screen.getByRole('button', { name: 'Đổi sáng / tối' })
     const before = toggle().props.accessibilityState as { selected: boolean }
@@ -117,7 +111,7 @@ describe('thanh trên', () => {
     await fireEvent.press(toggle())
     expect(toggle().props.accessibilityState).toMatchObject({ selected: before.selected })
     await press('button', 'Tìm kiếm')
-    expect(screen).toHavePathname('/kham-pha')
+    expect(screen).toHavePathname('/tim-kiem')
   })
 
   it('màn con: "‹ tên" quay lại; mở thẳng từ ngoài thì về trang chủ', async () => {
@@ -141,7 +135,7 @@ describe('openHref', () => {
     await go('/truyen/a?mode=listen')
     await go('/truyen/a?mode=listen')
     expect(app.getPathnameWithParams()).toBe('/truyen/a?mode=listen')
-    expect(depth()).toBe(1)
+    expect(depth(app)).toBe(1)
     await act(async () => router.back())
     expect(screen).toHavePathname('/')
     await settle(600)
@@ -153,7 +147,7 @@ describe('openHref', () => {
     await open()
     await go('/truyen/a')
     await go('/truyen/b')
-    expect(depth()).toBe(2)
+    expect(depth(app)).toBe(2)
     await act(async () => router.back())
     expect(screen).toHavePathname('/truyen/a')
   })
@@ -163,12 +157,12 @@ describe('openHref', () => {
     await go('/truyen/a')
     await go('/tu-truyen')
     expect(screen).toHavePathname('/tu-truyen')
-    expect(depth()).toBe(0)
+    expect(depth(app)).toBe(0)
     await go('/')
     expect(screen).toHavePathname('/')
     await go('/toi')
     expect(screen).toHavePathname('/toi')
-    expect(depth()).toBe(0)
+    expect(depth(app)).toBe(0)
   })
 
   it('đường dẫn của một tab khi app mở thẳng ở truyện: có bộ tab, đúng mục', async () => {

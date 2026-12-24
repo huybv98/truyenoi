@@ -11,7 +11,7 @@ module.exports = {
   setupFiles: ['./tests/setup.js'],
   // Icons are imported as source files, which Jest does not compile inside node_modules; this is the compiled copy.
   moduleNameMapper: { '^phosphor-react-native/src/icons/(.*)$': '<rootDir>/node_modules/phosphor-react-native/lib/commonjs/icons/$1' },
-  // Better Auth and what it is made of are published as ES modules only.
+  // Better Auth, what it is made of, and FlashList are published as ES modules only.
   transform: { '\\.mjs$': preset.transform['\\.[jt]sx?$'] },
-  transformIgnorePatterns: [packages.replace('(?!(', '(?!(better-auth|@better-auth|@better-fetch|nanostores|defu|'), ...ignored],
+  transformIgnorePatterns: [packages.replace('(?!(', '(?!(better-auth|@better-auth|@better-fetch|nanostores|defu|@shopify/flash-list|'), ...ignored],
 }

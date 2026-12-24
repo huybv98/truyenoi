@@ -14,7 +14,8 @@ export function Chip({ selected, removable, onPress, children }: { selected?: bo
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={removable ? `Bỏ ${children}` : undefined}
-      accessibilityState={{ selected }}
+      // One to take away is not a choice that is on or off; there `selected` is only the look.
+      accessibilityState={{ selected: removable ? undefined : selected }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
@@ -29,7 +30,7 @@ export function Chip({ selected, removable, onPress, children }: { selected?: bo
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
-  label: { fontWeight: 600 },
+  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
+  label: { flexShrink: 1, fontWeight: 600 },
   pressed: { transform: [{ scale: 0.96 }] },
 })

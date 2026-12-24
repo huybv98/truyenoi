@@ -1,6 +1,6 @@
 // First, so that its cleanup unmounts the screens before the one below signs out.
 import '@testing-library/react-native'
-import type { HomeFeed, Me } from '@truyenoi/api/types'
+import type { HomeFeed, Me, StorySummary } from '@truyenoi/api/types'
 import * as SecureStore from 'expo-secure-store'
 import { RENEWED_KEY, signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
@@ -16,6 +16,20 @@ export const BINH = person('binh', 'Bình')
 /** What the home screen asks for, unless a test answers itself: nothing to read, nothing new. */
 export const FEED: HomeFeed = { hero: [], editorPicks: [], updated: [], recentComments: [], newNovels: [], newComics: [], newAudio: [], continueReading: [] }
 export const notices = (unreadCount: number) => ({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false, unreadCount })
+
+/** Story number `n` of a list. */
+export const story = (n: number, own: Partial<StorySummary> = {}): StorySummary => ({
+  id: `s${n}`, slug: `truyen-${n}`, title: `Truyện ${n}`, type: 'text', status: 'ongoing', coverUrl: `/bia-${n}.webp`, author: { id: 'a1', name: 'Lăng Vân' },
+  genres: [{ slug: 'tien-hiep', name: 'Tiên hiệp' }], chapterCount: 10, views: 1000, followers: 5, rating: 4.5, ratingCount: 3, hasAudio: false, translated: false,
+  editorPick: false, adult: false, summary: `Tóm tắt ${n}`, createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', ...own,
+})
+export const stories = (count: number, from = 1): StorySummary[] => Array.from({ length: count }, (_, i) => story(from + i))
+/** Answers with the page of `all` that the request asks for, as the server does. */
+export const pageOf = (all: object[]) => ({ url }: { url: string }): Response => {
+  const asked = new URL(url).searchParams
+  const [page, pageSize] = [Number(asked.get('page') ?? 1), Number(asked.get('pageSize') ?? 20)]
+  return json({ items: all.slice((page - 1) * pageSize, page * pageSize), page, pageSize, total: all.length, hasMore: page * pageSize < all.length })
+}
 
 export const requests: Req[] = []
 const routes = new Map<string, (req: Req) => Answer>()
@@ -79,6 +93,8 @@ beforeEach(() => {
   on('GET /api/v1/home', () => json(FEED))
   on('GET /api/v1/genres', () => json([{ slug: 'tien-hiep', name: 'Tiên hiệp' }]))
   on('GET /api/v1/me/notifications', () => json(notices(0)))
+  on('GET /api/v1/stories', pageOf([]))
+  on('GET /api/v1/authors', () => json([]))
   online()
 })
 

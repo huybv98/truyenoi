@@ -11,7 +11,14 @@ import { Button } from './Button'
 import { Text } from './Text'
 import { ToastHost } from './Toast'
 
-type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode }
+type Props = {
+  open: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+  /** Stays in sight below the content while that scrolls. */
+  footer?: ReactNode
+}
 
 /** Bottom sheet: closes with Back, a tap outside, the X button, or by dragging its header down. */
 export function Sheet({ open, ...panel }: Props) {
@@ -27,7 +34,7 @@ export function Sheet({ open, ...panel }: Props) {
   )
 }
 
-function Panel({ title, onClose, children }: Omit<Props, 'open'>) {
+function Panel({ title, onClose, children, footer }: Omit<Props, 'open'>) {
   const { c, shadow } = useTheme()
   const { top, bottom } = useSafeAreaInsets()
   const { height } = useWindowDimensions()
@@ -63,9 +70,10 @@ function Panel({ title, onClose, children }: Omit<Props, 'open'>) {
             <Button variant="ghost" size="icon" icon={XIcon} accessibilityLabel="Đóng" onPress={onClose} />
           </View>
         </GestureDetector>
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: GUTTER + bottom }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: GUTTER + (footer ? 0 : bottom) }}>
           {children}
         </ScrollView>
+        {footer && <View style={[styles.footer, { paddingBottom: 8 + bottom }]}>{footer}</View>}
       </Animated.View>
     </KeyboardAvoidingView>
   )
@@ -78,4 +86,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: GUTTER, paddingRight: 12, paddingTop: 12, paddingBottom: 8 },
   title: { flex: 1, fontWeight: 700 },
   scroll: { flexGrow: 0 },
+  footer: { paddingTop: 8, paddingHorizontal: GUTTER },
 })

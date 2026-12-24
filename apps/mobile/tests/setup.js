@@ -1,6 +1,8 @@
 // Native modules that do not exist in Jest. Everything else runs for real.
 require('react-native-gesture-handler/jestSetup')
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'))
+// Jest has no layout: a FlashList is 400 x 900 and each of its items 100 x 100.
+require('@shopify/flash-list/jestSetup')
 
 jest.mock('expo-sqlite/kv-store', () => {
   const rows = new Map()

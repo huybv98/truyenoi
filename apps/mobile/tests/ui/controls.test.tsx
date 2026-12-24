@@ -22,8 +22,9 @@ it('Button: đang bận hoặc bị khóa thì không bấm được và trình 
 })
 
 it('Chip bỏ được đọc là "Bỏ …"; chip chọn được báo đang chọn', async () => {
-  await render(<><Chip removable onPress={() => {}}>Tiên hiệp</Chip><Chip selected onPress={() => {}}>Mới nhất</Chip></>, { wrapper: Wrapper })
-  expect(screen.getByRole('button', { name: 'Bỏ Tiên hiệp' })).toBeOnTheScreen()
+  await render(<><Chip selected removable onPress={() => {}}>Tiên hiệp</Chip><Chip selected onPress={() => {}}>Mới nhất</Chip></>, { wrapper: Wrapper })
+  // It only looks chosen: "Bỏ Tiên hiệp, đang chọn" would say the opposite of what a tap does.
+  expect(screen.getByRole('button', { name: 'Bỏ Tiên hiệp' })).not.toBeSelected()
   expect(screen.getByRole('button', { name: 'Mới nhất' })).toBeSelected()
 })
 
@@ -35,6 +36,12 @@ it('Input: nhãn gắn với ô, lỗi hiện dưới ô và được đọc', a
   expect(screen.getByText('Email không hợp lệ.')).toBeOnTheScreen()
   expect(screen.getByLabelText('Email')).toHaveProp('accessibilityHint', 'Email không hợp lệ.')
   expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Email không hợp lệ.')
+})
+
+it('Input: nhãn ẩn vẫn được đọc', async () => {
+  await render(<Input label="Tìm theo từ khóa" labelHidden />, { wrapper: Wrapper })
+  expect(screen.getByLabelText('Tìm theo từ khóa')).toBeOnTheScreen()
+  expect(screen.queryByText('Tìm theo từ khóa')).toBeNull()
 })
 
 it('ErrorState: Thử lại gọi một lần, đang kết nối thì khóa, còn lỗi thì báo', async () => {

@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import type { Icon } from 'phosphor-react-native'
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell'
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass'
@@ -21,7 +22,8 @@ export function HeaderBar({ children }: { children: ReactNode }) {
     <View style={[styles.bar, { paddingTop: 6 + top, backgroundColor: c.sf, borderColor: c.bd }]}>
       <View style={styles.left}>{children}</View>
       <View style={styles.actions}>
-        <Action icon={MagnifyingGlassIcon} label="Tìm kiếm" onPress={() => openHref('/kham-pha')} />
+        {/* Not openHref: the web has no such address. `navigate` opens it once, however often it is tapped. */}
+        <Action icon={MagnifyingGlassIcon} label="Tìm kiếm" onPress={() => router.navigate('/tim-kiem')} />
         <Action icon={dark ? SunIcon : MoonIcon} label="Đổi sáng / tối" selected={dark} onPress={() => setPref(dark ? 'light' : 'dark')} />
         <Action icon={BellIcon} label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} onPress={() => openHref('/thong-bao')}>
           {unread > 0 && (
