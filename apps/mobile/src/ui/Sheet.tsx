@@ -1,0 +1,81 @@
+import { XIcon } from 'phosphor-react-native/src/icons/X'
+import { useEffect, type ReactNode } from 'react'
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
+import { useTheme } from '@/theme/ThemeProvider'
+import { GUTTER, RADIUS, SCRIM } from '@/theme/tokens'
+import { Button } from './Button'
+import { Text } from './Text'
+import { ToastHost } from './Toast'
+
+type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode }
+
+/** Bottom sheet: closes with Back, a tap outside, the X button, or by dragging its header down. */
+export function Sheet({ open, ...panel }: Props) {
+  const reduced = useReducedMotion()
+  return (
+    <Modal visible={open} transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={panel.onClose}>
+      <GestureHandlerRootView style={styles.fill}>
+        <Panel {...panel} />
+        {/* iOS keeps the content until the window has faded; by then the toasts are back on the screen below. */}
+        {open && <ToastHost />}
+      </GestureHandlerRootView>
+    </Modal>
+  )
+}
+
+function Panel({ title, onClose, children }: Omit<Props, 'open'>) {
+  const { c, shadow } = useTheme()
+  const { top, bottom } = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+
+  // Rises its last 40px while the window fades in, as on the web. withTiming jumps to the end under reduced motion.
+  const y = useSharedValue(40)
+  useEffect(() => y.set(withTiming(0, { duration: 200 })), [y])
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }))
+
+  const drag = usePanGesture({
+    testID: 'sheet-drag',
+    onUpdate: (e) => { y.set(Math.max(0, e.translationY)) },
+    onDeactivate: (e) => {
+      const close = e.translationY > 80 || (e.translationY > 0 && e.velocityY > 600)
+      if (close) scheduleOnRN(onClose)
+      // The owner may refuse to close (unsent text): come back when the sheet is still here after the fade.
+      y.set(withDelay(close ? 400 : 0, withTiming(0, { duration: 200 })))
+    },
+  })
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, styles.bottom, { paddingTop: top }]}>
+      <Pressable testID="sheet-backdrop" aria-hidden onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: SCRIM }]} />
+      <Animated.View
+        role="dialog"
+        accessibilityLabel={title}
+        accessibilityViewIsModal
+        style={[styles.panel, { maxHeight: height * 0.85, backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }, moved]}
+      >
+        <GestureDetector gesture={drag}>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            <Button variant="ghost" size="icon" icon={XIcon} accessibilityLabel="Đóng" onPress={onClose} />
+          </View>
+        </GestureDetector>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: GUTTER + bottom }}>
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </KeyboardAvoidingView>
+  )
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bottom: { justifyContent: 'flex-end' },
+  panel: { flexShrink: 1, borderTopWidth: 1, borderTopLeftRadius: RADIUS['3xl'], borderTopRightRadius: RADIUS['3xl'] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: GUTTER, paddingRight: 12, paddingTop: 12, paddingBottom: 8 },
+  title: { flex: 1, fontWeight: 700 },
+  scroll: { flexGrow: 0 },
+})
