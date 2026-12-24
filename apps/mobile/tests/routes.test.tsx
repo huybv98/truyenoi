@@ -51,7 +51,7 @@ describe('một màn bất kỳ trong (app), không khai báo ở đâu', () => 
     useEffect(() => { opened(); return closed }, [])
     return <Button onPress={() => { toast('Đã lưu'); void signOut() }}>Ra</Button>
   }
-  const open = () => renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]': Story } }, { initialUrl: '/truyen/x' })
+  const open = () => renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]/index': Story } }, { initialUrl: '/truyen/x' })
   const atSignIn = async () => {
     await screen.findByRole('header', { name: 'Đăng nhập' })
     expect(screen).toHavePathname('/dang-nhap')

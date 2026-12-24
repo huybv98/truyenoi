@@ -17,7 +17,7 @@ async function open() {
   on(STORIES, () => json({ items: FOUND, page: 1, pageSize: 6, total: 6, hasMore: false }))
   on(AUTHORS, () => json(WRITERS))
   // What the story screen shows is not asked here, only that a story opens in its place.
-  app = await renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]': () => null } })
+  app = await renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]/index': () => null } })
   await settle(100)
   await fireEvent.press(screen.getByRole('button', { name: 'Tìm kiếm' }))
   await settle(100)

@@ -174,6 +174,8 @@ export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({
 // The service checks the time itself, so a bad value gets the same Vietnamese message as the form.
 export const scheduleInputSchema = z.object({ at: z.string() })
 
+/** For answers without a body (204). */
+export const noContentSchema = z.undefined()
 export const followResultSchema = z.object({ following: z.boolean() })
 export const likeResultSchema = z.object({ likes: z.number(), likedByViewer: z.boolean() })
 export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uploadUrl: z.string(), key: z.string(), expiresAt: z.string() })

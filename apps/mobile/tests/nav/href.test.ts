@@ -7,7 +7,7 @@ const web = (path: string) => ({ kind: 'web', url: `${API_URL}${path}` })
 
 it('resolveHref: /truyen/a, /truyen/a/chuong/3, /truyen/a/binh-luan, /thong-bao, /tu-truyen là app', () => {
   for (const path of [
-    '/truyen/a', '/truyen/a/chuong/3', '/truyen/a/binh-luan', '/thong-bao', '/tu-truyen',
+    '/truyen/a', '/truyen/a/chuong/3', '/truyen/a/binh-luan', '/truyen/a/danh-gia', '/thong-bao', '/tu-truyen',
     '/', '/kham-pha', '/truyen/kiem-tam-van-dao-2/nghe/12', '/truyen-tranh', '/truyen-audio', '/toi', '/toi/ho-so', '/toi/da-chan', '/toi/xoa-tai-khoan',
   ]) expect(resolveHref(path)).toEqual(app(path))
 })

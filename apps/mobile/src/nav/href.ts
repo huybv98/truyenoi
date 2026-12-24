@@ -5,7 +5,7 @@ import { API_URL } from '@/api/url'
 
 const TABS = ['/', '/truyen-tranh', '/truyen-audio', '/tu-truyen', '/toi']
 /** The other screens in app/(app). Keep it in step with that folder: what is not here opens the web page. */
-const SCREENS = /^\/(kham-pha|thong-bao|toi\/(ho-so|da-chan|xoa-tai-khoan)|truyen\/[\w-]+(\/binh-luan|\/(chuong|nghe)\/\d+)?)$/
+const SCREENS = /^\/(kham-pha|thong-bao|toi\/(ho-so|da-chan|xoa-tai-khoan)|truyen\/[\w-]+(\/(binh-luan|danh-gia)|\/(chuong|nghe)\/\d+)?)$/
 
 const HOSTILE = /^(?!\/)|^\/\/|[\\\u0000-\u001f\u007f-\u009f]/
 

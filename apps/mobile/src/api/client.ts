@@ -26,3 +26,6 @@ export const api: typeof apiFetch = async (path, schema, init) => {
   if (session !== currentSession()) throw new ApiClientError(401, 'SESSION_ENDED', 'Phiên đăng nhập đã kết thúc')
   return answer
 }
+
+/** The call failed because its session is over. The sign-in screen says so already: no message on top of it. */
+export const sessionOver = (error: Error): boolean => error instanceof ApiClientError && error.status === 401

@@ -7,6 +7,9 @@ export const qk = {
   home: ['home'],
   genres: ['genres'],
   story: (slug: string) => ['story', slug],
+  related: (slug: string) => ['related', slug],
+  /** Stories to offer for an address that leads nowhere. */
+  similar: (words: string) => ['similar', words],
   chapters: (slug: string, page: number, sort: 'asc' | 'desc', q: string) => ['chapters', slug, page, sort, q],
   chapter: (slug: string, n: number) => ['chapter', slug, n],
   /** n is null for the comments on the story itself. */
