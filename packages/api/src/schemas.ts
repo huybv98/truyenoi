@@ -54,6 +54,8 @@ const stories = lenientArray(storySummarySchema)
 export const homeFeedSchema: z.ZodType<HomeFeed, unknown> = z.object({
   hero: lenientArray(z.object({ ...storySummaryShape, bannerUrl: z.string().nullable() })), editorPicks: stories, updated: stories,
   recentComments: lenientArray(recentCommentSchema), newNovels: stories, newComics: stories, newAudio: stories,
+  // Added 2026-12-24: the server sent it before the contract named it.
+  continueReading: lenientArray(z.object({ story: storySummarySchema, readChapter: z.number() })).default([]),
 })
 export const libraryItemSchema: z.ZodType<LibraryItem> = z.object({
   story: storySummarySchema, readChapter: z.number().nullable(), lastReadAt: z.string().nullable(), newChapters: z.number(),

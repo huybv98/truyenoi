@@ -5,7 +5,7 @@ import { queryStories } from './stories'
 import { isListed, toSummary } from './shared'
 
 // "Đọc tiếp" keeps 18+ stories the viewer read (their own choice); every other section follows showAdult.
-export async function getHomeFeed(viewerId: string | null, showAdult = false): Promise<HomeFeed & { continueReading: { story: StorySummary; readChapter: number }[] }> {
+export async function getHomeFeed(viewerId: string | null, showAdult = false): Promise<HomeFeed> {
   const repo = getRepo()
   const list = async (key: keyof typeof PRESETS, pageSize: number) => (await queryStories({ ...PRESETS[key].query, pageSize }, showAdult)).items
   const recent = await repo.listRecentComments(10, showAdult, viewerId)
@@ -19,7 +19,7 @@ export async function getHomeFeed(viewerId: string | null, showAdult = false): P
     const s = byId.get(c.storyId)
     if (s) recentComments.push({ id: c.id, userName: c.user.name, body: c.body, createdAt: c.createdAt, story: { slug: s.slug, title: s.title, coverUrl: s.coverUrl }, chapterN: c.chapterN })
   }
-  const continueReading: { story: StorySummary; readChapter: number }[] = []
+  const continueReading: HomeFeed['continueReading'] = []
   progress.sort((a, b) => b.progress.lastReadAt!.localeCompare(a.progress.lastReadAt!))
   for (const p of progress) {
     const s = byId.get(p.storyId)

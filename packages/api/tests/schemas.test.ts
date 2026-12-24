@@ -38,10 +38,14 @@ it('trang chủ: một truyện sai không làm mất khối; thiếu khối là
   const comment = { id: 'c', userName: 'U', body: 'b', createdAt: '2026-12-22T00:00:00.000Z', story: { slug: 's', title: 'S', coverUrl: '/c.webp' }, chapterN: null }
   const feed = {
     hero: [{ ...story('h'), bannerUrl: null }], editorPicks: [story('a'), { ...story('b'), type: 'video' }, story('c')], updated: [], recentComments: [comment],
-    newNovels: [story('n')], newComics: [], newAudio: [],
+    newNovels: [story('n')], newComics: [], newAudio: [], continueReading: [{ story: story('r'), readChapter: 3 }, { story: story('x'), readChapter: null }],
   }
-  expect(homeFeedSchema.parse(feed)).toEqual({ ...feed, editorPicks: [story('a'), story('c')] })
+  expect(homeFeedSchema.parse(feed)).toEqual({ ...feed, editorPicks: [story('a'), story('c')], continueReading: [{ story: story('r'), readChapter: 3 }] })
   expect(homeFeedSchema.safeParse({ ...feed, updated: undefined }).success).toBe(false)
+})
+it('trang chủ: phản hồi không có mục đang đọc thì đọc thành danh sách rỗng', () => {
+  const feed = { hero: [], editorPicks: [], updated: [], recentComments: [], newNovels: [], newComics: [], newAudio: [] }
+  expect(homeFeedSchema.parse(feed)).toEqual({ ...feed, continueReading: [] })
 })
 it('mục tủ truyện', () => {
   const item = { story: story('s'), readChapter: null, lastReadAt: null, newChapters: 2 }

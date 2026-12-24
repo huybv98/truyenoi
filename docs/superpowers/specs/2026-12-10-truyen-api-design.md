@@ -102,6 +102,7 @@ export interface HomeFeed {
   newNovels: StorySummary[];   // 12 mỗi loại
   newComics: StorySummary[];
   newAudio: StorySummary[];
+  continueReading: { story: StorySummary; readChapter: number }[]; // đang đọc, mới đọc trước; rỗng khi là khách (ghi vào hợp đồng 2026-12-24)
 }
 
 export interface StoryQuery {
