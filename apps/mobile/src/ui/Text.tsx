@@ -1,23 +1,33 @@
 import { useContext } from 'react'
-import { Text as NativeText, StyleSheet, unstable_TextAncestorContext as TextAncestorContext, type TextProps, type TextStyle } from 'react-native'
+import { Text as NativeText, StyleSheet, unstable_TextAncestorContext as TextAncestorContext, useWindowDimensions, type TextProps, type TextStyle } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT, FONT_SIZE } from '@/theme/tokens'
 
 /** The only text component. Defaults to 16/24 in the interface font; `fontWeight` picks the font file. */
-export function Text({ style, ...props }: TextProps) {
+export function Text({ style, allowFontScaling = true, ...props }: Omit<TextProps, 'maxFontSizeMultiplier'>) {
   const { c } = useTheme()
+  const { fontScale } = useWindowDimensions()
   // Text inside text inherits, as on the web; defaults here would reset the colour and size of the outer one.
   const nested = useContext(TextAncestorContext)
-  // A size of its own must not get the default line height, which would cut tall letters.
   const own = StyleSheet.flatten(style) ?? {}
-  const sized = own.fontSize !== undefined
+  // A size of its own must not get the default line height, which would cut tall letters.
+  const size = nested || own.fontSize !== undefined ? own : { ...FONT_SIZE.base, ...own }
   return (
     <NativeText
-      maxFontSizeMultiplier={1.3}
       {...props}
-      style={nested ? style : [{ color: c.fg, fontFamily: FONT.ui }, !sized && FONT_SIZE.base, style, accentRoom(own)]}
+      // Scaled here: on Android maxFontSizeMultiplier limits the letters but not the line height.
+      allowFontScaling={false}
+      style={[!nested && { color: c.fg, fontFamily: FONT.ui }, style, scaled(size, allowFontScaling ? Math.min(fontScale, 1.3) : 1), !nested && accentRoom(own)]}
     />
   )
+}
+
+function scaled({ fontSize, lineHeight, letterSpacing }: TextStyle, by: number): TextStyle {
+  return {
+    ...(fontSize !== undefined && { fontSize: fontSize * by }),
+    ...(lineHeight !== undefined && { lineHeight: lineHeight * by }),
+    ...(letterSpacing !== undefined && { letterSpacing: letterSpacing * by }),
+  }
 }
 
 /**
