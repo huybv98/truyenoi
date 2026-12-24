@@ -81,7 +81,7 @@ function CopyrightClaimSheet({ slug, open, onClose }: { slug: string; open: bool
               </View>
               <Text style={[FONT_SIZE.sm, styles.confirmText]}>Tôi là chủ sở hữu hoặc được ủy quyền</Text>
             </Pressable>
-            {fields.confirm && <Text style={[FONT_SIZE.body, { color: c.destructive }]}>{fields.confirm}</Text>}
+            {fields.confirm && <Text style={[FONT_SIZE.body, styles.confirmError, { color: c.destructive }]}>{fields.confirm}</Text>}
           </View>
           {error && !Object.keys(fields).length && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}</Text>}
         </View>
@@ -98,5 +98,7 @@ const styles = StyleSheet.create({
   confirm: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: RADIUS.sm },
   confirmText: { flex: 1, fontWeight: 500 },
+  // At least 8: the accent room of Text would take taps from the checkbox.
+  confirmError: { marginTop: 8 },
   actions: { gap: 8 },
 })

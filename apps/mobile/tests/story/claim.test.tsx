@@ -1,5 +1,6 @@
 import { count, hold, json, on, requests } from '../server'
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet, type TextStyle } from 'react-native'
 import { settle } from '../lists'
 import { button, open, press, serve } from './screen'
 
@@ -23,6 +24,8 @@ it('thiếu thông tin: báo ở từng ô, chưa gửi gì', async () => {
   await press('Gửi khiếu nại')
   for (const text of ['Họ tên dài 2–100 ký tự', 'Nhập email liên hệ hợp lệ', 'Mô tả dài 10–2000 ký tự', 'Cần xác nhận bạn là chủ sở hữu hoặc được ủy quyền']) expect(screen.getByText(text)).toBeOnTheScreen()
   expect(count(CLAIM)).toBe(0)
+  // Text paints 8 above its place: below 0 it would lie over the checkbox that the person is told to tap.
+  expect(StyleSheet.flatten(screen.getByText('Cần xác nhận bạn là chủ sở hữu hoặc được ủy quyền').props.style as TextStyle)?.marginTop).toBeGreaterThanOrEqual(0)
 })
 
 it('gửi: đúng nội dung, một lần; xong thì cảm ơn; mở lại là đơn mới', async () => {

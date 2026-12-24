@@ -1,7 +1,7 @@
 import { count, hold, json, on, requests } from '../server'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
-import { FlatList } from 'react-native'
+import { FlatList, StyleSheet, type ViewStyle } from 'react-native'
 import { settle } from '../lists'
 import { button, chapter, chapterPages, CHAPTERS, link, open, PAGE, press, serve, texts } from './screen'
 
@@ -71,6 +71,15 @@ it.each<[string, () => Promise<void>]>([
   await act(async () => answer(chapterPages([chapter(7, { publishedAt: new Date(Date.now() - 2.5 * day).toISOString() })])({ url: requests.at(-1)!.url.replace(/&(q|page)=[^&]*/g, '') })))
   await settle(100)
   expect(times()).toEqual(['2 ngày'])
+})
+
+it('chữ không che vùng chạm nằm ngay trên nó: ô tìm chương, nút đảo thứ tự', async () => {
+  serve()
+  await open(TAB)
+  // Text paints 8 above its place (src/ui/Text.tsx): a margin below 0 lies over what stands there.
+  expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Chương mới nhất' }).props.style as ViewStyle)?.marginTop).toBeGreaterThanOrEqual(0)
+  const row = StyleSheet.flatten(button('Mới nhất').parent!.props.style as ViewStyle | undefined)
+  expect(row?.paddingBottom).toBeGreaterThanOrEqual(8)
 })
 
 it('đang ở trang 3 mà tìm: hỏi trang 1 của từ mới, một lần sau khi ngừng gõ', async () => {

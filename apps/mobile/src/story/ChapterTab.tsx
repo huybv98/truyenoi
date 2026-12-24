@@ -126,8 +126,10 @@ function Rows({ chapters, slug, mode, current, now }: { chapters: ChapterListIte
 const styles = StyleSheet.create({
   search: { paddingTop: 14 },
   title: { fontWeight: 700 },
-  latest: { paddingTop: 20, paddingBottom: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 20, paddingBottom: 4 },
+  // A margin, not padding: the accent room of Text would lie over the search field.
+  latest: { marginTop: 20, paddingBottom: 4 },
+  // 8 below, for the accent room of the text that follows the button.
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 20, paddingBottom: 8 },
   fill: { flex: 1 },
   sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
   sortText: { fontWeight: 600 },
