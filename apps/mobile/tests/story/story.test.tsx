@@ -1,6 +1,7 @@
-import { count, FEED, hold, json, offline, on, requests, story, unauthenticated } from '../server'
+import { AN, BINH, count, FEED, hold, json, offline, on, requests, story, unauthenticated } from '../server'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { signOut } from '@/api/auth'
 import { settle } from '../lists'
 import { button, chapter, detail, FAILED, link, open, PAGE, press, serve, STORY, texts, type Own } from './screen'
 
@@ -85,6 +86,47 @@ describe('theo dõi', () => {
     await settle(100)
     expect(follows()).toEqual(['PUT', 'DELETE'])
     expect(button('Theo dõi')).toBeOnTheScreen()
+    expect(texts(/theo dõi truyện|Không thực hiện/)).toEqual([])
+  })
+
+  it('lần chạm đầu lỗi, lần hai đang chờ: lần hai vẫn được gửi, trạng thái đúng, không báo gì', async () => {
+    let following = true
+    serve()
+    on(STORY, () => json(detail({ viewer: { following } })))
+    await open()
+    const answer = hold(`DELETE ${FOLLOW}`)
+    on(`PUT ${FOLLOW}`, () => { following = true; return json({ following }) })
+    const heart = button('Bỏ theo dõi')
+    await fireEvent.press(heart)
+    await fireEvent.press(heart)
+    await settle()
+    expect(follows()).toEqual(['DELETE'])
+    await act(async () => answer(json({}, 500)))
+    await settle(100)
+    expect(follows()).toEqual(['DELETE', 'PUT'])
+    expect(button('Bỏ theo dõi')).toBeOnTheScreen()
+    expect(texts(/theo dõi truyện|Không thực hiện/)).toEqual([])
+  })
+
+  it('đăng xuất khi lần chạm thứ hai còn chờ: nó không đi bằng phiên của người sau, không báo gì', async () => {
+    serve()
+    await open()
+    const answer = hold(`PUT ${FOLLOW}`)
+    on(`DELETE ${FOLLOW}`, () => json({ following: false }))
+    const heart = button('Theo dõi')
+    await fireEvent.press(heart)
+    await fireEvent.press(heart)
+    await settle()
+    await act(() => signOut())
+    await screen.findByRole('header', { name: 'Đăng nhập' })
+    await fireEvent.changeText(screen.getByLabelText('Email'), BINH.email)
+    await fireEvent.changeText(screen.getByLabelText('Mật khẩu'), 'mat-khau')
+    await press('Đăng nhập')
+    await screen.findByText('Xin chào, Bình')
+    // Only now does the first one end, which lets the next in line go.
+    await act(async () => answer(json({ following: true })))
+    await settle(100)
+    expect(requests.filter((r) => r.route.endsWith(FOLLOW)).map((r) => [r.route.split(' ')[0], r.cookie])).toEqual([['PUT', expect.stringContaining(`=${AN.id}`)]])
     expect(texts(/theo dõi truyện|Không thực hiện/)).toEqual([])
   })
 
