@@ -4,10 +4,10 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { apiFetch } from '@truyenoi/api/client'
 import { paginated, storySummarySchema } from '@truyenoi/api/schemas'
+import { activeFilters } from '@truyenoi/api/story-filters'
 import type { Genre, StoryQuery } from '@truyenoi/api/types'
 import { toSearchParams } from '@truyenoi/api/story-query'
 import { Button } from '@/components/ui/button'
-import { activeFilters } from './ActiveChips'
 import './empty-search.css'
 
 const pageSchema = paginated(storySummarySchema)

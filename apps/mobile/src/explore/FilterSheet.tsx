@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { authorRefSchema, lenientArray } from '@truyenoi/api/schemas'
-import type { SortKey, StoryQuery } from '@truyenoi/api/types'
+import { CHAPTER_STEPS, SORTS, STATUSES, TYPES } from '@truyenoi/api/story-filters'
+import type { StoryQuery } from '@truyenoi/api/types'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { api } from '@/api/client'
@@ -14,21 +15,10 @@ import { Input } from '@/ui/Input'
 import { Segmented } from '@/ui/Segmented'
 import { Sheet } from '@/ui/Sheet'
 import { Text } from '@/ui/Text'
-import { CHAPTER_STEPS } from './ActiveChips'
 import { countStories } from './count-stories'
 import { useDebounced } from './use-debounced'
 
 type Update = (q: StoryQuery) => StoryQuery
-
-const TYPES: { value: NonNullable<StoryQuery['type']> | 'all'; label: string }[] = [
-  { value: 'all', label: 'Tất cả' }, { value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }, { value: 'audio', label: 'Audio' },
-]
-const STATUSES: { value: NonNullable<StoryQuery['status']> | 'all'; label: string }[] = [
-  { value: 'all', label: 'Tất cả' }, { value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' },
-]
-export const SORTS: { value: SortKey; label: string }[] = [
-  { value: 'updated', label: 'Mới cập nhật' }, { value: 'newest', label: 'Mới nhất' }, { value: 'views', label: 'Xem nhiều' }, { value: 'rating', label: 'Đánh giá cao' },
-]
 
 /** The filters as a draft: the button below, which counts what the draft matches, applies it. "Đặt lại" goes back to `base`. */
 export function FilterSheet({ open, query, base, onApply, onClose }: {

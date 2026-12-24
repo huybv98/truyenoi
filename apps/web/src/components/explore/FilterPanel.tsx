@@ -7,14 +7,8 @@ import { Segmented } from '@/components/common/Segmented'
 import { Input } from '@/components/ui/input'
 import { apiFetch } from '@truyenoi/api/client'
 import { authorRefSchema } from '@truyenoi/api/schemas'
-import type { Genre, SortKey, StoryQuery } from '@truyenoi/api/types'
-
-const TYPES = [{ value: 'all', label: 'Tất cả' }, { value: 'text', label: 'Tiểu thuyết' }, { value: 'comic', label: 'Truyện tranh' }, { value: 'audio', label: 'Audio' }] as const
-const STATUSES = [{ value: 'all', label: 'Tất cả' }, { value: 'ongoing', label: 'Đang ra' }, { value: 'completed', label: 'Hoàn thành' }] as const
-export const SORTS: { value: SortKey; label: string }[] = [
-  { value: 'updated', label: 'Mới cập nhật' }, { value: 'newest', label: 'Mới nhất' }, { value: 'views', label: 'Xem nhiều' }, { value: 'rating', label: 'Đánh giá cao' },
-]
-const CHAPTER_STEPS = [50, 100, 500, 1000]
+import { CHAPTER_STEPS, SORTS, STATUSES, TYPES } from '@truyenoi/api/story-filters'
+import type { Genre, StoryQuery } from '@truyenoi/api/types'
 
 type ChapterMode = 'all' | 'custom' | `${number}`
 const chapterMode = (q: StoryQuery): ChapterMode => {
@@ -57,10 +51,10 @@ export function FilterPanel({ value, onChange, genres }: { value: StoryQuery; on
   return (
     <div className="md:grid md:grid-cols-3 md:gap-x-7">
       <Block title="Loại truyện">
-        <Segmented label="Loại truyện" options={[...TYPES]} value={value.type ?? 'all'} onChange={(v) => set({ type: v === 'all' ? undefined : v })} />
+        <Segmented label="Loại truyện" options={TYPES} value={value.type ?? 'all'} onChange={(v) => set({ type: v === 'all' ? undefined : v })} />
       </Block>
       <Block title="Trạng thái">
-        <Segmented label="Trạng thái" options={[...STATUSES]} value={value.status ?? 'all'} onChange={(v) => set({ status: v === 'all' ? undefined : v })} />
+        <Segmented label="Trạng thái" options={STATUSES} value={value.status ?? 'all'} onChange={(v) => set({ status: v === 'all' ? undefined : v })} />
       </Block>
       <Block title="Sắp xếp">
         <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list'
+import { activeFilters, PERIODS, SORTS } from '@truyenoi/api/story-filters'
 import { PRESETS, toSearchParams, type ListKey } from '@truyenoi/api/story-query'
-import type { Genre, Period, StoryQuery, StorySummary } from '@truyenoi/api/types'
+import type { Genre, StoryQuery, StorySummary } from '@truyenoi/api/types'
 import { useScrollToTop } from 'expo-router'
 import type { Icon } from 'phosphor-react-native'
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown'
@@ -22,16 +23,13 @@ import { Input } from '@/ui/Input'
 import { Segmented } from '@/ui/Segmented'
 import { Text } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
-import { ActiveChips, activeFilters } from './ActiveChips'
+import { ActiveChips } from './ActiveChips'
 import { EmptySearch } from './EmptySearch'
-import { FilterSheet, SORTS } from './FilterSheet'
+import { FilterSheet } from './FilterSheet'
 import { ListMenuSheet } from './ListMenuSheet'
 import type { ListView } from './list-view'
 import { useExplore } from './use-explore'
 
-const PERIODS: { value: Period | 'all'; label: string }[] = [
-  { value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'all', label: 'Tất cả' },
-]
 const VIEWS: { value: ListView; label: string; icon: Icon }[] = [
   { value: 'list', label: 'Danh sách dọc', icon: RowsIcon }, { value: 'grid', label: 'Dạng lưới', icon: SquaresFourIcon },
 ]

@@ -11,14 +11,15 @@ import { StoryListItem } from '@/components/story/StoryListItem'
 import { Button } from '@/components/ui/button'
 import { apiFetch } from '@truyenoi/api/client'
 import { paginated, storySummarySchema } from '@truyenoi/api/schemas'
-import type { Genre, Paginated, Period, StoryQuery, StorySummary } from '@truyenoi/api/types'
+import { PERIODS, SORTS } from '@truyenoi/api/story-filters'
+import type { Genre, Paginated, StoryQuery, StorySummary } from '@truyenoi/api/types'
 import { PRESETS, toSearchParams, type ListKey } from '@truyenoi/api/story-query'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { PAGE_SIZE, type View } from './config'
 import { ActiveChips, activeFilterCount } from './ActiveChips'
 import { EmptySearch } from './EmptySearch'
-import { FilterPanel, SORTS } from './FilterPanel'
+import { FilterPanel } from './FilterPanel'
 import { ListMenuSheet } from './ListMenuSheet'
 
 // About two app pages of story cards (20 rows of ~166px each) ahead of the viewport.
@@ -41,10 +42,6 @@ function buildUrl(q: StoryQuery, list: ListKey | undefined, view: View): string 
   const s = sp.toString()
   return s ? `/kham-pha?${s}` : '/kham-pha'
 }
-
-const PERIODS: { value: Period | 'all'; label: string }[] = [
-  { value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'all', label: 'Tất cả' },
-]
 
 const iconBtn = 'inline-flex size-11 items-center justify-center rounded-lg text-mu focus-visible:outline-2 focus-visible:outline-ac md:size-9 md:pointer-coarse:size-11'
 

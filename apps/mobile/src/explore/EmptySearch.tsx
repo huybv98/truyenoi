@@ -1,5 +1,6 @@
 /* Lucian UX/UI Prompt #092 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#092 */
 import { useQuery } from '@tanstack/react-query'
+import { activeFilters } from '@truyenoi/api/story-filters'
 import type { Genre, StoryQuery } from '@truyenoi/api/types'
 import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -10,7 +11,6 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
 import { Text } from '@/ui/Text'
-import { activeFilters } from './ActiveChips'
 import { countStories } from './count-stories'
 
 /** No results: says why, and offers the best two of the filters to drop, with what each would bring. */

@@ -1,4 +1,5 @@
 import { formatCount, timeAgo } from '@truyenoi/api/format'
+import { STATUS_LABEL, TYPE_LABEL } from '@truyenoi/api/story-filters'
 import type { Period, SortKey, StorySummary } from '@truyenoi/api/types'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { openHref } from '@/nav/href'
@@ -9,8 +10,6 @@ import { Text } from '@/ui/Text'
 import { Cover } from './Cover'
 import { GenreTags } from './GenreTags'
 
-export const TYPE_LABEL = { text: 'Tiểu thuyết', comic: 'Truyện tranh' } as const
-export const STATUS_LABEL = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
 // The windows slide (today and the 6 or 29 days before), so "7 ngày qua" is truer than "tuần này".
 const PERIOD = { day: 'hôm nay', week: '7 ngày qua', month: '30 ngày qua' } as const
 

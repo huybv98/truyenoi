@@ -1,39 +1,8 @@
 'use client'
 
 import { Chip } from '@/components/common/Chip'
+import { activeFilters } from '@truyenoi/api/story-filters'
 import type { Genre, StoryQuery } from '@truyenoi/api/types'
-
-export const TYPE_LABEL = { text: 'Tiểu thuyết', comic: 'Truyện tranh', audio: 'Audio' } as const
-export const STATUS_LABEL = { ongoing: 'Đang ra', completed: 'Hoàn thành' } as const
-
-export interface ActiveFilter { key: string; label: string; clear: (q: StoryQuery) => StoryQuery }
-
-// Sort is an ordering, not a filter, so it never shows as a chip or counts (same as the prototype).
-export function activeFilters(q: StoryQuery, genres: Genre[]): ActiveFilter[] {
-  const out: ActiveFilter[] = []
-  if (q.type) out.push({ key: 'type', label: TYPE_LABEL[q.type], clear: (x) => ({ ...x, type: undefined }) })
-  if (q.status) out.push({ key: 'status', label: STATUS_LABEL[q.status], clear: (x) => ({ ...x, status: undefined }) })
-  if (q.translated) out.push({ key: 'translated', label: 'Truyện dịch', clear: (x) => ({ ...x, translated: undefined }) })
-  if (q.editorPick) out.push({ key: 'editorPick', label: 'BTV đề cử', clear: (x) => ({ ...x, editorPick: undefined }) })
-  for (const slug of q.genres ?? []) {
-    out.push({
-      key: `genre:${slug}`,
-      label: genres.find((g) => g.slug === slug)?.name ?? slug,
-      clear: (x) => ({ ...x, genres: x.genres?.filter((g) => g !== slug) }),
-    })
-  }
-  if (q.minChapters !== undefined || q.maxChapters !== undefined) {
-    const onlyMin = q.maxChapters === undefined && q.minChapters !== undefined && [50, 100, 500, 1000].includes(q.minChapters)
-    out.push({
-      key: 'chapters',
-      label: onlyMin ? `Trên ${q.minChapters} chương` : `${q.minChapters ?? 0} – ${q.maxChapters ?? '∞'} chương`,
-      clear: (x) => ({ ...x, minChapters: undefined, maxChapters: undefined }),
-    })
-  }
-  if (q.tag) out.push({ key: 'tag', label: `#${q.tag}`, clear: (x) => ({ ...x, tag: undefined }) })
-  if (q.author) out.push({ key: 'author', label: `Tác giả: ${q.author}`, clear: (x) => ({ ...x, author: undefined }) })
-  return out
-}
 
 export const activeFilterCount = (q: StoryQuery): number => activeFilters(q, []).length
 
