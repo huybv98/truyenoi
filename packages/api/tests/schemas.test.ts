@@ -1,4 +1,4 @@
-import { homeFeedSchema, lenientArray, libraryItemSchema, notificationPageSchema, notificationSchema } from '../src/schemas'
+import { homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, storySummarySchema } from '../src/schemas'
 
 const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
 const story = (id: string) => ({
@@ -28,6 +28,13 @@ it('lenientArray: đúng hết thì không cảnh báo, không phải mảng th�
   expect(list.safeParse({ items: [] }).success).toBe(false)
   expect(list.safeParse(undefined).success).toBe(false)
   expect(warn).not.toHaveBeenCalled()
+})
+it('lenientPage bỏ mục sai, giữ số trang và tổng của máy chủ; thiếu trường của trang là lỗi', () => {
+  const page = { items: [story('a'), { ...story('b'), type: 'video' }, story('c')], page: 2, pageSize: 3, total: 9, hasMore: true }
+  expect(lenientPage(storySummarySchema).parse(page)).toEqual({ ...page, items: [story('a'), story('c')] })
+  for (const field of ['items', 'page', 'pageSize', 'total', 'hasMore']) {
+    expect([field, lenientPage(storySummarySchema).safeParse({ ...page, [field]: undefined }).success]).toEqual([field, false])
+  }
 })
 it('trang thông báo: loại lạ bị bỏ, số chưa đọc giữ nguyên', () => {
   const page = { items: [notice('1', 'gift'), notice('2')], page: 1, pageSize: 20, total: 2, hasMore: false, unreadCount: 2 }

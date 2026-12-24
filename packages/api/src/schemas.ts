@@ -24,6 +24,10 @@ export const lenientArray = <T>(item: z.ZodType<T>): z.ZodType<T[], unknown> =>
     if (bad.length) console.warn(`lenientArray: bỏ ${bad.length} mục sai schema`, [...new Set(bad.flatMap((e) => e.issues.map((i) => i.path.join('.') || '(cả mục)')))])
     return results.flatMap((r) => (r.success ? [r.data] : []))
   })
+// `paginated` for the mobile app: every list it loads by the page reads its items this way. The next page follows from `page` and
+// `hasMore`, never from the number of items, since dropped ones make a page shorter.
+export const lenientPage = <T>(item: z.ZodType<T>) =>
+  z.object({ items: lenientArray(item), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean() })
 
 export const genreSchema: z.ZodType<Genre> = z.object({ slug: z.string(), name: z.string() })
 export const authorRefSchema: z.ZodType<AuthorRef> = z.object({ id: z.string(), name: z.string() })
@@ -133,9 +137,7 @@ const noticeKind = z.enum(['new_chapter', 'reply', 'system'])
 export const notificationSchema: z.ZodType<Notification> = z.object({
   id: z.string(), kind: noticeKind, text: z.string(), href: z.string(), read: z.boolean(), createdAt: z.string(),
 })
-export const notificationPageSchema: z.ZodType<NotificationPage, unknown> = z.object({
-  items: lenientArray(notificationSchema), page: z.number(), pageSize: z.number(), total: z.number(), hasMore: z.boolean(), unreadCount: z.number(),
-})
+export const notificationPageSchema: z.ZodType<NotificationPage, unknown> = lenientPage(notificationSchema).extend({ unreadCount: z.number() })
 const noticeKinds = z.array(noticeKind)
 export const notifySettingsSchema: z.ZodType<NotifySettings> = z.object({ kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean() })
 export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
