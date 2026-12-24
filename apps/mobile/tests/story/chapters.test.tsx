@@ -1,4 +1,4 @@
-import { count, json, on, requests } from '../server'
+import { count, hold, json, on, requests } from '../server'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { FlatList } from 'react-native'
@@ -52,6 +52,25 @@ it('tab Chương: đảo thứ tự, tìm số chương, trang 50, đánh dấu 
   await search('')
   expect(screen.getByRole('header', { name: 'Chương mới nhất' })).toBeOnTheScreen()
   expect(rows()[0]).toBe(1)
+})
+
+it.each<[string, () => Promise<void>]>([
+  ['sang trang', () => press('Trang sau')],
+  ['đảo thứ tự', () => press('Mới nhất')],
+  ['tìm', () => search('11')],
+])('%s mà chưa có câu trả lời: các dòng cũ giữ đúng thời gian, không thành "0 phút"', async (_, change) => {
+  const day = 24 * 3600_000
+  serve({ chapterCount: 120, latestChapters: [] }, { chapters: many(120).map((c) => ({ ...c, publishedAt: new Date(Date.now() - 23.5 * day).toISOString() })) })
+  await open(TAB)
+  const times = () => texts(/ (phút|giờ|ngày|tháng|năm)$/)
+  expect(times()).toEqual(Array.from({ length: 50 }, () => '23 ngày'))
+  const answer = hold(CHAPTERS)
+  await change()
+  expect(screen.getByText('Đang tải…')).toBeOnTheScreen()
+  expect(times()).toEqual(Array.from({ length: 50 }, () => '23 ngày'))
+  await act(async () => answer(chapterPages([chapter(7, { publishedAt: new Date(Date.now() - 2.5 * day).toISOString() })])({ url: requests.at(-1)!.url.replace(/&(q|page)=[^&]*/g, '') })))
+  await settle(100)
+  expect(times()).toEqual(['2 ngày'])
 })
 
 it('đang ở trang 3 mà tìm: hỏi trang 1 của từ mới, một lần sau khi ngừng gõ', async () => {

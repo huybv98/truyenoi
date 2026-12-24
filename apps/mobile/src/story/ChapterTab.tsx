@@ -89,7 +89,8 @@ export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; m
           {(loading || failed) && <Text style={[FONT_SIZE.body, { color: c.mu }]}>{loading ? 'Đang tải…' : 'Không tải được danh sách chương, vui lòng thử lại.'}</Text>}
         </View>
         {failed && <Button variant="outline" onPress={() => void refetch()} style={styles.retry}>Thử lại</Button>}
-        {data && (data.items.length ? <View testID="chapters">{rows(data.items, new Date(dataUpdatedAt))}</View> : <Text style={[styles.none, { color: c.mu }]}>Không tìm thấy chương phù hợp.</Text>)}
+        {/* Rows kept from another page have no loading time: dataUpdatedAt is that of the page to come, 0 until it is here. */}
+        {data && (data.items.length ? <View testID="chapters">{rows(data.items, isPlaceholderData ? now : new Date(dataUpdatedAt))}</View> : <Text style={[styles.none, { color: c.mu }]}>Không tìm thấy chương phù hợp.</Text>)}
         {pages > 1 && <Pager page={page} pages={pages} onGo={(n) => { setPage(n); onPage(listTop.current) }} />}
       </View>
     </View>
