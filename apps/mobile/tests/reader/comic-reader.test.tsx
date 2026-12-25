@@ -1,9 +1,9 @@
-import { count, json, on, requests } from '../server'
+import { AN, count, json, on, requests } from '../server'
 import { atTop, inView, readTo, rest, rowsLeft, swipe, toEnd, VIEW } from './phone'
 import { fireEvent, screen } from '@testing-library/react-native'
-import { CBG } from '@truyenoi/api/reader-settings'
+import { CBG, DEFAULT_COMIC_SETTINGS } from '@truyenoi/api/reader-settings'
 import { StyleSheet } from 'react-native'
-import { settle } from '../lists'
+import { leaveApp, settle } from '../lists'
 import { open, PAGE, press, STORY } from '../story/screen'
 import { at, GET, publish, reads, refused, TOTAL } from './screen'
 import { ahead, comic, fails, HIGH, mounted, pages, PAGES, places, scroll, serveComic, SETTINGS, top } from './comic-screen'
@@ -108,6 +108,34 @@ describe('chỗ đọc khi cuộn', () => {
     await settle(2000)
     expect(places().at(-1)).toEqual([2, { offset: 0.4 }])
     expect(reads()).toEqual(asked)
+  })
+
+  it.each([['từ đầu', '', 1], ['Đọc tiếp', '?tiep=1', 5]])('kiểu đọc của tài khoản đổi khi danh sách chưa mở xong (%s): chỗ đọc vẫn được gửi', async (_, query, i) => {
+    serveComic({ viewer: { readChapter: 3, readOffset: 0.45 } })
+    await open(at(3, query))
+    expect(places()).toEqual([])
+    on('GET /api/v1/me', () => json({ ...AN, readerSettings: { updatedAt: '2026-12-02T00:00:00.000Z', comic: { ...DEFAULT_COMIC_SETTINGS, mode: 'page' } } }))
+    await leaveApp(1000)
+    await layPager()
+    await settle(2000)
+    expect(pageOn()).toBe(page(3, i))
+    expect(places()).toEqual([[3, { page: i }]])
+  })
+
+  it('kiểu đọc của tài khoản đổi khi máy chủ không nói được chỗ đã lưu: không ghi đè tới khi lật', async () => {
+    serveComic({ viewer: { readChapter: 3, readOffset: 0.45 } })
+    await open()
+    on(STORY, refused(400))
+    await go(at(3, '?tiep=1'))
+    await rest(3000)
+    on('GET /api/v1/me', () => json({ ...AN, readerSettings: { updatedAt: '2026-12-02T00:00:00.000Z', comic: { ...DEFAULT_COMIC_SETTINGS, mode: 'page' } } }))
+    await leaveApp(1000)
+    await layPager()
+    await settle(3000)
+    expect(places()).toEqual([])
+    await tapAt(350)
+    await settle(2000)
+    expect(places()).toEqual([[3, { page: 2 }]])
   })
 
   it('đổi cuộn/lật ở trang cuối của chương cuối: danh sách không lên tới mép trên, trang vẫn giữ', async () => {

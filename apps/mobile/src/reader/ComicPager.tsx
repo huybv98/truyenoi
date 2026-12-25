@@ -69,6 +69,8 @@ export function ComicPager({ chapters, status, loadNext, at, eager, rtl, bg, fg,
         <ZoomPage
           key={`${n}/${at.index + k}`} page={page} label={pageLabel(n, at.index + k + 1)} size={size} active={k === 0} from={from} rtl={rtl} bg={bg} fg={fg}
           onStep={(step) => (step === 0 ? onMenu() : turn(step))}
+          // They look at this page now: the next chapter must not take it away when it comes.
+          onZoom={() => setWaiting(null)}
         />
       ))}
       {/* A screen reader keeps the touches for itself. */}

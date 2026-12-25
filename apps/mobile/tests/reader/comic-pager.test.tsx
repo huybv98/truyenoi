@@ -163,6 +163,22 @@ describe('lật trang', () => {
     expect(pageOn()).toBe(page(2, 1))
   })
 
+  it.each([['chụm hai ngón', () => pinch(100, 200)], ['chạm đúp', () => twiceAt(MIDDLE)]])('đang chờ chương sau mà %s để xem kỹ: chương sau tới thì trang đứng yên', async (_, zoomIn) => {
+    serveComic({}, { mode: 'page', quality: 'save' })
+    await pages(1)
+    const answer = hold(GET(2))
+    await slideTo(PAGES)
+    await tapAt(RIGHT)
+    await zoomIn()
+    answer(json(comic(2)))
+    await settle(1000)
+    expect(pageOn()).toBe(page(1, PAGES))
+    expect(zoomOf().s).toBe(2)
+    await tapAt(RIGHT)
+    expect(pageOn()).toBe(page(2, 1))
+    expect(reads()).toEqual([1, 2])
+  })
+
   it('đang chờ chương sau mà lật ngược lại thì ở lại chương này', async () => {
     serveComic({}, { mode: 'page', quality: 'save' })
     await pages(1)

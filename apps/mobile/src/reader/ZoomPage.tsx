@@ -19,10 +19,11 @@ interface Held { fingers: Finger[]; start: Pt; multi: boolean; pinch: { d: numbe
 /**
  * One page of the page mode, as large as `size` allows and with a zoom of its own. Of the pages that lie over each other
  * only the `active` one is seen and touched; the others are there so that their pictures are ready. `from`: the side it
- * comes in from, 0 for none. `onStep` is told which way to turn, or 0 for a tap in the middle.
+ * comes in from, 0 for none. `onStep` is told which way to turn, or 0 for a tap in the middle; `onZoom` when a second finger
+ * or a double tap begins to zoom.
  */
-export function ZoomPage({ page, label, size: { w, h }, active, from, rtl, bg, fg, onStep }: {
-  page: ComicChapter['pages'][number]; label: string; size: { w: number; h: number }; active: boolean; from: -1 | 0 | 1; rtl: boolean; bg: string; fg: string; onStep: (step: 1 | -1 | 0) => void
+export function ZoomPage({ page, label, size: { w, h }, active, from, rtl, bg, fg, onStep, onZoom }: {
+  page: ComicChapter['pages'][number]; label: string; size: { w: number; h: number }; active: boolean; from: -1 | 0 | 1; rtl: boolean; bg: string; fg: string; onStep: (step: 1 | -1 | 0) => void; onZoom: () => void
 }) {
   const [failed, setFailed] = useState(false)
   const zoom = useSharedValue<Zoom>(NO_ZOOM)
@@ -36,7 +37,8 @@ export function ZoomPage({ page, label, size: { w, h }, active, from, rtl, bg, f
     return () => { tap.set(null); held.set(null); zoom.set(NO_ZOOM) }
   }, [active, entered, tap, held, zoom])
 
-  // The rules are the web's (usePageGestures.ts); what differs is that a tap that turns into something else is forgotten.
+  // The rules are the web's (usePageGestures.ts), but for a tap that something follows before it counts: here it is forgotten
+  // when a drag or a second finger follows, and also when the next tap is too far away to make it a double one.
   // It never activates: so the phone's own back gesture can take the touches away, and then nothing here has happened.
   const gesture = useManualGesture({
     testID: label,
@@ -45,7 +47,10 @@ export function ZoomPage({ page, label, size: { w, h }, active, from, rtl, bg, f
       const before = held.get()
       const fingers = [...(before?.fingers ?? []), ...changedTouches.map(({ id, x, y }) => ({ id, x, y }))]
       const [a, b] = fingers
-      if (b) tap.set(null)
+      if (b) {
+        tap.set(null)
+        scheduleOnRN(onZoom)
+      }
       held.set({ fingers, start: before?.start ?? { x: a.x, y: a.y }, multi: !!before?.multi || !!b, pinch: b ? { d: dist(a, b), s: zoom.get().s, m: mid(a, b) } : null })
     },
     onTouchesMove: ({ changedTouches }) => {
@@ -82,6 +87,7 @@ export function ZoomPage({ page, label, size: { w, h }, active, from, rtl, bg, f
       if (first && t - first.t < ZOOM_TAP_MS && dist(first.p, p) < ZOOM_TAP_PX) {
         tap.set(null)
         zoom.set(zoomByTap(zoom.get(), p, w, h))
+        scheduleOnRN(onZoom)
         return
       }
       tap.set({ t, p })

@@ -89,8 +89,9 @@ export function ComicReader({ slug, chapters: all, status, loadNext, saved, onOp
     const at = view.mode === 'page' ? view.at : exact.current
     exact.current = at
     setView({ id: view.id + 1, mode: settings.mode, at, resumed: true })
-    if (settings.mode === 'page') setPlace((now) => now && { n: at.n, at: { page: at.index + 1 } })
-  }, [view, settings.mode])
+    // There may be no place yet: the list had not opened. A place that the server could not tell stays as it is.
+    if (settings.mode === 'page') setPlace((now) => (now || saved.known ? { n: at.n, at: { page: at.index + 1 } } : null))
+  }, [view, settings.mode, saved.known])
 
   // A chapter that was loaded ahead brings its first pictures with it.
   const next = chapters.length > 1 ? chapters[chapters.length - 1] : null
