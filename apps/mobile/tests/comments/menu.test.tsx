@@ -1,0 +1,208 @@
+import { FEED, count, hold, json, on, requests, unauthenticated } from '../server'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import type { Comment, Review } from '@truyenoi/api/types'
+import { leaveApp, settle } from '../lists'
+import { button, FAILED, open, PAGE, press, review, REVIEWS, serve, texts } from '../story/screen'
+import { ALL, back, BAD, bodies, comment, LIST, listOf, ME, refuse, visit } from './screen'
+
+const HOME = 'GET /api/v1/home'
+const BLOCK = `PUT /api/v1/me/blocks/${BAD.id}`
+const done = () => new Response(null, { status: 204 })
+const reviews = () => texts(/^Nhận xét \d+$/)
+const rowOf = (testID: string, body: string) => within(screen.getAllByTestId(testID).find((item) => within(item).queryByText(body))!)
+const menu = async (testID: string, body: string) => { await fireEvent.press(rowOf(testID, body).getByRole('button', { name: 'Tùy chọn' })); await settle() }
+
+/** Another person's root and reply, the bad person's root (with a reply of someone else) and reply, and one's own. */
+const COMMENTS: Comment[] = [
+  comment(1, { replies: [comment(11, { user: BAD }), comment(12)] }),
+  comment(2, { user: BAD, replies: [comment(21)] }),
+  comment(3, { user: ME }),
+]
+const REVIEWS_: Review[] = [review(1), review(2, { user: BAD }), review(3)]
+const seen = (list: Comment[]) => list.filter((c) => c.user.id !== BAD.id).map((c) => ({ ...c, replies: c.replies.filter((r) => r.user.id !== BAD.id) }))
+
+/** The server takes the block: from then on its lists are without that person. */
+const takeBlock = () => on(BLOCK, () => {
+  on(LIST, listOf(seen(COMMENTS)))
+  serve({ ratingCount: 3 }, { reviews: REVIEWS_.filter((r) => r.user.id !== BAD.id) })
+  on(HOME, () => json(FEED))
+  return done()
+})
+const start = async (url: string) => {
+  serve({ ratingCount: 3 }, { reviews: REVIEWS_ })
+  on(LIST, listOf(COMMENTS))
+  on(HOME, () => json({ ...FEED, recentComments: [{ id: 'c2', userName: BAD.name, body: 'Lời 2', createdAt: '2026-12-01T00:00:00.000Z', story: { slug: 'mua-ha', title: 'Mùa Hạ', coverUrl: '/b.webp' }, chapterN: null }] }))
+  return open(url)
+}
+
+it('không có Tùy chọn ở mục của mình, có ở mọi mục khác', async () => {
+  await start(ALL)
+  expect(rowOf('comment', 'Lời 3').queryByRole('button', { name: 'Tùy chọn' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: 'Tùy chọn' })).toHaveLength(COMMENTS.length - 1 + 3)
+  serve({ ratingCount: 2 }, { reviews: [review(1), review(9, { user: ME })] })
+  await visit(`${PAGE}/danh-gia`)
+  expect(rowOf('review', 'Nhận xét 1').getByRole('button', { name: 'Tùy chọn' })).toBeOnTheScreen()
+  expect(rowOf('review', 'Nhận xét 9').queryByRole('button', { name: 'Tùy chọn' })).toBeNull()
+})
+
+describe.each([
+  ['bình luận', ALL, 'comment', 'Lời 2', 'POST /api/v1/comments/c2/report'],
+  ['đánh giá ở trang truyện', PAGE, 'review', 'Nhận xét 2', 'POST /api/v1/reviews/r2/report'],
+  ['đánh giá ở màn mọi đánh giá', `${PAGE}/danh-gia`, 'review', 'Nhận xét 2', 'POST /api/v1/reviews/r2/report'],
+])('báo cáo %s', (_, url, testID, body, route) => {
+  it('gửi một lần với lý do của web; lần hai báo đã báo cáo, không gửi nữa', async () => {
+    await start(url)
+    await menu(testID, body)
+    const answer = hold(route)
+    await press('Báo cáo')
+    expect(button('Báo cáo')).toBeDisabled()
+    await act(async () => answer(done()))
+    await settle(100)
+    expect(requests.filter((r) => r.route === route).map((r) => r.body)).toEqual([{ reason: 'Nội dung không phù hợp' }])
+    expect(screen.getByText('Đã gửi báo cáo')).toBeOnTheScreen()
+    expect(screen.queryByRole('header', { name: 'Tùy chọn' })).toBeNull()
+
+    // Longer than React Query remembers a request by itself. The toast is gone too, which has a "Đóng" of its own.
+    await settle(6 * 60_000)
+    await menu(testID, body)
+    expect(button('Đã báo cáo')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Báo cáo' })).toBeNull()
+    await press('Đóng')
+    // Only that one.
+    const other = testID === 'comment' ? 'Lời 1' : 'Nhận xét 1'
+    await menu(testID, other)
+    expect(button('Báo cáo')).toBeEnabled()
+  })
+})
+
+it('đóng bảng khi đang gửi báo cáo rồi mở lại: không gửi được lần nữa', async () => {
+  await start(ALL)
+  await menu('comment', 'Lời 2')
+  const answer = hold('POST /api/v1/comments/c2/report')
+  await press('Báo cáo')
+  await press('Đóng')
+  await menu('comment', 'Lời 2')
+  expect(button('Báo cáo')).toBeDisabled()
+  await act(async () => answer(done()))
+  await settle(100)
+  expect(button('Đã báo cáo')).toBeDisabled()
+})
+
+it('báo cáo lỗi: nói trong bảng, gửi lại được; hết phiên thì không báo gì', async () => {
+  await start(ALL)
+  const route = 'POST /api/v1/comments/c2/report'
+  await menu('comment', 'Lời 2')
+  on(route, refuse(429, 'Bạn thao tác quá nhanh'))
+  await press('Báo cáo')
+  await settle(100)
+  expect(screen.getAllByText(FAILED)).toHaveLength(1)
+  expect(button('Báo cáo')).toBeEnabled()
+  await settle(5000)
+  on(route, unauthenticated)
+  await press('Báo cáo')
+  await screen.findByRole('header', { name: 'Đăng nhập' })
+  await settle(100)
+  expect(texts(/Không thực hiện|Đã gửi/)).toEqual([])
+})
+
+describe('chặn', () => {
+  const ask = async (testID = 'comment', body = 'Lời 2') => { await menu(testID, body); await press(`Chặn ${BAD.name}`) }
+
+  it('hỏi lại trước; Hủy thì không gửi gì, lần sau bắt đầu lại từ menu', async () => {
+    await start(ALL)
+    await ask()
+    expect(screen.getByRole('header', { name: 'Chặn Kiếm Khách?' })).toBeOnTheScreen()
+    expect(screen.getByText('Bạn sẽ không thấy bình luận và đánh giá của người này nữa.')).toBeOnTheScreen()
+    await press('Hủy')
+    expect(count(BLOCK)).toBe(0)
+    expect(bodies()).toHaveLength(6)
+    await menu('comment', 'Lời 2')
+    expect(screen.getByRole('header', { name: 'Tùy chọn' })).toBeOnTheScreen()
+  })
+
+  it('bình luận, trả lời và đánh giá của người đó mất khỏi mọi danh sách đang mở, trang chủ tải lại', async () => {
+    await start('/')
+    await visit(PAGE)
+    expect(reviews()).toEqual(['Nhận xét 1', 'Nhận xét 2', 'Nhận xét 3'])
+    await visit(ALL)
+    expect(count(HOME)).toBe(1)
+    takeBlock()
+    await ask()
+    await press('Chặn')
+    await settle(100)
+    expect(bodies()).toEqual(['Lời 1', 'Lời 12', 'Lời 3'])
+    expect(screen.getByRole('header', { name: 'Bình luận (3)' })).toBeOnTheScreen()
+    // Names nobody: it can still be there when someone else signs in.
+    expect(screen.getByText('Đã chặn người này')).toBeOnTheScreen()
+    expect(screen.queryByRole('header', { name: 'Chặn Kiếm Khách?' })).toBeNull()
+    await back()
+    expect(reviews()).toEqual(['Nhận xét 1', 'Nhận xét 3'])
+    expect(count(REVIEWS)).toBe(2)
+    await back()
+    expect(count(HOME)).toBe(2)
+    expect(screen.queryByText('Kiếm Khách')).toBeNull()
+  })
+
+  it('từ một đánh giá, danh sách bình luận mở trước đó cũng đổi', async () => {
+    await start(ALL)
+    await visit(`${PAGE}/danh-gia`)
+    takeBlock()
+    await ask('review', 'Nhận xét 2')
+    await press('Chặn')
+    await settle(100)
+    expect(reviews()).toEqual(['Nhận xét 1', 'Nhận xét 3'])
+    await back()
+    expect(bodies()).toEqual(['Lời 1', 'Lời 12', 'Lời 3'])
+  })
+
+  it('mất mạng ngay sau khi chặn: người đó vẫn biến mất, và danh sách tải lại khi có mạng', async () => {
+    await start(PAGE)
+    await visit(ALL)
+    takeBlock()
+    const block = hold(BLOCK)
+    await ask()
+    await press('Chặn')
+    for (const route of [LIST, REVIEWS, HOME]) on(route, () => json({}, 400))
+    await act(async () => block(done()))
+    await settle(100)
+    expect(bodies()).toEqual(['Lời 1', 'Lời 12', 'Lời 3'])
+    const before = count(LIST)
+    takeBlock()
+    on(LIST, listOf(seen(COMMENTS)))
+    await leaveApp(1000)
+    expect(count(LIST)).toBe(before + 1)
+    await back()
+    expect(reviews()).toEqual(['Nhận xét 1', 'Nhận xét 3'])
+  })
+
+  it.each([
+    ['bản tải lại', async () => { await leaveApp(61_000) }, ''],
+    ['lần tải đầu của kiểu xếp khác', async () => { await press('Nổi bật') }, 'top'],
+  ])('câu trả lời cũ tới sau khi chặn (%s) không đưa người đó trở lại', async (_, reload, sort) => {
+    await start(ALL)
+    const block = hold(BLOCK)
+    await ask()
+    await press('Chặn')
+    await press('Đóng')
+    const old = hold(LIST)
+    await reload()
+    on(LIST, listOf(seen(COMMENTS)))
+    await act(async () => block(done()))
+    await settle(100)
+    await act(async () => old(listOf(COMMENTS)({ url: `http://x/?sort=${sort}` })))
+    await settle(100)
+    expect(bodies()).toEqual(['Lời 1', 'Lời 12', 'Lời 3'])
+  })
+
+  it.each([[409, 'Bạn đã chặn tối đa 500 người'], [404, 'Không tìm thấy người dùng']])('máy chủ từ chối (%i): hiện lời của máy chủ, danh sách giữ nguyên', async (status, message) => {
+    await start(ALL)
+    on(BLOCK, refuse(status, message))
+    await ask()
+    await press('Chặn')
+    await settle(100)
+    expect(screen.getByText(message)).toBeOnTheScreen()
+    await press('Hủy')
+    expect(bodies()).toHaveLength(6)
+    expect(count(LIST)).toBe(1)
+  })
+})

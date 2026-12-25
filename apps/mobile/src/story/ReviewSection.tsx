@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { api, sessionOver } from '@/api/client'
 import { useSession } from '@/api/session'
+import { ItemMenu } from '@/comments/ItemMenu'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, RADIUS } from '@/theme/tokens'
@@ -57,7 +58,7 @@ export function ReviewSection({ story, now }: { story: StoryDetail; now: Date })
       ) : prompt === 'read-first' ? (
         <Text style={[FONT_SIZE.body, styles.hint, { color: c.mu }]}>Đọc ít nhất 1 chương để chấm điểm.</Text>
       ) : null}
-      {others ? others.map((r) => <ReviewItem key={r.id} review={r} now={loadedAt} />)
+      {others ? others.map((r) => <ReviewItem key={r.id} review={r} now={loadedAt} actions={<ItemMenu target={{ kind: 'review', id: r.id, user: r.user }} />} />)
         : errorUpdateCount > 0 ? (
           <View style={styles.failed}>
             <Text style={[FONT_SIZE.body, { color: c.mu }]}>Không tải được đánh giá.</Text>

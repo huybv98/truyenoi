@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { ApiClientError } from '@truyenoi/api/client'
 import type { StoryQuery } from '@truyenoi/api/types'
 
-/** Cache keys. They do not nest: invalidating a story must not reload its open chapter, each load of which counts as a read. */
+/** Cache keys. A story does not nest what belongs to it: invalidating it must not reload its open chapter, each load of which counts as a read. */
 export const qk = {
   home: ['home'],
   genres: ['genres'],
@@ -12,8 +12,13 @@ export const qk = {
   similar: (words: string) => ['similar', words],
   chapters: (slug: string, page: number, sort: 'asc' | 'desc', q: string) => ['chapters', slug, page, sort, q],
   chapter: (slug: string, n: number) => ['chapter', slug, n],
-  /** n is null for the comments on the story itself. */
-  comments: (slug: string, n: number | null) => ['comments', slug, n],
+  /** The beginning of every key of `comments`, and of `reviews` below: a block reaches all of them. */
+  allComments: ['comments'],
+  /** n is null for all comments of the story, those on its chapters too. */
+  comments: (slug: string, n: number | null, sort: 'new' | 'top') => ['comments', slug, n, sort],
+  /** What this person wrote and liked there (src/comments/use-comments.ts). Not below `allComments`: there is nothing to load. */
+  ownComments: (slug: string) => ['own-comments', slug],
+  allReviews: ['reviews'],
   reviews: (slug: string) => ['reviews', slug],
   library: ['library'],
   notifications: ['notifications'],

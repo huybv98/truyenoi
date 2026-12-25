@@ -53,10 +53,11 @@ export function Input({ label, labelHidden, error, icon: IconCmp, boxStyle, styl
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 6 },
+  // flexShrink: in a place that is too low (above the keyboard) the field gives way, not what stands around it.
+  field: { gap: 6, flexShrink: 1 },
   label: { fontWeight: 500 },
-  box: { borderWidth: 1, borderRadius: RADIUS.lg },
-  input: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 8, fontFamily: FONT.ui, fontSize: FONT_SIZE.base.fontSize },
+  box: { flexShrink: 1, borderWidth: 1, borderRadius: RADIUS.lg },
+  input: { flexShrink: 1, minHeight: 44, paddingHorizontal: 13, paddingVertical: 8, fontFamily: FONT.ui, fontSize: FONT_SIZE.base.fontSize },
   withIcon: { flexDirection: 'row', alignItems: 'center', paddingLeft: 13 },
   besideIcon: { flex: 1, paddingLeft: 8 },
   focused: { outlineWidth: 2, outlineOffset: -1 },

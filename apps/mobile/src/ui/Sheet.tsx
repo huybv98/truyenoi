@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
   panel: { flexShrink: 1, borderTopWidth: 1, borderTopLeftRadius: RADIUS['3xl'], borderTopRightRadius: RADIUS['3xl'] },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: GUTTER, paddingRight: 12, paddingTop: 12, paddingBottom: 8 },
   title: { flex: 1, fontWeight: 700 },
-  scroll: { flexGrow: 0 },
-  footer: { paddingTop: 8, paddingHorizontal: GUTTER },
+  // The content gives way first, then the footer, which may hold a field of its own.
+  scroll: { flexGrow: 0, flexShrink: 1000 },
+  footer: { flexShrink: 1, paddingTop: 8, paddingHorizontal: GUTTER },
 })

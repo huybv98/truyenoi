@@ -1,5 +1,6 @@
 import type { StoryDetail } from '@truyenoi/api/types'
 import { FlatList, StyleSheet, View } from 'react-native'
+import { ItemMenu } from '@/comments/ItemMenu'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
@@ -18,7 +19,7 @@ export function ReviewList({ story }: { story: StoryDetail }) {
       testID="reviews"
       data={reviews}
       keyExtractor={(review) => review.id}
-      renderItem={({ item }) => <ReviewItem review={item} now={now} />}
+      renderItem={({ item }) => <ReviewItem review={item} now={now} actions={<ItemMenu target={{ kind: 'review', id: item.id, user: item.user }} />} />}
       ListHeaderComponent={
         <View style={styles.head}>
           <Text accessibilityRole="header" style={[FONT_SIZE.xl, styles.title]}>Đánh giá ({total ?? story.ratingCount})</Text>
