@@ -3,7 +3,7 @@ import { atTop, inView, readTo, rest, rowsLeft, swipe, toEnd, VIEW } from './pho
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { READ_TOO_FAST } from '@truyenoi/api/reader'
 import { router } from 'expo-router'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
 import { comment, LIST } from '../comments/screen'
@@ -158,6 +158,20 @@ describe('đọc', () => {
     await toEnd()
     expect(screen.getByText(LATEST)).toBeOnTheScreen()
     expect(reads()).toEqual([1, 2, 2, 3])
+  })
+
+  // A decision of the owner. Comments are not part of it.
+  it('chữ của chương không chọn được, không sao chép được', async () => {
+    serveReader()
+    publish(text(1, { paragraphs: ['Chữ **đậm** và *nghiêng*.', '> Một câu trích.'] }))
+    for (const os of ['ios', 'android'] as const) {
+      const phone = jest.replaceProperty(Platform, 'OS', os)
+      const app = await read(at(1))
+      const words = [...screen.getAllByText(/^Chương 1: Tên 1$/, { includeHiddenElements: true }), screen.getByText('đậm'), screen.getByText(/^Chữ/), screen.getByText('Một câu trích.')]
+      phone.restore()
+      for (const { props } of words) expect(props.selectable).not.toBe(true)
+      await app.unmount()
+    }
   })
 
   it('chương nối vào không làm chữ đang đọc nhảy', async () => {
