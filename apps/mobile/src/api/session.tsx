@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native'
 import { currentSession, endSession, onSignOut, renewSession, signOut } from './auth'
 import { api } from './client'
+import { dropAdultLists } from './queries'
 
 type State = { me: Me | null; status: 'loading' | 'in' | 'out' | 'offline' }
 type Session = State & { signOut(): Promise<void>; refresh(): Promise<void> }
@@ -57,6 +58,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh() })
     return () => app.remove()
   }, [status, refresh])
+
+  const shown = useRef<Me | null>(null)
+  useEffect(() => {
+    if (me && shown.current?.id === me.id && shown.current.showAdult !== me.showAdult) dropAdultLists(queries)
+    shown.current = me
+  }, [me, queries])
 
   const value = useMemo(() => ({ me, status, signOut, refresh }), [me, status, refresh])
   return (

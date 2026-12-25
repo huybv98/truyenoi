@@ -4,7 +4,7 @@ import { listHref, PRESETS } from '@truyenoi/api/story-query'
 import type { StorySummary } from '@truyenoi/api/types'
 import { router } from 'expo-router'
 import { signOut } from '@/api/auth'
-import { leaveApp, settle } from '../lists'
+import { settle } from '../lists'
 import { answered, asked, button, field, open, params, press, pull, scroll, scrolls, shown, start, STORIES, top, type } from './screen'
 
 it('mở /kham-pha?list=rank dùng đúng PRESETS; tab Truyện tranh và Truyện audio là hai preset', async () => {
@@ -419,12 +419,5 @@ describe('tải lại', () => {
     await settle(100)
     await scroll(2500)
     expect(shown()).toContain(30)
-  })
-
-  it('quay lại app sáng hôm sau: danh sách không tự tải lại', async () => {
-    await open('/truyen-tranh', stories(60))
-    await leaveApp(12 * 3600_000)
-    expect(asked()).toHaveLength(1)
-    expect(shown()).toContain(1)
   })
 })

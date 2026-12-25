@@ -44,6 +44,14 @@ export const qk = {
   justBlocked: ['just-blocked'],
 } as const
 
+const ADULT_LISTS: unknown[] = ['home', 'explore', 'related', 'similar', 'search', 'story-count']
+/**
+ * Empties the lists that the server makes by "Hiện truyện 18+"; those on a screen load again. Emptied and not only marked as
+ * old: stories that must not be seen any more go at once, also when the new list does not come. Not the shelves: what someone
+ * has chosen to read stays there, as on the web.
+ */
+export const dropAdultLists = (queries: QueryClient): void => void queries.resetQueries({ predicate: ({ queryKey }) => ADULT_LISTS.includes(queryKey[0]) })
+
 /** One per session (src/api/auth.ts). SessionProvider gives it to the screens and mounts them anew with the next one. */
 export function createQueryClient(): QueryClient {
   return new QueryClient({

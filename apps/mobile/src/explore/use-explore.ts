@@ -2,7 +2,9 @@ import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData }
 import { lenientPage, storySummarySchema } from '@truyenoi/api/schemas'
 import { toSearchParams } from '@truyenoi/api/story-query'
 import type { Paginated, StoryQuery, StorySummary } from '@truyenoi/api/types'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useIsFocused } from 'expo-router'
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
+import { AppState } from 'react-native'
 import { api } from '@/api/client'
 import { qk } from '@/api/queries'
 import { useListView, type ListView } from './list-view'
@@ -10,6 +12,7 @@ import { useDebounced } from './use-debounced'
 
 const PAGE_SIZE: Record<ListView, number> = { list: 20, grid: 24 }
 export const pageSchema = lenientPage(storySummarySchema)
+const HOUR = 3600_000
 
 /** The page with the time it was loaded: "3 giờ trước" is counted from there. */
 type Page = Paginated<StorySummary> & { loadedAt: number }
@@ -71,6 +74,25 @@ export function useExplore(initial: StoryQuery) {
   const nothingYet = status === 'ready' && !items.length && !isFetching
   useEffect(() => { if (nothingYet) void fetchNextPage() }, [nothingYet, fetchNextPage])
 
+  /** Page 1 again, without the others: asking for all of them would take a call for each. False when it failed. */
+  const reload = async (): Promise<boolean> => {
+    queries.setQueryData<InfiniteData<Page, number>>(queryKey, (old) => old && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
+    const { isError, data: kept } = await refetch()
+    // The list says once that its end is near, and may have said it meanwhile. Nothing new came, so it will not say it again.
+    if (isError && kept?.pages.at(-1)?.hasMore) void fetchNextPage()
+    return !isError
+  }
+
+  // A tab stays mounted for days. Not sooner than after an hour: whoever comes back from a story would lose their place.
+  const focused = useIsFocused()
+  const reloadOld = useEffectEvent(() => { if (pages && !isPlaceholderData && Date.now() - pages[0].loadedAt > HOUR) void reload() })
+  useEffect(() => {
+    if (!focused) return
+    reloadOld()
+    const app = AppState.addEventListener('change', (state) => { if (state === 'active') reloadOld() })
+    return () => app.remove()
+  }, [focused])
+
   return {
     query, items, status, view, setView, text, setText,
     total: pages?.[0].total,
@@ -79,13 +101,6 @@ export function useExplore(initial: StoryQuery) {
     apply: (update: (q: StoryQuery) => StoryQuery): void => setFilters((cur) => update({ ...cur, q })),
     loadMore,
     retry: (): void => void refetch(),
-    /** Page 1 again, without the others: asking for all of them would take a call for each. False when it failed. */
-    reload: async (): Promise<boolean> => {
-      queries.setQueryData<InfiniteData<Page, number>>(queryKey, (old) => old && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
-      const { isError, data: kept } = await refetch()
-      // The list says once that its end is near, and may have said it meanwhile. Nothing new came, so it will not say it again.
-      if (isError && kept?.pages.at(-1)?.hasMore) void fetchNextPage()
-      return !isError
-    },
+    reload,
   }
 }

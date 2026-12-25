@@ -1,5 +1,5 @@
 import { AN, BINH, count, hold, json, offline, on, online, renewals, requests, session, stored, storedCookie, unauthenticated } from '../server'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { tagListSchema } from '@truyenoi/api/schemas'
 import { renderRouter } from 'expo-router/testing-library'
@@ -365,6 +365,35 @@ it('hai lần hỏi hồ sơ cùng lúc: câu trả lời cũ tới sau không �
   await act(async () => late(json({ ...AN, name: 'Tên mới' })))
   await settle()
   await screen.findByText('in Tên mới nhất')
+})
+
+it('"Hiện truyện 18+" đổi trên web: mọi danh sách theo nó bị bỏ, thứ khác thì không', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', () => json([]))
+  let queries!: QueryClient
+  function Cache() {
+    const client = useQueryClient()
+    useEffect(() => { queries = client }, [client])
+    return null
+  }
+  await render(<><Library /><Cache /></>, { wrapper: ({ children }) => <Wrapper><SessionProvider>{children}</SessionProvider></Wrapper> })
+  await screen.findByText('in Minh An')
+  const lists = [qk.home, qk.explore({}), qk.related('x'), qk.search('x'), qk.similar('x'), qk.storyCount({})]
+  // The shelves keep what this person chose to read, as on the web; a chapter that loads again counts as a read.
+  const others = [qk.library, qk.genres, qk.story('x'), qk.chapter('x', 1), qk.notifications, qk.justBlocked]
+  const fill = () => { for (const key of [...lists, ...others]) queries.setQueryData(key, story('x')) }
+  const kept = (keys: readonly (readonly unknown[])[]) => keys.filter((key) => queries.getQueryData(key) !== undefined)
+  fill()
+  await leaveApp(5000)
+  expect(kept(lists)).toEqual(lists)
+  on('GET /api/v1/me', () => json({ ...AN, showAdult: true }))
+  await leaveApp(5000)
+  expect(kept(lists)).toEqual([])
+  expect(kept(others)).toEqual(others)
+  fill()
+  on('GET /api/v1/me', () => json(AN))
+  await leaveApp(5000)
+  expect(kept(lists)).toEqual([])
 })
 
 it('đăng nhập xong mà chưa tải được hồ sơ: giữ phiên, có Thử lại', async () => {
