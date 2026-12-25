@@ -18,6 +18,8 @@ type Props = {
   children: ReactNode
   /** Stays in sight below the content while that scrolls. */
   footer?: ReactNode
+  /** The content scrolls itself, as a FlashList does: the sheet takes its full height and puts no ScrollView around it. */
+  list?: boolean
 }
 
 /** Bottom sheet: closes with Back, a tap outside, the X button, or by dragging its header down. */
@@ -34,10 +36,11 @@ export function Sheet({ open, ...panel }: Props) {
   )
 }
 
-function Panel({ title, onClose, children, footer }: Omit<Props, 'open'>) {
+function Panel({ title, onClose, children, footer, list }: Omit<Props, 'open'>) {
   const { c, shadow } = useTheme()
   const { top, bottom } = useSafeAreaInsets()
   const { height } = useWindowDimensions()
+  const maxHeight = height * 0.85
 
   // Rises its last 40px while the window fades in, as on the web. withTiming jumps to the end under reduced motion.
   const y = useSharedValue(40)
@@ -62,7 +65,7 @@ function Panel({ title, onClose, children, footer }: Omit<Props, 'open'>) {
         role="dialog"
         accessibilityLabel={title}
         accessibilityViewIsModal
-        style={[styles.panel, { maxHeight: height * 0.85, backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }, moved]}
+        style={[styles.panel, { maxHeight, ...(list && { height: maxHeight }), backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }, moved]}
       >
         <GestureDetector gesture={drag}>
           <View style={styles.header}>
@@ -70,9 +73,11 @@ function Panel({ title, onClose, children, footer }: Omit<Props, 'open'>) {
             <Button variant="ghost" size="icon" icon={XIcon} accessibilityLabel="Đóng" onPress={onClose} />
           </View>
         </GestureDetector>
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: GUTTER + (footer ? 0 : bottom) }}>
-          {children}
-        </ScrollView>
+        {list ? <View style={styles.fill}>{children}</View> : (
+          <ScrollView testID="sheet-scroll" keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: GUTTER + (footer ? 0 : bottom) }}>
+            {children}
+          </ScrollView>
+        )}
         {footer && <View style={[styles.footer, { paddingBottom: 8 + bottom }]}>{footer}</View>}
       </Animated.View>
     </KeyboardAvoidingView>

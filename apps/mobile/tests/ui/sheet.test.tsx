@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet, type ViewStyle } from 'react-native'
 import { createGestureController } from 'react-native-gesture-handler/jest-utils'
 import { Sheet } from '@/ui/Sheet'
 import { Text } from '@/ui/Text'
@@ -49,4 +50,17 @@ it('Sheet: kéo xuống đủ xa hoặc vuốt nhanh thì đóng, kéo ít thì 
   expect(onClose).toHaveBeenCalledTimes(1)
   await drag(40, 900)
   expect(onClose).toHaveBeenCalledTimes(2)
+})
+
+it('Sheet: danh sách tự cuộn không nằm trong ScrollView và luôn có đủ chiều cao của bảng', async () => {
+  const heightOf = () => StyleSheet.flatten(screen.getByLabelText('Mục lục').props.style as ViewStyle)?.height
+  const inside = <Text>Danh sách</Text>
+  await render(<Sheet open title="Mục lục" onClose={() => {}} list>{inside}</Sheet>, { wrapper: Wrapper })
+  // A list has no height of its own: in a sheet as high as its content it would not be seen.
+  expect(heightOf()).toBeGreaterThan(0)
+  expect(screen.queryByTestId('sheet-scroll')).toBeNull()
+  await screen.unmount()
+  await render(<Sheet open title="Mục lục" onClose={() => {}}>{inside}</Sheet>, { wrapper: Wrapper })
+  expect(heightOf()).toBeUndefined()
+  expect(screen.getByTestId('sheet-scroll')).toContainElement(screen.getByText('Danh sách'))
 })
