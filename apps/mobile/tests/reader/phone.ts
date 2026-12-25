@@ -63,6 +63,9 @@ function watch(list: Host): void {
   const told = new WeakMap<Host, number>()
   const timer = setInterval(() => {
     if (!list.parent) return clearInterval(timer)
+    // A list at its end goes up with it when the content gets shorter.
+    const end = Math.max(0, heightOf(contentOf(list)) - VIEW)
+    if ((offsets.get(list) ?? 0) > end) scroll(list, end)
     const { rows, below } = rowsOf(list)
     for (const row of [...rows.children.filter(isHost), ...below.flatMap((part) => [part, ...part.children.filter(isHost)])]) {
       const height = heightOf(row)
@@ -81,7 +84,7 @@ function scroll(list: Host, y: number): void {
   offsets.set(list, to)
   setTimeout(() => {
     const onScroll = list.props.onScroll as (event: object) => void
-    onScroll({ nativeEvent: { contentOffset: { x: 0, y: offsets.get(list) }, contentSize: { width: WIDTH, height }, layoutMeasurement: { width: WIDTH, height: VIEW } } })
+    onScroll({ nativeEvent: { contentOffset: { x: 0, y: offsets.get(list) }, contentSize: { width: WIDTH, height: heightOf(contentOf(list)) }, layoutMeasurement: { width: WIDTH, height: VIEW } } })
   }, late)
 }
 
@@ -157,8 +160,13 @@ export async function rest(ms: number): Promise<void> {
 
 /** Drags by `dy`, a screen at a time, as a finger does. */
 export async function swipe(dy: number, testID = 'reader-list'): Promise<void> {
+  await act(async () => (hostWith(testID).props.onScrollBeginDrag as (() => void) | undefined)?.())
+  await glide(dy, testID)
+}
+
+/** Moves by `dy` as a screen reader or a keyboard does: the phone tells of no drag. */
+export async function glide(dy: number, testID = 'reader-list'): Promise<void> {
   const list = hostWith(testID)
-  await act(async () => (list.props.onScrollBeginDrag as (() => void) | undefined)?.())
   for (let left = dy; left !== 0;) {
     const step = Math.sign(left) * Math.min(Math.abs(left), VIEW)
     left -= step

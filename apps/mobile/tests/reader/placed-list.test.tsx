@@ -1,8 +1,9 @@
 import { count, hold, json, on } from '../server'
-import { atTop, reportAfter, rest, rowsLeft, swipe, toEnd, VIEW } from './phone'
-import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { atTop, glide, reportAfter, rest, rowsLeft, swipe, toEnd, VIEW } from './phone'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { kv } from '@/api/storage'
+import { PlacedList } from '@/reader/PlacedList'
 import { settle } from '../lists'
 import { button, open, press, STORY } from '../story/screen'
 import { at, GET, progress, publish, reads, refused, text, TOTAL } from './screen'
@@ -213,4 +214,91 @@ it('cuộn lên rồi quay xuống: chương sau vẫn được nối khi còn k
   while (reads().length === 1) await swipe(50)
   expect(rowsLeft()).toBeLessThanOrEqual(600)
   expect(rowsLeft()).toBeGreaterThan(450)
+})
+
+describe('chỗ đã lưu, rồi danh sách đổi vị trí mà không có ngón tay kéo', () => {
+  const SHORT = { paragraphs: ['Ngắn một.', 'Ngắn hai.'] }
+  const title = () => screen.getByText(/^Chương \d+\/8 · /, { includeHiddenElements: true }).children.join('')
+
+  it('trình đọc màn hình hay bàn phím đưa tới cuối: chương cuối ngắn là chương đang đọc', async () => {
+    serveReader({ viewer: { readChapter: TOTAL - 1, readOffset: 0.5 } })
+    publish(text(TOTAL, SHORT))
+    await read(at(TOTAL - 1, '?tiep=1'))
+    for (let before = -1; before !== atTop().y;) {
+      before = atTop().y
+      await glide(Math.max(VIEW, rowsLeft()))
+    }
+    await settle(2000)
+    expect(title()).toBe('Chương 8/8 · 100%')
+    expect(progress().at(-1)).toEqual([8, 1])
+  })
+
+  /** Rows of these heights in the list itself, over a foot. Opens 1 dp into row 20, or as near to it as the end lets it. */
+  const place = async (heights: number[], foot: number) => {
+    const onSpot = jest.fn()
+    const list = (now: number[], nowFoot: number) => (
+      <PlacedList
+        rows={now.map((height, i) => ({ key: String(i), kind: 'p', height }))}
+        renderRow={({ key, height }) => <View style={{ height }}><Text>{key}</Text></View>}
+        footer={<View style={{ height: nowFoot }} />}
+        start={{ index: 20, frac: 0 }} resumed ended layout="" onSpot={onSpot} onNearEnd={() => {}}
+      />
+    )
+    const view = await render(list(heights, foot))
+    await rest(1000)
+    onSpot.mockClear()
+    return { onSpot, change: async (now: number[], nowFoot = foot) => { await view.rerender(list(now, nowFoot)); await rest(1000) } }
+  }
+  const rows = (count: number, own: Record<number, number> = {}) => Array.from({ length: count }, (_, i) => own[i] ?? 100)
+
+  // `step`: a small one of the person is enough, also when the list has moved by more. Only where Android may still move the
+  // list a second time, less than that is not taken for a person's.
+  it.each<[string, number, number[], number, number, number]>([
+    ['chân ngắn lại', 24, rows(24), 40, -60, -30],
+    ['hàng dưới mép trên ngắn lại', 24, rows(24, { 22: 30 }), 100, -70, -30],
+    ['hàng trên mép trên cao lên', 24, rows(24, { 14: 180 }), 100, 80, -30],
+    ['hàng trên mép trên ngắn lại', 24, rows(24, { 14: 30 }), 100, -70, -80],
+    ['hàng trên cao lên, chân ngắn lại', 24, rows(24, { 14: 120 }), 40, -40, -30],
+    ['giữa danh sách, hàng trên cao lên', 60, rows(60, { 17: 180 }), 100, 80, -30],
+    ['giữa danh sách, hàng trên ngắn lại', 60, rows(60, { 17: 30 }), 100, -70, -30],
+  ])('%s: danh sách tự dời, không báo gì; người đọc cuộn thì báo', async (_, count, after, foot, by, step) => {
+    const { onSpot, change } = await place(rows(count), 100)
+    const { y } = atTop()
+    await change(after, foot)
+    expect(atTop().y - y).toBeCloseTo(by, -0.5)
+    expect(onSpot).not.toHaveBeenCalled()
+    await glide(step)
+    expect(onSpot).toHaveBeenCalled()
+    await glide(50 * VIEW)
+    expect(onSpot).toHaveBeenLastCalledWith({ index: count - 1, frac: 1 })
+  })
+
+  it('chân ngắn lại rồi dài ra, người đọc xuống tới cuối: báo cuối hàng cuối', async () => {
+    const { onSpot, change } = await place(rows(24), 100)
+    await change(rows(24), 40)
+    await change(rows(24), 100)
+    expect(onSpot).not.toHaveBeenCalled()
+    await glide(60)
+    expect(onSpot).toHaveBeenLastCalledWith({ index: 23, frac: 1 })
+  })
+
+  it.each<[string, number, Record<number, number>[], number[], number]>([
+    ['chậm, báo từng lần dời một', 60, [{ 17: 180 }, { 17: 150 }], [80, 50], 110],
+    ['Android, ở cuối danh sách, lùi hai lần cho một hàng trên ngắn lại', 24, [{ 14: 30 }], [-70, -140], -180],
+  ])('điện thoại %s: không báo gì; người đọc cuộn thì báo', async (_, count, changes, own, person) => {
+    const { onSpot, change } = await place(rows(count), 100)
+    const { y } = atTop()
+    // This test makes the reports itself.
+    reportAfter(1_000_000)
+    for (const one of changes) await change(rows(count, one))
+    const height = [100, ...rows(count, changes.at(-1))].reduce((sum, row) => sum + row)
+    const tell = (by: number) => act(async () => {
+      (screen.getByTestId('reader-list').props as { onScroll: (event: object) => void })
+        .onScroll({ nativeEvent: { contentOffset: { x: 0, y: y + by }, contentSize: { width: 390, height }, layoutMeasurement: { width: 390, height: VIEW } } })
+    })
+    for (const by of own) await tell(by)
+    expect(onSpot).not.toHaveBeenCalled()
+    await tell(person)
+    expect(onSpot).toHaveBeenCalled()
+  })
 })

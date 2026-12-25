@@ -35,6 +35,9 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
   const spot = useRef(start)
   const phase = useRef<'new' | 'going' | 'late' | 'there'>('new')
   const untouched = useRef(resumed)
+  // Where the list can be while nobody has moved it: `into` below the top of the row that FlashList keeps in its place when
+  // rows above it get another height. `min` and `max`: a slow phone tells later, and one by one, of what is known here already.
+  const held = useRef({ index: 0, into: 0, min: 0, max: 0 })
   const sent = useRef(NaN)
   const thereSince = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -68,6 +71,40 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
     if (!checkEnd()) onSpot(spot.current)
   }
 
+  const topOf = (index: number) => list.current?.getLayout(index)?.y ?? 0
+  const hold = () => {
+    const index = Math.max(0, list.current?.getFirstVisibleIndex() ?? 0)
+    const at = scrolled.current
+    held.current = { index, into: at - topOf(index), min: at, max: at }
+  }
+  const follow = () => {
+    const now = held.current
+    const at = topOf(now.index) + now.into
+    now.min = Math.min(now.min, at)
+    now.max = Math.max(now.max, at)
+    return at
+  }
+  /**
+   * Whether a report is no more than the list's own doing. `end`: the farthest that the phone could go when it made the report.
+   * In doubt it is: a move of a person that is taken for the list's own is seen with the next one, a saved place is lost.
+   */
+  const byItself = (before: number, end: number) => {
+    const now = held.current
+    const by = scrolled.current - before
+    // The content got shorter and took the end of the list up with it. A person who moves up leaves the end. If it was a row
+    // above that got shorter, Android moves the list by that a second time: so this comes first, and leaves room for it.
+    if (by < 0 && scrolled.current >= end - 1) {
+      now.into += by
+      now.min += by
+      now.max += by
+      return true
+    }
+    if (scrolled.current < now.min - 1 || scrolled.current > now.max + 1) return false
+    const at = follow()
+    if (Math.abs(scrolled.current - at) <= 1) now.min = now.max = at
+    return true
+  }
+
   // Not FlashList's initialScrollIndex: 2.3.3 then moves the rows up to that one to better guesses of their heights and
   // leaves those below where they were, so that they lie over each other for good. A place in a row that was never drawn is
   // a guess, too: go there, and with all that the list then says about itself (where it is, a new height) look again. On a
@@ -93,6 +130,7 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
       const inTime = phase.current === 'going'
       stop()
       phase.current = 'there'
+      hold()
       setShown(true)
       if (!checkEnd() && target === wanted && inTime) onSpot(spot.current)
       return
@@ -123,15 +161,16 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
       scrollEnabled={shown}
       style={!shown && { opacity: 0 }}
       onLoad={() => { if (phase.current === 'new') go() }}
-      onCommitLayoutEffect={() => { approach(); checkEnd() }}
+      onCommitLayoutEffect={() => { approach(); if (phase.current === 'there') follow(); checkEnd() }}
       // From here on the place is theirs, wherever the list was.
       onScrollBeginDrag={() => { stop(); phase.current = 'there'; untouched.current = false; checkEnd() }}
       onScroll={({ nativeEvent }) => {
-        const moved = Math.abs(nativeEvent.contentOffset.y - scrolled.current) > 1
+        const before = scrolled.current
         scrolled.current = nativeEvent.contentOffset.y
+        // A screen reader and a keyboard move the list without a drag.
+        if (phase.current === 'there' && untouched.current) untouched.current = byItself(before, nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height)
         approach()
-        // The last answers to `approach` can come after it is done. A screen reader moves the list without a drag.
-        if (moved || !untouched.current) look()
+        if (!untouched.current) look()
       }}
     />
   )
