@@ -1,7 +1,8 @@
 import { hold, json, on, stored } from '../server'
 import { act, screen } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
-import { signOut } from '@/api/auth'
+import { onSignOut, signOut } from '@/api/auth'
+import { useRoom } from '@/listen/room'
 import { depth } from '../depth'
 import { appState, settle } from '../lists'
 import { reads, refused } from '../reader/screen'
@@ -265,7 +266,13 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
       await run(2000)
       expect(heard()).toEqual([])
       expect(screen.getByText('Đang tải…')).toBeOnTheScreen()
+      phone.slow.add(file(2))
       answer(json(audio(2)))
+      await run(2000)
+      // Not the end of the old chapter, which the phone still tells.
+      shown(2)
+      expect(screen.getByText('00:00')).toBeOnTheScreen()
+      phone.slow.clear()
       await run(2000)
       expect(list()).toBe(before)
       expect(heard()[0][0]).toBe(file(2))
@@ -297,13 +304,33 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
       expect(screen).toHavePathname(at(3))
     })
 
+    it('chương sau của chương cũ tới khi đã mở chương khác: không xếp vào đâu', async () => {
+      serveAudio()
+      const answer = hold(AUDIO(2))
+      await listen(at(1))
+      await press('Phát')
+      await run(1000)
+      await go(at(3))
+      await press('Phát')
+      await run(1000)
+      answer(json(audio(2)))
+      await run(1000)
+      expect(list().sources).toEqual([file(3), file(4)])
+      expect(heard()).toEqual([[file(3), 2]])
+    })
+
     it('đăng xuất: dừng, gỡ điều khiển màn khóa, ẩn trình phát nhỏ, bỏ chỗ chưa gửi', async () => {
       await play(1)
       await go('/toi')
       await run(5000)
       expect(player()).toBeOnTheScreen()
       const before = list()
+      // Before the screens are gone, and before anyone else can sign in.
+      const silent = jest.fn(() => expect(heard()).toEqual([]))
+      const stop = onSignOut(silent)
       await act(async () => signOut())
+      stop()
+      expect(silent).toHaveReturned()
       expect(heard()).toEqual([])
       expect(before.lock).toBeNull()
       expect(live()).toEqual([])
@@ -329,7 +356,8 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
 
 it('chỉ phần hiện thời gian vẽ lại theo tiếng, màn bên dưới thì không', async () => {
   const drawn = jest.fn()
-  function Story() { drawn(); return null }
+  // As the real screens do.
+  function Story() { useRoom(); drawn(); return null }
   serveAudio()
   await stored('minhan')
   await renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]/index': Story } }, { initialUrl: at(1) })

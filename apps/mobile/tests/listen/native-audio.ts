@@ -20,6 +20,10 @@ export const phone = {
   slow: new Set<string>(),
   /** Another app or a call holds the sound: Android then refuses `play` without a word [playWithAudioFocus]. */
   busy: false,
+  /** iOS: a seek arrives only then; meanwhile it tells the old time. */
+  far: null as Promise<void> | null,
+  /** Calls to a list that was given back. */
+  misused: 0,
   /** iOS: the finished file can leave the queue before or after the message about the end. */
   emptyFirst: false,
   mode: null as object | null,
@@ -27,7 +31,7 @@ export const phone = {
   asleep: false,
 }
 export function resetPhone(): void {
-  Object.assign(phone, { lists: [], length: 100, broken: new Set(), slow: new Set(), busy: false, emptyFirst: false, mode: null, waiting: [], asleep: false })
+  Object.assign(phone, { lists: [], length: 100, broken: new Set(), slow: new Set(), busy: false, far: null, misused: 0, emptyFirst: false, mode: null, waiting: [], asleep: false })
 }
 export function deliver(): void {
   while (!phone.asleep && phone.waiting.length > 0) phone.waiting.shift()!()
@@ -99,6 +103,8 @@ export class FakePlaylist {
     this.alive()
     // An item that is not ready does not take it.
     if (!this.android && this.state !== 'ready') return
+    if (!this.android) await phone.far
+    if (this.released) return
     // One that was on its way already.
     this.send()
     this.time = seconds
@@ -225,7 +231,11 @@ export class FakePlaylist {
     phone.waiting.push(() => { if (!this.released) this.listeners.get(name)?.forEach((listener) => listener(event as never)) })
     queueMicrotask(deliver)
   }
-  private alive(): void { if (this.released) throw new Error('Cannot use a released shared object') }
+  private alive(): void {
+    if (!this.released) return
+    phone.misused++
+    throw new Error('Cannot use a released shared object')
+  }
 }
 
 /** In the place of the module (tests/setup.js). */

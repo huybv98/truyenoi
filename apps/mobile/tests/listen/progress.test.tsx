@@ -105,3 +105,19 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
     expect(link('Nghe tiếp chương 2')).toBeOnTheScreen()
   })
 })
+
+it('iOS: trong lúc máy còn đang tua thì màn và chỗ lưu là chỗ sẽ tới', async () => {
+  await play(1)
+  await run(30_000)
+  let land = () => {}
+  phone.far = new Promise((done) => { land = done })
+  await press('Tới 15 giây')
+  await run(1000)
+  expect(heard()).toEqual([[file(1), 31]])
+  expect(screen.getByText('00:45')).toBeOnTheScreen()
+  await press('Tạm dừng')
+  expect(places().at(-1)).toEqual([1, 45])
+  land()
+  await run()
+  expect(Math.round(list().time)).toBe(45)
+})

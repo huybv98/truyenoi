@@ -87,4 +87,4 @@ let replaced: { restore(): void } | null = null
 /** The phone of this test. */
 export const platform = (os: 'ios' | 'android') => { replaced = jest.replaceProperty(Platform, 'OS', os) }
 beforeEach(resetPhone)
-afterEach(() => { replaced?.restore(); replaced = null })
+afterEach(() => { replaced?.restore(); replaced = null; expect(phone.misused).toBe(0) })

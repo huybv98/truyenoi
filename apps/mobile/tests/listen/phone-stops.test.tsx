@@ -1,8 +1,8 @@
-import { json, on } from '../server'
+import { hold, json, on } from '../server'
 import { act, screen } from '@testing-library/react-native'
 import { button, press } from '../story/screen'
 import { phone } from './native-audio'
-import { at, AUDIO, audio, file, heard, LAST, list, listen, live, places, platform, play, run, serveAudio } from './screen'
+import { at, AUDIO, audio, file, go, heard, LAST, list, listen, live, places, platform, play, run, serveAudio } from './screen'
 
 describe.each(['ios', 'android'] as const)('%s', (os) => {
   beforeEach(() => platform(os))
@@ -53,6 +53,20 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
     expect(heard()).toEqual([[file(11), 32]])
     expect(live()).toHaveLength(1)
     expect(screen.queryByText('Không phát được audio')).toBeNull()
+  })
+
+  it.each(['Tạm dừng', 'Đóng trình phát'])('bấm Thử lại rồi "%s" trước khi có trả lời: không phát nữa', async (name) => {
+    phone.broken.add(file(1))
+    await play(1)
+    await go('/toi')
+    await run(16_000)
+    const answer = hold(AUDIO(1))
+    await press('Thử lại')
+    await press(name)
+    answer(json(audio(1, { url: file(11) })))
+    await run(2000)
+    expect(heard()).toEqual([])
+    expect(phone.lists.filter(({ sources }) => sources[0] === file(11))).toEqual([])
   })
 
   it('lỗi giữa chương: chỗ nghe không mất', async () => {
