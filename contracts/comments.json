@@ -33,5 +33,6 @@
   "page": 1,
   "pageSize": 20,
   "total": 1,
-  "hasMore": false
+  "hasMore": false,
+  "commentCount": 2
 }

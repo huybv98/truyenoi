@@ -59,6 +59,8 @@ export interface Comment {
   body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
   createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
 }
+// GET /stories/{slug}/comments. commentCount (thêm 2026-12-25): số cạnh danh sách, tính cả trả lời, bớt phần người gọi đã chặn; total chỉ đếm bình luận gốc. Máy chủ cũ không gửi.
+export interface CommentPage extends Paginated<Comment> { commentCount?: number }
 export interface Review { id: string; user: { id: string; name: string; avatarUrl: string | null }; stars: number; body: string; createdAt: string; updatedAt: string } // stars 1–5, body '' khi không nhận xét
 export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
 

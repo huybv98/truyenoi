@@ -1,4 +1,4 @@
-import type { Comment, Paginated } from '@truyenoi/api/types'
+import type { Comment, CommentPage, Paginated } from '@truyenoi/api/types'
 import { getRepo, type CommentRow } from '@/server/repo'
 import { assertNotSpam } from './spam'
 import { deliverSoon } from './push'
@@ -30,6 +30,17 @@ export async function countVisibleComments(story: { id: string; commentCount: nu
   const repo = getRepo()
   const [all, seen] = await Promise.all([repo.countComments(story.id, { viewerId: null }), repo.countComments(story.id, { viewerId })])
   return story.commentCount - (all - seen)
+}
+
+// The answer of GET /stories/{slug}/comments: a page, and the number that the web's comments page shows beside the same list.
+export async function listCommentsWithCount(slug: string, opts: ListOpts = {}): Promise<CommentPage | null> {
+  const story = await findStoryRow(slug)
+  const page = story && await listComments(slug, opts)
+  if (!page) return null
+  const viewerId = opts.viewerId ?? null
+  const commentCount = opts.chapter !== undefined ? await countChapterComments(story.id, opts.chapter, viewerId)
+    : viewerId === null ? story.commentCount : await countVisibleComments(story, viewerId)
+  return { ...page, commentCount }
 }
 
 export async function addComment(slug: string, viewerId: string | null, input: { body: string; chapterN?: number; parentId?: string }): Promise<Comment> {

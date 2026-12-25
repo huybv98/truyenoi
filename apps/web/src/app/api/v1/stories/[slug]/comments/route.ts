@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { json, withRoute } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
 import { optInt, readBody, readQuery, viewerId, requireViewer } from '@/server/route'
-import { addComment, listComments } from '@/server/services/comments'
+import { addComment, listCommentsWithCount } from '@/server/services/comments'
 import { notFound } from '@/server/services/shared'
 
 type Ctx = { params: Promise<{ slug: string }> }
@@ -12,7 +12,7 @@ const query = z.object({ chapter: optInt(), sort: z.enum(['new', 'top']).optiona
 const body = z.object({ body: z.string().min(1).max(2000), chapterN: z.number().int().optional(), parentId: z.string().optional() })
 
 export const GET = withRoute(async (req: Request, { params }: Ctx) => {
-  const r = await listComments((await params).slug, { ...readQuery(req, query), viewerId: await viewerId() })
+  const r = await listCommentsWithCount((await params).slug, { ...readQuery(req, query), viewerId: await viewerId() })
   if (!r) throw notFound('Không tìm thấy truyện')
   return json(r)
 })

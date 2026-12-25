@@ -1,4 +1,4 @@
-import { homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, storySummarySchema } from '../src/schemas'
+import { commentPageSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, storySummarySchema } from '../src/schemas'
 
 const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
 const story = (id: string) => ({
@@ -40,6 +40,12 @@ it('trang thông báo: loại lạ bị bỏ, số chưa đọc giữ nguyên', 
   const page = { items: [notice('1', 'gift'), notice('2')], page: 1, pageSize: 20, total: 2, hasMore: false, unreadCount: 2 }
   expect(notificationPageSchema.parse(page)).toEqual({ ...page, items: [notice('2')] })
   expect(notificationPageSchema.safeParse({ ...page, unreadCount: undefined }).success).toBe(false)
+})
+it('trang bình luận: mục sai bị bỏ, số bình luận giữ nguyên; máy chủ chưa có trường này thì không có số', () => {
+  const comment = { id: 'c1', user: { id: 'u', name: 'U', avatarUrl: null }, body: 'b', chapterN: null, likes: 0, likedByViewer: false, createdAt: '2026-12-22T00:00:00.000Z', replies: [] }
+  const page = { items: [comment, { ...comment, id: 2 }], page: 1, pageSize: 20, total: 2, hasMore: false }
+  expect(commentPageSchema.parse({ ...page, commentCount: 5 })).toEqual({ ...page, items: [comment], commentCount: 5 })
+  expect(commentPageSchema.parse(page)).toEqual({ ...page, items: [comment] })
 })
 it('trang chủ: một truyện sai không làm mất khối; thiếu khối là lỗi', () => {
   const comment = { id: 'c', userName: 'U', body: 'b', createdAt: '2026-12-22T00:00:00.000Z', story: { slug: 's', title: 'S', coverUrl: '/c.webp' }, chapterN: null }

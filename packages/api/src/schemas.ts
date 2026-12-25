@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from './reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, CommentPage, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -115,6 +115,7 @@ export const commentSchema: z.ZodType<Comment> = z.lazy(() => z.object({
   id: z.string(), user: z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().nullable() }),
   body: z.string(), chapterN: z.number().nullable(), likes: z.number(), likedByViewer: z.boolean(), createdAt: z.string(), replies: z.array(commentSchema),
 }))
+export const commentPageSchema: z.ZodType<CommentPage, unknown> = lenientPage(commentSchema).extend({ commentCount: z.number().optional() })
 
 // Request body and response alike. A bad value inside text/comic falls back to its default, as the reader's local copy does;
 // a missing or bad updatedAt is a 400, since last-write-wins cannot order it.

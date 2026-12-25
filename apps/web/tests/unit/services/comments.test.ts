@@ -1,5 +1,6 @@
 import { resetMockState } from '@/server/mock/repo'
-import { addComment, listComments, reportComment, toggleLike } from '@/server/services/comments'
+import { setBlocked } from '@/server/services/blocks'
+import { addComment, countChapterComments, countVisibleComments, listComments, listCommentsWithCount, reportComment, toggleLike } from '@/server/services/comments'
 import { getStory } from '@/server/services/stories'
 
 beforeEach(resetMockState)
@@ -12,6 +13,22 @@ it('lọc theo chương và xếp theo thích', async () => {
   expect((await listComments('kiem-tam-van-dao', { chapter: 312 }))!.items.every(c => c.chapterN === 312)).toBe(true)
   const top = (await listComments('kiem-tam-van-dao', { sort: 'top' }))!.items.map(c => c.likes)
   expect(top).toEqual([...top].sort((a, b) => b - a))
+})
+it('số cạnh danh sách của API: tính cả trả lời, là số mà trang bình luận của web hiện', async () => {
+  const slug = 'kiem-tam-van-dao'
+  const root = await addComment(slug, 'u-lam-nhi', { body: 'gốc', chapterN: 312 })
+  await addComment(slug, 'u-hoang-long', { body: 'trả lời', parentId: root.id })
+  const story = async () => (await getStory(slug, null))!
+  const count = async (chapter?: number, viewerId: string | null = null) => (await listCommentsWithCount(slug, { chapter, viewerId }))!.commentCount
+  expect(await count()).toBe((await story()).commentCount)
+  const inChapter = await countChapterComments((await story()).id, 312, null)
+  expect([await count(312), inChapter > (await listComments(slug, { chapter: 312 }))!.total]).toEqual([inChapter, true])
+
+  await setBlocked('u1', 'u-lam-nhi', true)
+  expect(await count(312, 'u1')).toBe(inChapter - 2)
+  expect(await count(undefined, 'u1')).toBe(await countVisibleComments(await story(), 'u1'))
+  expect(await count(undefined, 'u1')).toBeLessThan((await story()).commentCount)
+  expect(await listCommentsWithCount('khong-co')).toBeNull()
 })
 it('thêm bình luận, trả lời một cấp, đếm tăng', async () => {
   const before = (await getStory('kiem-tam-van-dao', null))!.commentCount

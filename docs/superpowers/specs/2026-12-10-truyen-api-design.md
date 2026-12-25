@@ -91,6 +91,7 @@ export interface Comment {
   body: string; chapterN: number | null; likes: number; likedByViewer: boolean;
   createdAt: string; replies: Comment[]; // trả lời chỉ 1 cấp
 }
+export interface CommentPage extends Paginated<Comment> { commentCount?: number } // commentCount (thêm 2026-12-25): số cạnh danh sách, tính cả trả lời
 export interface Review { id: string; user: { id: string; name: string; avatarUrl: string | null }; stars: number; body: string; createdAt: string; updatedAt: string } // stars 1–5, body '' khi không nhận xét (thêm 2026-12-13)
 export interface RecentComment { id: string; userName: string; body: string; createdAt: string; story: { slug: string; title: string; coverUrl: string }; chapterN: number | null }
 
@@ -187,7 +188,7 @@ Chặn người dùng (thêm 2026-12-23, spec app di động 6.10): với ngư�
 | GET | `/genres` | guest | `Genre[]` | Chỉ hàm |
 | GET | `/authors?q=` | guest | `AuthorRef[]` tối đa 10, gợi ý ô Tác giả | Có |
 | GET | `/tags?q=` | guest | `Tag[]` tối đa 10: tag đang có truyện dùng mà slug chứa slug của `q`, nhiều truyện dùng trước; `q` rỗng → `[]` (thêm 2026-12-19) | Có |
-| GET | `/stories/{slug}/comments` | guest | `Paginated<Comment>`; query `chapter`, `sort=new|top`, `page` | Có |
+| GET | `/stories/{slug}/comments` | guest | `CommentPage`; query `chapter`, `sort=new|top`, `page`. `commentCount` (thêm 2026-12-25) đếm cả trả lời của danh sách đang xin (một chương hoặc cả truyện), bớt phần người gọi đã chặn, là số ở đầu trang bình luận của web; `total` chỉ đếm bình luận gốc | Có |
 | GET | `/stories/{slug}/reviews` | guest | `Paginated<Review>`, `updatedAt` mới trước, 20 mỗi trang; query `page` (thêm 2026-12-13) | Có |
 
 Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "Kiếm Tâm"), khớp tên truyện và tên tác giả.
