@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { apiFetch } from '@truyenoi/api/client'
+import { LISTEN_SAVE_MS } from '@truyenoi/api/listen'
 import { useFlushOnLeave } from '@/lib/use-flush-on-leave'
-
-const EVERY_MS = 10_000
 
 // Logged in only: guests keep no listen position. Flushes with keepalive when the chapter changes, on unmount, pagehide and tab hide.
 export function useListenProgress(slug: string, n: number, isLoggedIn: boolean, playing: boolean) {
@@ -23,7 +22,7 @@ export function useListenProgress(slug: string, n: number, isLoggedIn: boolean, 
 
   useEffect(() => {
     if (!playing) return
-    const id = setInterval(() => send(false), EVERY_MS)
+    const id = setInterval(() => send(false), LISTEN_SAVE_MS)
     return () => clearInterval(id)
   }, [playing, send])
 

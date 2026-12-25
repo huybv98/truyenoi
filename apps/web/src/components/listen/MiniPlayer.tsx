@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowCounterClockwise, Pause, Play, X } from '@phosphor-icons/react'
+import { LISTEN_ERROR, SKIP_SEC } from '@truyenoi/api/listen'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRef } from 'react'
@@ -38,7 +39,7 @@ function Bar({ s, np }: { s: Session; np: NowPlaying }) {
             <span className="block truncate text-xs text-mu">Chương {np.n}: {np.chapterTitle}</span>
           </span>
         </Link>
-        <button type="button" aria-label="Lùi 15 giây" onClick={() => s.seek(s.time - 15)} className={btn}><ArrowCounterClockwise size={20} aria-hidden /></button>
+        <button type="button" aria-label={`Lùi ${SKIP_SEC} giây`} onClick={() => s.seek(s.time - SKIP_SEC)} className={btn}><ArrowCounterClockwise size={20} aria-hidden /></button>
         <button type="button" aria-label={s.playing ? 'Tạm dừng' : 'Phát'} onClick={s.toggle} className={btn}>
           {s.playing ? <Pause size={22} weight="fill" aria-hidden /> : <Play size={22} weight="fill" aria-hidden />}
         </button>
@@ -47,7 +48,7 @@ function Bar({ s, np }: { s: Session; np: NowPlaying }) {
       {/* Always mounted so the polite announcement fires when the text appears. */}
       <p role="status" className="container-page text-xs text-mu empty:hidden">{s.buffering && !s.failed ? 'Đang tải…' : ''}</p>
       {(s.failed || s.nextError) && (
-        <p role="alert" className="container-page pb-1 text-xs text-destructive">{s.failed ? 'Không phát được audio' : 'Không tải được chương sau'}</p>
+        <p role="alert" className="container-page pb-1 text-xs text-destructive">{s.failed ? LISTEN_ERROR.audio : LISTEN_ERROR.next}</p>
       )}
     </section>
   )

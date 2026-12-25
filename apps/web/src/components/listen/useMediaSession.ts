@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { SKIP_SEC } from '@truyenoi/api/listen'
 import { useListenSession, type Session } from './ListenSession'
 
 const ACTIONS: MediaSessionAction[] = ['play', 'pause', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack', 'stop']
-const SKIP_SEC = 15
 
 // Lock screen, headset and OS media controls for the app-wide player (spec 2026-12-20-trinh-phat-nho 5.5).
 export function useMediaSession(s: Session): void {

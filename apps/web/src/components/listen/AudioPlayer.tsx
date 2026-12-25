@@ -10,7 +10,7 @@ import { Slider } from '@/components/ui/slider'
 import type { ChapterAudio } from '@truyenoi/api/types'
 import { formatDuration } from '@truyenoi/api/format'
 import { ListenToc } from './ListenToc'
-import { nextRate, nextTimer, TIMER_LABEL } from '@truyenoi/api/listen'
+import { LISTEN_ERROR, nextRate, nextTimer, SKIP_SEC, TIMER_LABEL } from '@truyenoi/api/listen'
 import { useListenSession } from './ListenSession'
 
 interface Props {
@@ -56,14 +56,14 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
         <div className="text-xs text-mu">Giọng đọc: {audio.narrator}</div>
         {/* Always mounted so the polite announcement fires when the text appears. */}
         <p role="status" className="text-body text-mu">{buffering && !failed ? 'Đang tải…' : ''}</p>
-        {failed && <p role="alert" className="text-body text-destructive">Không phát được audio</p>}
+        {failed && <p role="alert" className="text-body text-destructive">{LISTEN_ERROR.audio}</p>}
         <div className="mt-4 w-full">
           <Slider aria-label="Tua audio" className="min-h-11" min={0} max={audio.durationSec} step={1} value={[Math.min(time, audio.durationSec)]} onValueChange={([v]) => seek(v)} />
           <div className="mt-2 flex justify-between text-xs text-mu"><span>{formatDuration(time)}</span><span>{formatDuration(audio.durationSec)}</span></div>
         </div>
         <div className="mt-2 flex items-center gap-1">
           <button type="button" aria-label="Chương trước" disabled={prevN === null} onClick={() => go(prevN)} className={ctl}><SkipBack size={22} aria-hidden /></button>
-          <button type="button" aria-label="Lùi 15 giây" onClick={() => seek(time - 15)} className={ctl}><ArrowCounterClockwise size={28} aria-hidden /></button>
+          <button type="button" aria-label={`Lùi ${SKIP_SEC} giây`} onClick={() => seek(time - SKIP_SEC)} className={ctl}><ArrowCounterClockwise size={28} aria-hidden /></button>
           <button
             type="button" aria-label={playing ? 'Tạm dừng' : 'Phát'}
             onClick={toggle}
@@ -71,7 +71,7 @@ export function AudioPlayer({ slug, storyTitle, coverUrl, total, n, chapterTitle
           >
             {playing ? <Pause size={28} weight="fill" aria-hidden /> : <Play size={28} weight="fill" aria-hidden />}
           </button>
-          <button type="button" aria-label="Tới 15 giây" onClick={() => seek(time + 15)} className={ctl}><ArrowClockwise size={28} aria-hidden /></button>
+          <button type="button" aria-label={`Tới ${SKIP_SEC} giây`} onClick={() => seek(time + SKIP_SEC)} className={ctl}><ArrowClockwise size={28} aria-hidden /></button>
           <button type="button" aria-label="Chương sau" disabled={nextN === null} onClick={() => go(nextN)} className={ctl}><SkipForward size={22} aria-hidden /></button>
         </div>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
