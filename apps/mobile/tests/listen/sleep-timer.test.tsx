@@ -4,6 +4,9 @@ import { button, press } from '../story/screen'
 import { phone } from './native-audio'
 import { asked, doze, file, heard, list, places, platform, play, run, shown, timer } from './screen'
 
+// Many minutes go by in half seconds: one test takes 7 s alone and 14 s beside other files.
+jest.setTimeout(120_000)
+
 describe.each(['ios', 'android'] as const)('%s', (os) => {
   beforeEach(() => platform(os))
 

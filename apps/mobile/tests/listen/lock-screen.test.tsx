@@ -1,5 +1,6 @@
 import { hold, json } from '../server'
 import { act, screen } from '@testing-library/react-native'
+import { settle } from '../lists'
 import { refused } from '../reader/screen'
 import { button, press } from '../story/screen'
 import { phone } from './native-audio'
@@ -85,7 +86,8 @@ describe('Android: máy phát lại sau khi app coi là đã xong', () => {
     await act(async () => list().fail())
     await run()
     await key('pressPlay')
-    await run(15 * 60_000)
+    // Nothing sounds meanwhile, so the phone has nothing to say.
+    await settle(15 * 60_000)
     button('Hẹn giờ: Tắt')
     phone.slow.clear()
     await run(2000)

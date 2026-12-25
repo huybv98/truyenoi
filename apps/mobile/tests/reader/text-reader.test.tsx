@@ -12,6 +12,9 @@ import { link, open, PAGE, press, review, STORY } from '../story/screen'
 import { at, GET, progress, PROGRESS, publish, reads, refused, saved, text, TOTAL } from './screen'
 import { LONG, long, serveReader, read, go, back, tools } from './text-screen'
 
+// The longest one takes 13 s beside other files.
+jest.setTimeout(120_000)
+
 const FAILED = 'Không tải được chương tiếp theo.'
 const LATEST = 'Bạn đã đọc tới chương mới nhất'
 
