@@ -118,6 +118,8 @@ export function TextReader({ slug, chapters, status, loadNext, saved, onOpen }: 
         <PlacedList
           key={start.id}
           start={start}
+          resumed={start.id === 0 && (saved.offset !== null || !saved.known)}
+          ended={status === 'end'}
           layout={[fontSize, lineHeight, font, scale, width].join()}
           rows={rows}
           renderRow={renderRow}
