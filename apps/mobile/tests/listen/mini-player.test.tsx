@@ -113,9 +113,9 @@ describe('chỗ đứng', () => {
     await listenAt('/toi')
     await lay(screen.getByLabelText('Menu dưới'), 56)
     expect(styleOf(player()!)).toMatchObject({ position: 'absolute', bottom: 56, paddingBottom: 0 })
-    expect(roomBelow(screen.getByRole('header', { name: 'Tôi' }))).toBeGreaterThanOrEqual(HEIGHT)
+    expect(roomBelow(screen.getByRole('header', { name: 'Minh An' }))).toBeGreaterThanOrEqual(HEIGHT)
     await press('Đóng trình phát')
-    expect(roomBelow(screen.getByRole('header', { name: 'Tôi' }))).toBeLessThan(HEIGHT)
+    expect(roomBelow(screen.getByRole('header', { name: 'Minh An' }))).toBeLessThan(HEIGHT)
   })
 
   it('màn không có gì ở đáy: sát đáy, tự chừa phần của máy; màn chừa chỗ', async () => {
@@ -123,6 +123,19 @@ describe('chỗ đứng', () => {
     await fireEvent(screen.root as Node, 'insetsChange', { nativeEvent: { insets: { top: 24, right: 0, bottom: 48, left: 0 }, frame: { x: 0, y: 0, width: 360, height: 640 } } })
     expect(styleOf(player()!)).toMatchObject({ bottom: 0, paddingBottom: 48 })
     expect(roomBelow(screen.getByRole('link', { name: PRESETS.all.title }))).toBeGreaterThanOrEqual(HEIGHT)
+  })
+
+  it.each([['/toi/ho-so', 'Lưu'], ['/toi/xoa-tai-khoan', 'Xóa vĩnh viễn']])('%s: nút %s và dòng cuối không nằm dưới trình phát, bàn phím mở thì cuộn tới được', async (url, name) => {
+    on('GET /api/v1/me/delete-preview', () => json({ stories: 0 }))
+    await listenAt(url)
+    expect(roomBelow(button(name))).toBeGreaterThanOrEqual(HEIGHT)
+    // The part that scrolls ends where the keyboard begins: 640 - 81 (header) - 60 (player) high, 300 of 640 covered.
+    let page: Node = button(name)
+    while (page.type !== 'RCTScrollView') page = page.parent!
+    page = page.parent!
+    await fireEvent(page, 'layout', { persist: () => {}, nativeEvent: { layout: { x: 0, y: 81, width: 360, height: 499 } } })
+    await act(async () => { DeviceEventEmitter.emit('keyboardWillShow', { duration: 0, easing: 'keyboard', endCoordinates: { screenX: 0, screenY: 340, width: 360, height: 300 } }) })
+    expect(styleOf(page).paddingBottom).toBe(240)
   })
 
   it('trang truyện: trên thanh Đọc/Nghe, danh sách chừa chỗ ở cuối', async () => {

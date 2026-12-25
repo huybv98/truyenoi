@@ -1,6 +1,11 @@
 import { ApiClientError, createApiFetch, type apiFetch } from '@truyenoi/api/client'
-import { TIMEOUT, currentSession, endSession } from './auth'
+import { TIMEOUT, currentSession, endSession, type AuthSession } from './auth'
 import { API_URL } from './url'
+
+/** For work that waits before it calls `api`: ends it when the session it began in is over, so that nothing goes out as the next person. */
+export function assertCurrent(session: AuthSession): void {
+  if (session !== currentSession()) throw new ApiClientError(401, 'SESSION_ENDED', 'Phiên đăng nhập đã kết thúc')
+}
 
 /**
  * The web's `apiFetch` with the session of the moment it is called. If that session ends before the answer comes, the call
@@ -23,7 +28,7 @@ export const api: typeof apiFetch = async (path, schema, init) => {
   const answer = await send(path, schema, { ...init, signal }).catch((error: unknown) => {
     throw limit.aborted ? new ApiClientError(0, 'TIMEOUT', 'Không kết nối được máy chủ') : error
   })
-  if (session !== currentSession()) throw new ApiClientError(401, 'SESSION_ENDED', 'Phiên đăng nhập đã kết thúc')
+  assertCurrent(session)
   return answer
 }
 

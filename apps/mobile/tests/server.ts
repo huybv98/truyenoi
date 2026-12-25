@@ -1,6 +1,6 @@
 // First, so that its cleanup unmounts the screens before the one below signs out.
 import '@testing-library/react-native'
-import type { HomeFeed, Me, StorySummary } from '@truyenoi/api/types'
+import type { HomeFeed, Me, NotifySettings, StorySummary } from '@truyenoi/api/types'
 import * as SecureStore from 'expo-secure-store'
 import { RENEWED_KEY, signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
@@ -16,6 +16,9 @@ export const BINH = person('binh', 'Bình')
 /** What the home screen asks for, unless a test answers itself: nothing to read, nothing new. */
 export const FEED: HomeFeed = { hero: [], editorPicks: [], updated: [], recentComments: [], newNovels: [], newComics: [], newAudio: [], continueReading: [] }
 export const notices = (unreadCount: number) => ({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false, unreadCount })
+
+/** Everything is received and mail can be sent, but the daily one is off. */
+export const SETTINGS: NotifySettings = { kinds: ['new_chapter', 'reply', 'system'], emailDigest: false, emailVerified: true, emailAvailable: true }
 
 /** Story number `n` of a list. */
 export const story = (n: number, own: Partial<StorySummary> = {}): StorySummary => ({
@@ -93,6 +96,7 @@ beforeEach(() => {
   on('GET /api/v1/home', () => json(FEED))
   on('GET /api/v1/genres', () => json([{ slug: 'tien-hiep', name: 'Tiên hiệp' }]))
   on('GET /api/v1/me/notifications', () => json(notices(0)))
+  on('GET /api/v1/me/notify-settings', () => json(SETTINGS))
   on('GET /api/v1/stories', pageOf([]))
   on('GET /api/v1/authors', () => json([]))
   online()

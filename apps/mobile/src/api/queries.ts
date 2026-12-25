@@ -37,6 +37,9 @@ export const qk = {
   search: (q: string) => ['search', q],
   me: ['me'],
   blocks: ['blocks'],
+  notifySettings: ['notify-settings'],
+  /** What goes with the account when it is deleted. */
+  deletePreview: ['delete-preview'],
   /** Whom this person has blocked since sign-in, in order (src/comments/blocks.ts). Not below `blocks`: there is nothing to load. */
   justBlocked: ['just-blocked'],
 } as const

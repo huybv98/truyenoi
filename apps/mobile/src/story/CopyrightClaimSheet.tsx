@@ -3,13 +3,13 @@ import { ApiClientError } from '@truyenoi/api/client'
 import { CLAIM_MAX, claimErrors } from '@truyenoi/api/copyright-claim'
 import { copyrightClaimSchema } from '@truyenoi/api/schemas'
 import type { CopyrightClaimInput } from '@truyenoi/api/types'
-import { CheckIcon } from 'phosphor-react-native/src/icons/Check'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { api } from '@/api/client'
 import { useTheme } from '@/theme/ThemeProvider'
-import { FONT_SIZE, RADIUS } from '@/theme/tokens'
+import { FONT_SIZE } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
+import { CheckBox } from '@/ui/CheckBox'
 import { Input } from '@/ui/Input'
 import { Sheet } from '@/ui/Sheet'
 import { Text } from '@/ui/Text'
@@ -76,9 +76,7 @@ function CopyrightClaimSheet({ slug, open, onClose }: { slug: string; open: bool
           <Input label="Link bằng chứng (không bắt buộc)" inputMode="url" autoCapitalize="none" autoCorrect={false} placeholder="https://" {...field('evidenceUrl')} />
           <View>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirm }} accessibilityHint={fields.confirm} onPress={() => setConfirm((on) => !on)} style={styles.confirm}>
-              <View style={[styles.box, { borderColor: fields.confirm ? c.destructive : c.mu }, confirm && { backgroundColor: c.acb, borderColor: c.acb }]}>
-                {confirm && <CheckIcon size={14} weight="bold" color={c['primary-foreground']} />}
-              </View>
+              <CheckBox checked={confirm} error={!!fields.confirm} />
               <Text style={[FONT_SIZE.sm, styles.confirmText]}>Tôi là chủ sở hữu hoặc được ủy quyền</Text>
             </Pressable>
             {fields.confirm && <Text style={[FONT_SIZE.body, styles.confirmError, { color: c.destructive }]}>{fields.confirm}</Text>}
@@ -96,7 +94,6 @@ const styles = StyleSheet.create({
   form: { gap: 14 },
   description: { minHeight: 92, maxHeight: 200 },
   confirm: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: RADIUS.sm },
   confirmText: { flex: 1, fontWeight: 500 },
   // At least 8: the accent room of Text would take taps from the checkbox.
   confirmError: { marginTop: 8 },

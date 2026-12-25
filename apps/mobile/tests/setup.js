@@ -30,9 +30,14 @@ jest.mock('expo-secure-store', () => {
 global.fetch = jest.fn(() => Promise.reject(new Error('no server in this test')))
 
 // The build puts app.config.ts here; expo-linking makes the origin the server checks from it, expo-router reads its options.
-const { scheme, plugins } = require('../app.config').default
+const { scheme, version, plugins } = require('../app.config').default
 const [, router] = plugins.find(([name]) => name === 'expo-router')
-Object.assign(require('expo-constants').default, { executionEnvironment: 'bare', __rawManifest_TEST: { scheme, extra: { router } } })
+Object.assign(require('expo-constants').default, { executionEnvironment: 'bare', __rawManifest_TEST: { scheme, version, extra: { router } } })
 
 // The phone's player: tests/listen/native-audio.ts behaves as the native code does.
 jest.mock('expo-audio', () => require('./listen/native-audio').expoAudio)
+
+// The phone's pictures: tests/me/native-pictures.ts.
+jest.mock('expo-image-picker', () => require('./me/native-pictures').imagePicker)
+jest.mock('expo-image-manipulator', () => require('./me/native-pictures').imageManipulator)
+jest.mock('expo-file-system', () => require('./me/native-pictures').fileSystem)

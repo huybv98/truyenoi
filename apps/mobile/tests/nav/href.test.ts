@@ -20,7 +20,7 @@ it('resolveHref: giữ nguyên phần sau dấu ? và #', () => {
 it('resolveHref: /tac-gia, /quan-tri, /thong-tin/bao-mat là web', () => {
   for (const path of [
     '/tac-gia', '/quan-tri', '/thong-tin/bao-mat',
-    '/tac-gia/truyen/s1?baoloi=c1', '/toi/dang-ky-tac-gia', '/dang-nhap', '/truyen/a/chuong/x', '/truyen/a/b/c', '/khong-co',
+    '/tac-gia/truyen/s1?baoloi=c1', '/toi/dang-ky-tac-gia', '/dang-nhap', '/quen-mat-khau', '/dang-ky', '/truyen/a/chuong/x', '/truyen/a/b/c', '/khong-co',
   ]) expect(resolveHref(path)).toEqual(web(path))
 })
 

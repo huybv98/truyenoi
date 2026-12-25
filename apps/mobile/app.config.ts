@@ -48,6 +48,8 @@ const config: ExpoConfig = {
     ['expo-secure-store', { faceIDPermission: false }],
     // It only plays: the app never asks for the microphone.
     ['expo-audio', { enableBackgroundPlayback: true, recordAudioAndroid: false, microphonePermission: false }],
+    // It shows the phone's own picker, which gives the app only the chosen picture: nothing is ever asked.
+    ['expo-image-picker', { photosPermission: false, cameraPermission: false, microphonePermission: false }],
     ['expo-splash-screen', { image: './assets/icon.png', imageWidth: 200, backgroundColor: BRAND }],
   ],
   experiments: { reactCompiler: true },
