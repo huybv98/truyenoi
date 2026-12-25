@@ -2,7 +2,6 @@ import {
   chapterAudioWithNavSchema, chapterSchema, commentPageSchema, deletePreviewSchema, homeFeedSchema, meSchema, notificationPageSchema, notifySettingsSchema,
   storyDetailSchema, tagListSchema,
 } from '@truyenoi/api/schemas'
-import { relatedSchema } from '../app/(app)/truyen/[slug]/index'
 import { genresSchema } from '@/api/genres'
 import { pageSchema as storyCount } from '@/explore/count-stories'
 import { authorsSchema as filterAuthors } from '@/explore/FilterSheet'
@@ -12,6 +11,7 @@ import { blocksSchema } from '@/me/BlockedList'
 import { itemsSchema as shelf } from '@/me/LibraryList'
 import { pageSchema as contents } from '@/reader/TocSheet'
 import { pageSchema as chapterPage } from '@/story/chapters-query'
+import { relatedSchema } from '@/story/related'
 import { pageSchema as similarStories } from '@/story/StoryNotFound'
 import { pageSchema as reviewPage } from '@/story/use-reviews'
 

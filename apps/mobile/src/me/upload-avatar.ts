@@ -13,13 +13,17 @@ async function shrink(uri: string): Promise<Uint8Array<ArrayBuffer>> {
     // In full, a photo of 200 megapixels takes 800 MB and the phone may close the app. The phone turns it upright and keeps its
     // ratio, so the size is asked of the result: the one that the picker tells is not this one.
     const whole = await ImageManipulator.manipulate(uri, { maxWidth: DECODED, maxHeight: DECODED }).renderAsync()
-    const { x, y, side } = centreSquare(whole.width, whole.height)
-    const small = await ImageManipulator.manipulate(whole)
-      .crop({ originX: x, originY: y, width: side, height: side })
-      .resize({ width: AVATAR_SIZE, height: AVATAR_SIZE })
-      .renderAsync()
-    // It takes up to 16 MB; the garbage collector does not see them.
-    whole.release()
+    let small
+    try {
+      const { x, y, side } = centreSquare(whole.width, whole.height)
+      small = await ImageManipulator.manipulate(whole)
+        .crop({ originX: x, originY: y, width: side, height: side })
+        .resize({ width: AVATAR_SIZE, height: AVATAR_SIZE })
+        .renderAsync()
+    } finally {
+      // It takes up to 16 MB; the garbage collector does not see them.
+      whole.release()
+    }
     let bytes = new Uint8Array()
     for (const compress of IMAGE_QUALITIES) {
       const { base64 } = await small.saveAsync({ format: SaveFormat.WEBP, compress, base64: true })

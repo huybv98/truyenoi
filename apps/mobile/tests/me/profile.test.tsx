@@ -189,6 +189,15 @@ describe('ảnh đại diện', () => {
     expect(changes()).toEqual([])
   })
 
+  it('không cắt nhỏ được: báo, và trả lại chỗ nhớ của ảnh lớn', async () => {
+    await open('/toi/ho-so')
+    await choose({ width: 4000, height: 3000 })
+    phone.full = true
+    await press('Lưu')
+    expect(screen.getByText('Không đọc được tệp ảnh')).toBeOnTheScreen()
+    expect(phone.held).toBe(0)
+  })
+
   it('đóng bộ chọn ảnh hoặc bộ chọn hỏng: form giữ nguyên, vẫn dùng được', async () => {
     await open('/toi/ho-so')
     await type('An mới')

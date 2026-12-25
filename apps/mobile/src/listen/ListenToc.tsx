@@ -52,7 +52,7 @@ function Toc({ slug, current, total, onPick }: Props) {
 
 const styles = StyleSheet.create({
   failed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, borderBottomWidth: 1 },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1 },
   title: { flex: 1 },
   current: { fontWeight: 600 },
   // 16 above, for the accent room of the text between the buttons.

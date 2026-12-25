@@ -22,11 +22,15 @@ export const phone = {
   opened: [] as object[],
   /** The size at which each picture was held in memory. */
   decoded: [] as Size[],
+  /** Pictures in memory that nobody has released. */
+  held: 0,
+  /** There is no memory for one more picture. */
+  full: false,
   /** A folder that the phone cannot delete. */
   stuck: '',
 }
 export function resetPictures(): void {
-  Object.assign(phone, { choice: null, files: new Map(), weight: () => 20_000, slow: null, opened: [], decoded: [], stuck: '' })
+  Object.assign(phone, { choice: null, files: new Map(), weight: () => 20_000, slow: null, opened: [], decoded: [], held: 0, full: false, stuck: '' })
 }
 
 const write = (folder: string, size: Size, ending: string): string => {
@@ -47,7 +51,7 @@ export const imagePicker = {
 type Ref = Made & { release(): void; saveAsync(options: { format?: string; compress?: number; base64?: boolean }): Promise<object> }
 const ref = (made: Made): Ref => ({
   ...made,
-  release: () => {},
+  release: () => { phone.held-- },
   async saveAsync({ format = 'jpeg', compress = 1, base64 }) {
     const { width, height } = made
     const uri = write('ImageManipulator', { width, height }, format)
@@ -85,6 +89,8 @@ export const imageManipulator = {
         async renderAsync() {
           await phone.slow
           if (!made) throw new Error('Could not load the image')
+          if (phone.full && phone.held > 0) throw new Error('Out of memory')
+          phone.held++
           return ref(made)
         },
       }

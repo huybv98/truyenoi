@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { lenientArray, storySummarySchema } from '@truyenoi/api/schemas'
 import { isListen } from '@truyenoi/api/story-action'
 import type { ReadMode, StoryDetail, StorySummary } from '@truyenoi/api/types'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -15,6 +14,7 @@ import { ActionBar } from '@/story/ActionBar'
 import { ChapterTab } from '@/story/ChapterTab'
 import { InfoTab } from '@/story/InfoTab'
 import { Rail } from '@/story/Rail'
+import { relatedSchema } from '@/story/related'
 import { SectionHeader } from '@/story/SectionHeader'
 import { StoryCard } from '@/story/StoryCard'
 import { StoryGate } from '@/story/StoryGate'
@@ -25,7 +25,6 @@ import { Segmented } from '@/ui/Segmented'
 import { Text } from '@/ui/Text'
 
 const TABS: { value: 'info' | 'chapters'; label: string }[] = [{ value: 'info', label: 'Thông tin' }, { value: 'chapters', label: 'Chương' }]
-export const relatedSchema = lenientArray(storySummarySchema)
 
 export default function StoryPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>()

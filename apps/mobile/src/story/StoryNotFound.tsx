@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: GUTTER, paddingVertical: 32 },
   similar: { marginTop: 16 },
   label: { marginBottom: 8, paddingHorizontal: 4, fontSize: 12, lineHeight: 20, fontWeight: 700 },
-  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: RADIUS.lg },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.lg },
   title: { flex: 1, fontSize: 13.5, lineHeight: 20, fontWeight: 700 },
 })

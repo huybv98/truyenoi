@@ -51,10 +51,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { stopListening(); app.remove() }
   }, [refresh])
 
-  // What was changed on the web meanwhile counts at once, above all "Hiện truyện 18+" switched off. Only while someone is in:
-  // without a cookie `refresh` ends the session, and that may be the one of a sign-in that waits for its answer.
+  // What was changed on the web meanwhile counts at once, above all "Hiện truyện 18+" switched off; and a start without network
+  // gets its next try. Not while nobody is in: without a cookie `refresh` ends the session, and that may be the one of a
+  // sign-in that waits for its answer.
   useEffect(() => {
-    if (status !== 'in') return
+    if (status !== 'in' && status !== 'offline') return
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh() })
     return () => app.remove()
   }, [status, refresh])

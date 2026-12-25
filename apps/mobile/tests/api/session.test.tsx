@@ -67,6 +67,18 @@ it.each([
   await home('Minh An')
 })
 
+it('mở app khi mất mạng rồi quay lại app khi đã có mạng: tự vào, không cần bấm Thử lại', async () => {
+  await stored('minhan')
+  offline()
+  await open()
+  await screen.findByRole('button', { name: 'Thử lại' })
+  await leaveApp(5000)
+  expect(screen.getByRole('button', { name: 'Thử lại' })).toBeOnTheScreen()
+  online()
+  await leaveApp(5000)
+  await home('Minh An')
+})
+
 describe('bấm Thử lại lần nữa khi lần đầu chưa có trả lời', () => {
   const ME = 'GET /api/v1/me'
   async function twice() {

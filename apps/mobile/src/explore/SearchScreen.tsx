@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: GUTTER, paddingBottom: 8 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.lg },
   list: { paddingHorizontal: GUTTER },
-  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 6, borderRadius: RADIUS.lg },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 8, borderRadius: RADIUS.lg },
   cover: { width: 32, height: 44, borderRadius: 4 },
   note: { maxWidth: '40%' },
   all: { fontWeight: 600 },
