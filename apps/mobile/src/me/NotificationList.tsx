@@ -29,7 +29,8 @@ type Notice = Notification & { loadedAt: number }
 export function NotificationList() {
   const { c } = useTheme()
   const unread = useUnread()
-  const { data, errorUpdateCount, isRefetchError, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch, markRead, markAllRead, trim } = useNotices()
+  const { query, markRead, markAllRead, trim } = useNotices()
+  const { data, errorUpdateCount, errorUpdatedAt, isRefetchError, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } = query
   const pages = data?.pages
 
   // Asked anew each time the screen opens, from the first page; when it closes, the further pages go.
@@ -68,9 +69,13 @@ export function NotificationList() {
 
   const toast = useToast()
   const navigation = useNavigation()
+  // Each failure once, by its time: the flag stays set from one to the next, and is set already on a screen opened after one.
+  const reported = useRef(errorUpdatedAt)
   useEffect(() => {
+    if (errorUpdatedAt === reported.current) return
+    reported.current = errorUpdatedAt
     if (isRefetchError && navigation.isFocused()) toast(TOAST_FAILED, 'error')
-  }, [isRefetchError, navigation, toast])
+  }, [errorUpdatedAt, isRefetchError, navigation, toast])
   const readAll = useMutation({ mutationFn: markAllRead })
 
   const open = (notice: Notification) => {
@@ -107,7 +112,7 @@ export function NotificationList() {
       ListFooterComponent={
         <View accessibilityLiveRegion="polite" style={styles.foot}>
           {isFetchingNextPage && items.length > 0 && <Text style={[FONT_SIZE.body, { color: c.mu }]}>Đang tải thêm…</Text>}
-          {isFetchNextPageError && (
+          {isFetchNextPageError && !isFetchingNextPage && (
             <>
               <Text style={[FONT_SIZE.body, { color: c.mu }]}>Không tải thêm được.</Text>
               <Button variant="outline" onPress={() => void fetchNextPage()}>Thử lại</Button>

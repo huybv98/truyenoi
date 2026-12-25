@@ -53,11 +53,18 @@ export function LibraryList() {
 
   const toast = useToast()
   const navigation = useNavigation()
+  // By the time of the failure, since the flag stays set from one to the next; and once both tabs have their answer, so that
+  // one reload says it once.
+  const busy = shelves.reading.isFetching || shelves.following.isFetching
+  const failedAt = Math.max(shelves.reading.errorUpdatedAt, shelves.following.errorUpdatedAt)
   const failedReload = shelves.reading.isRefetchError || shelves.following.isRefetchError
+  const reported = useRef(failedAt)
   useEffect(() => {
+    if (busy || failedAt === reported.current) return
+    reported.current = failedAt
     // Another screen can ask for the reload; nobody waits for it there.
     if (failedReload && navigation.isFocused()) toast(TOAST_FAILED, 'error')
-  }, [failedReload, navigation, toast])
+  }, [busy, failedAt, failedReload, navigation, toast])
 
   const label = (name: string, of: Tab) => (shelves[of].data ? `${name} (${shelves[of].data.length})` : name)
   return (

@@ -1,9 +1,12 @@
 import { count, hold, json, offline, on, online, requests } from '../server'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { currentSession } from '@/api/auth'
+import { qk } from '@/api/queries'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { leaveApp, settle } from '../lists'
 import { resetPhone } from '../listen/native-audio'
+import { depth } from '../depth'
 import { play } from '../listen/screen'
 import { PROGRESS, publish, saved, text, at } from '../reader/screen'
 import { back, go } from '../reader/text-screen'
@@ -108,11 +111,14 @@ describe('thông báo', () => {
     await open('/thong-bao')
     const old = hold(NOTICES)
     await leaveApp(61_000)
+    const put = hold(READ('n1'))
     await tap('Tin 1')
     await act(async () => old(noticePages(() => before)({ url: 'http://x/' })))
     await settle()
     expect(bell()).toBe('Thông báo, 1 chưa đọc')
     expect(labels()[0]).toBe('Tin 1, 2 giờ trước')
+    on(NOTICES, noticePages(() => all))
+    await act(async () => put(done()))
   })
 
   it('hỏi sau khi chạm mà máy chủ chưa kịp ghi: đánh dấu xong thì số lại đúng', async () => {
@@ -128,6 +134,88 @@ describe('thông báo', () => {
     await settle()
     expect(bell()).toBe('Thông báo, 1 chưa đọc')
     expect(labels()[0]).toBe('Tin 1, 2 giờ trước')
+  })
+
+  it('chuông trên màn thông báo không chồng thêm màn thứ hai', async () => {
+    serveNotices([notice(1)])
+    const app = await open('/')
+    await press(bell())
+    expect(depth(app)).toBe(1)
+    await settle(600)
+    await press(bell())
+    expect(depth(app)).toBe(1)
+  })
+
+  // What is written into the cache must not pass for a load: a call that was stopped is made again, and old stays old.
+  describe('đánh dấu và đóng màn không làm số cũ thành mới', () => {
+    const goBack = async () => { await act(async () => router.back()); await settle(100) }
+    const opened = async () => { await settle(600); await press(bell()) }
+
+    it.each([['được ghi', 204, 1], ['không ghi được', 400, 2]])('chạm lúc màn đang tải lại, đánh dấu %s: vẫn hỏi lại', async (_, status, unread) => {
+      const all = serveNotices([notice(1)])
+      if (status !== 204) on(READ('n1'), () => json({}, status))
+      await open('/')
+      all.unshift(notice(2))
+      hold(NOTICES)
+      await opened()
+      on(NOTICES, noticePages(() => all))
+      await tap('Tin 1')
+      await settle(20_000)
+      await goBack()
+      expect(row('Tin 2')).toBeOnTheScreen()
+      expect(bell()).toBe(`Thông báo, ${unread} chưa đọc`)
+    })
+
+    it('chạm lúc đang tải lại sau khi quay về app: thông báo mới vẫn tới', async () => {
+      const all = serveNotices([notice(1, { href: '//evil.com' })])
+      await open('/thong-bao')
+      all.unshift(notice(2))
+      hold(NOTICES)
+      await leaveApp(3600_000)
+      on(NOTICES, noticePages(() => all))
+      await tap('Tin 1')
+      expect(row('Tin 2')).toBeOnTheScreen()
+      expect(bell()).toBe('Thông báo, 1 chưa đọc')
+    })
+
+    it('đọc hết lúc đang tải lại: thông báo mới vẫn tới', async () => {
+      const all = serveNotices([notice(1)])
+      await open('/thong-bao')
+      hold(NOTICES)
+      await leaveApp(3600_000)
+      on(NOTICES, noticePages(() => all))
+      // The server marks what it has; this one comes right after.
+      on(READ_ALL, () => { all.forEach((item) => { item.read = true }); all.unshift(notice(2)); return done() })
+      await press(ALL)
+      await settle(100)
+      expect(row('Tin 2')).toBeOnTheScreen()
+      expect(bell()).toBe('Thông báo, 1 chưa đọc')
+    })
+
+    it.each([['một trang', 1], ['hai trang', 25]])('đóng màn sau hai phút, %s: chuông vẫn hỏi lại', async (_, length) => {
+      const all = serveNotices(Array.from({ length }, (_, i) => notice(i + 1, { read: true })))
+      await open('/')
+      await press(bell())
+      if (length > 20) await scroll(1200)
+      await settle(100)
+      all.unshift(notice(99))
+      await act(async () => { jest.setSystemTime(Date.now() + 120_000) })
+      await goBack()
+      expect(bell()).toBe('Thông báo, 1 chưa đọc')
+    })
+
+    it.each([['chạm một thông báo', 1], ['đóng màn có hai trang', 25]])('dữ liệu đã bị báo là cũ thì %s vẫn để nó cũ', async (_, length) => {
+      serveNotices(Array.from({ length }, (_, i) => notice(i + 1, { href: '//evil.com' })))
+      await open('/')
+      await press(bell())
+      if (length > 20) await scroll(1200)
+      // As a saved place does it while nothing may be loaded.
+      await act(() => currentSession().queries.invalidateQueries({ queryKey: qk.notifications, refetchType: 'none' }))
+      if (length === 1) await tap('Tin 1')
+      const before = count(NOTICES)
+      await goBack()
+      expect(count(NOTICES)).toBeGreaterThan(before)
+    })
   })
 
   it('loại thông báo lạ bị bỏ qua, phần còn lại vẫn hiện', async () => {
@@ -188,8 +276,13 @@ describe('thông báo', () => {
     const asked = page2()
     await scroll(1100)
     expect(page2()).toBe(asked)
-    on(NOTICES, pages)
+    const slow = hold(NOTICES)
     await press('Thử lại')
+    expect(screen.getByText('Đang tải thêm…')).toBeOnTheScreen()
+    expect(screen.queryByText('Không tải thêm được.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
+    await act(async () => slow(pages({ url: 'http://x/?page=2' })))
+    on(NOTICES, pages)
     await scroll(1300)
     expect(row('Tin 21')).toBeOnTheScreen()
   })
@@ -248,7 +341,35 @@ describe('thông báo', () => {
     await settle(8000)
     expect(screen.getByText(FAILED)).toBeOnTheScreen()
     expect(row('Tin 1')).toBeOnTheScreen()
+    await settle(5000)
+    expect(screen.queryByText(FAILED)).toBeNull()
+    await leaveApp(61_000)
+    await settle(8000)
+    expect(screen.getByText(FAILED)).toBeOnTheScreen()
     online()
+  })
+
+  it('mở lại màn sau một lần lỗi: không báo lại lỗi cũ; lỗi mới thì báo', async () => {
+    serveNotices([notice(1)])
+    await open('/')
+    await press(bell())
+    offline()
+    await leaveApp(61_000)
+    await settle(8000)
+    await settle(5000)
+    // The bell asks again on the way back, and fails too: the error is still there when the screen opens.
+    await act(async () => router.back())
+    await settle(8000)
+    // The home screen says so for its own reload.
+    await settle(5000)
+    online()
+    expect(screen.queryByText(FAILED)).toBeNull()
+    const slow = hold(NOTICES)
+    await press(bell())
+    expect(screen.queryByText(FAILED)).toBeNull()
+    await act(async () => slow(json({}, 400)))
+    await settle()
+    expect(screen.getByText(FAILED)).toBeOnTheScreen()
   })
 
   it('rời trình đọc: số trên chuông theo máy chủ', async () => {

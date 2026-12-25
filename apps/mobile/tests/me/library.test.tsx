@@ -77,7 +77,29 @@ describe('tủ truyện', () => {
     await settle(8000)
     expect(screen.getAllByText(FAILED)).toHaveLength(1)
     expect(rows()).toHaveLength(1)
+    await settle(5000)
+    expect(screen.queryByText(FAILED)).toBeNull()
+    await fireEvent.press(screen.getByRole('tab', { name: 'Tôi' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Tủ truyện' }))
+    await settle()
+    expect(screen.queryByText(FAILED)).toBeNull()
+    await pull()
+    await settle(8000)
+    expect(screen.getAllByText(FAILED)).toHaveLength(1)
     online()
+  })
+
+  it('hai tab lỗi cách nhau một lúc: vẫn một thông báo', async () => {
+    serveLibrary({ reading: [item(1)] })
+    await open('/tu-truyen')
+    let late!: () => void
+    const held = new Promise<void>((resolve) => { late = resolve })
+    on(LIBRARY, async ({ url }) => { if (tabOf(url) === 'following') await held; return json({}, 400) })
+    await pull()
+    await settle(1000)
+    await act(async () => late())
+    await settle()
+    expect(screen.getAllByText(FAILED)).toHaveLength(1)
   })
 
   it('về lại sau hơn một phút thì tải lại, sớm hơn thì không', async () => {
