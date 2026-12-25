@@ -300,6 +300,35 @@ it('đang trong phiên mà mất mạng thì vẫn trong phiên; tên mới hi�
   await screen.findByText('in An mới')
 })
 
+it('hai lần hỏi hồ sơ cùng lúc: câu trả lời cũ tới sau không đè tên mới, kể cả khi lần mới chưa trả lời', async () => {
+  await stored('minhan')
+  on('GET /api/v1/library', () => json([]))
+  await probe()
+  await screen.findByText('in Minh An')
+  // The app came back and asked; meanwhile a new name was saved, so it asks again.
+  const older = hold('GET /api/v1/me')
+  await press('Tải lại')
+  await settle()
+  const newer = hold('GET /api/v1/me')
+  await press('Tải lại')
+  await settle()
+  await act(async () => older(json({ ...AN, name: 'Tên cũ' })))
+  await settle()
+  expect(screen.queryByText('in Tên cũ')).toBeNull()
+  await act(async () => newer(json({ ...AN, name: 'Tên mới' })))
+  await screen.findByText('in Tên mới')
+
+  const late = hold('GET /api/v1/me')
+  await press('Tải lại')
+  await settle()
+  on('GET /api/v1/me', () => json({ ...AN, name: 'Tên mới nhất' }))
+  await press('Tải lại')
+  await screen.findByText('in Tên mới nhất')
+  await act(async () => late(json({ ...AN, name: 'Tên mới' })))
+  await settle()
+  await screen.findByText('in Tên mới nhất')
+})
+
 it('đăng nhập xong mà chưa tải được hồ sơ: giữ phiên, có Thử lại', async () => {
   await open()
   await loginScreen()

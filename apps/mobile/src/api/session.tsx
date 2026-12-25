@@ -1,7 +1,7 @@
 import { QueryClientProvider, replaceEqualDeep } from '@tanstack/react-query'
 import { meSchema } from '@truyenoi/api/schemas'
 import type { Me } from '@truyenoi/api/types'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import { currentSession, endSession, onSignOut, renewSession, signOut } from './auth'
 import { api } from './client'
@@ -17,11 +17,15 @@ const SessionContext = createContext<Session | null>(null)
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [{ me, status, session: { id, queries } }, setState] = useState(() => withCache({ me: null, status: 'loading' }))
 
+  const asked = useRef(0)
   /** Asks the server who this is. Also call it after a sign-in and after a change of profile. */
   const refresh = useCallback(async () => {
     const session = currentSession()
+    // Only the newest call counts: an answer from before a change of profile can come after the one that has the new name.
+    const turn = ++asked.current
+    const counts = () => session === currentSession() && turn === asked.current
     // The same answer keeps the same `me`, so that asking again renders no screen anew.
-    const show = (next: State) => { if (session === currentSession()) setState((s) => ({ ...next, me: replaceEqualDeep(s.me, next.me), session })) }
+    const show = (next: State) => { if (counts()) setState((s) => ({ ...next, me: replaceEqualDeep(s.me, next.me), session })) }
     if (!(await session.client.getCookie())) {
       endSession(session)
       return show({ me: null, status: 'out' })
@@ -30,13 +34,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       show({ me: await api('/api/v1/me', meSchema), status: 'in' })
     } catch {
       // A 401 has ended the session already. Anything else says nothing about it, so whoever is in stays in.
-      if (session === currentSession()) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))
+      if (counts()) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))
     }
   }, [])
 
   useEffect(() => {
     const stopListening = onSignOut(() => setState(withCache({ me: null, status: 'out' })))
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh reads the stored cookie first, so it never sets state here
     void refresh()
     void renewSession()
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') void renewSession() })
