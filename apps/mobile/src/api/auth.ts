@@ -88,6 +88,7 @@ function replaceSession(): AuthSession {
 export function endSession(session: AuthSession): void {
   if (session !== current || !session.used()) return
   replaceSession()
+  kv.remove(RENEWED_KEY)
   for (const cb of [...listeners]) {
     try { cb() } catch (e) { console.error(e) }
   }

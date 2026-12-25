@@ -5,7 +5,7 @@ import type { Me } from '@truyenoi/api/types'
 import * as SecureStore from 'expo-secure-store'
 import { Image } from 'expo-image'
 import Storage from 'expo-sqlite/kv-store'
-import { RENEWED_KEY, currentSession } from '@/api/auth'
+import { currentSession } from '@/api/auth'
 import { leaveApp, settle } from '../lists'
 import { back, go, heard, live, play, player, run } from '../listen/screen'
 import { PROGRESS } from '../reader/screen'
@@ -186,9 +186,9 @@ describe('xóa xong', () => {
     expect(player()).toBeNull()
     expect(await storedCookie()).toBeNull()
     for (const [key] of jest.mocked(SecureStore.setItemAsync).mock.calls) expect([key, await SecureStore.getItemAsync(key)]).toEqual([key, null])
-    // The only row left is when a session was last renewed: a time, of nobody.
     const keys = new Set(written.mock.calls.map(([key]) => key))
-    expect([...keys].filter((key) => Storage.getItemSync(key) !== null)).toEqual([RENEWED_KEY])
+    expect(keys.size).toBeGreaterThan(1)
+    expect([...keys].filter((key) => Storage.getItemSync(key) !== null)).toEqual([])
     expect(phone.files.size).toBe(0)
     expect(loaded.map((clear) => clear.mock.calls.length)).toEqual([1, 1])
     expect([queries.getQueryCache().getAll(), queries.getMutationCache().getAll()]).toEqual([[], []])
@@ -298,6 +298,43 @@ describe('xóa không xong', () => {
     await act(async () => answer(gone()))
     await settle()
     expect(screen.getByText('Tài khoản vừa đăng xuất đã được xóa.')).toBeOnTheScreen()
+  })
+
+  describe.each<[string, (answer: { resolve(res: Response): void; reject(error: Error): void }) => void]>([
+    ['mất mạng', ({ reject }) => reject(new TypeError('Network request failed'))],
+    ['máy chủ lỗi 500', ({ resolve }) => resolve(json({}, 500))],
+    ['phiên đã hết', ({ resolve }) => resolve(unauthenticated())],
+  ])('phiên hết trước, rồi lệnh xóa không xong (%s)', (_, fail) => {
+    /** The answer to the deletion is slow. The person leaves the app and returns, and the profile says that the session is over. */
+    async function thrownOut() {
+      await open('/toi/ho-so')
+      await press('Xóa tài khoản')
+      await type(AN.email)
+      const answer = Promise.withResolvers<Response>()
+      on(DELETE, () => answer.promise)
+      await press('Xóa vĩnh viễn')
+      on(ME, ({ cookie }) => (cookie?.includes('binh') ? json(BINH) : unauthenticated()))
+      await leaveApp(1000)
+      expect(screen).toHavePathname('/dang-nhap')
+      return async () => { await act(async () => fail(answer)); await settle() }
+    }
+
+    it('nói là chưa biết đã xóa chưa', async () => {
+      const end = await thrownOut()
+      expect(screen.queryByText(UNSURE)).toBeNull()
+      await end()
+      expect(screen.getByText(UNSURE)).toBeOnTheScreen()
+    })
+
+    it('người khác đã đăng nhập: nói rõ là tài khoản vừa đăng xuất, không phải của họ', async () => {
+      const end = await thrownOut()
+      await changePerson()
+      expect(screen.getByText(`Xin chào, ${BINH.name}`)).toBeOnTheScreen()
+      await end()
+      expect(screen.getByText('Chưa rõ tài khoản vừa đăng xuất đã xóa chưa.')).toBeOnTheScreen()
+      expect(screen.queryByText(UNSURE)).toBeNull()
+      expect(screen.getByText(`Xin chào, ${BINH.name}`)).toBeOnTheScreen()
+    })
   })
 
   it('rời màn khi đang xóa: lỗi vẫn tới được người dùng', async () => {

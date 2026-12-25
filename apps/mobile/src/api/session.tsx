@@ -21,11 +21,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /** Asks the server who this is. Also call it after a sign-in and after a change of profile. */
   const refresh = useCallback(async () => {
     const session = currentSession()
-    // Only the newest call counts: an answer from before a change of profile can come after the one that has the new name.
     const turn = ++asked.current
-    const counts = () => session === currentSession() && turn === asked.current
-    // The same answer keeps the same `me`, so that asking again renders no screen anew.
-    const show = (next: State) => { if (counts()) setState((s) => ({ ...next, me: replaceEqualDeep(s.me, next.me), session })) }
+    const show = (next: State) => {
+      if (session !== currentSession()) return
+      const newest = turn === asked.current
+      // While someone is in, only the newest call counts: an answer from before a change of profile can come after the one that
+      // has the new name. Before that any answer lets them in: "Thử lại" can be pressed again while the first try still waits.
+      // The same answer keeps the same `me`, so that asking again renders no screen anew.
+      setState((s) => (s.status === 'in' && !newest ? s : { ...next, me: replaceEqualDeep(s.me, next.me), session }))
+    }
     if (!(await session.client.getCookie())) {
       endSession(session)
       return show({ me: null, status: 'out' })
@@ -34,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       show({ me: await api('/api/v1/me', meSchema), status: 'in' })
     } catch {
       // A 401 has ended the session already. Anything else says nothing about it, so whoever is in stays in.
-      if (counts()) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))
+      if (session === currentSession() && turn === asked.current) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))
     }
   }, [])
 

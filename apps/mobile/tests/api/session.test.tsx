@@ -67,6 +67,44 @@ it.each([
   await home('Minh An')
 })
 
+describe('bấm Thử lại lần nữa khi lần đầu chưa có trả lời', () => {
+  const ME = 'GET /api/v1/me'
+  async function twice() {
+    await stored('minhan')
+    on(ME, () => json({}, 503))
+    await open()
+    await screen.findByRole('button', { name: 'Thử lại' })
+    const first = hold(ME)
+    await press('Thử lại')
+    // The button waits this long, the server longer.
+    await act(async () => { await jest.advanceTimersByTimeAsync(1500) })
+    const second = hold(ME)
+    await press('Thử lại')
+    await settle()
+    expect(count(ME)).toBe(3)
+    return { first, second }
+  }
+
+  it('lần sau hỏng, lần đầu trả lời được: vẫn vào app', async () => {
+    const { first, second } = await twice()
+    await act(async () => second(json({}, 503)))
+    await settle()
+    expect(screen.queryByText(/^Xin chào/)).toBeNull()
+    await act(async () => first(json(AN)))
+    await home('Minh An')
+  })
+
+  it('lần đầu đã cho vào app, lần sau hỏng: không bị đẩy ra', async () => {
+    const { first, second } = await twice()
+    await act(async () => first(json(AN)))
+    await home('Minh An')
+    await act(async () => second(json({}, 503)))
+    await settle()
+    await home('Minh An')
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
+  })
+})
+
 it('server không trả lời: hết giờ chờ thì báo lỗi, không kẹt ở màn chờ', async () => {
   await stored('minhan')
   // React Native's version runs on setTimeout, which the test moves forward; Node's does not.

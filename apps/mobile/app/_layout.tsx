@@ -6,8 +6,8 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
 import { GUTTER } from '@/theme/tokens'
-// For their sign-out: the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
-import '@/me/pictures'
+// Also for their sign-out: the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
+import { deleteChosenPictures } from '@/me/pictures'
 import '@/reader/use-reader-settings'
 import { ErrorState } from '@/ui/ErrorState'
 import { ToastProvider } from '@/ui/Toast'
@@ -31,7 +31,12 @@ function Screens() {
   const { c, dark } = useTheme()
   const { status, refresh } = useSession()
   const reduced = useReducedMotion()
-  useEffect(() => { if (status !== 'loading') SplashScreen.hide() }, [status])
+  useEffect(() => {
+    if (status === 'loading') return
+    SplashScreen.hide()
+    // After the first screen, which must not wait for it. No form with a chosen picture is open when the status changes.
+    deleteChosenPictures()
+  }, [status])
 
   // Still behind the splash screen.
   if (status === 'loading') return null

@@ -4,17 +4,21 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { currentSession, TIMEOUT } from '@/api/auth'
 import { api, assertCurrent } from '@/api/client'
 
+/** The longest side, in pixels, at which a picture is held in memory. */
+const DECODED = 2048
+
 /** The centre square of the picture as the server wants it: that many pixels, WebP, and light enough. */
 async function shrink(uri: string): Promise<Uint8Array<ArrayBuffer>> {
   try {
-    // The size that the picker tells may be from before the picture was turned upright.
-    const whole = await ImageManipulator.manipulate(uri).renderAsync()
+    // In full, a photo of 200 megapixels takes 800 MB and the phone may close the app. The phone turns it upright and keeps its
+    // ratio, so the size is asked of the result: the one that the picker tells is not this one.
+    const whole = await ImageManipulator.manipulate(uri, { maxWidth: DECODED, maxHeight: DECODED }).renderAsync()
     const { x, y, side } = centreSquare(whole.width, whole.height)
     const small = await ImageManipulator.manipulate(whole)
       .crop({ originX: x, originY: y, width: side, height: side })
       .resize({ width: AVATAR_SIZE, height: AVATAR_SIZE })
       .renderAsync()
-    // A photo takes tens of megabytes; the garbage collector does not see them.
+    // It takes up to 16 MB; the garbage collector does not see them.
     whole.release()
     let bytes = new Uint8Array()
     for (const compress of IMAGE_QUALITIES) {

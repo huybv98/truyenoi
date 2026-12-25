@@ -7,7 +7,7 @@ import { useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Keyboard, StyleSheet, View } from 'react-native'
 import { currentSession, endSession } from '@/api/auth'
-import { api, sessionOver } from '@/api/client'
+import { api } from '@/api/client'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 import { openHref } from '@/nav/href'
@@ -82,8 +82,9 @@ function Form({ email }: { email: string }) {
     } catch (e) {
       // `api` says this only after a good answer: it is done, but a 401 of another call had ended the session before.
       if (e instanceof ApiClientError && e.code === 'SESSION_ENDED') toast('Tài khoản vừa đăng xuất đã được xóa.')
-      // Either the session was over before, or an earlier try had worked and its answer was lost.
-      else if (e instanceof ApiClientError && sessionOver(e)) toast('Phiên đã hết. Đăng nhập lại để biết tài khoản đã xóa chưa.', 'error')
+      // The session ended, by this answer or while it was awaited, and nothing is known: this try or an earlier one may have
+      // worked. The form is gone, though its `isFocused` still says true. Whoever is in now must not take it for their own account.
+      else if (session !== currentSession()) toast(currentSession().used() ? 'Chưa rõ tài khoản vừa đăng xuất đã xóa chưa.' : 'Phiên đã hết. Đăng nhập lại để biết tài khoản đã xóa chưa.', 'error')
       // On this screen it stands in the form. Not "chưa xóa được": without an answer nobody knows.
       else if (e instanceof Error && !navigation.isFocused()) toast(`${TITLE}: ${e.message}`, 'error')
       return

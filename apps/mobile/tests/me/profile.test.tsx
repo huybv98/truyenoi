@@ -126,6 +126,16 @@ describe('ảnh đại diện', () => {
     expect(puts()).toHaveLength(1)
   })
 
+  it('ảnh rất lớn, máy chụp nằm nghiêng: chỉ mở ở cỡ nhỏ, vẫn cắt đúng ô vuông giữa của ảnh đã xoay', async () => {
+    await open('/toi/ho-so')
+    await choose({ width: 16_320, height: 12_240, turned: true })
+    await press('Lưu')
+    // 200 megapixels would take 800 MB.
+    expect(phone.decoded).toEqual([{ width: 1536, height: 2048 }])
+    const [[, init]] = puts()
+    expect(read(init?.body as unknown as Uint8Array)).toMatchObject({ width: 256, height: 256, cut: { originX: 0, originY: 256, width: 1536, height: 1536 } })
+  })
+
   it('kho ảnh là máy khác: không nhận cookie hay phiên, chỉ loại tệp đã ký', async () => {
     await open('/toi/ho-so')
     await choose({ width: 300, height: 300 })
