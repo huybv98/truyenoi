@@ -11,6 +11,10 @@ export const qk = {
   /** Stories to offer for an address that leads nowhere. */
   similar: (words: string) => ['similar', words],
   chapters: (slug: string, page: number, sort: 'asc' | 'desc', q: string) => ['chapters', slug, page, sort, q],
+  /** The contents in the reader, from page `start` on in both directions. */
+  toc: (slug: string, start: number) => ['toc', slug, start],
+  /** The beginning of every `chapter` key of a story. */
+  openChapters: (slug: string) => ['chapter', slug],
   chapter: (slug: string, n: number) => ['chapter', slug, n],
   /** The beginning of every key of `comments`, and of `reviews` below: a block reaches all of them. */
   allComments: ['comments'],

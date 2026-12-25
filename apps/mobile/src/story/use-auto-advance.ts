@@ -1,7 +1,8 @@
 import { useIsFocused } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, AppState } from 'react-native'
+import { AppState } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
+import { useScreenReader } from '@/ui/use-screen-reader'
 
 /**
  * Which of `count` places a list that moves by itself stands at: the next one every `everyMs`, the first after the last.
@@ -32,12 +33,10 @@ export function useAutoAdvance({ count, everyMs, pauseMs, visible = true }: { co
 /** The app is in front and no screen reader is on. */
 function useInUse(): boolean {
   const [front, setFront] = useState(AppState.currentState !== 'background')
-  const [reader, setReader] = useState(false)
+  const reader = useScreenReader()
   useEffect(() => {
     const app = AppState.addEventListener('change', (state) => setFront(state === 'active'))
-    const spoken = AccessibilityInfo.addEventListener('screenReaderChanged', setReader)
-    void AccessibilityInfo.isScreenReaderEnabled().then(setReader)
-    return () => { app.remove(); spoken.remove() }
+    return () => app.remove()
   }, [])
   return front && !reader
 }

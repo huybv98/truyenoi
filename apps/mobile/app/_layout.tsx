@@ -6,6 +6,8 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
 import { GUTTER } from '@/theme/tokens'
+// For its sign-out: the reader's settings of the person go from the phone, also when no reader was opened since the start.
+import '@/reader/use-reader-settings'
 import { ErrorState } from '@/ui/ErrorState'
 import { ToastProvider } from '@/ui/Toast'
 

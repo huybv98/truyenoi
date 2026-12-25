@@ -27,9 +27,10 @@ onSignOut(() => { last = { href: '', at: 0 } })
 
 /**
  * Opens a link from the server, on the right screen or in the browser; a link that is not ours does nothing.
- * With 'replace' the new screen takes the place of the open one, so that going back skips that one.
+ * With 'replace' the new screen takes the place of the open one, so that going back skips that one. 'dismissTo' does the
+ * same, but goes back to that screen if it is open below.
  */
-export function openHref(href: string, how: 'push' | 'replace' = 'push'): void {
+export function openHref(href: string, how: 'push' | 'replace' | 'dismissTo' = 'push'): void {
   const to = resolveHref(href)
   if (!to) return
   // A quick double tap must not open it twice: each load of a chapter counts as a read.

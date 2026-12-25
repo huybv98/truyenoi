@@ -21,8 +21,9 @@ const MINUTE = 60_000
  * Around every screen below /truyen/[slug]: `children` are called only with a story that exists and that this person may see.
  * What belongs to the story, above all its chapters, is asked for by what they return, never beside this: the server counts
  * each load of a chapter as a read, and does not refuse one of an 18+ story. `now` is when the story was loaded.
+ * `header` stands above what this shows itself, for a screen whose `children` bring their own.
  */
-export function StoryGate({ slug, children }: { slug: string; children: (story: StoryDetail, now: Date) => ReactNode }) {
+export function StoryGate({ slug, header, children }: { slug: string; header?: ReactNode; children: (story: StoryDetail, now: Date) => ReactNode }) {
   const { me } = useSession()
   const queryKey = useMemo(() => qk.story(slug), [slug])
   const { data: story, dataUpdatedAt, errorUpdateCount, refetch } = useQuery({
@@ -36,10 +37,10 @@ export function StoryGate({ slug, children }: { slug: string; children: (story: 
   })
   useRefetchOnFocus(queryKey, MINUTE)
 
-  if (story === null) return <StoryNotFound slug={slug} />
+  if (story === null) return <>{header}<StoryNotFound slug={slug} /></>
   // Stays during a retry, which it reports itself.
-  if (!story) return errorUpdateCount > 0 ? <View style={styles.failed}><ErrorState onRetry={() => void refetch()} /></View> : <Loading />
-  if (story.adult && !me?.showAdult) return <AdultGate />
+  if (!story) return <>{header}{errorUpdateCount > 0 ? <View style={styles.failed}><ErrorState onRetry={() => void refetch()} /></View> : <Loading />}</>
+  if (story.adult && !me?.showAdult) return <>{header}<AdultGate /></>
   // A link from outside can bring another story to the open screen: nothing typed or opened for this one may stay.
   return <Fragment key={slug}>{children(story, new Date(dataUpdatedAt))}</Fragment>
 }

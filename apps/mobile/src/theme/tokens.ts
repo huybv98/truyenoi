@@ -81,6 +81,9 @@ export function shadows(theme: Theme, accent: Accent): Shadow {
 /** Behind an open sheet, the same in both themes (web: bg-black/10). */
 export const SCRIM = 'rgb(0 0 0 / .1)'
 
+/** Behind the white words that lie over a page being read, whatever its colour (web: bg-black/70). */
+export const HINT = 'rgb(0 0 0 / .7)'
+
 export const RADIUS = { sm: 8, md: 12, lg: 14, xl: 16, '2xl': 20, '3xl': 24 } as const
 
 /** Text styles, not numbers: a size always goes with its line height, as in Tailwind's text-* classes. */
