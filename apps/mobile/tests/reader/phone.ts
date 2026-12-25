@@ -18,7 +18,8 @@ export const VIEW = 800
 const isHost = (node: Host | { text: string }): node is Host => 'type' in node
 const styleOf = (host: Host): ViewStyle & { fontSize?: number; lineHeight?: number } => StyleSheet.flatten(host.props.style) ?? {}
 const inFlow = (host: Host) => host.children.filter(isHost).filter((child) => styleOf(child).position !== 'absolute')
-export const wordsOf = (node: Host | { text: string }): string => (isHost(node) ? node.children.map(wordsOf).join('') : node.text)
+/** A picture says its label. */
+export const wordsOf = (node: Host | { text: string }): string => (isHost(node) ? node.children.map(wordsOf).join('') || String(node.props.accessibilityLabel ?? '') : node.text)
 const px = (...sizes: unknown[]): number => sizes.reduce<number>((sum, size) => sum + (typeof size === 'number' ? size : 0), 0)
 
 /** The first native view of a component. */

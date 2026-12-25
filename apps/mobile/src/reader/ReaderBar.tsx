@@ -1,4 +1,4 @@
-import { DOUBLE_TAP_HINT } from '@truyenoi/api/reader'
+import { DOUBLE_TAP_HINT, PAGE_TAP_HINT } from '@truyenoi/api/reader'
 import { useIsFocused, useRouter } from 'expo-router'
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft'
 import { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal'
@@ -15,25 +15,27 @@ import { useScreenReader } from '@/ui/use-screen-reader'
 
 export interface ReaderTool { key: string; label: string; icon: ReactNode; onPress: () => void }
 
-// It belongs to the phone, like the gesture: signing out keeps it.
-const HINT_KEY = 'truyen-reader-hint'
+// They belong to the phone, like the gestures: signing out keeps them. Who has seen one still gets the other once.
+const HINTS = { scroll: { key: 'truyen-reader-hint', text: DOUBLE_TAP_HINT }, page: { key: 'truyen-reader-hint-page', text: PAGE_TAP_HINT } }
 const EDGE = 16
 
 /**
  * What lies over the page of every reader: its name and the way back on top, the tools below, both hidden until `open`. In
  * the colours of the page, 6 digits each, so that they never glare over a dark one. The parent is as large as the screen.
+ * `mode` says how this reader opens the tools; give this a new `key` with it. `footer` lies above the tools.
  */
-export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle }: {
-  slug: string; title: string; progress: string; tools: ReaderTool[]; bg: string; fg: string; open: boolean; onToggle: () => void
+export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle, mode = 'scroll', footer }: {
+  slug: string; title: string; progress: string; tools: ReaderTool[]; bg: string; fg: string; open: boolean; onToggle: () => void; mode?: 'scroll' | 'page'; footer?: ReactNode
 }) {
   const { c, shadow } = useTheme()
   const { top, bottom } = useSafeAreaInsets()
   const router = useRouter()
   const focused = useIsFocused()
   const spoken = useScreenReader()
-  const [seen, setSeen] = useState(() => kv.get(HINT_KEY) === '1')
+  const hint = HINTS[mode]
+  const [seen, setSeen] = useState(() => kv.get(hint.key) === '1')
   if (open && !seen) setSeen(true)
-  useEffect(() => { if (open) kv.set(HINT_KEY, '1') }, [open])
+  useEffect(() => { if (open) kv.set(hint.key, '1') }, [open, hint])
 
   // withTiming jumps to the end under reduced motion.
   const shown = useSharedValue(open ? 1 : 0)
@@ -59,6 +61,7 @@ export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle
         </Pressable>
       )}
       <Animated.View {...hidden} style={[styles.tools, { bottom: EDGE + bottom, backgroundColor: bg, borderColor: `${fg}26`, ...shadow(3) }, below]}>
+        {footer}
         <Text style={[FONT_SIZE.xs, styles.progress, { color: fg }]}>{progress}</Text>
         <View style={styles.row}>
           {tools.map(({ key, label, icon, onPress }) => (
@@ -71,7 +74,7 @@ export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle
       </Animated.View>
       {!seen && !open && !spoken && (
         <View aria-hidden pointerEvents="none" style={[styles.hint, { bottom: 24 + bottom }]}>
-          <View style={styles.pill}><Text style={[FONT_SIZE.xs, { color: c['primary-foreground'] }]}>{DOUBLE_TAP_HINT}</Text></View>
+          <View style={styles.pill}><Text style={[FONT_SIZE.xs, { color: c['primary-foreground'] }]}>{hint.text}</Text></View>
         </View>
       )}
     </>

@@ -3,15 +3,19 @@ import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { SubHeader } from '@/nav/SubHeader'
+import { ComicReader } from '@/reader/ComicReader'
 import { ReadTooFast } from '@/reader/ReadTooFast'
 import { TextReader } from '@/reader/TextReader'
 import { useChain } from '@/reader/use-chain'
-import { useSavedPlace } from '@/reader/use-saved-place'
+import { useSavedPlace, type SavedPlace } from '@/reader/use-saved-place'
 import { StoryGate } from '@/story/StoryGate'
 import { StoryNotFound } from '@/story/StoryNotFound'
 import { GUTTER } from '@/theme/tokens'
 import { ErrorState } from '@/ui/ErrorState'
 import { Skeleton } from '@/ui/Skeleton'
+
+/** Behind every page: a reader takes the last one it has. */
+const LAST_PAGE: SavedPlace = { offset: null, page: Infinity, known: true }
 
 export default function ChapterPage() {
   const { slug, n, tiep } = useLocalSearchParams<{ slug: string; n: string; tiep?: string }>()
@@ -30,6 +34,12 @@ function Reader({ slug, n, resume, openedAt }: { slug: string; n: number; resume
   const focused = useIsFocused()
   const { chapters, loadNext, status } = useChain(slug, n)
   const saved = useSavedPlace(slug, n, resume, openedAt)
+  // Turning back from the first page of a comic opens the chapter before on its last one.
+  const [atEndOf, setAtEndOf] = useState<number | null>(null)
+  const open = (to: number, onLastPage = false) => {
+    setAtEndOf(onLastPage ? to : null)
+    router.setParams({ n: String(to), tiep: undefined })
+  }
 
   if (chapters.length === 0 && status === 'too-fast') return <ReadTooFast slug={slug} />
   if (chapters.length === 0 || !saved) {
@@ -43,10 +53,9 @@ function Reader({ slug, n, resume, openedAt }: { slug: string; n: number; resume
   return (
     <>
       {focused && <KeepAwake />}
-      {/* Comics get their own reader in the next task. */}
-      {chapters[0].kind === 'text' && (
-        <TextReader key={n} slug={slug} chapters={chapters} status={status} loadNext={loadNext} saved={saved} onOpen={(to) => router.setParams({ n: String(to), tiep: undefined })} />
-      )}
+      {chapters[0].kind === 'text'
+        ? <TextReader key={n} slug={slug} chapters={chapters} status={status} loadNext={loadNext} saved={saved} onOpen={open} />
+        : <ComicReader key={n} slug={slug} chapters={chapters} status={status} loadNext={loadNext} saved={atEndOf === n ? LAST_PAGE : saved} onOpen={open} />}
     </>
   )
 }
