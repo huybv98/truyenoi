@@ -73,7 +73,9 @@ export class FakePlaylist {
   get currentTime(): number { this.alive(); return this.status().currentTime }
   get duration(): number { this.alive(); return this.status().duration }
   get playing(): boolean { this.alive(); return this.sounding }
-  get isLoaded(): boolean { this.alive(); return this.status().isLoaded }
+  /** Android: not at the end, unlike in a status. */
+  get isLoaded(): boolean { this.alive(); return this.status().isLoaded && !(this.android && this.state === 'ended') }
+  get isBuffering(): boolean { this.alive(); return this.status().isBuffering }
   get playbackRate(): number { this.alive(); return this.rate }
   set playbackRate(rate: number) { this.alive(); this.rate = Math.min(rate, 2) }
 
@@ -108,7 +110,8 @@ export class FakePlaylist {
     // One that was on its way already.
     this.send()
     this.time = seconds
-    if (this.state === 'ended') this.state = 'ready'
+    // Android goes on by itself from there: nobody paused it at the end.
+    if (this.state === 'ended') this.state = 'loading'
     this.send({ currentTime: seconds })
   }
 
@@ -152,6 +155,28 @@ export class FakePlaylist {
   /** Takes it off the lock screen and out of the module's list. It goes on playing. */
   destroy(): void { this.alive(); this.lock = null }
   release(): void { this.released = true; this.lock = null }
+
+  // What the lock screen, a headset or a car asks of the phone itself. JavaScript hears of it only by what follows. Android: the
+  // session of media3 1.9.1, which AudioControlsService makes; iOS: ios/MediaController.swift.
+
+  /** Play. Android first goes back to the start after the end, and gets ready again after an error [Util.handlePlayButtonAction]. */
+  pressPlay(): void {
+    if (this.android && this.state === 'ended') { this.time = 0; this.state = 'loading'; this.send({ currentTime: 0 }) }
+    if (this.android && this.state === 'failed') { this.state = 'loading'; this.send() }
+    this.play()
+  }
+  /** Back 15 seconds [seekBackward]. */
+  pressBack(): void { void this.seekTo(Math.max(0, this.time - 15)) }
+  /** Android: the key for the chapter before works although no such button is shown [onConnect, BasePlayer.seekToPrevious]. */
+  pressPrevious(): void {
+    if (this.index === 0 || this.time > 3) return void this.seekTo(0)
+    this.index--
+    this.fetch()
+    this.send({ currentTime: 0 })
+    this.itemChanged()
+  }
+  /** Android: the stop key. As after an error, but nothing is said about one [MediaSessionStub.stopForControllerInfo]. */
+  pressStop(): void { this.state = 'failed'; this.intended = false; this.send(); this.send() }
 
   /** `ms` go by. */
   tick(ms: number): void {

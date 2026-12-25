@@ -38,6 +38,24 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
     expect(heard()).toEqual([[file(1), 6]])
   })
 
+  it('bấm Phát khi mạng vẫn chậm: nói đang tải, và dừng lại được', async () => {
+    await play(1)
+    await run(5000)
+    phone.slow.add(file(1))
+    await act(async () => list().stall())
+    await press('Tạm dừng')
+    await press('Phát')
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen()
+    await press('Tạm dừng')
+    expect(screen.queryByText('Đang tải…')).toBeNull()
+    await press('Phát')
+    phone.slow.clear()
+    await run(1000)
+    expect(heard()).toEqual([[file(1), 6]])
+    expect(screen.queryByText('Đang tải…')).toBeNull()
+    expect(button('Tạm dừng')).toBeOnTheScreen()
+  })
+
   it('tệp hỏng: báo lỗi, không còn tiếng; Thử lại lấy địa chỉ mới, danh sách mới, đúng chỗ cũ', async () => {
     serveAudio({ viewer: { listenChapter: 1, listenPositionSec: 30 } })
     phone.broken.add(file(1))
@@ -136,4 +154,16 @@ it('Android: đang có cuộc gọi thì bấm Phát không làm gì, nút vẫn
   await press('Phát')
   await run(1000)
   expect(heard()).toHaveLength(1)
+})
+
+it('iOS: tệp hỏng trong lúc dừng, máy không nói gì: bấm Phát thì sau 15 giây báo lỗi', async () => {
+  await play(1)
+  await run(5000)
+  await press('Tạm dừng')
+  await act(async () => list().fail())
+  await press('Phát')
+  expect(screen.getByText('Đang tải…')).toBeOnTheScreen()
+  await run(16_000)
+  expect(screen.getByText('Không phát được audio')).toBeOnTheScreen()
+  expect(button('Phát')).toBeOnTheScreen()
 })

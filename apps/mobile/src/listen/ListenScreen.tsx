@@ -61,22 +61,24 @@ export function ListenScreen({ story, n }: { story: StoryDetail; n: number }) {
 /** Gets the chapter and gives it to the player, at the place where this person stopped. It makes no sound by itself. */
 function Opening({ story: { slug, title, coverUrl, chapterCount }, n }: { story: StoryDetail; n: number }) {
   const start = useStart()
-  const [openedAt] = useState(() => Date.now() - JUST_NOW_MS)
-  const fresh = useFreshViewer(slug, true, openedAt)
+  const [openedAt, setOpenedAt] = useState(() => Date.now() - JUST_NOW_MS)
+  // From a wrong place it would go on and save that over the right one.
+  const place = useFreshViewer(slug, true, openedAt, true)
   const { data: audio, error, isFetching, refetch } = useQuery(audioQuery(slug, n))
   useEffect(() => {
-    if (!audio || !fresh) return
-    const { listenChapter, listenPositionSec } = fresh.viewer ?? {}
+    if (!audio || !place?.known) return
+    const { listenChapter, listenPositionSec } = place.viewer ?? {}
     start(nowPlaying({ slug, storyTitle: title, coverUrl, total: chapterCount }, audio), listenChapter === n ? listenPositionSec ?? 0 : 0)
-  }, [audio, fresh, start, slug, title, coverUrl, chapterCount, n])
+  }, [audio, place, start, slug, title, coverUrl, chapterCount, n])
 
-  if (!error || isFetching) return <Loading slug={slug} />
+  const lost = place?.known === false
+  if (error ? isFetching : !lost) return <Loading slug={slug} />
   const status = error instanceof ApiClientError ? error.status : 0
   return (
     <>
       <Header slug={slug} />
       {/* No such chapter, or one without audio. */}
-      {status === 404 ? <StoryNotFound slug={slug} /> : status === 429 ? <ReadTooFast slug={slug} /> : <View style={styles.failed}><ErrorState onRetry={() => void refetch()} /></View>}
+      {status === 404 ? <StoryNotFound slug={slug} /> : status === 429 ? <ReadTooFast slug={slug} /> : <View style={styles.failed}><ErrorState onRetry={() => { if (error) void refetch(); if (lost) setOpenedAt(Date.now()) }} /></View>}
     </>
   )
 }

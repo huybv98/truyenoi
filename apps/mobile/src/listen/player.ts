@@ -42,7 +42,7 @@ interface Run {
   wanted: boolean
   /** It did when the phone last said something. */
   sounding: boolean
-  /** Ended or failed. No list plays again after that, except when the next chapter arrives late. */
+  /** It ended, failed or was stopped for good, and nothing has sounded since. `play` alone does not start it again; the phone's own buttons do. */
   over: boolean
   onLockScreen: boolean
   /** The chapter after this one: on its way (neither), here, or not to be had. */
@@ -70,8 +70,8 @@ const source = ({ audio }: NowPlaying) => ({ uri: imageUrl(audio.url) })
 export function createPlayer(load: (slug: string, n: number, fresh?: boolean) => Promise<ChapterAudioWithNav>, progress: ListenProgress) {
   let state = NOTHING
   let run: Run | null = null
-  /** A chapter that starts as soon as it is here. */
-  let jump: object | null = null
+  /** A chapter that starts as soon as it is here, and what was wrong before. */
+  let jump: { error: ListenState['error'] } | null = null
   let endsAt: number | null = null
   let alarm: ReturnType<typeof setTimeout> | undefined
 
@@ -101,7 +101,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     list.playbackRate = state.rate
     const startAt = sec > 0 && sec < now.audio.durationSec ? sec : 0
     const own: Run = { list, stopListening: () => heard.remove(), tracks: [now], index: 0, loaded: false, startAt, seeks: 0, wanted: false, sounding: false, over: false, onLockScreen: false, next: null, since: null }
-    const heard = list.addListener('playlistStatusUpdate', (status) => { if (run === own && !own.over) onStatus(own, status) })
+    const heard = list.addListener('playlistStatusUpdate', (status) => { if (run === own) onStatus(own, status) })
     run = own
     set({ now, timeSec: startAt, playing: false, buffering: false, error: null })
     if (play) sound(own)
@@ -112,7 +112,8 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     // Once for each list: a second time Android makes a second media session with the same id, and can fail on that.
     if (!own.onLockScreen) own.list.setActiveForLockScreen(true, metadata(own.tracks[own.index]), LOCK_SCREEN)
     own.onLockScreen = true
-    if (!own.loaded) {
+    // It can also have stalled or failed since it was loaded.
+    if (!own.loaded || !own.list.isLoaded || own.list.isBuffering) {
       set({ playing: true, buffering: true })
       waitFor(own)
       // It would begin at the top.
@@ -122,13 +123,15 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
   }
 
   const pause = () => {
+    // What a retry was for is still wrong when it is taken back.
+    const error = jump && !run?.wanted ? jump.error : state.error
     jump = null
     if (run) {
       run.wanted = run.sounding = false
       stopWaiting(run)
       run.list.pause()
     }
-    set({ playing: false, buffering: false })
+    set({ playing: false, buffering: false, error })
     progress.send()
   }
 
@@ -147,15 +150,29 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
   }
 
   const onStatus = (own: Run, status: Status) => {
-    // Sent before the list moved on.
-    if (status.currentIndex < own.index) return
-    if (status.currentIndex > own.index) {
+    const due = timerExpired(endsAt, Date.now())
+    const sounds = status.playing && !status.isBuffering
+    if (own.over) {
+      // The buttons of the phone start it again, or this was only sent earlier.
+      if (!sounds || !own.list.playing) return
+      own.over = false
+      set({ error: null })
+    }
+    if (status.currentIndex < own.index) {
+      // iOS, when nothing is left in its queue, tells the last index that it reported. That is not always the last one.
+      if (status.didJustFinish && own.loaded) return end(own, due)
+      // Sent before the list moved on. Otherwise someone went back with a key of a headset.
+      if (!status.isLoaded || own.list.currentIndex !== status.currentIndex) return
+    }
+    if (status.currentIndex !== own.index) {
       const { now, timeSec } = state
       if (now) progress.report(now.slug, now.n, now.audio.durationSec - timeSec <= AT_END_SEC ? 0 : timeSec)
       moveTo(own, status.currentIndex)
     }
-    if (status.error) return fail(own)
+    if (status.error) return giveUp(own, 'audio')
 
+    // Also when nobody asked here: the lock screen did, or a call is over.
+    if (sounds) own.wanted = own.sounding = true
     if (status.isLoaded) stopWaiting(own)
     if (status.isLoaded && !own.loaded) {
       own.loaded = true
@@ -167,18 +184,16 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       }
     }
     const { now } = state
-    const sounds = status.playing && !status.isBuffering
-    // Also when nobody asked here: the lock screen did, or a call is over.
-    if (sounds) own.wanted = own.sounding = true
     if (now && status.isLoaded && own.seeks === 0 && !status.didJustFinish) {
       set({ timeSec: status.currentTime })
       if (sounds) progress.report(now.slug, now.n, status.currentTime)
     }
 
-    const due = timerExpired(endsAt, Date.now())
     if (status.didJustFinish) return end(own, due)
     if (due) return stopByTimer()
 
+    // Android: the stop key of a headset.
+    if (Platform.OS === 'android' && own.loaded && !status.isLoaded && !status.isBuffering) return giveUp(own, null)
     // The phone stopped it: a call, headphones that were pulled out, the button on the lock screen.
     if (!sounds && own.sounding && status.isLoaded && !status.isBuffering) {
       own.wanted = own.sounding = false
@@ -200,6 +215,15 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     own.list.updateLockScreenMetadata(metadata(now))
     progress.report(now.slug, now.n, 0)
     progress.send()
+    if (state.timer === 'chapter') cutAfter(own)
+  }
+
+  /** No chapter follows this one any more. Not when the phone is there already: then it stops at the end of that one. */
+  const cutAfter = (own: Run) => {
+    while (own.tracks.length - 1 > own.index && own.list.currentIndex === own.index) {
+      own.tracks.pop()
+      own.list.remove(own.tracks.length)
+    }
   }
 
   const queueNext = (own: Run) => {
@@ -275,19 +299,20 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     own.list.play()
   }
 
-  const fail = (own: Run) => {
+  /** This list does not go on by itself. */
+  const giveUp = (own: Run, error: 'audio' | null) => {
     own.over = true
     own.next = null
     own.wanted = own.sounding = false
     stopWaiting(own)
     // It may still come, on iOS.
     own.list.pause()
-    set({ playing: false, buffering: false, error: 'audio' })
+    set({ playing: false, buffering: false, error })
     progress.send()
   }
 
   const stopByTimer = () => {
-    if (run?.wanted) pause()
+    if (run?.wanted || state.playing) pause()
     setTimer('off')
   }
 
@@ -301,7 +326,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     clearTimeout(own.patience)
     if (own.list.isLoaded) stopWaiting(own)
     else if (left > 0) own.patience = setTimeout(look, left + LATE_MS)
-    else fail(own)
+    else giveUp(own, 'audio')
   }
 
   const setTimer = (timer: Timer) => {
@@ -313,17 +338,13 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       alarm = setTimeout(look, timer * 60_000 + LATE_MS)
     }
     set({ timer })
-    // Not when the phone is there already: then it stops at the end of that one.
-    if (timer === 'chapter' && run && run.tracks.length - 1 > run.index && run.list.currentIndex === run.index) {
-      run.tracks.pop()
-      run.list.remove(run.tracks.length)
-    }
+    if (timer === 'chapter' && run) cutAfter(run)
   }
 
   const jumpTo = (n: number, sec: number, error: 'audio' | 'next') => {
     const { now } = state
     if (!now) return
-    const own = (jump = {})
+    const own = (jump = { error: state.error })
     // What still sounds goes on until then.
     const silent = !run?.sounding
     set({ error: null, ...(silent && { playing: true, buffering: true }) })
@@ -331,7 +352,13 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       if (jump !== own) return
       progress.send()
       open(nowPlaying(now, audio), sec, true)
-    }, () => { if (jump === own) { jump = null; set({ error, ...(silent && { playing: false, buffering: false }) }) } })
+    }, () => {
+      if (jump !== own) return
+      jump = null
+      if (!run?.wanted) set({ error, playing: false, buffering: false })
+      // The phone plays the old chapter by now: only the next one is missing.
+      else if (error === 'next') set({ error })
+    })
   }
 
   const actions = {
@@ -348,7 +375,8 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       if (state.playing) return pause()
       if (!run || !state.now) return
       look()
-      if (state.error) return state.error === 'audio' ? actions.retry() : open(state.now, state.timeSec, true)
+      // Not when they went back in the chapter that ended before the next one was there.
+      if (state.error === 'audio' || (state.error && state.timeSec === 0)) return actions.retry()
       if (!run.over) return sound(run)
       if (!run.next) return open(state.now, state.timeSec, true)
       // It was stopped while it waited for the next chapter.

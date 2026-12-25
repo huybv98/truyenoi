@@ -62,6 +62,53 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
       expect(heard()).toEqual([[file(2), 70]])
     })
 
+    describe('chưa hỏi được chỗ đã lưu', () => {
+      /** The app has the story with an older place; the server now knows a later one, but does not say so yet. */
+      const openLate = async () => {
+        serveAudio({ viewer: { listenChapter: 2, listenPositionSec: 10 } })
+        await listen(PAGE)
+        await settle(5000)
+      }
+      const later = () => json(detail({ hasAudio: true, chapterCount: LAST, viewer: { listenChapter: 2, listenPositionSec: 70 } }))
+
+      it('máy chủ trả lời sau 10 giây: chờ, rồi mở đúng chỗ', async () => {
+        await openLate()
+        const answer = hold(STORY)
+        await go(at(2))
+        await run(10_000)
+        expect(screen.getByLabelText('Đang tải')).toBeOnTheScreen()
+        expect(live()).toEqual([])
+        answer(later())
+        await run()
+        expect(screen.getByText('01:10')).toBeOnTheScreen()
+        expect(places()).toEqual([])
+      })
+
+      it('máy chủ lỗi: báo lỗi, không phát; Thử lại thì mở đúng chỗ', async () => {
+        await openLate()
+        on(STORY, refused(500))
+        await go(at(2))
+        await run(10_000)
+        expect(screen.getByText('Đã có lỗi xảy ra. Vui lòng thử lại.')).toBeOnTheScreen()
+        expect(live()).toEqual([])
+        on(STORY, later)
+        await press('Thử lại')
+        await run(100)
+        expect(screen.getByText('01:10')).toBeOnTheScreen()
+        expect(places()).toEqual([])
+      })
+
+      it('chương đang có trong trình phát thì mở ngay', async () => {
+        await play(1)
+        await run(10_000)
+        await go('/toi')
+        on(STORY, refused(500))
+        await go(at(1))
+        expect(screen.getByText('00:10')).toBeOnTheScreen()
+        expect(heard()).toEqual([[file(1), 10]])
+      })
+    })
+
     it('mở lại chương đang phát: không nạp lại, không tua', async () => {
       await play(1)
       await run(10_000)
@@ -244,6 +291,53 @@ describe.each(['ios', 'android'] as const)('%s', (os) => {
       expect(screen.queryByText('Không tải được chương sau')).toBeNull()
       expect(live()).toHaveLength(1)
       shown(2)
+    })
+
+    /** Chapter 1 has ended, and chapter 2 could not be loaded. */
+    const stuck = async () => {
+      serveAudio()
+      on(AUDIO(2), refused(500))
+      await listen(at(1))
+      await press('Phát')
+      await run(101_000)
+      expect(screen.getByText('Không tải được chương sau')).toBeOnTheScreen()
+    }
+
+    it('Thử lại rồi Tạm dừng trước khi có trả lời: lỗi còn đó; bấm Phát là phát chương sau, không phải chương đã hết', async () => {
+      await stuck()
+      const answer = hold(AUDIO(2))
+      await press('Thử lại')
+      await press('Tạm dừng')
+      expect(screen.getByText('Không tải được chương sau')).toBeOnTheScreen()
+      answer(json(audio(2)))
+      await run(1000)
+      expect(heard()).toEqual([])
+      await press('Phát')
+      await run(3000)
+      expect(heard()).toEqual([[file(2), 3]])
+      expect(screen.queryByText('Không tải được chương sau')).toBeNull()
+    })
+
+    it('báo lỗi rồi, tua lại trong chương đã hết: bấm Phát là nghe từ chỗ đó', async () => {
+      await stuck()
+      await press('Tới 15 giây')
+      await press('Phát')
+      await run(3000)
+      expect(heard()).toEqual([[file(1), 18]])
+    })
+
+    it('hẹn giờ hết trong khi Thử lại đang chờ trả lời: không phát nữa', async () => {
+      await stuck()
+      await timer("15'")
+      await run(895_000)
+      const answer = hold(AUDIO(2))
+      await press('Thử lại')
+      await run(6000)
+      button('Hẹn giờ: Tắt')
+      answer(json(audio(2)))
+      await run(2000)
+      expect(heard()).toEqual([])
+      expect(button('Phát')).toBeOnTheScreen()
     })
 
     it('bị giới hạn (429): không tự hỏi lại', async () => {
