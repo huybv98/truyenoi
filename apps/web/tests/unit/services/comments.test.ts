@@ -1,9 +1,11 @@
 import { resetMockState } from '@/server/mock/repo'
+import { getRepo } from '@/server/repo'
 import { setBlocked } from '@/server/services/blocks'
 import { addComment, countChapterComments, countVisibleComments, listComments, listCommentsWithCount, reportComment, toggleLike } from '@/server/services/comments'
 import { getStory } from '@/server/services/stories'
 
 beforeEach(resetMockState)
+afterEach(() => { vi.restoreAllMocks() })
 
 it('liệt kê bình luận kèm trả lời', async () => {
   const r = await listComments('kiem-tam-van-dao')
@@ -29,6 +31,22 @@ it('số cạnh danh sách của API: tính cả trả lời, là số mà trang
   expect(await count(undefined, 'u1')).toBe(await countVisibleComments(await story(), 'u1'))
   expect(await count(undefined, 'u1')).toBeLessThan((await story()).commentCount)
   expect(await listCommentsWithCount('khong-co')).toBeNull()
+})
+it('trang và số của nó: tìm truyện một lần, đếm không chờ trang', async () => {
+  const repo = getRepo()
+  const find = vi.spyOn(repo, 'findStoryBySlug')
+  const count = vi.spyOn(repo, 'countComments')
+  const list = repo.listCommentPage.bind(repo)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  const page = vi.spyOn(repo, 'listCommentPage').mockImplementation(async (...args) => { await held; return list(...args) })
+  const answer = listCommentsWithCount('kiem-tam-van-dao', { viewerId: 'u1' })
+  try {
+    await vi.waitFor(() => expect(page).toHaveBeenCalled())
+    await vi.waitFor(() => expect(count).toHaveBeenCalled())
+  } finally { release() }
+  expect((await answer)!.items.length).toBeGreaterThan(0)
+  expect(find).toHaveBeenCalledOnce()
 })
 it('thêm bình luận, trả lời một cấp, đếm tăng', async () => {
   const before = (await getStory('kiem-tam-van-dao', null))!.commentCount
@@ -64,13 +82,11 @@ it('báo cáo bình luận', async () => {
 describe('bình luận vừa bị xóa giữa lúc kiểm tra và ghi', () => {
   // The service saw the comment, then a moderator deleted it before the write: the write must say 404, not crash with 500.
   async function vanished() {
-    const { getRepo } = await import('@/server/repo')
     const root = (await listComments('kiem-tam-van-dao'))!.items[0]
     const ghost = { ...(await getRepo().findComment(root.id))!, id: 'da-bi-xoa', parentId: null }
     vi.spyOn(getRepo(), 'findComment').mockResolvedValue(ghost)
     return ghost.id
   }
-  afterEach(() => { vi.restoreAllMocks() })
 
   it('thích hoặc bỏ thích là 404', async () => {
     const id = await vanished()

@@ -10,15 +10,18 @@ const toComment = (c: CommentRow, liked: boolean, replies: Comment[]): Comment =
 
 interface ListOpts { chapter?: number; sort?: 'new' | 'top'; page?: number; viewerId?: string | null }
 
-export async function listComments(slug: string, opts: ListOpts = {}): Promise<Paginated<Comment> | null> {
-  const story = await findStoryRow(slug)
-  if (!story) return null
+async function pageOf(storyId: string, opts: ListOpts): Promise<Paginated<Comment>> {
   const p = pageArgs(opts.page, 20, 20, 50)
   if (opts.chapter !== undefined && !fitsChapterN(opts.chapter)) return toPaginated([], 0, p)
-  const { roots, replies, likedIds, total } = await getRepo().listCommentPage(story.id, { chapterN: opts.chapter, sort: opts.sort ?? 'new', viewerId: opts.viewerId ?? null, ...p })
+  const { roots, replies, likedIds, total } = await getRepo().listCommentPage(storyId, { chapterN: opts.chapter, sort: opts.sort ?? 'new', viewerId: opts.viewerId ?? null, ...p })
   const liked = new Set(likedIds)
   const items = roots.map((r) => toComment(r, liked.has(r.id), replies.filter((x) => x.parentId === r.id).map((x) => toComment(x, liked.has(x.id), []))))
   return toPaginated(items, total, p)
+}
+
+export async function listComments(slug: string, opts: ListOpts = {}): Promise<Paginated<Comment> | null> {
+  const story = await findStoryRow(slug)
+  return story && pageOf(story.id, opts)
 }
 
 // Replies inherit their root's chapter, so this counts them too, matching the reader's "Bình luận chương N (x)" link.
@@ -32,14 +35,17 @@ export async function countVisibleComments(story: { id: string; commentCount: nu
   return story.commentCount - (all - seen)
 }
 
-// The answer of GET /stories/{slug}/comments: a page, and the number that the web's comments page shows beside the same list.
-export async function listCommentsWithCount(slug: string, opts: ListOpts = {}): Promise<CommentPage | null> {
+// The answer of GET /stories/{slug}/comments, and what the web's comments page shows: a page, and the number beside the list.
+// `total` counts root comments only (it pages them); `commentCount` counts replies too, like story.commentCount.
+export async function listCommentsWithCount(slug: string, opts: ListOpts = {}): Promise<Required<CommentPage> | null> {
   const story = await findStoryRow(slug)
-  const page = story && await listComments(slug, opts)
-  if (!page) return null
+  if (!story) return null
   const viewerId = opts.viewerId ?? null
-  const commentCount = opts.chapter !== undefined ? await countChapterComments(story.id, opts.chapter, viewerId)
-    : viewerId === null ? story.commentCount : await countVisibleComments(story, viewerId)
+  const [page, commentCount] = await Promise.all([
+    pageOf(story.id, opts),
+    opts.chapter !== undefined ? countChapterComments(story.id, opts.chapter, viewerId)
+      : viewerId === null ? story.commentCount : countVisibleComments(story, viewerId),
+  ])
   return { ...page, commentCount }
 }
 
