@@ -1,0 +1,160 @@
+# App di động Truyện Ơi
+
+App Android và iOS để đọc và nghe truyện, viết bằng Expo (React Native). App dùng chung tài khoản và API `/api/v1` với web. Phần của tác giả và quản trị chỉ có trên web, app mở chúng bằng trình duyệt.
+
+Thiết kế gốc: `docs/superpowers/specs/2026-12-22-app-di-dong-design.md`. Luật chung của repo: `AGENTS.md`.
+
+## Chạy từ máy mới
+
+Cần có:
+
+- Node 22 và pnpm (bản ghi ở `packageManager` trong `package.json` gốc).
+- Docker Desktop, để chạy Postgres và kho ảnh.
+- JDK 21 và Android SDK, với biến môi trường `ANDROID_HOME` trỏ tới SDK.
+- Điện thoại Android bật gỡ lỗi USB, hoặc một máy ảo Android.
+- Trên Windows: bật đường dẫn dài (`LongPathsEnabled`), vì tệp build nằm sâu hơn 260 ký tự.
+
+Các bước, chạy ở gốc repo (trên Windows dùng Git Bash):
+
+1. Cài gói.
+
+   ```bash
+   pnpm i
+   ```
+
+2. Chạy server với dữ liệu thật trên máy. Dữ liệu giả (`MOCK=1`, mặc định của `pnpm dev`) không đủ cho app: ở chế độ đó API đăng nhập trả 404 nên app không vào được.
+
+   ```bash
+   cp apps/web/.env.example apps/web/.env   # rồi điền BETTER_AUTH_SECRET và CRON_SECRET
+   docker compose up -d --wait
+   pnpm db:migrate
+   pnpm db:seed
+   MOCK=0 pnpm dev
+   ```
+
+   Tài khoản để đăng nhập thử nằm ở mục "Backend (MOCK=0)" của `README.md` gốc.
+
+3. Ở cửa sổ khác, cho điện thoại gọi được máy tính qua cáp USB. Rút cáp ra cắm lại thì chạy lại hai lệnh này.
+
+   ```bash
+   adb reverse tcp:3000 tcp:3000   # web và API
+   adb reverse tcp:9000 tcp:9000   # ảnh và audio
+   ```
+
+4. Build, cài và mở app. Lần đầu mất hơn mười phút.
+
+   ```bash
+   pnpm --filter @truyenoi/mobile android
+   ```
+
+Những lần sau, nếu chỉ sửa TypeScript thì chạy `pnpm --filter @truyenoi/mobile start` rồi mở app đã cài. App là bản build riêng, không chạy trong Expo Go.
+
+Thư mục `android/` và `ios/` được tạo ra khi build và không commit. Muốn đổi cấu hình native thì sửa `app.config.ts`, rồi chạy `pnpm --filter @truyenoi/mobile exec expo prebuild --clean` và build lại.
+
+iOS chỉ build được trên máy Mac hoặc máy chủ của Expo. Tới nay mới kiểm được là gói JavaScript cho iOS dựng được.
+
+### Địa chỉ server
+
+App đọc địa chỉ server từ `EXPO_PUBLIC_API_URL` lúc đóng gói, không đọc lúc chạy. Không đặt thì bản dev gọi `http://localhost:3000`. Bản release thiếu biến này thì build dừng, để không ai phát hành một app gọi vào `localhost`.
+
+## Lệnh
+
+Thêm `pnpm --filter @truyenoi/mobile` vào trước:
+
+| Lệnh | Việc |
+| --- | --- |
+| `android` | Build bản dev, cài lên máy đang nối và mở |
+| `start` | Chỉ chạy máy chủ đóng gói (Metro) |
+| `test` | Test bằng Jest. Thêm `--maxWorkers=2` khi máy ít bộ nhớ |
+| `lint`, `typecheck` | ESLint, kiểm tra kiểu |
+| `export` | Đóng gói JavaScript cho cả hai hệ, không cần máy Android hay Mac. Phải đặt `EXPO_PUBLIC_API_URL`, ví dụ `https://example.com` |
+
+CI chạy `lint`, `typecheck`, `test` và `export`. `pnpm build` và `pnpm e2e` ở gốc chỉ kiểm web.
+
+## Cấu trúc
+
+| Chỗ | Có gì |
+| --- | --- |
+| `app/(auth)/` | Đăng nhập, đăng ký, quên mật khẩu |
+| `app/(app)/` | Mọi màn cần đăng nhập; cả nhóm bị gỡ khi phiên kết thúc |
+| `src/api/` | Phiên đăng nhập, gọi API, bộ nhớ đệm React Query |
+| `src/nav/` | Thanh trên, thanh tab, và `href.ts`: đường dẫn nào mở màn của app, đường dẫn nào mở web |
+| `src/home/`, `explore/`, `story/`, `comments/`, `reader/`, `listen/`, `me/` | Từng phần của app |
+| `src/ui/`, `src/theme/` | Nút, ô nhập, tờ trượt, chữ; màu và cỡ |
+| `tests/` | Test, với một server giả đứng sau `fetch` (`tests/server.ts`) |
+
+Kiểu dữ liệu, schema và những luật giống web nằm ở `packages/api`. Chữ dùng ở cả hai bên cũng nên đặt ở đó.
+
+`tests/contracts.test.ts` đọc mọi tệp mẫu trong `contracts/` bằng đúng schema mà app dùng khi gọi API. Thêm một mẫu thì phải khai báo màn nào đọc nó, nếu không test đỏ. Test này giữ cho bản app cũ trên máy người dùng vẫn đọc được server mới.
+
+## Các quyết định
+
+- **Chữ trong chương không chọn và không chép được**, trên Android, iOS và cả web (chủ dự án chốt 2026-12-25). Bình luận và phần giới thiệu không thuộc luật này.
+- **Không có công tắc 18+.** Truyện 18+ chỉ mở khi tài khoản đã bật mục đó trên web. App chỉ nói đúng một câu về việc này, ở màn chặn của truyện, kèm nút "Quay lại".
+- **Không có giá, không có chữ nào về mua hay trả tiền.** Chương khóa chỉ hiện ổ khóa. App không bán gì và không chỉ chỗ trả tiền, theo quy định của hai kho ứng dụng.
+- **Chưa có đăng nhập Google.** Server đang tắt cách đăng nhập đó cho app, lý do ở `README.md` gốc, mục về app di động.
+- **Mỗi lần gọi `GET` một chương là một lượt đọc.** Vì vậy app chỉ gọi một lần cho mỗi chương trong một lần đọc, và không tự gọi lại khi lỗi.
+- **Mở màn nghe:** web tính một lượt đọc, app không tính. Chủ dự án đã được hỏi nên theo bên nào và chưa trả lời, nên hai bên giữ nguyên.
+- **Chương audio kế tiếp được lấy ngay khi chương này bắt đầu phát.** Nút "tiếp" trên màn hình khóa chỉ chạy khi máy đã có sẵn bài sau.
+- **Chương cuối tính là đã đọc khi không còn gì để cuộn nữa**, kể cả khi nó ngắn hơn một màn hình.
+- **Tủ truyện hiện chương đã đọc, kể cả sau khi nghe.** Nghe chỉ đưa truyện lên đầu tab "Đang đọc". Web cũng vậy, vì API không trả chương đã nghe ở đó.
+- **Đăng xuất thì xóa cài đặt đọc trên máy.** Người đăng nhập sau nhận cài đặt của chính họ từ server. Giao diện sáng tối và màu nhấn thuộc về máy nên được giữ.
+- **Chữ to theo cài đặt của máy, tối đa 1,3 lần.** Khi chữ được phóng to, tên và dòng phụ trong danh sách có thêm một dòng (`useRowLines`).
+
+## Khác web có chủ ý
+
+So với giao diện điện thoại của web. Thứ tự và chữ ở những chỗ không nhắc tới thì giống.
+
+**Chung**
+
+- Không có chân trang. Các trang thông tin mở từ "Trợ giúp và chính sách" ở màn Tôi.
+- Băng truyện tự chạy thì đứng yên khi trình đọc màn hình đang bật.
+- Thông báo ngắn và thẻ lỗi không có hình vẽ, thanh chạy và hiệu ứng xếp chồng.
+- Danh sách tải lỗi có nút "Thử lại" ngay tại chỗ.
+
+**Tài khoản**
+
+- Màn đăng nhập và màn đăng ký có dòng dẫn tới điều khoản và chính sách bảo mật.
+- Đặt mật khẩu mới từ email mở trên web.
+
+**Trang chủ và Khám phá**
+
+- Mục không có truyện thì ẩn cả tiêu đề.
+- Tìm kiếm là một màn riêng, không phải lớp phủ.
+- Khám phá mở từ một liên kết (trang chủ, thể loại, tác giả) có thanh "‹ Khám phá" và không có thanh tab.
+- "Xóa hết" trả bộ lọc về mục đang mở (ví dụ Truyện tranh), không về danh sách trống bộ lọc.
+
+**Trang truyện**
+
+- Truyện chưa có chương thì nút chính bị khóa. Trên web nút đó dẫn tới trang 404.
+- Đánh giá và bình luận có nút "Tùy chọn", gồm "Báo cáo" và "Chặn". Hai kho ứng dụng đòi phải chặn được người khác.
+- Tờ đánh giá và tờ báo bản quyền không đóng được khi đang gửi, để không mất chữ đã gõ.
+
+**Bình luận**
+
+- Bình luận chỉ hiện sau khi server nhận, không hiện trước.
+- Ở cuối chương, ô viết mở thành một tờ trượt, vì bàn phím có thể che ô nằm trong trang đọc.
+
+**Đọc**
+
+- Cuối mỗi chương có nút sang chương và bình luận. Web chỉ có phần này ở màn hình rộng.
+- Mục lục là một danh sách liền thay cho từng trang 50 chương, và mở ngay ở chương đang đọc. Mọi dòng cao bằng nhau để mở được ở giữa danh sách, nên tên chương dài bị cắt bằng "…".
+- Không có lựa chọn độ rộng khung đọc, vì nó chỉ có nghĩa trên màn hình rộng.
+- Có nút "Hiện công cụ" khi trình đọc màn hình bật, vì lúc đó chạm hai lần có nghĩa khác.
+
+**Nghe**
+
+- Lỗi phát có nút "Thử lại".
+- Khi đang đọc, trình phát nhỏ chỉ hiện cùng thanh công cụ.
+
+**Tủ truyện, Thông báo, Tôi**
+
+- Tủ truyện kéo xuống để tải lại được. Thông báo thì không, vì nó tải lại mỗi lần mở màn.
+- Thông báo tải từng 20 tin khi cuộn. Thẻ không có bóng đổ.
+- Tôi có thêm "Người đã chặn" và số phiên bản.
+- Cài đặt thông báo không có mục đẩy cho thiết bị này, vì app chưa nhận thông báo đẩy.
+- Xóa tài khoản là một màn riêng thay cho hộp thoại, và chờ biết số truyện sẽ mất rồi mới cho xóa.
+
+## Đã biết
+
+- Trên iPhone, sau khi chương audio cuối kết thúc, nút phát ở màn hình khóa không làm gì. Mở app và bấm "Phát" thì nghe lại được.

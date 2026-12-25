@@ -10,7 +10,6 @@ Repo là monorepo pnpm: web và API nằm trong `apps/web`, app Android/iOS (Exp
 
 ```bash
 pnpm i
-cp apps/web/.env.example apps/web/.env.local
 node apps/web/scripts/gen-mock-audio.mjs   # tạo apps/web/public/mock/audio/sample.wav cho trang nghe
 pnpm dev
 ```
@@ -56,24 +55,24 @@ SEO: không còn, vì mọi trang cần đăng nhập. `robots.txt` chặn hết
 
 ## App di động
 
-Cần JDK (đã build bằng 21), Android SDK (`ANDROID_HOME`) và một máy Android bật gỡ lỗi USB hoặc máy ảo. Trên Windows phải bật đường dẫn dài (`LongPathsEnabled`), vì tệp build nằm sâu hơn 260 ký tự. App là bản build riêng, không chạy trong Expo Go.
+App cần server chạy với `MOCK=0` (mục "Backend (MOCK=0)" bên dưới): ở chế độ dữ liệu giả, API đăng nhập trả 404 nên app không vào được. Khi server đã chạy và máy Android đã nối:
 
 ```bash
-pnpm --filter @truyenoi/mobile android   # tạo apps/mobile/android, build, cài và mở app
-pnpm --filter @truyenoi/mobile start     # các lần sau, khi chỉ sửa TypeScript
-adb reverse tcp:3000 tcp:3000            # để app trên máy Android gọi được pnpm dev
+adb reverse tcp:3000 tcp:3000            # để app gọi được web và API trên máy tính
+adb reverse tcp:9000 tcp:9000            # ảnh và audio
+pnpm --filter @truyenoi/mobile android   # build, cài và mở app
 ```
 
-`EXPO_PUBLIC_API_URL` là địa chỉ server của app, mặc định `http://localhost:3000`. Bản release thiếu biến này thì build dừng. `apps/mobile/android` và `ios` được tạo ra khi build: không commit, đổi cấu hình native ở `app.config.ts` rồi chạy `pnpm --filter @truyenoi/mobile exec expo prebuild --clean`.
+Cần cài gì trước, địa chỉ server, cách kiểm tra và những chỗ app cố ý khác web: xem `apps/mobile/README.md`.
 
 ## Lệnh
 
 - `pnpm dev`: chạy dev tại http://localhost:3000
-- `pnpm build`: build production
+- `pnpm build`: build production của web
 - `pnpm lint`: ESLint
 - `pnpm typecheck`: kiểm tra kiểu TypeScript
-- `pnpm test`: test đơn vị (Vitest)
-- `pnpm e2e`: test e2e (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm --filter @truyenoi/web exec playwright install chromium`.
+- `pnpm test`: test đơn vị của web và `packages/api` (Vitest) và của app (Jest)
+- `pnpm e2e`: test e2e của web (Playwright). Lệnh tự `pnpm build` rồi chạy server production ở cổng 3100 với `SITE_URL=http://localhost:3000`, nên không đụng `pnpm dev` đang chạy. Nếu đặt `CI=1` thì bước build bị bỏ qua và chỉ chạy `pnpm start`, nên phải `pnpm build` trước. Lần đầu cần `pnpm --filter @truyenoi/web exec playwright install chromium`.
 - Git hook trong `.githooks/` tự bật khi `pnpm install`. Lúc commit: lint các file đã stage, typecheck nếu có file TS (khoảng 20 giây), và kiểm tiêu đề theo Conventional Commits.
 
 ## Chênh lệch với bản mẫu
@@ -103,14 +102,16 @@ pnpm db:seed                      # nạp dữ liệu giả, tạo bucket và đ
 MOCK=0 pnpm dev
 ```
 
+- Nếu đã có `apps/web/.env.local` thì xóa hoặc sửa nó: Next ưu tiên tệp này hơn `.env`, kể cả dòng để trống.
 - Tài khoản dev, mật khẩu chung `matkhau-dev`: `minhan@example.com` (tác giả), `nguoikhac@example.com` (tác giả), admin của dữ liệu giả `thu-ha@example.com` và độc giả `kiem-khach@example.com`. Chỉ có khi seed DB cục bộ: seed DB ở xa (`--force`) không đặt mật khẩu cho ai, người dùng seed đăng nhập qua "Quên mật khẩu".
-- `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước.
+- `pnpm test:db`: test chạm Postgres và S3 thật, cần `docker compose up -d --wait` trước. Test dùng database `truyen_test` và bucket `truyen-test`, không đụng dữ liệu dev. Kho S3 ở cổng khác thì đặt `TEST_S3_ENDPOINT`, ví dụ `TEST_S3_ENDPOINT=http://localhost:9010 pnpm test:db`; Postgres ở chỗ khác thì đặt `TEST_DATABASE_URL`.
 - e2e trên backend thật: `pnpm db:seed && MOCK=0 pnpm e2e` (Git Bash). Seed lại trước mỗi lần chạy vì test ghi vào DB dev. Playwright dùng lại server có sẵn ở cổng 3100, nên đừng để server chế độ giả nào chạy ở đó. `apps/web/tests/e2e/global-setup.ts` đăng nhập độc giả, tác giả, admin ở trên rồi chờ 10 giây vì Better Auth chỉ cho 3 lần đăng nhập mỗi 10 giây.
 - `pnpm admin:grant <email>`: cho một người dùng đã đăng ký quyền admin trên DB thật (đọc `apps/web/.env`).
 - Seed từ chối DB ở xa nếu thiếu `--force`, và không bao giờ đưa tệp lên S3 ở xa (dùng `--no-assets`).
 - Dev: `ensureBucket()` cho đọc công khai `cover/`, `page/`, `audio/` của bucket, nên `MEDIA_BASE_URL=http://localhost:9000/truyen` xem được ảnh trong trình duyệt; `backups/` vẫn riêng. Nó cũng đặt CORS cho trình duyệt PUT lên URL presign từ `SITE_URL` và từ server e2e `http://localhost:3100`.
 - Docker image: `docker build -t truyen -f apps/web/Dockerfile .` (dùng `BUILD_STANDALONE=1`). `docker-compose.prod.yml` chạy app + Postgres + một lần `pnpm db:migrate`; mặc định `MOCK=1`, đặt `APP_PORT` nếu cổng 3000 bận.
   - Bật: `docker compose -f docker-compose.prod.yml up -d --wait`. Tắt: `docker compose -f docker-compose.prod.yml down` (không thêm `-v`: `-v` xóa volume chứa dữ liệu Postgres).
+  - Chạy thật thì tạo `.env` ở gốc repo với `MOCK=0`, `POSTGRES_PASSWORD` (chỉ chữ và số, vì nó nằm trong chuỗi kết nối) và các biến `SITE_URL`, `BETTER_AUTH_SECRET`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `MEDIA_BASE_URL`, `CRON_SECRET`. Quên `MOCK=0` thì bản đó chạy dữ liệu giả mà không báo lỗi. Biến tùy chọn: phần `environment` của tệp compose, ý nghĩa ở bảng cuối tệp này.
   - Compose tự đọc `.env` ở gốc repo để điền biến (tệp này tách khỏi `apps/web/.env` mà web đọc); `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
 - Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `BACKUP_DATABASE_URL`.
 
@@ -126,7 +127,7 @@ Ghi thêm từ review cuối giai đoạn backend:
 
 Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backend):
 
-- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); `packages/api` giữ kiểu, schema zod, client và luật thuần (đã tách); `apps/mobile` là app Expo (đã có khung). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
+- Monorepo pnpm, backend vẫn nằm trong app Next: `apps/web` (gồm cả API, đã chuyển); `packages/api` giữ kiểu, schema zod, client và luật thuần (đã tách); `apps/mobile` là app Expo (đã có các màn của người đọc). Web và app import cùng một hợp đồng, nên đổi một chỗ thì TypeScript báo lỗi ở cả hai.
 - JSON mẫu cho hợp đồng: thư mục `contracts/` chứa phản hồi mẫu của từng endpoint app dùng. Test backend kiểm server vẫn trả đúng mẫu, test app kiểm app đọc được mẫu (như `contracts/mobile` của Thi360).
 - Client của app chịu được phản hồi lệch schema: ghi log và dùng giá trị dự phòng cho phần lệch, màn hình vẫn hiện (như `parseWithFallback` của UniWork). Client web giữ kiểm chặt vì web luôn deploy cùng server.
 - Đăng nhập trên app dùng cookie phiên như web, cả hai gọi chung `/api/v1`. `@better-auth/expo` cất cookie trong `expo-secure-store`, app gửi nó bằng header `Cookie`; không gửi `Authorization: Bearer`, không dùng plugin `bearer`. Lý do (spec `docs/superpowers/specs/2026-12-22-app-di-dong-design.md` mục 5): đăng nhập Google trả phiên dạng cookie, không có header `set-auth-token`; `limitGuestApi` nhận ra người đã đăng nhập nhờ cookie, gửi Bearer thì mọi người dùng app bị tính là khách.
@@ -140,9 +141,9 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 
 Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Include source files outside of the Root Directory" (như bước 8), `MOCK=1` và `SITE_URL`. Danh sách dưới là để bật backend thật.
 
-**Mỗi lần phát hành** bản backend thật: chạy migration trên DB production trước, xong mới deploy (Vercel tự deploy khi push thì chạy trước khi push). Trong Git Bash: `DATABASE_URL='<chuỗi kết nối production>' pnpm db:migrate`. Làm ngược, code mới đọc bảng chưa có và trả lỗi 500. Docker Compose đã tự chạy đúng thứ tự.
+**Mỗi lần phát hành** bản backend thật: chạy migration trên DB production trước, xong mới deploy (Vercel tự deploy khi push thì chạy trước khi push). Trong Git Bash: `DATABASE_URL='<chuỗi Neon trực tiếp>' pnpm db:migrate`. Deploy trước thì code mới đọc bảng chưa có và trả lỗi 500. Migration cần chuỗi trực tiếp (host không có `-pooler`), không phải chuỗi pooled đặt trên Vercel. Docker Compose đã tự chạy đúng thứ tự.
 
-1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` đó.
+1. **Neon**: tạo project, lấy chuỗi kết nối pooled làm `DATABASE_URL`, và chuỗi kết nối trực tiếp (bỏ chọn "Connection pooling", host không có `-pooler`) cho migration và sao lưu ở bước 9. Kiểm giới hạn gói miễn phí trên trang giá trước khi đăng ký. Chạy `pnpm db:migrate` với `DATABASE_URL` là chuỗi trực tiếp.
 2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL` với header `content-type` (chữ ký presign gồm Content-Type); tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
 3. **Worker media**: điền `bucket_name` trong `apps/web/workers/media/wrangler.toml` rồi `wrangler deploy` trong `apps/web/workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
 4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`apps/web/src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
@@ -159,8 +160,8 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 | --- | --- | --- |
 | `MOCK` | Vercel | `1` dữ liệu giả, `0` backend thật |
 | `SITE_URL` | Vercel | địa chỉ gốc của site, dùng kiểm `Origin` và CORS của R2 |
-| `DATABASE_URL` | Vercel | chuỗi Neon pooled |
-| `BACKUP_DATABASE_URL` | GitHub secret | chuỗi Neon trực tiếp (unpooled), chỉ cho `pg_dump` của job sao lưu |
+| `DATABASE_URL` | Vercel | chuỗi Neon pooled; riêng lúc chạy `pnpm db:migrate` thì dùng chuỗi trực tiếp |
+| `BACKUP_DATABASE_URL` | GitHub secret | chuỗi Neon trực tiếp (unpooled), cho `pg_dump` của job sao lưu |
 | `BETTER_AUTH_SECRET` | Vercel | ít nhất 32 ký tự ngẫu nhiên |
 | `S3_ENDPOINT` | Vercel, GitHub secret | endpoint S3 của R2 |
 | `S3_REGION` | Vercel, GitHub secret | `auto` với R2 |
