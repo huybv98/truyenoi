@@ -6,11 +6,10 @@ import { useRef } from 'react'
 import { z } from 'zod'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { REPORT_REASON } from '@truyenoi/api/comment'
 import type { Review } from '@truyenoi/api/types'
 import { timeAgo } from '@truyenoi/api/format'
 import { UserAvatar } from '@/components/common/UserAvatar'
-
-const REPORT_REASON = 'Nội dung không phù hợp'
 
 // Same small text buttons as under a comment: 44px tall on touch screens.
 export const reviewAction = 'inline-flex min-h-11 items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { CommentComposer } from '@/components/comments/CommentComposer'
 import { UserAvatar } from '@/components/common/UserAvatar'
-import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { apiFetch } from '@truyenoi/api/client'
+import { commentErrorText } from '@truyenoi/api/comment'
 import { commentSchema, paginated } from '@truyenoi/api/schemas'
 import type { Comment } from '@truyenoi/api/types'
 import { timeAgo } from '@truyenoi/api/format'
@@ -39,8 +40,7 @@ export function ChapterComments({ slug, n, count, loggedIn }: { slug: string; n:
       setTotal((t) => t + 1)
       return true
     } catch (e) {
-      // 400 (spam rules) and 403 (a mute) say why; anything else is a generic retry message.
-      setError(e instanceof ApiClientError && (e.status === 400 || e.status === 403) ? e.message : 'Không gửi được bình luận, vui lòng thử lại.')
+      setError(commentErrorText(e))
       return false
     }
   }

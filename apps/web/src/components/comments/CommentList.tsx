@@ -8,6 +8,7 @@ import { Segmented } from '@/components/common/Segmented'
 import { CommentSkeleton } from '@/components/common/Skeleton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@truyenoi/api/client'
+import { commentErrorText, REPORT_REASON } from '@truyenoi/api/comment'
 import { commentSchema, likeResultSchema, paginated } from '@truyenoi/api/schemas'
 import type { Comment, Paginated } from '@truyenoi/api/types'
 import { timeAgo } from '@truyenoi/api/format'
@@ -17,7 +18,6 @@ import { CommentComposer } from './CommentComposer'
 
 type Sort = 'new' | 'top'
 const pageSchema = paginated(commentSchema)
-const REPORT_REASON = 'Nội dung không phù hợp'
 
 // Applies fn to the comment with this id, whether it is a root or a reply.
 const patch = (list: Comment[], id: string, fn: (c: Comment) => Comment): Comment[] =>
@@ -110,8 +110,7 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
       toast('Đã đăng bình luận')
       return true
     } catch (e) {
-      // 403 (a mute, with its end) and 400 (the spam rules) say why, so they are shown as is.
-      fail(e, e instanceof ApiClientError && (e.status === 400 || e.status === 403) ? e.message : 'Không gửi được bình luận, vui lòng thử lại.', setError)
+      fail(e, commentErrorText(e), setError)
       return false
     }
   }

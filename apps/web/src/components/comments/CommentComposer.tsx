@@ -1,11 +1,10 @@
 'use client'
 
 import { X } from '@phosphor-icons/react/dist/ssr'
+import { COMMENT_MAX } from '@truyenoi/api/comment'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const MAX = 2000
 
 // inline: a plain block (end of a chapter) instead of the bar stuck to the bottom of the comments page; it takes the
 // reader's own text colour, as the reader backgrounds are not theme colours.
@@ -42,13 +41,13 @@ export function CommentComposer({ replyTo, onCancelReply, onSubmit, error, inlin
       {error && <p role="status" className={cn('mb-1.5 text-body', !inline && 'text-ac')}>{error}</p>}
       <div className="flex items-center gap-2">
         <input
-          value={text} maxLength={MAX} placeholder="Viết bình luận…" aria-label="Viết bình luận"
+          value={text} maxLength={COMMENT_MAX} placeholder="Viết bình luận…" aria-label="Viết bình luận"
           onChange={(e) => setText(e.target.value)}
           className={cn('min-h-11 min-w-0 flex-1 rounded-lg border px-3.5 text-base focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ac md:text-sm', inline ? 'border-current/30 bg-transparent' : 'border-bd bg-sf')}
         />
         <Button type="submit" disabled={empty || sending} className="px-5">Gửi</Button>
       </div>
-      {text.length > MAX - 200 && <div className="mt-1 text-right text-xs text-mu tabular-nums">{text.length}/{MAX}</div>}
+      {text.length > COMMENT_MAX - 200 && <div className="mt-1 text-right text-xs text-mu tabular-nums">{text.length}/{COMMENT_MAX}</div>}
     </form>
   )
 }
