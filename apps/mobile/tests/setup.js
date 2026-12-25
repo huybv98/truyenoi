@@ -33,3 +33,6 @@ global.fetch = jest.fn(() => Promise.reject(new Error('no server in this test'))
 const { scheme, plugins } = require('../app.config').default
 const [, router] = plugins.find(([name]) => name === 'expo-router')
 Object.assign(require('expo-constants').default, { executionEnvironment: 'bare', __rawManifest_TEST: { scheme, extra: { router } } })
+
+// The phone's player: tests/listen/native-audio.ts behaves as the native code does.
+jest.mock('expo-audio', () => require('./listen/native-audio').expoAudio)

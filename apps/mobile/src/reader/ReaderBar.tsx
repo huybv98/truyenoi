@@ -7,6 +7,7 @@ import { Pressable, StatusBar, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { kv } from '@/api/storage'
+import { useBottomBar } from '@/listen/room'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, HINT, RADIUS } from '@/theme/tokens'
@@ -42,6 +43,7 @@ export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle
   useEffect(() => shown.set(withTiming(open ? 1 : 0, { duration: 200 })), [shown, open])
   const above = useAnimatedStyle(() => ({ transform: [{ translateY: `${(shown.get() - 1) * 100}%` }] }))
   const below = useAnimatedStyle(() => ({ transform: [{ translateY: `${(1 - shown.get()) * 100}%` }, { translateY: (1 - shown.get()) * (2 * EDGE + bottom) }] }))
+  const onLayout = useBottomBar({ gap: EDGE + bottom, hidden: !open })
   const hidden = { 'aria-hidden': !open, pointerEvents: open ? 'auto' : 'none' } as const
 
   return (
@@ -60,7 +62,7 @@ export function ReaderBar({ slug, title, progress, tools, bg, fg, open, onToggle
           <SlidersHorizontalIcon size={20} color={fg} />
         </Pressable>
       )}
-      <Animated.View {...hidden} style={[styles.tools, { bottom: EDGE + bottom, backgroundColor: bg, borderColor: `${fg}26`, ...shadow(3) }, below]}>
+      <Animated.View {...hidden} testID="reader-tools" onLayout={onLayout} style={[styles.tools, { bottom: EDGE + bottom, backgroundColor: bg, borderColor: `${fg}26`, ...shadow(3) }, below]}>
         {footer}
         <Text style={[FONT_SIZE.xs, styles.progress, { color: fg }]}>{progress}</Text>
         <View style={styles.row}>

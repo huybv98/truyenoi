@@ -2,6 +2,7 @@ import { CHAIN_TEXT, COMIC_AHEAD, READ_TOO_FAST, pageLabel } from '@truyenoi/api
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { FLOAT, usePlayerTop } from '@/listen/room'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, HINT, RADIUS } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
@@ -54,6 +55,7 @@ export function ComicPager({ chapters, status, loadNext, at, eager, rtl, bg, fg,
   const ahead = eager && !next && status === 'more' && at.index >= pages.length - COMIC_AHEAD.lastPages
   useEffect(() => { if (ahead) loadNext() }, [ahead, loadNext])
 
+  const playerTop = usePlayerTop()
   const failed = status === 'failed' || status === 'too-fast'
   const said = status === 'end' ? CHAIN_TEXT.end : status === 'failed' ? CHAIN_TEXT.failed : status === 'too-fast' ? READ_TOO_FAST : CHAIN_TEXT.loading
   const button = (label: string, step: 1 | -1) => (
@@ -72,7 +74,7 @@ export function ComicPager({ chapters, status, loadNext, at, eager, rtl, bg, fg,
       {/* A screen reader keeps the touches for itself. */}
       {spoken && <>{button('Trang trước', -1)}{button('Trang sau', 1)}</>}
       {waits && !next && (
-        <View pointerEvents="box-none" style={styles.end}>
+        <View pointerEvents="box-none" style={[styles.end, { bottom: playerTop === null ? 96 : playerTop + FLOAT }]}>
           <View style={styles.pill}>
             <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.xs, { color: c['primary-foreground'] }]}>{said}</Text>
             {failed && (
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
   turn: { position: 'absolute', top: '50%', minHeight: 44, marginTop: -22, justifyContent: 'center', paddingHorizontal: 16, borderWidth: 1, borderRadius: 22 },
   left: { left: 8 },
   right: { right: 8 },
-  end: { position: 'absolute', left: 0, right: 0, bottom: 96, alignItems: 'center' },
+  end: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS['2xl'], backgroundColor: HINT },
   retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   retryText: { textDecorationLine: 'underline' },

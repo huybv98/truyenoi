@@ -8,6 +8,7 @@ import { useCallback, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View, type ListViewToken } from 'react-native'
 import { api } from '@/api/client'
 import { qk } from '@/api/queries'
+import { useRoom } from '@/listen/room'
 import { openHref } from '@/nav/href'
 import { SubHeader } from '@/nav/SubHeader'
 import { ActionBar } from '@/story/ActionBar'
@@ -38,6 +39,7 @@ export default function StoryPage() {
 
 function Story({ story, now }: { story: StoryDetail; now: Date }) {
   const { c } = useTheme()
+  const room = useRoom()
   // The address says what is shown, as on the web: home's audio rail opens a story with ?mode=listen.
   const params = useLocalSearchParams<{ tab?: string; mode?: string }>()
   const tab = params.tab === 'chapters' ? 'chapters' : 'info'
@@ -91,7 +93,7 @@ function Story({ story, now }: { story: StoryDetail; now: Date }) {
         viewabilityConfig={ANY_PART}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.page}
+        contentContainerStyle={{ paddingBottom: 32 + room }}
       />
       <ActionBar story={story} mode={mode} />
     </KeyboardAvoidingView>
@@ -102,7 +104,6 @@ const ANY_PART = { itemVisiblePercentThreshold: 0 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { paddingBottom: 32 },
   inset: { paddingHorizontal: GUTTER },
   comments: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, marginBottom: 8 },
   commentsText: { fontWeight: 700 },

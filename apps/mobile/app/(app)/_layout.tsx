@@ -1,7 +1,17 @@
 import { Stack } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
+import { ListenProvider } from '@/listen/ListenProvider'
+import { MiniPlayer } from '@/listen/MiniPlayer'
+import { RoomProvider, Screen } from '@/listen/room'
 
 /** Everything that needs a signed-in person. It is unmounted when their session ends, so nothing in it can outlive them. */
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false, animation: useReducedMotion() ? 'none' : 'default' }} />
+  return (
+    <ListenProvider>
+      <RoomProvider>
+        <Stack screenOptions={{ headerShown: false, animation: useReducedMotion() ? 'none' : 'default' }} screenLayout={({ children }) => <Screen>{children}</Screen>} />
+        <MiniPlayer />
+      </RoomProvider>
+    </ListenProvider>
+  )
 }

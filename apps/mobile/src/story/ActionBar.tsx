@@ -5,6 +5,7 @@ import { HeartIcon } from 'phosphor-react-native/src/icons/Heart'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useBottomBar } from '@/listen/room'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { GUTTER, RADIUS } from '@/theme/tokens'
@@ -16,12 +17,13 @@ export function ActionBar({ story, mode }: { story: StoryDetail; mode: ReadMode 
   const { c, shadow } = useTheme()
   const { bottom } = useSafeAreaInsets()
   const reduced = useReducedMotion()
+  const onLayout = useBottomBar()
   const { following, toggle } = useFollow(story.slug, story.viewer?.following ?? false)
   const { label, href } = primaryAction(mode, story)
   // There is no chapter to open yet.
   const empty = story.chapterCount === 0
   return (
-    <View style={[styles.bar, { paddingBottom: 12 + bottom, backgroundColor: c.sf, borderColor: c.bd }]}>
+    <View testID="action-bar" onLayout={onLayout} style={[styles.bar, { paddingBottom: 12 + bottom, backgroundColor: c.sf, borderColor: c.bd }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={following ? 'Bỏ theo dõi' : 'Theo dõi'}

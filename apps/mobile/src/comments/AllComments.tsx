@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { qk } from '@/api/queries'
+import { useRoom } from '@/listen/room'
 import { ReviewSkeleton } from '@/story/ReviewItem'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER } from '@/theme/tokens'
@@ -25,6 +26,7 @@ type Row = { comment: Comment; root: Comment; at: number }
 export function AllComments({ story: { slug, title, commentCount }, n, sort }: { story: StoryDetail; n: number | null; sort: CommentSort }) {
   const { c } = useTheme()
   const { bottom } = useSafeAreaInsets()
+  const room = useRoom()
   const router = useRouter()
   const [chosen, setReplyTo] = useState<ReplyTo | null>(null)
   // Over once one of the writers is blocked, on whatever screen: the answer would join a thread that is gone from here.
@@ -78,7 +80,7 @@ export function AllComments({ story: { slug, title, commentCount }, n, sort }: {
             : rows.length === 0 ? <Text style={[styles.empty, { color: c.mu }]}>Chưa có bình luận nào. Hãy là người đầu tiên.</Text>
             : undefined
         }
-        contentContainerStyle={styles.page}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 16 + room }}
       />
       <Composer slug={slug} n={n} replyTo={replyTo} onReplyTo={setReplyTo} />
     </KeyboardAvoidingView>
@@ -110,7 +112,6 @@ function CommentRow({ slug, row, onReply }: { slug: string; row: Row; onReply: (
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { paddingHorizontal: GUTTER, paddingBottom: 16 },
   head: { paddingTop: 16 },
   title: { fontWeight: 800, letterSpacing: -0.5 },
   sort: { maxWidth: 320, marginTop: 12 },

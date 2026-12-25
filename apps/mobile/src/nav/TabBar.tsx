@@ -5,6 +5,7 @@ import { HouseIcon } from 'phosphor-react-native/src/icons/House'
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image'
 import { UserIcon } from 'phosphor-react-native/src/icons/User'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { useBottomBar } from '@/listen/room'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
@@ -20,9 +21,10 @@ export const TABS = [
 
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { c } = useTheme()
+  const onLayout = useBottomBar()
   const open = state.routes[state.index].name
   return (
-    <View role="tablist" accessibilityLabel="Menu dưới" style={[styles.bar, { paddingBottom: insets.bottom, backgroundColor: c.sf, borderColor: c.bd }]}>
+    <View role="tablist" accessibilityLabel="Menu dưới" onLayout={onLayout} style={[styles.bar, { paddingBottom: insets.bottom, backgroundColor: c.sf, borderColor: c.bd }]}>
       {TABS.map(({ name, label, Icon }) => {
         const on = name === open
         const press = () => {

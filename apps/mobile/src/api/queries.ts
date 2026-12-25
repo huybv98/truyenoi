@@ -16,6 +16,8 @@ export const qk = {
   /** The beginning of every `chapter` key of a story. */
   openChapters: (slug: string) => ['chapter', slug],
   chapter: (slug: string, n: number) => ['chapter', slug, n],
+  /** Where the sound of a chapter is. */
+  audio: (slug: string, n: number) => ['audio', slug, n],
   /** The beginning of every key of `comments`, and of `reviews` below: a block reaches all of them. */
   allComments: ['comments'],
   /** n is null for all comments of the story, those on its chapters too. */

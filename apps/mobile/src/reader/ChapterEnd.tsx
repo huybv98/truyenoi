@@ -7,6 +7,7 @@ import { ChatCircleIcon } from 'phosphor-react-native/src/icons/ChatCircle'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CommentList } from '@/comments/CommentList'
+import { FLOAT, useRoom } from '@/listen/room'
 import { openHref } from '@/nav/href'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
@@ -44,10 +45,11 @@ export function ChapterEnd({ slug, chapter: { n, prevN, nextN, commentCount }, c
 /** Below the last chapter that is loaded: what follows, or why nothing does. */
 export function ChainEnd({ status, color, onRetry }: { status: ChainStatus; color: string; onRetry: () => void }) {
   const { bottom } = useSafeAreaInsets()
+  const room = useRoom()
   const failed = status === 'failed' || status === 'too-fast'
   const text = failed ? (status === 'failed' ? CHAIN_TEXT.failed : READ_TOO_FAST) : status === 'loading' ? CHAIN_TEXT.loading : status === 'end' ? CHAIN_TEXT.end : null
   return (
-    <View style={[styles.chain, { paddingBottom: 96 + bottom }]}>
+    <View style={[styles.chain, { paddingBottom: 96 + bottom + (room && FLOAT + room) }]}>
       {text && <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.body, !failed && styles.quiet, styles.chainText, { color }]}>{text}</Text>}
       {failed && (
         <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retry}>

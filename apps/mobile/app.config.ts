@@ -33,6 +33,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'com.truyenoi.app',
+    // expo-image-picker brings this in, for videos.
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
     adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: BRAND },
   },
   ios: { bundleIdentifier: 'com.truyenoi.app' },
@@ -44,6 +46,8 @@ const config: ExpoConfig = {
     ['expo-font', { android: { fonts: FONTS }, ios: { fonts: FONTS.flatMap((f) => f.fontDefinitions.map((d) => d.path)) } }],
     // Keeps the stored session out of Android backups: another phone cannot decrypt it.
     ['expo-secure-store', { faceIDPermission: false }],
+    // It only plays: the app never asks for the microphone.
+    ['expo-audio', { enableBackgroundPlayback: true, recordAudioAndroid: false, microphonePermission: false }],
     ['expo-splash-screen', { image: './assets/icon.png', imageWidth: 200, backgroundColor: BRAND }],
   ],
   experiments: { reactCompiler: true },

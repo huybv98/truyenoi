@@ -1,9 +1,10 @@
 import { COMMENT_MAX, commentErrorText } from '@truyenoi/api/comment'
 import { XIcon } from 'phosphor-react-native/src/icons/X'
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { onSignOut } from '@/api/auth'
+import { useBottomBar } from '@/listen/room'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
@@ -31,7 +32,6 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
   slug: string; n: number | null; replyTo?: ReplyTo | null; onReplyTo?: Dispatch<SetStateAction<ReplyTo | null>>; color?: string
 }) {
   const { c } = useTheme()
-  const { bottom } = useSafeAreaInsets()
   const scale = useTextScale()
   const toast = useToast()
   const chapter = color === undefined ? null : `${slug}/${n}`
@@ -84,7 +84,7 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
     </View>
   )
 
-  if (color === undefined) return <View style={[styles.bar, { paddingBottom: PADDING + bottom, backgroundColor: c.sf, borderColor: c.bd }]}>{form}</View>
+  if (color === undefined) return <Bar>{form}</Bar>
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={LABEL} onPress={() => setOpen(true)} style={[styles.box, { borderColor: `${color}4d` }]}>
@@ -94,6 +94,13 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
       <Sheet open={open} title={LABEL} onClose={() => { if (!isPending) setOpen(false) }} footer={form}>{null}</Sheet>
     </>
   )
+}
+
+function Bar({ children }: { children: ReactNode }) {
+  const { c } = useTheme()
+  const { bottom } = useSafeAreaInsets()
+  const onLayout = useBottomBar()
+  return <View testID="composer" onLayout={onLayout} style={[styles.bar, { paddingBottom: PADDING + bottom, backgroundColor: c.sf, borderColor: c.bd }]}>{children}</View>
 }
 
 // On a low screen with the keyboard open only the field gives way: every view around it has flexShrink, nothing beside it has.
