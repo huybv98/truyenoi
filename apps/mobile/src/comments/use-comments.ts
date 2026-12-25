@@ -76,14 +76,16 @@ function countOf(pages: Page[], written: Own['written']): number {
 }
 
 function merge(pages: Page[], { written, likes }: Own): Thread[] {
+  const newest = pages[0]?.at ?? 0
   // A comment written meanwhile pushes another one onto the next page, which has it a second time.
   const seen = new Set<string>()
-  const loaded = pages.flatMap(({ items, at }) => items.map((comment) => ({ comment, at }))).filter(({ comment: { id } }) => !seen.has(id) && seen.add(id))
-  const mine = written.filter((w) => w.rootId === null && !seen.has(w.comment.id)).reverse()
-  return [...mine, ...loaded].map(({ comment: root, at }) => {
+  const loaded = pages.flatMap(({ items, at }) => items.map((comment) => ({ comment, at, since: at }))).filter(({ comment: { id } }) => !seen.has(id) && seen.add(id))
+  // Not in a page, so no page can know its likes better; but it ages with the list around it.
+  const mine = written.filter((w) => w.rootId === null && !seen.has(w.comment.id)).reverse().map(({ comment, at }) => ({ comment, at: Math.max(at, newest), since: at }))
+  return [...mine, ...loaded].map(({ comment: root, at, since }) => {
     const liked = (comment: Comment): Comment => {
       const like = likes[comment.id]
-      return like && like.at >= at ? { ...comment, likes: like.likes, likedByViewer: like.likedByViewer } : comment
+      return like && like.at >= since ? { ...comment, likes: like.likes, likedByViewer: like.likedByViewer } : comment
     }
     const under = written.filter((w) => w.rootId === root.id && !root.replies.some((r) => r.id === w.comment.id)).map((w) => w.comment)
     return { at, comment: { ...liked(root), replies: [...root.replies, ...under].map(liked) } }

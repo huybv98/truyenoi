@@ -164,6 +164,24 @@ describe('tải lại không làm mất và không nhân đôi', () => {
     expect(ids).toEqual([...old.map((c) => c.id), 'm1'])
   })
 
+  it('bình luận vừa viết chưa có trong trang đã tải: tuổi vẫn tính tới lần tải mới nhất, lượt thích của mình vẫn còn', async () => {
+    const old = Array.from({ length: 25 }, (_, i) => comment(i + 1, { likes: 100 - i }))
+    serve()
+    on(LIST, listOf(old))
+    on(SEND, accept('m1'))
+    on('PUT /api/v1/comments/m1/like', () => json({ likes: 1, likedByViewer: true }))
+    await open(`${ALL}?sort=top`)
+    await write('vừa viết')
+    await fireEvent.press(row('vừa viết').getByRole('button', { name: 'Thích (0)' }))
+    await settle()
+    expect(row('vừa viết').getByText('· 0 phút')).toBeOnTheScreen()
+    await leaveApp(3 * 3600_000)
+    await settle(100)
+    expect(count(LIST)).toBe(2)
+    expect(row('vừa viết').getByText('· 3 giờ')).toBeOnTheScreen()
+    expect(row('vừa viết').getByRole('button', { name: 'Thích (1)' })).toBeSelected()
+  })
+
   it('bình luận viết ở chương 5 có ở danh sách của truyện, không có ở chương 6', async () => {
     serve()
     on(LIST, listOf([comment(1), comment(5, { chapterN: 5 }), comment(6, { chapterN: 6 })]))
