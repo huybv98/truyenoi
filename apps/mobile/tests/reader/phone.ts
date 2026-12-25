@@ -41,6 +41,10 @@ function heightOf(host: Host): number {
   return Math.max(px(s.minHeight), content + padding) + px(s.marginTop ?? s.marginVertical ?? s.margin, s.marginBottom ?? s.marginVertical ?? s.margin)
 }
 
+/** How long a list takes to say where it is. A busy phone needs far more than one frame. */
+let late = 16
+export const reportAfter = (ms: number): void => { late = ms }
+
 const offsets = new WeakMap<Host, number>()
 const contentOf = (list: Host) => list.children.filter(isHost).at(-1)!
 /** The view that holds the rows, and what lies above it. */
@@ -48,10 +52,10 @@ const rowsOf = (list: Host) => {
   const parts = inFlow(contentOf(list))
   // An empty view that FlashList measures stands right before it.
   const at = parts.findIndex((part) => styleOf(part).height === 0) + 1
-  return { rows: parts[at], above: px(...parts.slice(0, at).map(heightOf)) }
+  return { rows: parts[at], above: px(...parts.slice(0, at).map(heightOf)), below: parts.slice(at + 1) }
 }
 
-/** Tells the list when a row changed its height by itself, as a comment list does when it has loaded. */
+/** Tells the list when a row changed its height by itself, as a comment list does when it has loaded, and how high its foot is. */
 const watched = new WeakSet<Host>()
 function watch(list: Host): void {
   if (watched.has(list)) return
@@ -59,11 +63,12 @@ function watch(list: Host): void {
   const told = new WeakMap<Host, number>()
   const timer = setInterval(() => {
     if (!list.parent) return clearInterval(timer)
-    for (const row of rowsOf(list).rows.children.filter(isHost)) {
+    const { rows, below } = rowsOf(list)
+    for (const row of [...rows.children.filter(isHost), ...below.flatMap((part) => [part, ...part.children.filter(isHost)])]) {
       const height = heightOf(row)
       if (told.get(row) === height) continue
       told.set(row, height);
-      (row.props.onLayout as (event: object) => void)({ nativeEvent: { layout: { x: 0, y: px(styleOf(row).top), width: WIDTH, height } } })
+      (row.props.onLayout as ((event: object) => void) | undefined)?.({ nativeEvent: { layout: { x: 0, y: px(styleOf(row).top), width: WIDTH, height } } })
     }
   }, 50)
 }
@@ -77,7 +82,7 @@ function scroll(list: Host, y: number): void {
   setTimeout(() => {
     const onScroll = list.props.onScroll as (event: object) => void
     onScroll({ nativeEvent: { contentOffset: { x: 0, y: offsets.get(list) }, contentSize: { width: WIDTH, height }, layoutMeasurement: { width: WIDTH, height: VIEW } } })
-  }, 16)
+  }, late)
 }
 
 // The place is held by the native list, which follows a view of no height that FlashList moves.
@@ -105,6 +110,7 @@ function mockMoved(anchor: unknown, by: number): void {
 }
 
 beforeEach(() => {
+  late = 16
   const box = (y: number, height: number) => ({ x: 0, y, width: WIDTH, height })
   jest.mocked(measureParentSize).mockImplementation(() => box(0, VIEW))
   jest.mocked(measureFirstChildLayout).mockImplementation((_, parent) => {

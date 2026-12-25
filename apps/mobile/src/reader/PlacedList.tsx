@@ -1,12 +1,19 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { View } from 'react-native'
 
 /** A point of a list: a row, and how far down it (0–1). */
 export interface Spot { index: number; frac: number }
 
-/** How near the end of the rows asks for more. FlashList draws this far beyond the screen, so those rows have their real height. */
+/**
+ * How near the end of the rows asks for more. It is also FlashList's draw distance, which splits twice that by the way of
+ * scrolling: 840 ahead on the way down, 360 after a move up. A row that was never drawn has only a guessed height.
+ */
 const AHEAD = 600
-const TRIES = 5
+/** How long the list must be where it was sent, as it can still be pushed away; and when it is sent again. */
+const CALM_MS = 100
+/** Nobody waits longer than this for the text, wherever the list is by then. */
+const LIMIT_MS = 3000
 
 /**
  * A long list with rows of any height that opens with `start` at the top edge of the screen, and says which spot is there
@@ -19,57 +26,80 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
 }) {
   const list = useRef<FlashListRef<T>>(null)
   const scrolled = useRef(0)
-  // Where the list is; until `placed`, where it has to go.
+  const footerHeight = useRef(0)
+  // Where the list is; until `there`, where it has to go. `late`: still on the way, but not hidden any more.
   const spot = useRef(start)
-  const placed = useRef(false)
+  const phase = useRef<'new' | 'going' | 'late' | 'there'>('new')
+  const untouched = useRef(false)
+  const sent = useRef(NaN)
+  const thereSince = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const limit = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [shown, setShown] = useState(start.index === 0 && start.frac === 0)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const stop = () => { clearTimeout(timer.current); clearTimeout(limit.current) }
+  useEffect(() => stop, [])
 
-  const nearEnd = () => {
+  // From the bottom edge of the screen to the end of the rows. Unknown while the last height is a guess: that could ask for a
+  // chapter that nobody comes near, and that counts as a read.
+  const left = () => {
     const last = list.current?.getLayout(rows.length - 1)
-    // A guessed height could ask for a chapter that nobody comes near, and that counts as a read.
-    if (!placed.current || !list.current || !last?.isHeightMeasured) return
-    if (last.y + last.height + list.current.getFirstItemOffset() - scrolled.current - list.current.getWindowSize().height <= AHEAD) onNearEnd()
+    if (!list.current || !last?.isHeightMeasured) return Infinity
+    return last.y + last.height + list.current.getFirstItemOffset() - scrolled.current - list.current.getWindowSize().height
   }
+  const checkEnd = () => { if (phase.current === 'there' && left() <= AHEAD) onNearEnd() }
   const look = () => {
-    if (!placed.current || !list.current) return
+    if (phase.current !== 'there' || !list.current) return
     const index = Math.max(0, list.current.getFirstVisibleIndex())
     const row = list.current.getLayout(index)
     if (!row) return
     const y = scrolled.current - list.current.getFirstItemOffset() - row.y
     spot.current = { index, frac: row.height > 0 ? Math.min(1, Math.max(0, y / row.height)) : 0 }
     onSpot(spot.current)
-    nearEnd()
+    checkEnd()
   }
+
   // Not FlashList's initialScrollIndex: 2.3.3 then moves the rows up to that one to better guesses of their heights and
   // leaves those below where they were, so that they lie over each other for good. A place in a row that was never drawn is
-  // a guess, too: go there, let it be measured, and look again.
-  const go = (tries: number) => {
+  // a guess, too: go there, and with all that the list then says about itself (where it is, a new height) look again. On a
+  // busy phone that comes late, so no number of tries or milliseconds means that the list is there.
+  const approach = () => {
+    if (phase.current !== 'going' && phase.current !== 'late') return
+    clearTimeout(timer.current)
     const { index, frac } = spot.current
     const row = list.current?.getLayout(index)
     if (!list.current || !row) return
     // One point into the row: FlashList holds on to the row at the edge, and that must not be the one above.
-    const target = list.current.getFirstItemOffset() + row.y + (index === 0 && frac === 0 ? 0 : Math.max(1, frac * row.height))
-    const there = !!row.isHeightMeasured && Math.abs(scrolled.current - target) <= 1
-    if (there || tries === 0) {
-      placed.current = true
+    const wanted = list.current.getFirstItemOffset() + row.y + (index === 0 && frac === 0 ? 0 : Math.max(1, frac * row.height))
+    // Less than a screen may follow. Then it goes as far as it can, and the spot at the top edge is not a new place either.
+    const target = Math.min(wanted, Math.max(0, scrolled.current + left() + footerHeight.current))
+    if (!row.isHeightMeasured || Math.abs(scrolled.current - target) > 1) {
+      thereSince.current = 0
+      // Not twice to the same point: a list that is there already would not say so again, and its answer may have got lost.
+      sent.current = target === sent.current ? target + 0.5 : target
+      list.current.scrollToOffset({ offset: sent.current, animated: false })
+    } else if (thereSince.current === 0) {
+      thereSince.current = Date.now()
+    } else if (Date.now() - thereSince.current >= CALM_MS) {
+      const inTime = phase.current === 'going'
+      stop()
+      phase.current = 'there'
       setShown(true)
-      // It never gets there when the content ends less than a screen below. Then the place is not a new one either.
-      if (there) look()
-      else nearEnd()
+      if (target === wanted && inTime) onSpot(spot.current)
+      checkEnd()
       return
     }
-    list.current.scrollToOffset({ offset: target, animated: false })
-    timer.current = setTimeout(() => go(tries - 1), 100)
+    timer.current = setTimeout(() => again.current.approach(), CALM_MS)
   }
-  const again = useRef(go)
-  useLayoutEffect(() => { again.current = go })
-  useLayoutEffect(() => {
-    if (!placed.current) return
-    placed.current = false
-    timer.current = setTimeout(() => again.current(TRIES), 0)
-  }, [layout])
+  const go = () => {
+    stop()
+    phase.current = 'going'
+    thereSince.current = 0
+    limit.current = setTimeout(() => { phase.current = 'late'; untouched.current = true; setShown(true) }, LIMIT_MS)
+    approach()
+  }
+  const again = useRef({ approach, go })
+  useLayoutEffect(() => { again.current = { approach, go } })
+  useLayoutEffect(() => { if (phase.current !== 'new') again.current.go() }, [layout])
 
   return (
     <FlashList
@@ -79,13 +109,21 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
       keyExtractor={(row) => row.key}
       getItemType={(row) => row.kind}
       renderItem={({ item }) => renderRow(item)}
-      ListFooterComponent={footer}
+      ListFooterComponent={<View onLayout={({ nativeEvent }) => { footerHeight.current = nativeEvent.layout.height }}>{footer}</View>}
       drawDistance={AHEAD}
       scrollEnabled={shown}
       style={!shown && { opacity: 0 }}
-      onLoad={() => go(TRIES)}
-      onCommitLayoutEffect={nearEnd}
-      onScroll={({ nativeEvent }) => { scrolled.current = nativeEvent.contentOffset.y; look() }}
+      onLoad={() => { if (phase.current === 'new') go() }}
+      onCommitLayoutEffect={() => { approach(); checkEnd() }}
+      // From here on the place is theirs, wherever the list was.
+      onScrollBeginDrag={() => { stop(); phase.current = 'there'; untouched.current = false }}
+      onScroll={({ nativeEvent }) => {
+        const moved = Math.abs(nativeEvent.contentOffset.y - scrolled.current) > 1
+        scrolled.current = nativeEvent.contentOffset.y
+        approach()
+        // The last answers to `approach` can come after it is done. A screen reader moves the list without a drag.
+        if (moved || !untouched.current) look()
+      }}
     />
   )
 }
