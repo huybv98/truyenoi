@@ -72,7 +72,8 @@ export function TextReader({ slug, first, total, isLoggedIn, account, resume = n
     >
       <article data-testid="reader-article" style={style} className={cn('mx-auto w-full px-4 py-6 md:max-w-(--rw) md:px-6', settings.font === 'serif' ? 'font-serif' : 'font-sans')}>
         {shown.map((c) => (
-          <section key={c.n} data-n={c.n} className="mb-6">
+          // The owner wants the text of a chapter not to be copied (2026-12-25). Only this block: comments and fields stay as they are.
+          <section key={c.n} data-n={c.n} className="mb-6 select-none">
             <h2 className="mb-4 text-[1.2em] font-bold">Chương {c.n}: {c.title}</h2>
             {c.paragraphs.map((p, i) => <Paragraph key={i} text={p} className="mb-[0.8em] md:text-justify" />)}
             {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-body opacity-70">Hết chương {c.n}</div>}

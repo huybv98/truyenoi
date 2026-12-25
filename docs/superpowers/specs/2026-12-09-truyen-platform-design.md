@@ -265,7 +265,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 **B. Đọc truyện chữ**
 - P0: cài đặt đọc, mục lục, chuyển chương, nhớ vị trí đọc (trên máy).
 - P1: đồng bộ vị trí đọc theo tài khoản.
-- P2: đọc offline, chống copy cơ bản.
+- P2: đọc offline, chống copy cơ bản (chữ: đã làm 2026-12-25 trên web và app, theo quyết định của chủ dự án).
 
 **C. Đọc truyện tranh**
 - P0: cuộn dọc, tải ảnh khi cuộn tới, tải trước chương sau, nén WebP 1 cỡ.

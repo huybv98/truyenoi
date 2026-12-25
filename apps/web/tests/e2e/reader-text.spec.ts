@@ -79,3 +79,41 @@ test('web: cuối chương có bình luận mới nhất và viết được bì
   await page.reload()
   await expect(page.getByRole('region', { name: 'Bình luận mới của chương 312' }).getByText(body)).toBeVisible()
 })
+
+// The owner's decision of 2026-12-25: a simple hurdle for whoever copies a chapter, and nothing in the way of anyone else.
+test('chữ của chương không bôi đen và không sao chép được, bình luận thì được', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/truyen/kiem-tam-van-dao/chuong/312')
+  const comment = page.getByTestId('chapter-comment').first().locator('div').last()
+  if (info.project.name === 'web') await expect(comment).toBeVisible()
+  const section = page.locator('section[data-n="312"]')
+  const parts = await section.locator('p, blockquote').allInnerTexts()
+  expect(parts.length).toBeGreaterThan(4)
+  const copied = async () => { await page.keyboard.press('ControlOrMeta+C'); return page.evaluate(() => navigator.clipboard.readText()) }
+  const marked = () => page.evaluate(() => String(getSelection()))
+  const expectNone = (text: string) => { for (const part of parts) expect(text).not.toContain(part) }
+
+  await page.evaluate(() => navigator.clipboard.writeText('chưa chép gì'))
+  await page.keyboard.press('ControlOrMeta+A')
+  const all = await copied()
+  expectNone(all)
+  if (info.project.name === 'web') expect(all).toContain(await comment.innerText())
+
+  await page.evaluate(() => getSelection()?.removeAllRanges())
+  const words = section.locator('p').first()
+  const box = (await words.boundingBox())!
+  await page.mouse.move(box.x + 5, box.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 5, box.y + box.height + 60, { steps: 5 })
+  await page.mouse.up()
+  expect(await marked()).toBe('')
+  // In the app this also opens the tools, which then lie over the heading.
+  await words.dblclick()
+  expect(await marked()).toBe('')
+
+  if (info.project.name !== 'web') return
+  await section.getByRole('heading').click({ clickCount: 3 })
+  expect(await marked()).toBe('')
+  await comment.click({ clickCount: 3 })
+  expect((await copied()).trim()).toBe(await comment.innerText())
+})
