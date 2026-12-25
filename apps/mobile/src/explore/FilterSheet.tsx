@@ -142,7 +142,7 @@ function Chapters({ value, set }: { value: StoryQuery; set: (patch: Partial<Stor
   )
 }
 
-const authorsSchema = lenientArray(authorRefSchema)
+export const authorsSchema = lenientArray(authorRefSchema)
 
 /** The server matches whole names only, so it offers them while one is typed. */
 function Author({ value, onChange }: { value: string; onChange: (author: string | undefined) => void }) {

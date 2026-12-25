@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 import { qk } from '@/api/queries'
 
 export const CHAPTER_PAGE = 50
-const pageSchema = lenientPage(chapterListItemSchema)
+export const pageSchema = lenientPage(chapterListItemSchema)
 
 /** One page of the chapters of a story, for the story page and the listen screen. */
 export const chaptersQuery = (slug: string, page: number, sort: 'asc' | 'desc' = 'asc', q = '') => queryOptions({

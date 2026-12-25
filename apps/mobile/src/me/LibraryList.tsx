@@ -25,7 +25,7 @@ type Tab = 'reading' | 'following'
 
 const MINUTE = 60_000
 const KEYS = { reading: qk.shelf('reading'), following: qk.shelf('following') }
-const itemsSchema = lenientArray(libraryItemSchema)
+export const itemsSchema = lenientArray(libraryItemSchema)
 
 /** One tab: loaded again on return after a minute, and whenever something invalidates the library. */
 function useShelf(tab: Tab) {

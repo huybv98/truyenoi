@@ -25,7 +25,7 @@ import { Segmented } from '@/ui/Segmented'
 import { Text } from '@/ui/Text'
 
 const TABS: { value: 'info' | 'chapters'; label: string }[] = [{ value: 'info', label: 'Thông tin' }, { value: 'chapters', label: 'Chương' }]
-const relatedSchema = lenientArray(storySummarySchema)
+export const relatedSchema = lenientArray(storySummarySchema)
 
 export default function StoryPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>()

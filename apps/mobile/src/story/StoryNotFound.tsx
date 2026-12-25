@@ -11,7 +11,7 @@ import { GUTTER, RADIUS } from '@/theme/tokens'
 import { NotFoundCard } from '@/ui/NotFoundCard'
 import { Text } from '@/ui/Text'
 
-const pageSchema = lenientPage(storySummarySchema)
+export const pageSchema = lenientPage(storySummarySchema)
 
 /** For a story that does not exist (any more): up to three with a name like its address. */
 export function StoryNotFound({ slug }: { slug: string }) {

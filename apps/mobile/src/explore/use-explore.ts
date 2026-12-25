@@ -9,7 +9,7 @@ import { useListView, type ListView } from './list-view'
 import { useDebounced } from './use-debounced'
 
 const PAGE_SIZE: Record<ListView, number> = { list: 20, grid: 24 }
-const pageSchema = lenientPage(storySummarySchema)
+export const pageSchema = lenientPage(storySummarySchema)
 
 /** The page with the time it was loaded: "3 giờ trước" is counted from there. */
 type Page = Paginated<StorySummary> & { loadedAt: number }

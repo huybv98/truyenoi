@@ -18,7 +18,7 @@ import { Text } from '@/ui/Text'
 import { useToast } from '@/ui/Toast'
 
 const MINUTE = 60_000
-const blocksSchema = lenientArray(blockedUserSchema)
+export const blocksSchema = lenientArray(blockedUserSchema)
 
 /** The people whose comments and reviews are hidden, with the way back. */
 export function BlockedList() {

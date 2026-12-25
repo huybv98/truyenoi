@@ -15,7 +15,7 @@ import { Text } from '@/ui/Text'
 const PAGE_SIZE = 50
 const MINUTE = 60_000
 const ROW = 44
-const pageSchema = lenientPage(chapterListItemSchema)
+export const pageSchema = lenientPage(chapterListItemSchema)
 
 type Props = { slug: string; current: number; total: number; onPick: (n: number) => void }
 

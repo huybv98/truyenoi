@@ -20,8 +20,8 @@ import { useDebounced } from './use-debounced'
 
 const DEBOUNCE_MS = 250
 const MIN_CHARS = 2
-const storiesSchema = lenientPage(storySummarySchema)
-const authorsSchema = lenientArray(authorRefSchema)
+export const storiesSchema = lenientPage(storySummarySchema)
+export const authorsSchema = lenientArray(authorRefSchema)
 
 /** Search from the header: suggestions while typing. What is chosen takes the place of this screen. */
 export function SearchScreen() {

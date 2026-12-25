@@ -3,7 +3,7 @@ import { genreSchema, lenientArray } from '@truyenoi/api/schemas'
 import { api } from './client'
 import { qk } from './queries'
 
-const schema = lenientArray(genreSchema)
+export const genresSchema = lenientArray(genreSchema)
 
 /** All genres. They change rarely, so one load an hour is enough. */
-export const useGenres = () => useQuery({ queryKey: qk.genres, queryFn: ({ signal }) => api('/api/v1/genres', schema, { signal }), staleTime: 3600_000 })
+export const useGenres = () => useQuery({ queryKey: qk.genres, queryFn: ({ signal }) => api('/api/v1/genres', genresSchema, { signal }), staleTime: 3600_000 })

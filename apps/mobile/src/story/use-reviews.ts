@@ -7,7 +7,7 @@ import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 
 const MINUTE = 60_000
-const pageSchema = lenientPage(reviewSchema)
+export const pageSchema = lenientPage(reviewSchema)
 
 /** The reviews of a story, newest first, page by page. The story page shows the first ones of the same list. */
 export function useReviews(slug: string) {

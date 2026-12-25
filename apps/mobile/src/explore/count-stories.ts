@@ -3,7 +3,7 @@ import { toSearchParams } from '@truyenoi/api/story-query'
 import type { StoryQuery } from '@truyenoi/api/types'
 import { api } from '@/api/client'
 
-const pageSchema = lenientPage(storySummarySchema)
+export const pageSchema = lenientPage(storySummarySchema)
 
 /** How many stories match. */
 export const countStories = async (query: StoryQuery, signal: AbortSignal): Promise<number> =>
