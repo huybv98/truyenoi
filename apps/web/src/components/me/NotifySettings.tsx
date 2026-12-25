@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
+import { NOTICE_KINDS } from '@truyenoi/api/account'
 import { apiFetch } from '@truyenoi/api/client'
 import { notifySettingsSchema } from '@truyenoi/api/schemas'
 import type { NotifySettings as Settings, NotifySettingsInput } from '@truyenoi/api/types'
@@ -11,11 +12,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 
-const KINDS: { value: Settings['kinds'][number]; label: string }[] = [
-  { value: 'new_chapter', label: 'Chương mới' },
-  { value: 'reply', label: 'Trả lời bình luận' },
-  { value: 'system', label: 'Hệ thống' },
-]
 const NO_SWITCH: Partial<Record<PushState, string>> = {
   'ios-install': 'Trên iPhone, hãy bấm Chia sẻ, chọn Thêm vào MH chính, rồi mở Truyện Ơi từ đó để bật.',
   unsupported: 'Trình duyệt này không hỗ trợ thông báo đẩy.',
@@ -97,11 +93,11 @@ export function NotifySettings({ userId, email, initial, pushKey, emailAvailable
       <fieldset className="mt-1">
         <legend className="text-xs text-mu">Nhận về</legend>
         <div className="flex flex-wrap gap-x-5">
-          {KINDS.map(({ value, label }) => (
+          {NOTICE_KINDS.map(({ value, label }) => (
             <Label key={value} className="min-h-11 cursor-pointer gap-2 text-base font-normal">
               <Checkbox
                 checked={settings.kinds.includes(value)} disabled={busy}
-                onCheckedChange={(on) => void save({ kinds: KINDS.map((k) => k.value).filter((k) => (k === value ? on === true : settings.kinds.includes(k))) })}
+                onCheckedChange={(on) => void save({ kinds: NOTICE_KINDS.map((k) => k.value).filter((k) => (k === value ? on === true : settings.kinds.includes(k))) })}
               />
               {label}
             </Label>

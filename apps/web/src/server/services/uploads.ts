@@ -1,5 +1,6 @@
 import type { Me, UploadKind } from '@truyenoi/api/types'
-import { CONTENT_TYPES, NOT_UPLOADED, type UploadCheck, validateUpload } from '@/lib/upload'
+import { CONTENT_TYPES } from '@truyenoi/api/upload'
+import { NOT_UPLOADED, type UploadCheck, validateUpload } from '@/lib/upload'
 import { webpSize } from '@/lib/webp'
 import { AppError } from '@/server/http'
 import { MOCK_FILE_BYTES } from '@/server/mock/usage'

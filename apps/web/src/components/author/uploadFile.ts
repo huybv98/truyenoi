@@ -1,7 +1,8 @@
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { presignResponseSchema } from '@truyenoi/api/schemas'
 import type { UploadKind } from '@truyenoi/api/types'
-import { CONTENT_TYPES, validateUpload } from '@/lib/upload'
+import { CONTENT_TYPES } from '@truyenoi/api/upload'
+import { validateUpload } from '@/lib/upload'
 
 // The presign limit is a fixed 60-second window, so four 15-second waits always reach a fresh one.
 const RETRY_MS = 15_000

@@ -1,5 +1,6 @@
+import { NOTICE_KINDS } from '@truyenoi/api/account'
 import type { PushSubscriptionInput } from '@truyenoi/api/schemas'
-import type { Me, Notification, NotifySettings, NotifySettingsInput } from '@truyenoi/api/types'
+import type { Me, NotifySettings, NotifySettingsInput } from '@truyenoi/api/types'
 import { serverEnv } from '@/server/env'
 import { AppError } from '@/server/http'
 import { rateLimit } from '@/server/rate-limit'
@@ -8,7 +9,7 @@ import { isUnsubscribeToken } from '@/server/unsubscribe'
 import { pushPublicKey } from './push'
 import { notFound, nowIso, requireSession } from './shared'
 
-const KINDS: Notification['kind'][] = ['new_chapter', 'reply', 'system']
+const KINDS = NOTICE_KINDS.map((k) => k.value)
 
 async function load(viewer: Me | null) {
   const me = requireSession(viewer)

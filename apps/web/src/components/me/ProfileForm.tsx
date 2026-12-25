@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
+import { NAME_MAX, nameError } from '@truyenoi/api/account'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { meSchema } from '@truyenoi/api/schemas'
 import type { ProfileInput } from '@truyenoi/api/types'
@@ -39,7 +40,8 @@ export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name
   async function submit(e: FormEvent) {
     e.preventDefault()
     const trimmed = name.trim()
-    if (trimmed.length < 2 || trimmed.length > 50) { setFields({ name: 'Tên hiển thị dài 2–50 ký tự' }); return }
+    const nameErr = nameError(trimmed)
+    if (nameErr) { setFields({ name: nameErr }); return }
     let avatarKey: string | undefined
     if (file) {
       setBusy(true)
@@ -61,7 +63,7 @@ export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="profile-name">Tên hiển thị</Label>
-        <Input id="profile-name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} aria-invalid={!!fields.name} aria-describedby={fields.name ? 'profile-name-err' : undefined} />
+        <Input id="profile-name" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} aria-invalid={!!fields.name} aria-describedby={fields.name ? 'profile-name-err' : undefined} />
         {fields.name && <p id="profile-name-err" className="text-body text-destructive">{fields.name}</p>}
       </div>
       {err && <p role="alert" className="text-body text-destructive">{err}</p>}

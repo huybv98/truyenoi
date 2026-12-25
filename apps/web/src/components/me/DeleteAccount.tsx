@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { z } from 'zod'
+import { sameEmail } from '@truyenoi/api/account'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { signOut } from '@/app/(site)/auth-actions'
 import { errText } from '@/components/author/uploadFile'
@@ -18,7 +19,7 @@ export function DeleteAccount({ email, stories, isAdmin, backend }: { email: str
   const [busy, setBusy] = useState(false)
   const [fieldErr, setFieldErr] = useState('')
   const [err, setErr] = useState('')
-  const matches = typed.trim().toLowerCase() === email.toLowerCase()
+  const matches = sameEmail(typed, email)
 
   function toggle(next: boolean) {
     if (busy) return

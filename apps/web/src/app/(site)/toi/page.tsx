@@ -1,6 +1,7 @@
 import { Bell, BookBookmark, PenNib, PencilLine, Question, ShieldCheck, UserCircle } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { ROLE_LABEL } from '@truyenoi/api/account'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { AdultSetting } from '@/components/me/AdultSetting'
 import { NotifySettings } from '@/components/me/NotifySettings'
@@ -13,7 +14,6 @@ import { getViewer } from '@/server/session'
 
 export const metadata = { title: 'Tôi · Truyện Ơi', robots: { index: false, follow: false } }
 
-const ROLE_LABEL = { reader: 'Độc giả', author: 'Tác giả', mod: 'Điều hành viên', admin: 'Quản trị viên' } as const
 const ITEM = 'flex min-h-12 w-full items-center gap-3 px-4 text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac'
 
 function Item({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {

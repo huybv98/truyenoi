@@ -1,10 +1,9 @@
-import { AVATAR_SIZE, BANNER_RATIO, LIMITS } from '@/lib/upload'
+import { AVATAR_SIZE, centreSquare, IMAGE_QUALITIES, LIMITS } from '@truyenoi/api/upload'
+import { BANNER_RATIO } from '@/lib/upload'
 
 const MAX_WIDTH = 1000
 // WebP stores each dimension in 14 bits.
 const WEBP_MAX_SIDE = 16383
-// Spec: one size, quality about 75; lower only when the file would exceed its upload limit.
-const QUALITIES = [0.75, 0.6, 0.45]
 
 // shortcut: a strip taller than WebP allows is refused, not split into pages; split it if authors upload long webtoon strips.
 export function fitSize(width: number, height: number): { width: number; height: number } {
@@ -26,8 +25,8 @@ export function bannerCrop(width: number, height: number): { sx: number; sy: num
 
 // Profile picture: the centre square of the picture, scaled to exactly 256px (up too, so the server can insist on one size).
 export function avatarCrop(width: number, height: number): { sx: number; sy: number; sw: number; sh: number; width: number; height: number } {
-  const side = Math.min(width, height)
-  return { sx: Math.round((width - side) / 2), sy: Math.round((height - side) / 2), sw: side, sh: side, width: AVATAR_SIZE, height: AVATAR_SIZE }
+  const { x, y, side } = centreSquare(width, height)
+  return { sx: x, sy: y, sw: side, sh: side, width: AVATAR_SIZE, height: AVATAR_SIZE }
 }
 
 const encode = (c: HTMLCanvasElement, q: number) => new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', q))
@@ -45,7 +44,7 @@ export async function compressImage(file: Blob, kind: 'cover' | 'page' | 'banner
     ctx.drawImage(bmp, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height)
   } finally { bmp.close() }
   let out: Blob | null = null
-  for (const q of QUALITIES) {
+  for (const q of IMAGE_QUALITIES) {
     out = await encode(canvas, q)
     // Browsers that cannot encode WebP fall back to PNG without an error; uploading that as WebP would store a broken file.
     // Safari and every iPhone/iPad browser (all WebKit) are among them, hence "trên máy tính".

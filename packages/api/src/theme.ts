@@ -2,6 +2,11 @@ export type ThemePref = 'light' | 'dark' | 'system'
 export type Accent = 'indigo' | 'emerald' | 'amber'
 
 export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'system']
+export const THEME_CHOICES: { value: ThemePref; label: string }[] = [
+  { value: 'light', label: 'Sáng' },
+  { value: 'dark', label: 'Tối' },
+  { value: 'system', label: 'Theo hệ thống' },
+]
 // Light theme page background (--bg in globals.css :root), for places CSS variables cannot reach: the web app manifest.
 export const LIGHT_BG = '#f5f6fb'
 export const THEME_KEY = 'truyen-theme'
@@ -24,7 +29,7 @@ export function isThemePref(v: unknown): v is ThemePref {
   return typeof v === 'string' && (THEME_PREFS as readonly string[]).includes(v)
 }
 export function isAccent(v: unknown): v is Accent {
-  return typeof v === 'string' && v in ACCENTS
+  return typeof v === 'string' && Object.hasOwn(ACCENTS, v)
 }
 
 function luminance(hex: string): number {

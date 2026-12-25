@@ -1,11 +1,9 @@
+import { nameError } from '@truyenoi/api/account'
 import type { Me, ProfileInput } from '@truyenoi/api/types'
-import { AVATAR_SIZE } from '@/lib/upload'
+import { AVATAR_SIZE } from '@truyenoi/api/upload'
 import { getRepo } from '@/server/repo'
 import { invalid, requireSession, requireUser } from './shared'
 import { verifyNewKeys } from './uploads'
-
-const NAME_MIN = 2
-const NAME_MAX = 50
 
 // "Sửa hồ sơ" on the Tôi screen. The display name is the account's; pen names already on stories stay as they were published.
 // A new avatar is measured like a cover and must be the 256px square the browser makes; the user pays nothing for it (no quota).
@@ -13,7 +11,8 @@ export async function updateProfile(viewer: Me | null, input: ProfileInput): Pro
   const me = requireSession(viewer)
   const user = await requireUser(me.id)
   const name = input.name?.trim()
-  if (name !== undefined && (name.length < NAME_MIN || name.length > NAME_MAX)) throw invalid({ name: `Tên hiển thị dài ${NAME_MIN}–${NAME_MAX} ký tự` })
+  const nameErr = name !== undefined && nameError(name)
+  if (nameErr) throw invalid({ name: nameErr })
   const key = input.avatarKey
   const stored = await getRepo().findUser(user.id)
   if (key && key !== stored?.avatarKey) {

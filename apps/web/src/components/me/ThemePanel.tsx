@@ -2,14 +2,8 @@
 
 import { Segmented } from '@/components/common/Segmented'
 import { useTheme } from '@/components/theme/ThemeProvider'
-import { ACCENTS, type Accent, type ThemePref } from '@truyenoi/api/theme'
+import { ACCENTS, THEME_CHOICES, type Accent } from '@truyenoi/api/theme'
 import { cn } from '@/lib/utils'
-
-const PREFS: { value: ThemePref; label: string }[] = [
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
-  { value: 'system', label: 'Theo hệ thống' },
-]
 
 export function ThemePanel() {
   const { pref, setPref, accent, setAccent } = useTheme()
@@ -17,7 +11,7 @@ export function ThemePanel() {
     <section aria-labelledby="giao-dien" className="mt-4 rounded-2xl border border-line bg-sf p-4 shadow-3">
       <h2 id="giao-dien" className="mb-3 text-base font-bold">Giao diện</h2>
       <div className="mb-1.5 text-xs text-mu">Chế độ</div>
-      <Segmented label="Chế độ" options={PREFS} value={pref} onChange={setPref} />
+      <Segmented label="Chế độ" options={THEME_CHOICES} value={pref} onChange={setPref} />
       <div className="mt-4 mb-1.5 text-xs text-mu">Màu nhấn</div>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(ACCENTS) as Accent[]).map((k) => (
