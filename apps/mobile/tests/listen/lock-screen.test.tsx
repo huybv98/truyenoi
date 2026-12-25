@@ -76,6 +76,23 @@ describe('Android: máy phát lại sau khi app coi là đã xong', () => {
     sounds(1, 32)
   })
 
+  it('lỗi giữa chương, Phát ở màn khóa nhưng tệp chưa tới khi hết giờ hẹn: tệp tới sau không phát', async () => {
+    phone.length = 2000
+    await play(1)
+    await timer("15'")
+    await run(25_000)
+    phone.slow.add(file(1))
+    await act(async () => list().fail())
+    await run()
+    await key('pressPlay')
+    await run(15 * 60_000)
+    button('Hẹn giờ: Tắt')
+    phone.slow.clear()
+    await run(2000)
+    expect(heard()).toEqual([])
+    expect(screen.getByText(FAILED)).toBeOnTheScreen()
+  })
+
   it('Thử lại hỏng trong khi máy đã phát lại: không báo lỗi', async () => {
     await play(1)
     await run(25_000)
@@ -103,6 +120,17 @@ describe('Android: máy phát lại sau khi app coi là đã xong', () => {
     silent()
     expect(places().at(-1)).toEqual([LAST, 0])
   })
+})
+
+it('iOS: hết chương cuối, máy còn nói đang phát khi hàng đợi đã trống: không mở lại', async () => {
+  await play(LAST)
+  await run(101_000)
+  jest.spyOn(list(), 'playing', 'get').mockReturnValue(true)
+  await late({ playing: true, isBuffering: false, isLoaded: false })
+  silent()
+  await run(16_000)
+  silent()
+  expect(screen.queryByText(FAILED)).toBeNull()
 })
 
 it('iOS: tệp tới sau khi đã báo lỗi, Phát ở màn khóa: hết báo lỗi', async () => {
@@ -148,6 +176,15 @@ describe.each(['ios', 'android'] as const)('%s: tin tới muộn', (os) => {
     await late({ currentIndex: 0, playing: true, isBuffering: false, isLoaded: true, currentTime: 99 })
     shown(2)
     expect(places()).toEqual(before)
+  })
+
+  it('lỗi của chương cũ, tới sau khi đã sang chương mới: không quay về, không báo lỗi', async () => {
+    await play(1)
+    await run(105_000)
+    await late({ currentIndex: 0, playing: false, isBuffering: false, isLoaded: false, error: { message: 'Source error', code: 2004 } })
+    shown(2)
+    expect(screen.queryByText(FAILED)).toBeNull()
+    expect(heard()).toHaveLength(1)
   })
 
   it('hết chương cũ, tới sau khi đã sang chương mới: chương mới vẫn phát', async () => {
@@ -212,6 +249,22 @@ describe('Android: phím của tai nghe và xe', () => {
     expect(asked()).toEqual([1, 2, 3])
   })
 
+  it('phím chương trước, tệp của chương đó hỏng: app theo về chương đó và báo lỗi, Thử lại được', async () => {
+    await play(1)
+    await run(101_000)
+    shown(2)
+    phone.broken.add(file(1))
+    await key('pressPrevious')
+    await run(1000)
+    shown(1)
+    silent()
+    expect(screen.getByText(FAILED)).toBeOnTheScreen()
+    phone.broken.clear()
+    await press('Thử lại')
+    await run(20_000)
+    sounds(1, 20)
+  })
+
   it('đang hẹn Hết chương thì phím chương trước cũng không phát qua chương sau', async () => {
     await play(1)
     await run(101_000)
@@ -220,6 +273,34 @@ describe('Android: phím của tai nghe và xe', () => {
     await run(110_000)
     silent()
     shown(1)
+  })
+
+  it.each([['mới mở', 1], ['vừa sang', 2]])('phím dừng khi chương %s còn đang tải: app nói đã dừng, Phát thì nghe được', async (_, n) => {
+    phone.slow.add(file(n))
+    await play(1)
+    await run(n === 1 ? 2000 : 102_000)
+    shown(n)
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen()
+    await key('pressStop')
+    silent()
+    phone.slow.clear()
+    await run(2000)
+    silent()
+    await press('Phát')
+    await run(20_000)
+    sounds(n, 20)
+  })
+
+  it('danh sách mới lên tiếng khi chưa bắt đầu tải: không phải phím dừng', async () => {
+    phone.idleFirst = true
+    phone.broken.add(file(1))
+    await play(1)
+    await run(1000)
+    phone.broken.clear()
+    // This opens a list and plays it at once.
+    await press('Thử lại')
+    await run(20_000)
+    sounds(1, 20)
   })
 
   it('phím dừng: app nói đã dừng, lưu chỗ; Phát ở app hay ở tai nghe đều phát tiếp', async () => {

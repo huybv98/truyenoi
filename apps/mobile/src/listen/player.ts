@@ -32,6 +32,8 @@ interface Run {
   /** The chapters in the list, at the same indexes. */
   tracks: NowPlaying[]
   index: number
+  /** The phone has begun to load. Before that it says the same as after a stop. */
+  begun: boolean
   /** The chapter can be moved about in. */
   loaded: boolean
   /** Where it begins, once it is loaded. */
@@ -100,7 +102,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     const list = createAudioPlaylist({ sources: [source(now)] })
     list.playbackRate = state.rate
     const startAt = sec > 0 && sec < now.audio.durationSec ? sec : 0
-    const own: Run = { list, stopListening: () => heard.remove(), tracks: [now], index: 0, loaded: false, startAt, seeks: 0, wanted: false, sounding: false, over: false, onLockScreen: false, next: null, since: null }
+    const own: Run = { list, stopListening: () => heard.remove(), tracks: [now], index: 0, begun: false, loaded: false, startAt, seeks: 0, wanted: false, sounding: false, over: false, onLockScreen: false, next: null, since: null }
     const heard = list.addListener('playlistStatusUpdate', (status) => { if (run === own) onStatus(own, status) })
     run = own
     set({ now, timeSec: startAt, playing: false, buffering: false, error: null })
@@ -153,16 +155,16 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     const due = timerExpired(endsAt, Date.now())
     const sounds = status.playing && !status.isBuffering
     if (own.over) {
-      // The buttons of the phone start it again, or this was only sent earlier.
-      if (!sounds || !own.list.playing) return
+      // The buttons of the phone start it again, or this was only sent earlier. iOS can say so of an empty queue too.
+      if (!sounds || !status.isLoaded || !own.list.playing) return
       own.over = false
       set({ error: null })
     }
     if (status.currentIndex < own.index) {
       // iOS, when nothing is left in its queue, tells the last index that it reported. That is not always the last one.
       if (status.didJustFinish && own.loaded) return end(own, due)
-      // Sent before the list moved on. Otherwise someone went back with a key of a headset.
-      if (!status.isLoaded || own.list.currentIndex !== status.currentIndex) return
+      // Sent before the list moved on. Otherwise someone went back with a key of a headset, perhaps to a file that fails.
+      if ((!status.isLoaded && !status.error) || own.list.currentIndex !== status.currentIndex) return
     }
     if (status.currentIndex !== own.index) {
       const { now, timeSec } = state
@@ -170,6 +172,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       moveTo(own, status.currentIndex)
     }
     if (status.error) return giveUp(own, 'audio')
+    if (status.isLoaded || status.isBuffering) own.begun = true
 
     // Also when nobody asked here: the lock screen did, or a call is over.
     if (sounds) own.wanted = own.sounding = true
@@ -193,7 +196,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     if (due) return stopByTimer()
 
     // Android: the stop key of a headset.
-    if (Platform.OS === 'android' && own.loaded && !status.isLoaded && !status.isBuffering) return giveUp(own, null)
+    if (Platform.OS === 'android' && own.begun && !status.isLoaded && !status.isBuffering) return giveUp(own, null)
     // The phone stopped it: a call, headphones that were pulled out, the button on the lock screen.
     if (!sounds && own.sounding && status.isLoaded && !status.isBuffering) {
       own.wanted = own.sounding = false
@@ -312,7 +315,8 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
   }
 
   const stopByTimer = () => {
-    if (run?.wanted || state.playing) pause()
+    // Also when it seems to be silent: the lock screen can have asked for a file that is still on its way.
+    if (run || state.playing) pause()
     setTimer('off')
   }
 
@@ -395,8 +399,6 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
       else run.startAt = to
     },
     seekBy: (sec: number) => actions.seekTo(state.timeSec + sec),
-    /** Plays chapter `n` of this story from its start. */
-    goChapter: (n: number) => jumpTo(n, 0, 'next'),
     retry() {
       const { now, timeSec, error } = state
       if (error === 'audio' && now) jumpTo(now.n, timeSec, 'audio')

@@ -24,6 +24,11 @@ export const phone = {
   far: null as Promise<void> | null,
   /** Calls to a list that was given back. */
   misused: 0,
+  /**
+   * Android: a new list speaks before it has begun to load. In the source it has begun by the time JavaScript can hear it
+   * [AudioModule, Constructor], but it takes no more than another order there.
+   */
+  idleFirst: false,
   /** iOS: the finished file can leave the queue before or after the message about the end. */
   emptyFirst: false,
   mode: null as object | null,
@@ -31,7 +36,7 @@ export const phone = {
   asleep: false,
 }
 export function resetPhone(): void {
-  Object.assign(phone, { lists: [], length: 100, broken: new Set(), slow: new Set(), busy: false, far: null, misused: 0, emptyFirst: false, mode: null, waiting: [], asleep: false })
+  Object.assign(phone, { lists: [], length: 100, broken: new Set(), slow: new Set(), busy: false, far: null, misused: 0, idleFirst: false, emptyFirst: false, mode: null, waiting: [], asleep: false })
 }
 export function deliver(): void {
   while (!phone.asleep && phone.waiting.length > 0) phone.waiting.shift()!()
@@ -65,6 +70,7 @@ export class FakePlaylist {
   constructor(sources: { uri: string }[], readonly updateInterval: number) {
     this.sources = sources.map(({ uri }) => uri)
     phone.lists.push(this)
+    if (this.android && phone.idleFirst) this.send({ isBuffering: false })
     if (this.android) this.send()
   }
 
