@@ -7,17 +7,19 @@ if (process.env.NODE_ENV === 'production' && !process.env.EXPO_PUBLIC_API_URL) {
 
 const BRAND = '#4f46e5'
 
-// Same families and weights as the web (apps/web/src/app/layout.tsx). Static files: one per weight.
-const font = (fontFamily: string, dir: string, file: string, styles: Record<number, string>) => ({
+// Same families and weights as the web (apps/web/src/app/layout.tsx). Static files: one per weight. The italics are for the
+// *words* of a chapter: a browser slants the upright letters by itself, iOS does not.
+const font = (fontFamily: string, dir: string, file: string, styles: string[]) => ({
   fontFamily,
-  fontDefinitions: Object.entries(styles).map(([weight, name]) => ({
-    path: `./node_modules/@expo-google-fonts/${dir}/${weight}${name}/${file}_${weight}${name}.ttf`,
-    weight: Number(weight),
+  fontDefinitions: styles.map((style) => ({
+    path: `./node_modules/@expo-google-fonts/${dir}/${style}/${file}_${style}.ttf`,
+    weight: parseInt(style),
+    style: style.endsWith('_Italic') ? 'italic' as const : 'normal' as const,
   })),
 })
 const FONTS = [
-  font('Be Vietnam Pro', 'be-vietnam-pro', 'BeVietnamPro', { 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' }),
-  font('Lora', 'lora', 'Lora', { 400: 'Regular', 600: 'SemiBold', 700: 'Bold' }),
+  font('Be Vietnam Pro', 'be-vietnam-pro', 'BeVietnamPro', ['400Regular', '500Medium', '600SemiBold', '700Bold', '800ExtraBold', '400Regular_Italic', '700Bold_Italic']),
+  font('Lora', 'lora', 'Lora', ['400Regular', '600SemiBold', '700Bold', '400Regular_Italic', '700Bold_Italic']),
 ]
 
 const config: ExpoConfig = {

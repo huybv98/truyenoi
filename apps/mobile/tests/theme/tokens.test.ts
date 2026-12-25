@@ -76,20 +76,22 @@ it('bo góc và cỡ chữ khớp @theme của globals.css', () => {
   }
 })
 
-it('phông đóng gói trong app đúng tên và đủ độ đậm như web, ở cả Android và iOS', () => {
+it('phông đóng gói trong app đúng tên, đủ độ đậm như web và có chữ nghiêng cho trình đọc, ở cả Android và iOS', () => {
   type Fonts = {
-    android: { fonts: { fontFamily: string; fontDefinitions: { path: string; weight: number }[] }[] }
+    android: { fonts: { fontFamily: string; fontDefinitions: { path: string; weight: number; style?: string }[] }[] }
     ios: { fonts: string[] }
   }
   const plugin = config.plugins?.find((p) => Array.isArray(p) && p[0] === 'expo-font')
   const { android, ios } = (plugin as unknown as [string, Fonts])[1]
-  const weights = Object.fromEntries(android.fonts.map((f) => [f.fontFamily, f.fontDefinitions.map((d) => d.weight)]))
-  expect(weights).toEqual({ [FONT.ui]: [400, 500, 600, 700, 800], [FONT.read]: [400, 600, 700] })
+  const weights = Object.fromEntries(android.fonts.map((f) => [f.fontFamily, f.fontDefinitions.map((d) => `${d.weight}${d.style === 'italic' ? 'i' : ''}`)]))
+  // iOS does not slant a font that has no italic file.
+  expect(weights).toEqual({ [FONT.ui]: ['400', '500', '600', '700', '800', '400i', '700i'], [FONT.read]: ['400', '600', '700', '400i', '700i'] })
 
   const files = android.fonts.flatMap((f) => f.fontDefinitions)
   expect(ios.fonts).toEqual(files.map((f) => f.path))
-  for (const { path, weight } of files) {
+  for (const { path, weight, style } of files) {
     expect(path).toContain(`${weight}`)
+    expect(path.includes('Italic')).toBe(style === 'italic')
     expect(existsSync(`${__dirname}/../../${path}`)).toBe(true)
   }
 })
