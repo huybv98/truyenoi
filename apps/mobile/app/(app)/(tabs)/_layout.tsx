@@ -3,6 +3,8 @@ import { useRoom } from '@/listen/room'
 import { HomeHeader } from '@/nav/HomeHeader'
 import { TABS, TabBar } from '@/nav/TabBar'
 
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen'
+
 export default function TabsLayout() {
   const room = useRoom()
   return (

@@ -4,6 +4,8 @@ import { ListenProvider } from '@/listen/ListenProvider'
 import { MiniPlayer } from '@/listen/MiniPlayer'
 import { RoomProvider, Screen } from '@/listen/room'
 
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen'
+
 /** Everything that needs a signed-in person. It is unmounted when their session ends, so nothing in it can outlive them. */
 export default function AppLayout() {
   return (

@@ -1,18 +1,22 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
-import { StatusBar, StyleSheet, View } from 'react-native'
+import { StatusBar } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
-import { GUTTER } from '@/theme/tokens'
 // Also for their sign-out: the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
 import { deleteChosenPictures } from '@/me/pictures'
 import '@/reader/use-reader-settings'
-import { ErrorState } from '@/ui/ErrorState'
+import { ErrorScreen, RootError } from '@/ui/ErrorScreen'
 import { ToastProvider } from '@/ui/Toast'
 
 void SplashScreen.preventAutoHideAsync()
+
+// Around every screen of the app, each by itself: what is around a broken one, and the sound, go on. A layout is not a screen
+// and has a boundary of its own. All of them take the splash screen away.
+export const unstable_settings = { screenErrorBoundary: ErrorScreen }
+export { RootError as ErrorBoundary }
 
 export default function RootLayout() {
   return (
@@ -45,7 +49,7 @@ function Screens() {
     <NavigationTheme value={{ ...base, colors: { primary: c.ac, background: c.bg, card: c.sf, text: c.fg, border: c.bd, notification: c.destructive } }}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       {status === 'offline' ? (
-        <View style={[styles.offline, { backgroundColor: c.bg }]}><ErrorState onRetry={() => void refresh()} /></View>
+        <ErrorScreen retry={refresh} />
       ) : (
         // The router leaves a route that is not listed here open to guests, so no screen stands in app/ itself (tests/routes.test.tsx).
         <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default' }}>
@@ -60,5 +64,3 @@ function Screens() {
     </NavigationTheme>
   )
 }
-
-const styles = StyleSheet.create({ offline: { flex: 1, justifyContent: 'center', padding: GUTTER } })
