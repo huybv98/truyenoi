@@ -37,8 +37,9 @@ function createSender(slug: string, queries: QueryClient) {
     if (!place) return
     sentAt = Date.now()
     api(`/api/v1/me/progress/${encodeURIComponent(slug)}`, noContentSchema, { method: 'PUT', body: JSON.stringify({ mode: 'read', ...place }) }).then(() => {
-      // They name the chapter to go on with. While someone reads they only become old; the one that shows again after that loads.
-      for (const queryKey of [qk.story(slug), qk.library, qk.home]) void queries.invalidateQueries({ queryKey, exact: true, refetchType: left ? 'active' : 'none' })
+      // They name the chapter to go on with, and the server marks the notice of that chapter as read. While someone reads they
+      // only become old; the one that shows again after that loads.
+      for (const queryKey of [qk.story(slug), qk.library, qk.home, qk.notifications]) void queries.invalidateQueries({ queryKey, refetchType: left ? 'active' : 'none' })
     }, () => {})
   }
   return {

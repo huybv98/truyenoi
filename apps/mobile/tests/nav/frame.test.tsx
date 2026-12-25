@@ -96,7 +96,7 @@ describe('thanh trên', () => {
 
     it('màn đang mở không có chuông: chưa tải', async () => {
       await open()
-      await go('/thong-bao')
+      await act(async () => router.push('/tim-kiem'))
       await leaveApp(3600_000)
       expect(count(NOTICES)).toBe(1)
     })

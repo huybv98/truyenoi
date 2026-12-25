@@ -26,7 +26,9 @@ export const qk = {
   ownComments: (slug: string) => ['own-comments', slug],
   allReviews: ['reviews'],
   reviews: (slug: string) => ['reviews', slug],
+  /** The beginning of every `shelf` key. */
   library: ['library'],
+  shelf: (tab: 'reading' | 'following') => ['library', tab],
   notifications: ['notifications'],
   explore: (query: StoryQuery) => ['explore', query],
   /** How many stories match, without the stories. */

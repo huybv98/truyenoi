@@ -11,7 +11,6 @@ import { useUnread } from '@/api/unread'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
-import { openHref } from './href'
 
 /** The bar on top of every screen: `children` on the left; search, light or dark, and the bell on the right. */
 export function HeaderBar({ children }: { children: ReactNode }) {
@@ -22,10 +21,10 @@ export function HeaderBar({ children }: { children: ReactNode }) {
     <View style={[styles.bar, { paddingTop: 6 + top, backgroundColor: c.sf, borderColor: c.bd }]}>
       <View style={styles.left}>{children}</View>
       <View style={styles.actions}>
-        {/* Not openHref: the web has no such address. `navigate` opens it once, however often it is tapped. */}
+        {/* `navigate`: these open once, however often they are tapped, also the bell on the notification screen itself. */}
         <Action icon={MagnifyingGlassIcon} label="Tìm kiếm" onPress={() => router.navigate('/tim-kiem')} />
         <Action icon={dark ? SunIcon : MoonIcon} label="Đổi sáng / tối" selected={dark} onPress={() => setPref(dark ? 'light' : 'dark')} />
-        <Action icon={BellIcon} label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} onPress={() => openHref('/thong-bao')}>
+        <Action icon={BellIcon} label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} onPress={() => router.navigate('/thong-bao')}>
           {unread > 0 && (
             <View aria-hidden style={[styles.badge, { backgroundColor: c.acb }]}>
               <Text style={[FONT_SIZE['2xs'], styles.count, { color: c['primary-foreground'] }]}>{unread > 9 ? '9+' : unread}</Text>

@@ -38,10 +38,11 @@ function createSender(queries: QueryClient) {
     if (!place) return
     const { slug, n, positionSec } = place
     api(`/api/v1/me/progress/${encodeURIComponent(slug)}`, noContentSchema, { method: 'PUT', body: JSON.stringify({ mode: 'listen', n, positionSec }) }).then(() => {
-      // They name the chapter to go on with, so what is on the screen loads again only for another one.
+      // They name the chapter to go on with, and the server marks its notice as read; so what is on the screen loads again
+      // only for another chapter.
       const refetchType = known === `${slug}/${n}` ? 'none' : 'active'
       known = `${slug}/${n}`
-      for (const queryKey of [qk.story(slug), qk.library, qk.home]) void queries.invalidateQueries({ queryKey, exact: true, refetchType })
+      for (const queryKey of [qk.story(slug), qk.library, qk.home, qk.notifications]) void queries.invalidateQueries({ queryKey, refetchType })
     }, () => {})
   }
   return {

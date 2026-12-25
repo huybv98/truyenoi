@@ -1,10 +1,5 @@
-import { StyleSheet } from 'react-native'
-import { GUTTER } from '@/theme/tokens'
-import { Text } from '@/ui/Text'
+import { LibraryList } from '@/me/LibraryList'
 
-// Stands in until this screen is built.
 export default function LibraryScreen() {
-  return <Text accessibilityRole="header" style={styles.title}>Tủ truyện</Text>
+  return <LibraryList />
 }
-
-const styles = StyleSheet.create({ title: { margin: GUTTER } })
