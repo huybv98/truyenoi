@@ -4,8 +4,11 @@ const [packages, ...ignored] = preset.transformIgnorePatterns
 
 module.exports = {
   preset: 'jest-expo',
-  // The first test that opens the app loads all of it; on a busy machine that alone takes more than the default 5 s.
-  testTimeout: 30_000,
+  // The first test that opens the app loads all of it, and a few walk through many minutes of reading or listening: about 10 s
+  // of a free core, several times that on a busy machine.
+  testTimeout: 120_000,
+  // `pnpm test` at the root runs the web's tests at the same time: leave them some cores.
+  maxWorkers: '50%',
   // Loads Reanimated's and Worklets' JavaScript versions; their native ones cannot start in Jest.
   resolver: 'react-native-reanimated/jest/resolver.js',
   setupFiles: ['./tests/setup.js'],
