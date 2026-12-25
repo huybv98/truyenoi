@@ -1,5 +1,6 @@
 import { on } from '../server'
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { DeviceEventEmitter } from 'react-native'
 import { button, open, press, serve } from '../story/screen'
 import { ALL, around, field, LIST, listOf, many, onlyFieldShrinks, refuse, SEND, styleOf, type Node } from './screen'
 
@@ -30,7 +31,13 @@ it('ô nhập nằm trong KeyboardAvoidingView, tối đa 5 dòng rồi cuộn; 
   // Beside the last line of the field, not below it.
   expect(styleOf(button('Gửi')).alignSelf).toBe('flex-end')
 
-  // The page ends where the keyboard begins; the room for the phone's own bar lies behind the keyboard.
+  // A phone of 640 dp with a button bar of 48; the page stands below a header of 81.
+  await fireEvent(root, 'insetsChange', { nativeEvent: { insets: { top: 24, right: 0, bottom: 48, left: 0 }, frame: { x: 0, y: 0, width: 360, height: 640 } } })
   await fireEvent(page, 'layout', { persist: () => {}, nativeEvent: { layout: { x: 0, y: 81, width: 360, height: 559 } } })
   expect(styleOf(page).paddingBottom).toBe(0)
+  // The keyboard covers 300 from below. The page gives up 252 of them: the bar's own room for the buttons lies behind it.
+  await act(async () => { DeviceEventEmitter.emit('keyboardWillShow', { duration: 0, easing: 'keyboard', endCoordinates: { screenX: 0, screenY: 340, width: 360, height: 300 } }) })
+  expect(styleOf(page).paddingBottom).toBe(252)
+  const bar = around(input as Node, page).at(-1)!
+  expect(styleOf(bar).paddingBottom).toBe(48 + 10)
 })
