@@ -1,5 +1,5 @@
 import { AppError } from '@truyenoi/api/errors'
-import { READ_TOO_FAST } from '@/lib/read-limit'
+import { READ_TOO_FAST } from '@truyenoi/api/reader'
 import { getRepo, isMockMode } from '@/server/repo'
 import { rateLimit } from '@/server/rate-limit'
 

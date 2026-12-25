@@ -7,6 +7,7 @@ import { apiFetch } from '@truyenoi/api/client'
 import { chapterSchema } from '@truyenoi/api/schemas'
 import type { Chapter } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
+import { CHAIN_TEXT } from '@truyenoi/api/reader'
 import type { ComicSettings } from '@truyenoi/api/types'
 import { ReaderShell, type ToolItem } from './ReaderShell'
 import { prefetchOnce } from './useNextPrefetch'
@@ -111,7 +112,7 @@ export function ComicPager({ slug, chapter, total, settings, shell, startPage = 
           <button type="button" onClick={() => go(-1)} className={cn(srBtn, rtl ? 'focus:right-2' : 'focus:left-2')}>Trang trước</button>
           <button type="button" onClick={() => go(1)} className={cn(srBtn, rtl ? 'focus:left-2' : 'focus:right-2')}>Trang sau</button>
           {end && (
-            <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs whitespace-nowrap text-white">Bạn đã đọc tới chương mới nhất</p>
+            <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs whitespace-nowrap text-white">{CHAIN_TEXT.end}</p>
           )}
         </div>
       )}

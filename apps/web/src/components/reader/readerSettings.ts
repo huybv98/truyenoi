@@ -3,11 +3,10 @@ import { apiFetch } from '@truyenoi/api/client'
 import { readerSettingsSchema } from '@truyenoi/api/schemas'
 import type { ComicSettings, ReaderSettings, TextSettings } from '@truyenoi/api/types'
 import { safeGet, safeSet } from '@/lib/storage'
-import { parseJson, partEditedAt, toComicSettings, toTextSettings } from '@truyenoi/api/reader-settings'
+import { accountWins, editedAt, editTime, parseJson, partEditedAt, SYNC_DELAY_MS, toComicSettings, toTextSettings } from '@truyenoi/api/reader-settings'
 
 export const TEXT_SETTINGS_KEY = 'truyen-reader-text'
 export const COMIC_SETTINGS_KEY = 'truyen-reader-comic'
-const SYNC_DELAY_MS = 1000
 
 // The device copy lives in localStorage with the time of the edit; the account copy comes from the server render
 // (spec 2026-12-13-dong-bo-cai-dat-doc). The newer one is shown, and a newer device copy is sent up.
@@ -24,15 +23,6 @@ function write(key: string, value: object) {
   listeners.forEach((l) => l())
 }
 
-// A copy saved before sync existed has no time: it counts as older than any account copy and is never sent up on its own.
-function editedAt(raw: string | null): string | null {
-  const o = parseJson(raw)
-  const v = typeof o === 'object' && o !== null && 'updatedAt' in o ? o.updatedAt : null
-  return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null
-}
-
-const at = (s: string | null) => (s === null ? -Infinity : Date.parse(s))
-
 // Module-level, not per component: moving to the next chapter remounts the reader and must not drop a pending save.
 const timers = new Map<Kind, ReturnType<typeof setTimeout>>()
 function schedulePush(kind: Kind, key: string, to: (o: unknown) => object) {
@@ -41,7 +31,7 @@ function schedulePush(kind: Kind, key: string, to: (o: unknown) => object) {
 }
 async function push(kind: Kind, key: string, to: (o: unknown) => object) {
   const raw = getRaw(key)
-  const updatedAt = editedAt(raw)
+  const updatedAt = editedAt(parseJson(raw))
   if (!updatedAt) return
   try {
     const saved = await apiFetch('/api/v1/me/reader-settings', readerSettingsSchema, { method: 'PUT', body: JSON.stringify({ [kind]: to(parseJson(raw)), updatedAt }) })
@@ -58,22 +48,20 @@ async function push(kind: Kind, key: string, to: (o: unknown) => object) {
 function useSynced<T extends object>(kind: Kind, key: string, to: (o: unknown) => T, remote: T | undefined, remoteAt: string | null, isLoggedIn: boolean) {
   // The server snapshot is "nothing on this device", so the server render and hydration both show the account copy: no flash.
   const raw = useSyncExternalStore(subscribe, () => getRaw(key), () => null)
-  const local = useMemo(() => ({ settings: to(parseJson(raw)), updatedAt: editedAt(raw) }), [raw, to])
-  const showRemote = remote !== undefined && at(remoteAt) >= at(local.updatedAt)
+  const local = useMemo(() => ({ settings: to(parseJson(raw)), updatedAt: editedAt(parseJson(raw)) }), [raw, to])
+  const showRemote = remote !== undefined && accountWins(remoteAt, local.updatedAt)
   const settings = showRemote ? remote : local.settings
 
   useEffect(() => {
     if (showRemote) {
       if (local.updatedAt !== remoteAt) write(key, { ...remote, updatedAt: remoteAt })
-    } else if (isLoggedIn && local.updatedAt !== null && at(local.updatedAt) > at(remoteAt)) {
+    } else if (isLoggedIn && !accountWins(remoteAt, local.updatedAt)) {
       schedulePush(kind, key, to)
     }
   }, [showRemote, remote, remoteAt, local.updatedAt, isLoggedIn, kind, key, to])
 
   const update = useCallback((patch: Partial<T>) => {
-    // An edit made while the account copy is shown is newer than it, even if this device's clock runs behind the server's.
-    const now = Math.max(Date.now(), at(remoteAt) + 1)
-    write(key, { ...settings, ...patch, updatedAt: new Date(now).toISOString() })
+    write(key, { ...settings, ...patch, updatedAt: editTime(remoteAt, Date.now()) })
   }, [settings, remoteAt, key])
   return [settings, update] as const
 }

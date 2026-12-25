@@ -3,7 +3,7 @@
 import { Segmented } from '@/components/common/Segmented'
 import { cn } from '@/lib/utils'
 import type { TextSettings } from '@truyenoi/api/types'
-import { clampFontSize, RBG } from '@truyenoi/api/reader-settings'
+import { clampFontSize, FONT_CHOICES, LINE_HEIGHT_CHOICES, RBG } from '@truyenoi/api/reader-settings'
 
 const Row = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
   <div className={cn('flex items-center justify-between gap-3 py-2', className)}><span className="text-sm">{label}</span>{children}</div>
@@ -21,11 +21,11 @@ export function TextSettingsPanel({ settings, onChange }: { settings: TextSettin
         </div>
       </Row>
       <Row label="Phông">
-        <Segmented label="Phông" value={settings.font} onChange={(font) => onChange({ font })} options={[{ value: 'serif', label: 'Có chân' }, { value: 'sans', label: 'Không chân' }]} />
+        <Segmented label="Phông" value={settings.font} onChange={(font) => onChange({ font })} options={FONT_CHOICES} />
       </Row>
       <Row label="Giãn dòng">
         <Segmented label="Giãn dòng" value={String(settings.lineHeight)} onChange={(v) => onChange({ lineHeight: Number(v) as TextSettings['lineHeight'] })}
-          options={[{ value: '1.5', label: 'Hẹp' }, { value: '1.8', label: 'Vừa' }, { value: '2.1', label: 'Rộng' }]} />
+          options={LINE_HEIGHT_CHOICES.map(({ value, label }) => ({ value: String(value), label }))} />
       </Row>
       <Row label="Khung đọc" className="max-md:hidden">
         <Segmented label="Khung đọc" value={settings.width} onChange={(width) => onChange({ width })}

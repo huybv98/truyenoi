@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { apiFetch } from '@truyenoi/api/client'
+import { PROGRESS_GAP_MS, type Place } from '@truyenoi/api/reader'
 import { safeSet } from '@/lib/storage'
 import { useFlushOnLeave } from '@/lib/use-flush-on-leave'
-
-const GAP_MS = 2000
-
-// Where in the chapter the reader is: a 0–1 share of its height (scrolling), or the page (comic page mode).
-export interface Place { offset?: number; page?: number }
 
 // Logged in: PUT progress at most once per 2 s (trailing call, flushed on leave). Guest: keep it on the device.
 // Returns setPlace: the place inside chapter n, sent with it; a new n starts with no place.
@@ -38,7 +34,7 @@ export function useReadProgress(slug: string, n: number, isLoggedIn: boolean): (
     }
     pending.current = { n, place }
     if (timer.current) return
-    const wait = lastSent.current + GAP_MS - Date.now()
+    const wait = lastSent.current + PROGRESS_GAP_MS - Date.now()
     if (wait <= 0) send(false); else timer.current = setTimeout(() => send(false), wait)
   }, [send])
 

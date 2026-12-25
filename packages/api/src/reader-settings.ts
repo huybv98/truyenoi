@@ -14,6 +14,9 @@ export const RBG: Record<TextSettings['bg'], { bg: string; fg: string; name: str
 }
 export const WIDTHS: Record<TextSettings['width'], string> = { sm: '640px', md: '760px', lg: '960px', full: 'none' }
 
+export const FONT_CHOICES: { value: TextSettings['font']; label: string }[] = [{ value: 'serif', label: 'Có chân' }, { value: 'sans', label: 'Không chân' }]
+export const LINE_HEIGHT_CHOICES: { value: TextSettings['lineHeight']; label: string }[] = [{ value: 1.5, label: 'Hẹp' }, { value: 1.8, label: 'Vừa' }, { value: 2.1, label: 'Rộng' }]
+
 export const clampFontSize = (n: number): number => Math.min(28, Math.max(14, Math.round(n)))
 
 const isKey = <T extends string>(obj: Record<T, unknown>, v: unknown): v is T => typeof v === 'string' && Object.hasOwn(obj, v)
@@ -87,6 +90,24 @@ export function mergeReaderSettings(cur: ReaderSettings | null, s: ReaderSetting
   if (times.length) next.updatedAt = new Date(Math.max(...times)).toISOString()
   return next
 }
+
+// Syncing the copy on a device with the account copy (spec 2026-12-13-dong-bo-cai-dat-doc): the newer one is shown, and a
+// newer device copy is sent up this long after its last edit.
+export const SYNC_DELAY_MS = 1000
+
+// A device copy saved before sync existed has no time: it counts as older than any account copy and is never sent up on its own.
+export function editedAt(copy: unknown): string | null {
+  const v = fields(copy).updatedAt
+  return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null
+}
+
+const at = (time: string | null): number => (time === null ? -Infinity : Date.parse(time))
+
+// Takes the times of the two copies of one part; null when there is no such copy, or it has no time.
+export const accountWins = (accountAt: string | null, deviceAt: string | null): boolean => at(accountAt) >= at(deviceAt)
+
+// An edit made while the account copy is shown is newer than it, even if this device's clock runs behind the server's.
+export const editTime = (accountAt: string | null, now: number): string => new Date(Math.max(now, at(accountAt) + 1)).toISOString()
 
 // Where "Đọc tiếp" left off inside the chapter it opens: a 0–1 share (scroll modes) or a page (comic page mode).
 export interface ReadResume { offset: number | null; page: number | null }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import type { Place } from './useReadProgress'
+import { placeShare, type Place } from '@truyenoi/api/reader'
 
 const scroller = () => document.querySelector<HTMLElement>('[data-reader-body]')
 const section = (root: HTMLElement, n: number) => root.querySelector<HTMLElement>(`section[data-n="${n}"]`)
@@ -9,8 +9,7 @@ export function placeOf(root: HTMLElement, n: number): number | null {
   const s = section(root, n)
   if (!s) return null
   const r = s.getBoundingClientRect()
-  const share = (root.getBoundingClientRect().top - r.top) / Math.max(1, r.height)
-  return Math.round(Math.min(1, Math.max(0, share)) * 100) / 100
+  return placeShare((root.getBoundingClientRect().top - r.top) / Math.max(1, r.height))
 }
 
 // Scroll modes: opens chapter `first` at `resume` (once, before paint), then reports the place inside chapter n as it changes.

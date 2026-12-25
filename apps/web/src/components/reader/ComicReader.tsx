@@ -11,6 +11,7 @@ import { ChapterEndNav } from './ChapterEndNav'
 import { ComicPager } from './ComicPager'
 import { ComicSettingsPanel } from './ComicSettingsPanel'
 import { CBG, COMIC_WIDTHS, type ReadResume } from '@truyenoi/api/reader-settings'
+import { CHAIN_TEXT, progressText } from '@truyenoi/api/reader'
 import { useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { ChapterReportForm } from './ChapterReportForm'
@@ -68,7 +69,7 @@ export function ComicReader({ slug, first, total, isLoggedIn, account, resume = 
   if (paged) return <ComicPager key={`${cur.n}-${epoch}`} slug={slug} chapter={cur} total={total} settings={settings} startPage={epoch === 0 && cur.n === first.n ? resume?.page ?? null : null} onPage={onPage} shell={{ backHref: `/truyen/${slug}`, tools, panels, bg, fg }} />
   return (
     <ReaderShell
-      title={`Chương ${cur.n}: ${cur.title}`} progressText={`Chương ${current}/${total} · ${Math.round((current / total) * 100)}%`}
+      title={`Chương ${cur.n}: ${cur.title}`} progressText={progressText(current, total)}
       backHref={`/truyen/${slug}`} tools={tools} panels={panels} bg={bg} fg={fg}
     >
       {prefetch.map((href) => <link key={href} rel="prefetch" as="image" href={href} />)}
@@ -89,10 +90,10 @@ export function ComicReader({ slug, first, total, isLoggedIn, account, resume = 
           <div className="px-4 pb-8"><ChapterEndNav slug={slug} chapter={first} isLoggedIn={isLoggedIn} /></div>
         ) : (
           <div ref={sentinelRef} className="pb-24 text-center text-body">
-            {atEnd && <p className="opacity-70">Bạn đã đọc tới chương mới nhất</p>}
-            {loading && <p role="status" className="opacity-70">Đang tải chương tiếp theo…</p>}
+            {atEnd && <p className="opacity-70">{CHAIN_TEXT.end}</p>}
+            {loading && <p role="status" className="opacity-70">{CHAIN_TEXT.loading}</p>}
             {error && (
-              <p role="alert">Không tải được chương tiếp theo. <button type="button" onClick={() => void retry()} className="min-h-11 px-2 underline focus-visible:outline-2 focus-visible:outline-ac">Thử lại</button></p>
+              <p role="alert">{CHAIN_TEXT.failed} <button type="button" onClick={() => void retry()} className="min-h-11 px-2 underline focus-visible:outline-2 focus-visible:outline-ac">Thử lại</button></p>
             )}
           </div>
         )}
