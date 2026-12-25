@@ -6,6 +6,9 @@ import { FONT, FONT_SIZE } from '@/theme/tokens'
 /** How much text grows with the phone's setting, at most 1.3 times. For boxes that keep room for a number of lines. */
 export const useTextScale = (): number => Math.min(useWindowDimensions().fontScale, 1.3)
 
+/** Lines for what has one line at the usual size, in a box that can grow: large system text gets a second one. */
+export const useRowLines = (): number => (useTextScale() > 1 ? 2 : 1)
+
 /** The only text component. Defaults to 16/24 in the interface font; `fontWeight` picks the font file. */
 export function Text({ style, allowFontScaling = true, ...props }: Omit<TextProps, 'maxFontSizeMultiplier'>) {
   const { c } = useTheme()

@@ -84,7 +84,7 @@ function ToastList({ inSheet = false, items, onClose }: { inSheet?: boolean; ite
             <View aria-hidden style={[styles.icon, { backgroundColor: t.tone === 'error' ? c.destructive : c['g1-fg'] }]}>
               {t.tone === 'error' ? <ExclamationMarkIcon size={13} weight="bold" color={c.sf} /> : <CheckIcon size={13} weight="bold" color={c.sf} />}
             </View>
-            <Text numberOfLines={2} style={styles.text}>{t.text}</Text>
+            <Text style={styles.text}>{t.text}</Text>
             <Button variant="ghost" size="icon" icon={XIcon} accessibilityLabel="Đóng" onPress={() => onClose(t.id)} />
           </Animated.View>
         ))}
@@ -95,7 +95,7 @@ function ToastList({ inSheet = false, items, onClose }: { inSheet?: boolean; ite
 
 const styles = StyleSheet.create({
   list: { flex: 1, alignItems: 'center', gap: 8, paddingHorizontal: GUTTER },
-  toast: { width: '100%', maxWidth: 340, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 14, paddingRight: 8, borderRadius: RADIUS.xl, borderWidth: 1 },
+  toast: { width: '100%', maxWidth: 340, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 5, paddingLeft: 14, paddingRight: 8, borderRadius: RADIUS.xl, borderWidth: 1 },
   icon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 13.5, lineHeight: 20, letterSpacing: -0.135, fontWeight: 600 },
 })

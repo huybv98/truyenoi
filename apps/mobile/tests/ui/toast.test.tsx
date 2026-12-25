@@ -38,6 +38,13 @@ it('toast hiện 4,5 giây rồi tự mất, và được trình đọc màn hì
   expect(screen.queryByText('Đã lưu')).toBeNull()
 })
 
+// At the largest system size two lines hold about 50 letters, and the toast is the only place that says it.
+it('câu dài hiện trọn, không bị cắt ở dòng thứ hai', async () => {
+  const text = 'Phiên đã hết. Đăng nhập lại để biết tài khoản đã xóa chưa.'
+  await act(() => toast(text, 'error'))
+  expect(screen.getByText(text).props.numberOfLines).toBeUndefined()
+})
+
 it('tối đa 3 toast, cái cũ nhất nhường chỗ; nút Đóng bỏ đúng cái của nó', async () => {
   for (const text of ['Một', 'Hai', 'Ba', 'Bốn']) await act(() => toast(text))
   expect(screen.queryByText('Một')).toBeNull()

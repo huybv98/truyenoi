@@ -15,7 +15,7 @@ import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Input } from '@/ui/Input'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 import { useDebounced } from './use-debounced'
 
 const DEBOUNCE_MS = 250
@@ -90,11 +90,12 @@ export function SearchScreen() {
 /** One suggestion; without a note it is the way to all results. */
 function Row({ name, note, onPress, children }: { name: string; note?: string; onPress: () => void; children?: ReactNode }) {
   const { c } = useTheme()
+  const lines = useRowLines()
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={note ? `${name}, ${note}` : name} onPress={onPress} style={styles.row}>
       {children}
-      <Text numberOfLines={1} style={[styles.fill, !note && [styles.all, { color: c.ac }]]}>{name}</Text>
-      {note && <Text numberOfLines={1} style={[FONT_SIZE.xs, styles.note, { color: c.mu }]}>{note}</Text>}
+      <Text numberOfLines={lines} style={[styles.fill, !note && [styles.all, { color: c.ac }]]}>{name}</Text>
+      {note && <Text numberOfLines={lines} style={[FONT_SIZE.xs, styles.note, { color: c.mu }]}>{note}</Text>}
     </Pressable>
   )
 }

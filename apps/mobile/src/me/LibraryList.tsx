@@ -18,7 +18,7 @@ import { EmptyState } from '@/ui/EmptyState'
 import { ErrorState } from '@/ui/ErrorState'
 import { Segmented } from '@/ui/Segmented'
 import { Skeleton } from '@/ui/Skeleton'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
 
 type Tab = 'reading' | 'following'
@@ -94,6 +94,7 @@ export function LibraryList() {
 /** The whole row opens the story page, as on the web: no buttons, no arrows, no time. */
 function Row({ item: { story, readChapter, newChapters }, tab }: { item: LibraryItem; tab: Tab }) {
   const { c, shadow } = useTheme()
+  const lines = useRowLines()
   const muted = [FONT_SIZE.xs, { color: c.mu }]
   const pct = readChapter !== null && story.chapterCount > 0 ? Math.min(100, Math.round((readChapter / story.chapterCount) * 100)) : 0
   return (
@@ -105,8 +106,8 @@ function Row({ item: { story, readChapter, newChapters }, tab }: { item: Library
     >
       <Cover src={story.coverUrl} adult={story.adult} radius={RADIUS.md} style={styles.cover} />
       <View style={styles.body}>
-        <Text numberOfLines={1} style={styles.title}>{story.title}</Text>
-        <Text numberOfLines={1} style={muted}>{TYPE_LABEL[story.type]} · {STATUS_LABEL[story.status]}</Text>
+        <Text numberOfLines={lines} style={styles.title}>{story.title}</Text>
+        <Text numberOfLines={lines} style={muted}>{TYPE_LABEL[story.type]} · {STATUS_LABEL[story.status]}</Text>
         {tab === 'reading' ? (
           <>
             <Text style={muted}>Đang đọc: {readChapter ?? 0}/{story.chapterCount} chương</Text>

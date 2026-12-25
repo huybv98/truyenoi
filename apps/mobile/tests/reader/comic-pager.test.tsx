@@ -151,7 +151,8 @@ describe('lật trang', () => {
     await slideTo(PAGES)
     expect(reads()).toEqual([1])
     await tapAt(RIGHT)
-    expect(screen.getByText('Không tải được chương tiếp theo.')).toBeOnTheScreen()
+    // In large system text it is wider than the screen: it wraps, so that "Thử lại" beside it stays in sight.
+    expect(screen.getByText('Không tải được chương tiếp theo.')).toHaveStyle({ flexShrink: 1 })
     expect(pageOn()).toBe(page(1, PAGES))
     const answer = hold(GET(2))
     await pressButton('Thử lại')

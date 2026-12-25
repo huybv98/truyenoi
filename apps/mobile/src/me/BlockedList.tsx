@@ -14,7 +14,7 @@ import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
 import { ErrorState } from '@/ui/ErrorState'
 import { Skeleton } from '@/ui/Skeleton'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 import { useToast } from '@/ui/Toast'
 
 const MINUTE = 60_000
@@ -41,6 +41,7 @@ export function BlockedList() {
 
 function Row({ user: { id, name, avatarUrl } }: { user: BlockedUser }) {
   const { c, shadow } = useTheme()
+  const lines = useRowLines()
   const toast = useToast()
   const queries = useQueryClient()
   const { mutate, isPending } = useMutation({
@@ -58,7 +59,7 @@ function Row({ user: { id, name, avatarUrl } }: { user: BlockedUser }) {
   return (
     <View testID="blocked-row" style={[styles.row, { backgroundColor: c.sf, borderColor: c.line }, shadow(3)]}>
       <Avatar name={name} url={avatarUrl} size={34} />
-      <Text numberOfLines={1} style={styles.name}>{name}</Text>
+      <Text numberOfLines={lines} style={styles.name}>{name}</Text>
       <Button variant="outline" size="sm" busy={isPending} accessibilityLabel={`Bỏ chặn ${name}`} onPress={() => mutate()}>Bỏ chặn</Button>
     </View>
   )

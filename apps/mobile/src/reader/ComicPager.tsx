@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { FLOAT, usePlayerTop } from '@/listen/room'
 import { useTheme } from '@/theme/ThemeProvider'
-import { FONT_SIZE, HINT, RADIUS } from '@/theme/tokens'
+import { FONT_SIZE, GUTTER, HINT, RADIUS } from '@/theme/tokens'
 import { Text } from '@/ui/Text'
 import { useScreenReader } from '@/ui/use-screen-reader'
 import type { ComicChapter, ComicSpot } from './ComicScroll'
@@ -76,7 +76,7 @@ export function ComicPager({ chapters, status, loadNext, at, eager, rtl, bg, fg,
       {waits && !next && (
         <View pointerEvents="box-none" style={[styles.end, { bottom: playerTop === null ? 96 : playerTop + FLOAT }]}>
           <View style={styles.pill}>
-            <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.xs, { color: c['primary-foreground'] }]}>{said}</Text>
+            <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.xs, styles.said, { color: c['primary-foreground'] }]}>{said}</Text>
             {failed && (
               <Pressable accessibilityRole="button" onPress={loadNext} style={styles.retry}>
                 <Text style={[FONT_SIZE.xs, styles.retryText, { color: c['primary-foreground'] }]}>Thử lại</Text>
@@ -94,8 +94,9 @@ const styles = StyleSheet.create({
   turn: { position: 'absolute', top: '50%', minHeight: 44, marginTop: -22, justifyContent: 'center', paddingHorizontal: 16, borderWidth: 1, borderRadius: 22 },
   left: { left: 8 },
   right: { right: 8 },
-  end: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  end: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: GUTTER },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS['2xl'], backgroundColor: HINT },
+  said: { flexShrink: 1 },
   retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   retryText: { textDecorationLine: 'underline' },
 })

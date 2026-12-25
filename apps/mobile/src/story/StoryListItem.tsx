@@ -6,7 +6,7 @@ import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, RADIUS } from '@/theme/tokens'
 import { Skeleton } from '@/ui/Skeleton'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 import { Cover } from './Cover'
 import { GenreTags } from './GenreTags'
 
@@ -25,6 +25,7 @@ function metaText(s: StorySummary, kind: SortKey, period: Period | undefined, no
 /** A row of a list; `metaKind` is what the list is sorted by, and decides what the last line says. */
 export function StoryListItem({ story, metaKind, period, now }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date }) {
   const { c, shadow } = useTheme()
+  const lines = useRowLines()
   const mu = { color: c.mu }
   return (
     <Pressable
@@ -34,11 +35,11 @@ export function StoryListItem({ story, metaKind, period, now }: { story: StorySu
     >
       <Cover src={story.coverUrl} adult={story.adult} radius={RADIUS.md} style={styles.cover} />
       <View style={styles.body}>
-        <Text numberOfLines={1} style={styles.title}>{story.title}</Text>
-        <Text numberOfLines={1} style={[FONT_SIZE.xs, mu]}>{TYPE_LABEL[story.type]} · {story.chapterCount} chương · {STATUS_LABEL[story.status]}</Text>
+        <Text numberOfLines={lines} style={styles.title}>{story.title}</Text>
+        <Text numberOfLines={lines} style={[FONT_SIZE.xs, mu]}>{TYPE_LABEL[story.type]} · {story.chapterCount} chương · {STATUS_LABEL[story.status]}</Text>
         <GenreTags genres={story.genres} />
         <Text numberOfLines={2} style={[styles.summary, mu]}>{story.summary}</Text>
-        <Text numberOfLines={1} style={[FONT_SIZE.xs, mu]}>{story.author.name} · {metaText(story, metaKind, period, now)}</Text>
+        <Text numberOfLines={lines} style={[FONT_SIZE.xs, mu]}>{story.author.name} · {metaText(story, metaKind, period, now)}</Text>
       </View>
     </Pressable>
   )

@@ -10,11 +10,12 @@ import { ThemePanel } from '@/me/ThemePanel'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER } from '@/theme/tokens'
 import { Avatar } from '@/ui/Avatar'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 
 export default function MeScreen() {
   const { c } = useTheme()
   const { me } = useSession()
+  const lines = useRowLines()
   const page = useRef<ScrollViewInstance>(null)
   useScrollToTop(page)
   if (!me) return null
@@ -27,8 +28,8 @@ export default function MeScreen() {
           </View>
         )}
         <View style={styles.lines}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[FONT_SIZE.lg, styles.bold]}>{me.name}</Text>
-          <Text numberOfLines={1} style={[FONT_SIZE.sm, { color: c.mu }]}>{me.email}</Text>
+          <Text accessibilityRole="header" numberOfLines={lines} style={[FONT_SIZE.lg, styles.bold]}>{me.name}</Text>
+          <Text numberOfLines={lines} style={[FONT_SIZE.sm, { color: c.mu }]}>{me.email}</Text>
           <Text style={[FONT_SIZE.xs, styles.role, { color: c.ac }]}>{ROLE_LABEL[me.role]}</Text>
         </View>
       </View>

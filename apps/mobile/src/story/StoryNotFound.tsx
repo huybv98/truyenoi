@@ -9,13 +9,14 @@ import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { GUTTER, RADIUS } from '@/theme/tokens'
 import { NotFoundCard } from '@/ui/NotFoundCard'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 
 export const pageSchema = lenientPage(storySummarySchema)
 
 /** For a story that does not exist (any more): up to three with a name like its address. */
 export function StoryNotFound({ slug }: { slug: string }) {
   const { c } = useTheme()
+  const lines = useRowLines()
   const words = addressWords(slug)
   // A failed lookup only hides the suggestions; the way home stays.
   const { data = [] } = useQuery({
@@ -31,7 +32,7 @@ export function StoryNotFound({ slug }: { slug: string }) {
             <Text style={[styles.label, { color: c.mu }]}>Có thể bạn đang tìm</Text>
             {data.map((story) => (
               <Pressable key={story.id} accessibilityRole="link" onPress={() => openHref(`/truyen/${story.slug}`, 'replace')} style={styles.row}>
-                <Text numberOfLines={1} style={styles.title}>{story.title}</Text>
+                <Text numberOfLines={lines} style={styles.title}>{story.title}</Text>
                 <ArrowRightIcon size={16} color={c.mu} />
               </Pressable>
             ))}

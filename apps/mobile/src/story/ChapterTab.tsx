@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, RADIUS } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
 import { Input } from '@/ui/Input'
-import { Text } from '@/ui/Text'
+import { Text, useRowLines } from '@/ui/Text'
 import { CHAPTER_PAGE, chaptersQuery } from './chapters-query'
 import { Pager } from './Pager'
 
@@ -88,6 +88,7 @@ export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; m
 
 function Rows({ chapters, slug, mode, current, now }: { chapters: ChapterListItem[]; slug: string; mode: ReadMode; current: number | null; now: Date }) {
   const { c, shadow } = useTheme()
+  const lines = useRowLines()
   const verb = mode === 'listen' ? 'nghe' : 'đọc'
   return (
     <View style={[styles.card, { backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }]}>
@@ -101,7 +102,7 @@ function Rows({ chapters, slug, mode, current, now }: { chapters: ChapterListIte
             onPress={() => openHref(chapterHref(mode, slug, chapter))}
             style={[styles.row, i > 0 && { borderTopWidth: 1, borderColor: c.bd }, done && styles.done]}
           >
-            <Text numberOfLines={1} style={[styles.fill, here && [styles.here, { color: c.ac }]]}>Chương {chapter.n}: {chapter.title}{here && ` · đang ${verb}`}</Text>
+            <Text numberOfLines={lines} style={[styles.fill, here && [styles.here, { color: c.ac }]]}>Chương {chapter.n}: {chapter.title}{here && ` · đang ${verb}`}</Text>
             {/* No price: the app sells nothing and does not say where one can pay. */}
             {chapter.locked ? <View role="img" accessibilityLabel="Đã khóa"><LockIcon size={13} color={c.mu} /></View>
               : <Text style={[FONT_SIZE.body, { color: c.mu }]}>{done ? `Đã ${verb}` : timeAgo(chapter.publishedAt, now)}</Text>}
