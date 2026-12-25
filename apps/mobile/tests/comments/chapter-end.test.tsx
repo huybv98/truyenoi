@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library'
 import { useState } from 'react'
 import { Button, ScrollView, StyleSheet } from 'react-native'
+import { signOut } from '@/api/auth'
 import { CommentList } from '@/comments/CommentList'
 import { settle } from '../lists'
 import { button, link, PAGE, press, serve, texts } from '../story/screen'
@@ -143,4 +144,51 @@ it('viết ở màn mọi bình luận thì cuối chương cũng có khi quay l
   await settle(100)
   expect(bodies()).toEqual(['từ màn kia', 'Lời 1', 'Lời 2'])
   expect(link('Xem tất cả 5 bình luận')).toBeOnTheScreen()
+})
+
+describe('chữ đã gõ ở cuối chương', () => {
+  /** The rows of a reader that has two chapters, of which its list draws only the one in sight. */
+  function TwoChapters() {
+    const [n, setN] = useState(7)
+    return <ScrollView><Button title={`tới chương ${15 - n}`} onPress={() => setN(15 - n)} />{n === 7 && <CommentList slug="mua-ha" n={7} color={INK} />}{n === 8 && <CommentList slug="mua-ha" n={8} color={INK} />}</ScrollView>
+  }
+  const openBoth = async () => {
+    await stored('minhan')
+    await renderRouter({ appDir: './app', overrides: { '(app)/truyen/[slug]/index': TwoChapters } }, { initialUrl: PAGE })
+    await settle(100)
+    await settle(100)
+  }
+  const go = async (n: number) => { await fireEvent.press(screen.getByText(`tới chương ${n}`)); await settle(100) }
+  const box = () => button(BOX).children.map((text) => (typeof text === 'string' ? text : text.children.join(''))).join('')
+
+  it('bị từ chối rồi đóng bảng, cuộn đi và quay lại: vẫn còn, chỉ ở chương đó; gửi được thì hết', async () => {
+    on(LIST, listOf([]))
+    on(SEND, refuse(403, 'Tài khoản đang bị cấm bình luận'))
+    await openBoth()
+    await press(BOX)
+    await type('Hay quá')
+    await press('Gửi')
+    await press('Đóng')
+    await go(8)
+    expect(box()).toBe('Viết bình luận…')
+    await go(7)
+    expect(box()).toBe('Hay quá')
+    on(SEND, accept('c-new', { chapterN: 7 }))
+    await press(BOX)
+    await press('Gửi')
+    await go(8)
+    await go(7)
+    expect(box()).toBe('Viết bình luận…')
+  })
+
+  it('đăng xuất thì mất, người sau không thấy', async () => {
+    on(LIST, listOf([]))
+    await openBoth()
+    await press(BOX)
+    await type('Của An')
+    await act(async () => { await signOut() })
+    await screen.unmount()
+    await openBoth()
+    expect(box()).toBe('Viết bình luận…')
+  })
 })

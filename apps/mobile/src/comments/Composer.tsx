@@ -3,6 +3,7 @@ import { XIcon } from 'phosphor-react-native/src/icons/X'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { onSignOut } from '@/api/auth'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER, RADIUS } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
@@ -17,6 +18,11 @@ const HINT = 'Viết bình luận…'
 const LINES = 5
 const PADDING = 10
 
+// What was typed at the end of a chapter, by `slug/n`. Not in the box itself: the reader's list drops a row that is out of
+// sight, or uses it for another chapter, and a comment that was refused must still be there on the way back.
+const drafts = new Map<string, string>()
+onSignOut(() => drafts.clear())
+
 /**
  * The bar at the foot of the comments page. With `color`, the text colour of the reader, it is a box at the end of a chapter
  * that opens the same form in a sheet.
@@ -28,14 +34,21 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
   const { bottom } = useSafeAreaInsets()
   const scale = useTextScale()
   const toast = useToast()
-  const [text, setText] = useState('')
+  const chapter = color === undefined ? null : `${slug}/${n}`
+  const [text, setText] = useState(() => (chapter && drafts.get(chapter)) ?? '')
   const [open, setOpen] = useState(false)
   const { mutate, isPending, error } = useSendComment(slug, n)
+
+  const change = (now: string) => {
+    setText(now)
+    if (chapter) drafts.set(chapter, now)
+  }
 
   const send = () => mutate({ body: text.trim(), replyTo }, {
     onSuccess: () => {
       // What was typed or chosen while it was being sent stays.
       setText((now) => (now === text ? '' : now))
+      if (chapter && drafts.get(chapter) === text) drafts.delete(chapter)
       onReplyTo?.((now) => (now === replyTo ? null : now))
       setOpen(false)
       if (color === undefined) toast('Đã đăng bình luận')
@@ -61,7 +74,7 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
             autoFocus={open}
             value={text}
             maxLength={COMMENT_MAX}
-            onChangeText={setText}
+            onChangeText={change}
             style={{ paddingVertical: PADDING, maxHeight: 2 * PADDING + LINES * FONT_SIZE.base.lineHeight * scale }}
           />
         </View>
