@@ -15,7 +15,9 @@ export function useFollow(slug: string, initial: boolean): { following: boolean;
     scope: { id: `follow-${slug}` },
     mutationFn: (follow: boolean) => api(`/api/v1/me/follows/${encodeURIComponent(slug)}`, followResultSchema, { method: follow ? 'PUT' : 'DELETE' }),
     onSuccess: ({ following }) => {
-      queries.setQueryData<StoryDetail | null>(qk.story(slug), (story) => (story?.viewer ? { ...story, viewer: { ...story.viewer, following } } : story))
+      // With its old time: the rest of it, such as where they stopped reading, is no newer than it was (useFreshViewer).
+      const updatedAt = queries.getQueryState(qk.story(slug))?.dataUpdatedAt
+      queries.setQueryData<StoryDetail | null>(qk.story(slug), (story) => (story?.viewer ? { ...story, viewer: { ...story.viewer, following } } : story), { updatedAt })
       void queries.invalidateQueries({ queryKey: qk.story(slug), exact: true })
       // They lie below this screen and load again when they are shown (useRefetchOnFocus).
       for (const queryKey of [qk.home, qk.library]) void queries.invalidateQueries({ queryKey, refetchType: 'none' })

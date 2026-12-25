@@ -32,6 +32,8 @@ export function useReviews(slug: string) {
 
 /** After writing or deleting one's own review: shows it at once, then loads the story's score and list again. */
 export function showOwnReview(queries: QueryClient, slug: string, review: Review | null): void {
-  queries.setQueryData<StoryDetail | null>(qk.story(slug), (story) => (story?.viewer ? { ...story, viewer: { ...story.viewer, review } } : story))
+  // With its old time: the rest of it, such as where they stopped reading, is no newer than it was (useFreshViewer).
+  const updatedAt = queries.getQueryState(qk.story(slug))?.dataUpdatedAt
+  queries.setQueryData<StoryDetail | null>(qk.story(slug), (story) => (story?.viewer ? { ...story, viewer: { ...story.viewer, review } } : story), { updatedAt })
   for (const queryKey of [qk.story(slug), qk.reviews(slug)]) void queries.invalidateQueries({ queryKey, exact: true })
 }

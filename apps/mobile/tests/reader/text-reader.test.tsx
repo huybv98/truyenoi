@@ -8,7 +8,7 @@ import { signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
 import { comment, LIST } from '../comments/screen'
 import { appState, leaveApp, settle } from '../lists'
-import { link, open, PAGE, press, STORY } from '../story/screen'
+import { link, open, PAGE, press, review, STORY } from '../story/screen'
 import { at, GET, progress, PROGRESS, publish, reads, refused, saved, text, TOTAL } from './screen'
 import { LONG, long, serveReader, read, go, back, tools } from './text-screen'
 
@@ -107,6 +107,25 @@ describe('chỗ mở', () => {
     await settle(2000)
     expect(progress().at(-1)?.[0]).toBe(3)
     expect(progress().at(-1)?.[1]).toBeGreaterThan(0)
+  })
+
+  it.each<[string, string, object, string[]]>([
+    ['theo dõi', 'PUT /api/v1/me/follows/mua-ha', { following: true }, ['Theo dõi']],
+    ['chấm điểm', 'PUT /api/v1/me/reviews/mua-ha', review(1), ['Chấm điểm của bạn', '4 sao', 'Gửi đánh giá']],
+  ])('%s xong khi chương vừa mở, truyện chưa tải lại được: không coi chỗ cũ là mới', async (_, route, answer, taps) => {
+    // What the app knows. They may have read on elsewhere since.
+    serveReader({ viewer: { readChapter: 3, readOffset: 0.5, canReview: true } })
+    await open()
+    const give = hold(route)
+    for (const name of taps) await press(name)
+    hold(STORY)
+    await act(async () => router.push(at(3, '?tiep=1') as '/toi'))
+    await settle(100)
+    await act(async () => give(json(answer)))
+    await rest(1000)
+    await settle(3000)
+    expect(atTop()).toMatchObject({ words: 'Chương 3: Tên 3', y: 0 })
+    expect(progress()).toEqual([])
   })
 
   it('không gửi tiến độ trước khi về tới chỗ đã lưu, kể cả khi rời màn giữa chừng', async () => {
