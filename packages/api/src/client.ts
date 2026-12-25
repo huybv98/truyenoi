@@ -30,7 +30,12 @@ export function createApiFetch(o: ApiOptions = {}) {
     if (init?.body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json')
     let res: Response
     try { res = await fetch(`${o.baseUrl ?? ''}${path}`, { credentials: o.credentials, ...init, headers }) } catch { throw new ApiClientError(0, 'NETWORK', 'Không kết nối được máy chủ') }
-    const raw: unknown = res.status === 204 ? undefined : await res.json().catch(() => undefined)
+    const badResponse = () => new ApiClientError(res.status, 'BAD_RESPONSE', 'Phản hồi máy chủ không hợp lệ')
+    let raw: unknown
+    // A 200 without JSON, such as the sign-in page of a Wi-Fi, must not pass for the "done, nothing to say" of a 204.
+    if (res.status !== 204) {
+      try { raw = await res.json() } catch { if (res.ok) throw badResponse() }
+    }
     if (!res.ok) {
       if (res.status === 401) o.onUnauthenticated?.()
       const parsed = errorSchema.safeParse(raw)
@@ -38,7 +43,7 @@ export function createApiFetch(o: ApiOptions = {}) {
       throw new ApiClientError(res.status, 'UNKNOWN', 'Có lỗi xảy ra, vui lòng thử lại')
     }
     const out = schema.safeParse(raw)
-    if (!out.success) throw new ApiClientError(res.status, 'BAD_RESPONSE', 'Phản hồi máy chủ không hợp lệ')
+    if (!out.success) throw badResponse()
     return out.data
   }
 }

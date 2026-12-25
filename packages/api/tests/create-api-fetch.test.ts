@@ -39,3 +39,13 @@ it('mất mạng: ném NETWORK, không gọi onUnauthenticated', async () => {
   await expect(createApiFetch({ onUnauthenticated })('/api/v1/me', z.unknown())).rejects.toMatchObject({ status: 0, code: 'NETWORK' })
   expect(onUnauthenticated).not.toHaveBeenCalled()
 })
+it.each([['trang HTML của Wi-Fi', '<html>'], ['thân rỗng', '']])('200 mà không phải JSON (%s) là phản hồi hỏng, cả ở lời gọi chờ 204', async (_, body) => {
+  stub(async () => new Response(body, { status: 200 }))
+  for (const schema of [z.undefined(), z.unknown(), z.object({}).optional()]) {
+    await expect(createApiFetch()('/api/v1/me', schema, { method: 'DELETE' })).rejects.toMatchObject({ status: 200, code: 'BAD_RESPONSE' })
+  }
+})
+it('204 là xong, không đọc thân', async () => {
+  stub(async () => new Response(null, { status: 204 }))
+  expect(await createApiFetch()('/api/v1/me', z.undefined(), { method: 'DELETE' })).toBeUndefined()
+})
