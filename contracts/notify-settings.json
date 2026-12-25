@@ -4,5 +4,6 @@
     "reply"
   ],
   "emailDigest": false,
-  "emailVerified": true
+  "emailVerified": true,
+  "emailAvailable": true
 }

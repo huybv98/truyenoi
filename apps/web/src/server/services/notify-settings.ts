@@ -17,14 +17,17 @@ async function load(viewer: Me | null) {
   return { id: me.id, ...s }
 }
 
+// Mock mode sends nothing but keeps the email row, so its screen can be seen and tested.
+const emailAvailable = () => isMockMode() || serverEnv().smtp !== undefined
+
 export async function getNotifySettings(viewer: Me | null): Promise<NotifySettings> {
   const s = await load(viewer)
-  return { kinds: KINDS.filter((k) => !s.mutedKinds.includes(k)), emailDigest: s.digestAt !== null, emailVerified: s.emailVerified }
+  return { kinds: KINDS.filter((k) => !s.mutedKinds.includes(k)), emailDigest: s.digestAt !== null, emailVerified: s.emailVerified, emailAvailable: emailAvailable() }
 }
 
-// What this server can send with. Mock mode sends nothing but keeps the email row, so its screen can be seen and tested.
+// What this server can send with.
 export const notifyChannels = (): { pushKey: string | null; emailAvailable: boolean } =>
-  ({ pushKey: pushPublicKey(), emailAvailable: isMockMode() || serverEnv().smtp !== undefined })
+  ({ pushKey: pushPublicKey(), emailAvailable: emailAvailable() })
 
 export async function saveNotifySettings(viewer: Me | null, input: NotifySettingsInput): Promise<NotifySettings> {
   const { kinds, emailDigest } = input

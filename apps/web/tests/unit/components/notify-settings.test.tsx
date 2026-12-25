@@ -9,7 +9,7 @@ vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch
 const toast = vi.fn()
 vi.mock('@/components/common/Toast', () => ({ useToast: () => toast, TOAST_FAILED: 'Có lỗi' }))
 
-const initial: Settings = { kinds: ['new_chapter', 'reply', 'system'], emailDigest: false, emailVerified: true }
+const initial: Settings = { kinds: ['new_chapter', 'reply', 'system'], emailDigest: false, emailVerified: true, emailAvailable: true }
 const show = (o: Partial<Parameters<typeof NotifySettings>[0]> = {}) =>
   render(<NotifySettings userId="u1" email="an@example.com" initial={initial} pushKey="KEY" emailAvailable {...o} />)
 const pushSwitch = () => screen.queryByRole('switch', { name: /Thông báo trên thiết bị này/ })

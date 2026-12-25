@@ -1,10 +1,12 @@
 import type { Me } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
-import { getRepo } from '@/server/repo'
+import { getRepo, isMockMode } from '@/server/repo'
 import { getNotifySettings, saveNotifySettings } from '@/server/services/notify-settings'
 
 const ME: Me = { id: 'u1', name: 'Minh Anh', email: 'a@example.com', avatarUrl: null, role: 'reader', showAdult: false, readerSettings: null }
 const ALL = ['new_chapter', 'reply', 'system']
+// The mock always has the email row; the test database runs without SMTP.
+const emailAvailable = isMockMode()
 const digestAt = async () => (await getRepo().getNotifySettings('u1'))!.digestAt
 // The seed decides emailVerified; these tests need a known value.
 const verified = (emailVerified: boolean) => {
@@ -16,7 +18,7 @@ beforeEach(() => { resetMockState(); verified(true) })
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 it('mặc định nhận mọi loại, email tắt', async () => {
-  expect(await getNotifySettings(ME)).toEqual({ kinds: ALL, emailDigest: false, emailVerified: true })
+  expect(await getNotifySettings(ME)).toEqual({ kinds: ALL, emailDigest: false, emailVerified: true, emailAvailable })
 })
 it('bỏ một loại rồi bật lại, thứ tự luôn cố định', async () => {
   expect((await saveNotifySettings(ME, { kinds: ['reply'] })).kinds).toEqual(['reply'])
@@ -26,7 +28,7 @@ it('bỏ một loại rồi bật lại, thứ tự luôn cố định', async (
 })
 it('chỉ gửi emailDigest thì kinds giữ nguyên', async () => {
   await saveNotifySettings(ME, { kinds: ['reply'] })
-  expect(await saveNotifySettings(ME, { emailDigest: true })).toEqual({ kinds: ['reply'], emailDigest: true, emailVerified: true })
+  expect(await saveNotifySettings(ME, { emailDigest: true })).toEqual({ kinds: ['reply'], emailDigest: true, emailVerified: true, emailAvailable })
 })
 it('bật email khi đang bật: digestAt giữ nguyên', async () => {
   vi.useFakeTimers({ now: new Date('2026-12-22T01:00:00Z'), toFake: ['Date'] })

@@ -1,4 +1,4 @@
-import { commentPageSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, storySummarySchema } from '../src/schemas'
+import { commentPageSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, notifySettingsSchema, storySummarySchema } from '../src/schemas'
 
 const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
 const story = (id: string) => ({
@@ -40,6 +40,11 @@ it('trang thông báo: loại lạ bị bỏ, số chưa đọc giữ nguyên', 
   const page = { items: [notice('1', 'gift'), notice('2')], page: 1, pageSize: 20, total: 2, hasMore: false, unreadCount: 2 }
   expect(notificationPageSchema.parse(page)).toEqual({ ...page, items: [notice('2')] })
   expect(notificationPageSchema.safeParse({ ...page, unreadCount: undefined }).success).toBe(false)
+})
+it('cài đặt thông báo: máy chủ chưa có emailAvailable thì đọc thành không gửi được email', () => {
+  const old = { kinds: ['reply'], emailDigest: false, emailVerified: true }
+  expect(notifySettingsSchema.parse(old)).toEqual({ ...old, emailAvailable: false })
+  expect(notifySettingsSchema.parse({ ...old, emailAvailable: true })).toEqual({ ...old, emailAvailable: true })
 })
 it('trang bình luận: mục sai bị bỏ, số bình luận giữ nguyên; máy chủ chưa có trường này thì không có số', () => {
   const comment = { id: 'c1', user: { id: 'u', name: 'U', avatarUrl: null }, body: 'b', chapterN: null, likes: 0, likedByViewer: false, createdAt: '2026-12-22T00:00:00.000Z', replies: [] }

@@ -97,7 +97,8 @@ export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
-export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean } // kinds: what push and email send; the bell always shows every kind
+// kinds: what push and email send; the bell always shows every kind. emailAvailable (thêm 2026-12-26): máy chủ có gửi được thư không; false thì ẩn dòng email.
+export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean; emailAvailable: boolean }
 export interface NotifySettingsInput { kinds?: Notification['kind'][]; emailDigest?: boolean }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount covers every page, for the bell
 

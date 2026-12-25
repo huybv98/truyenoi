@@ -126,7 +126,7 @@ export interface LibraryItem { story: StorySummary; readChapter: number | null; 
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
 // Thêm 2026-12-22. kinds: các loại đang nhận qua push và email; chuông trên site luôn hiện mọi loại.
-export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean }
+export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean; emailAvailable: boolean } // emailAvailable (thêm 2026-12-26): máy chủ có cấu hình gửi thư; false hoặc không có thì giao diện ẩn dòng email
 export interface NotifySettingsInput { kinds?: Notification['kind'][]; emailDigest?: boolean } // trường không gửi giữ nguyên
 
 export interface Quota { usedBytes: number; limitBytes: number }
@@ -223,7 +223,7 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
-| GET | `/me/notify-settings` | reader | `NotifySettings` (thêm 2026-12-22) | Có |
+| GET | `/me/notify-settings` | reader | `NotifySettings` (thêm 2026-12-22; trường `emailAvailable` thêm 2026-12-26) | Có |
 | PUT | `/me/notify-settings` | reader | body `NotifySettingsInput` → `NotifySettings`. Bật `emailDigest` khi email chưa xác minh → 409 `EMAIL_UNVERIFIED` (thêm 2026-12-22) | Có |
 | PUT | `/me/push` | reader | body `{ endpoint, keys: { p256dh, auth } }` của Web Push → 204; gắn với phiên hiện tại, mỗi người giữ 10 thiết bị mới nhất. `endpoint` phải thuộc Google, Mozilla, Apple hoặc Microsoft → khác thì 400; 429 khi quá 60 lần/giờ (thêm 2026-12-22) | Có |
 | DELETE | `/me/push` | reader | body `{ endpoint }` → 204, kể cả khi không có (thêm 2026-12-22) | Có |

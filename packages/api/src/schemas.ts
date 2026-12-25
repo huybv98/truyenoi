@@ -140,7 +140,11 @@ export const notificationSchema: z.ZodType<Notification> = z.object({
 })
 export const notificationPageSchema: z.ZodType<NotificationPage, unknown> = lenientPage(notificationSchema).extend({ unreadCount: z.number() })
 const noticeKinds = z.array(noticeKind)
-export const notifySettingsSchema: z.ZodType<NotifySettings> = z.object({ kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean() })
+export const notifySettingsSchema: z.ZodType<NotifySettings, unknown> = z.object({
+  kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean(),
+  // Added 2026-12-26: a server without the field cannot say that it sends mail, so the email row stays hidden.
+  emailAvailable: z.boolean().default(false),
+})
 export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
 
 // The server posts to this address later, so only real push services pass; anything else would let a user aim our server at a
