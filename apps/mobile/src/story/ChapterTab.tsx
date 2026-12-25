@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { timeAgo } from '@truyenoi/api/format'
-import { chapterListItemSchema, lenientPage } from '@truyenoi/api/schemas'
 import { chapterHref, currentChapter } from '@truyenoi/api/story-action'
 import type { ChapterListItem, ReadMode, StoryDetail } from '@truyenoi/api/types'
 import { ArrowsDownUpIcon } from 'phosphor-react-native/src/icons/ArrowsDownUp'
@@ -8,7 +7,6 @@ import { LockIcon } from 'phosphor-react-native/src/icons/Lock'
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass'
 import { useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { api } from '@/api/client'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 import { useDebounced } from '@/explore/use-debounced'
@@ -18,11 +16,10 @@ import { FONT_SIZE, RADIUS } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
 import { Input } from '@/ui/Input'
 import { Text } from '@/ui/Text'
+import { CHAPTER_PAGE, chaptersQuery } from './chapters-query'
 import { Pager } from './Pager'
 
-const PAGE_SIZE = 50
 const MINUTE = 60_000
-const pageSchema = lenientPage(chapterListItemSchema)
 
 /** One page of chapters at a time, as many as are mounted at once. `onPage` gets how far down in here the list begins. */
 export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; mode: ReadMode; now: Date; onPage: (y: number) => void }) {
@@ -43,15 +40,7 @@ export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; m
   }
 
   const queryKey = useMemo(() => qk.chapters(slug, page, sort, q), [slug, page, sort, q])
-  const { data, dataUpdatedAt, isPlaceholderData, isFetching, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => {
-      const params = new URLSearchParams({ sort, page: String(page), pageSize: String(PAGE_SIZE), ...(q && { q }) })
-      return api(`/api/v1/stories/${encodeURIComponent(slug)}/chapters?${params}`, pageSchema, { signal })
-    },
-    placeholderData: keepPreviousData,
-    staleTime: MINUTE,
-  })
+  const { data, dataUpdatedAt, isPlaceholderData, isFetching, isError, refetch } = useQuery({ ...chaptersQuery(slug, page, sort, q), queryKey, placeholderData: keepPreviousData })
   useRefetchOnFocus(queryKey, MINUTE)
 
   const searching = typed !== ''
@@ -59,7 +48,7 @@ export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; m
   const failed = !data && isError && !loading
   // Without an answer the pages of the whole list are still known, and lead away from the one that failed.
   const total = data?.total ?? (searching ? undefined : story.chapterCount)
-  const pages = Math.max(1, Math.ceil((total ?? 0) / PAGE_SIZE))
+  const pages = Math.max(1, Math.ceil((total ?? 0) / CHAPTER_PAGE))
   const current = currentChapter(mode, story)
   const rows = (chapters: ChapterListItem[], at: Date) => <Rows chapters={chapters} slug={slug} mode={mode} current={current} now={at} />
 
