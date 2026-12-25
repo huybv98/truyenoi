@@ -68,8 +68,8 @@ it('URL ghép từ khóa, khóa giữ nguyên; truyện không bìa dùng ảnh 
   const repo = getRepo()
   const s = (await repo.findStoryBySlug('kiem-tam-van-dao'))!
   expect(s.coverKey).toBe('cover/seed-c-peaks-0.webp')
-  expect(s.coverUrl).toBe('http://localhost:9000/truyen-test/cover/seed-c-peaks-0.webp')
-  expect(s.bannerUrl).toBe('http://localhost:9000/truyen-test/cover/seed-b-peaks.webp')
+  expect(s.coverUrl).toBe(`${process.env.MEDIA_BASE_URL}/cover/seed-c-peaks-0.webp`)
+  expect(s.bannerUrl).toBe(`${process.env.MEDIA_BASE_URL}/cover/seed-b-peaks.webp`)
   expect(mediaUrl(null)).toBe('/cover-placeholder.svg')
   const ch = (await repo.findChapter('kiem-tam-id', 3))!
   expect([ch.audioKey, ch.audio!.url]).toEqual(['audio/seed-sample.mp3', mediaUrl('audio/seed-sample.mp3')])
