@@ -11,7 +11,8 @@ import { TOAST_FAILED, useToast } from '@/ui/Toast'
 const MINUTE = 60_000
 
 export type CommentSort = 'new' | 'top'
-export type ReplyTo = { id: string; rootId: string; name: string }
+/** `writers`: who wrote the comment and the root of its thread. `blockedBefore`: how many people were blocked when it was chosen. */
+export type ReplyTo = { id: string; rootId: string; name: string; writers: string[]; blockedBefore: number }
 
 /** `at` is when the page was asked for: what this person did later is newer than the page. Ages are counted from it too. */
 type Page = CommentPage & { at: number }

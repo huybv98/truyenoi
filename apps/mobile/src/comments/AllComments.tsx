@@ -1,9 +1,11 @@
+import { skipToken, useQuery } from '@tanstack/react-query'
 import type { Comment, StoryDetail } from '@truyenoi/api/types'
 import { useRouter } from 'expo-router'
 import { HeartIcon } from 'phosphor-react-native/src/icons/Heart'
 import { useMemo, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { qk } from '@/api/queries'
 import { ReviewSkeleton } from '@/story/ReviewItem'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER } from '@/theme/tokens'
@@ -16,17 +18,20 @@ import { Composer } from './Composer'
 import { ItemMenu } from './ItemMenu'
 import { useComments, useLike, type CommentSort, type ReplyTo } from './use-comments'
 
-/** `rootId` is the thread that an answer to this comment joins. */
-type Row = { comment: Comment; rootId: string; at: number }
+/** `root` is the thread that an answer to this comment joins. */
+type Row = { comment: Comment; root: Comment; at: number }
 
 /** The comments page of a story, or of its chapter `n`. Give it a new `key` for another chapter. */
 export function AllComments({ story: { slug, title, commentCount }, n, sort }: { story: StoryDetail; n: number | null; sort: CommentSort }) {
   const { c } = useTheme()
   const { bottom } = useSafeAreaInsets()
   const router = useRouter()
-  const [replyTo, setReplyTo] = useState<ReplyTo | null>(null)
+  const [chosen, setReplyTo] = useState<ReplyTo | null>(null)
+  // Over once one of the writers is blocked, on whatever screen: the answer would join a thread that is gone from here.
+  const { data: blocked = [] } = useQuery<string[]>({ queryKey: qk.justBlocked, queryFn: skipToken })
+  const replyTo = chosen?.writers.some((id) => blocked.includes(id, chosen.blockedBefore)) ? null : chosen
   const { threads, count = n === null ? commentCount : undefined, loaded, failed, hasMore, loadingMore, moreFailed, loadMore, retry } = useComments(slug, n, sort)
-  const rows = useMemo(() => threads.flatMap(({ comment: root, at }): Row[] => [root, ...root.replies].map((comment) => ({ comment, rootId: root.id, at }))), [threads])
+  const rows = useMemo(() => threads.flatMap(({ comment: root, at }): Row[] => [root, ...root.replies].map((comment) => ({ comment, root, at }))), [threads])
   return (
     // The list shrinks for the keyboard. The composer's room for the phone's own bar needs none: it goes behind the keyboard.
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={-bottom} style={styles.fill}>
@@ -37,7 +42,13 @@ export function AllComments({ story: { slug, title, commentCount }, n, sort }: {
         keyboardDismissMode="on-drag"
         data={rows}
         keyExtractor={({ comment }) => comment.id}
-        renderItem={({ item }) => <CommentRow slug={slug} row={item} onReply={setReplyTo} />}
+        renderItem={({ item }) => (
+          <CommentRow
+            slug={slug}
+            row={item}
+            onReply={({ comment, root }) => setReplyTo({ id: comment.id, rootId: root.id, name: comment.user.name, writers: [comment.user.id, root.user.id], blockedBefore: blocked.length })}
+          />
+        )}
         ListHeaderComponent={
           <View style={styles.head}>
             <Text accessibilityRole="header" style={[FONT_SIZE.xl, styles.title]}>Bình luận{count !== undefined && ` (${count})`}</Text>
@@ -74,20 +85,21 @@ export function AllComments({ story: { slug, title, commentCount }, n, sort }: {
   )
 }
 
-function CommentRow({ slug, row: { comment, rootId, at }, onReply }: { slug: string; row: Row; onReply: (to: ReplyTo) => void }) {
+function CommentRow({ slug, row, onReply }: { slug: string; row: Row; onReply: (row: Row) => void }) {
+  const { comment, root, at } = row
   const { c } = useTheme()
   const { liked, likes, toggle } = useLike(slug, comment)
   return (
     <CommentItem
       comment={comment}
       now={new Date(at)}
-      isReply={comment.id !== rootId}
+      isReply={comment.id !== root.id}
       actions={<>
         <Pressable accessibilityRole="button" accessibilityLabel={`Thích (${likes})`} accessibilityState={{ selected: liked }} onPress={toggle} style={styles.action}>
           <HeartIcon size={13} weight={liked ? 'fill' : 'regular'} color={liked ? c.ac : c.mu} />
           <Text style={[FONT_SIZE.xs, { color: liked ? c.ac : c.mu }]}>{likes}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onReply({ id: comment.id, rootId, name: comment.user.name })} style={styles.action}>
+        <Pressable accessibilityRole="button" onPress={() => onReply(row)} style={styles.action}>
           <Text style={[FONT_SIZE.xs, { color: c.mu }]}>Trả lời</Text>
         </Pressable>
         <ItemMenu target={{ kind: 'comment', id: comment.id, user: comment.user }} />

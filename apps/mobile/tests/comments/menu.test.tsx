@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import type { Comment, Review } from '@truyenoi/api/types'
 import { leaveApp, settle } from '../lists'
 import { button, FAILED, open, PAGE, press, review, REVIEWS, serve, texts } from '../story/screen'
-import { ALL, back, BAD, bodies, comment, LIST, listOf, ME, refuse, visit } from './screen'
+import { accept, ALL, back, BAD, bodies, comment, field, LIST, listOf, many, ME, refuse, SEND, sent, type, visit } from './screen'
 
 const HOME = 'GET /api/v1/home'
 const BLOCK = `PUT /api/v1/me/blocks/${BAD.id}`
@@ -192,6 +192,71 @@ describe('chặn', () => {
     await act(async () => old(listOf(COMMENTS)({ url: `http://x/?sort=${sort}` })))
     await settle(100)
     expect(bodies()).toEqual(['Lời 1', 'Lời 12', 'Lời 3'])
+  })
+
+  describe('khi đang trả lời: chặn người đó thì thôi trả lời, chữ đã gõ còn nguyên', () => {
+    const replyTo = async (body: string) => {
+      await fireEvent.press(rowOf('comment', body).getByRole('button', { name: 'Trả lời' }))
+      await type('chữ đã gõ')
+    }
+    const hint = () => screen.queryByText(/^Đang trả lời/)
+    const block = async (testID?: string, body?: string) => {
+      takeBlock()
+      await ask(testID, body)
+      await press('Chặn')
+      await settle(100)
+    }
+
+    // The last one is written by someone else, but its thread goes with its root.
+    it.each([['gốc của người đó', 'Lời 2'], ['trả lời của người đó dưới gốc của người khác', 'Lời 11'], ['trả lời của người khác dưới gốc của người đó', 'Lời 21']])('%s', async (_, body) => {
+      await start(ALL)
+      await replyTo(body)
+      expect(hint()).toBeOnTheScreen()
+      await block()
+      expect(hint()).toBeNull()
+      expect(field().props.value).toBe('chữ đã gõ')
+      // It is a comment of its own now, and stands where the person sees it.
+      on(SEND, accept('m1'))
+      await press('Gửi')
+      expect(sent()).toEqual([{ body: 'chữ đã gõ' }])
+      expect(bodies()).toEqual(['chữ đã gõ', 'Lời 1', 'Lời 12', 'Lời 3'])
+      expect(screen.getByRole('header', { name: 'Bình luận (4)' })).toBeOnTheScreen()
+    })
+
+    it('chặn từ một đánh giá ở trang truyện, khi màn bình luận nằm bên dưới', async () => {
+      await start(ALL)
+      await replyTo('Lời 2')
+      await visit(PAGE)
+      await block('review', 'Nhận xét 2')
+      await back()
+      expect(field().props.value).toBe('chữ đã gõ')
+      expect(hint()).toBeNull()
+    })
+
+    it('chặn người khác, hay đổi kiểu xếp làm mục đó nằm ở trang sau: vẫn đang trả lời', async () => {
+      await start(ALL)
+      await replyTo('Lời 1')
+      await block()
+      expect(hint()).toHaveTextContent('Đang trả lời Người 1')
+      on(LIST, listOf(many(25).map((c) => (c.id === 'c1' ? c : { ...c, likes: 5 }))))
+      await press('Nổi bật')
+      await settle(100)
+      expect(bodies()).not.toContain('Lời 1')
+      expect(hint()).toHaveTextContent('Đang trả lời Người 1')
+      on(SEND, accept('m1'))
+      await press('Gửi')
+      expect(sent()).toEqual([{ body: 'chữ đã gõ', parentId: 'c1' }])
+    })
+
+    it('đã bỏ chặn người đó thì trả lời được lại', async () => {
+      await start(ALL)
+      await block()
+      on(LIST, listOf(COMMENTS))
+      await leaveApp(61_000)
+      await settle(100)
+      await replyTo('Lời 2')
+      expect(hint()).toHaveTextContent('Đang trả lời Kiếm Khách')
+    })
   })
 
   it.each([[409, 'Bạn đã chặn tối đa 500 người'], [404, 'Không tìm thấy người dùng']])('máy chủ từ chối (%i): hiện lời của máy chủ, danh sách giữ nguyên', async (status, message) => {

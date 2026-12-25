@@ -29,6 +29,8 @@ export const qk = {
   search: (q: string) => ['search', q],
   me: ['me'],
   blocks: ['blocks'],
+  /** Whom this person has blocked since sign-in, in order (src/comments/blocks.ts). Not below `blocks`: there is nothing to load. */
+  justBlocked: ['just-blocked'],
 } as const
 
 /** One per session (src/api/auth.ts). SessionProvider gives it to the screens and mounts them anew with the next one. */

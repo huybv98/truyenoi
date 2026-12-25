@@ -11,6 +11,7 @@ export function blocksChanged(queries: QueryClient, blocked?: string): void {
   // First: an answer on its way may be older than the block, and stopping it puts back what was there when it was asked for.
   for (const queryKey of keys) void queries.cancelQueries({ queryKey })
   if (blocked !== undefined) {
+    queries.setQueryData<string[]>(qk.justBlocked, (all = []) => [...all, blocked])
     const others = <T extends { user: { id: string } }>(items: T[]) => items.filter((item) => item.user.id !== blocked)
     queries.setQueriesData<InfiniteData<CommentPage>>({ queryKey: qk.allComments }, (data) => data && {
       ...data, pages: data.pages.map((page) => ({ ...page, items: others(page.items).map((root) => ({ ...root, replies: others(root.replies) })) })),
