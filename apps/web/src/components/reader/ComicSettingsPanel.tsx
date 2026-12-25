@@ -3,7 +3,7 @@
 import { Segmented } from '@/components/common/Segmented'
 import { cn } from '@/lib/utils'
 import type { ComicSettings } from '@truyenoi/api/types'
-import { CBG } from '@truyenoi/api/reader-settings'
+import { CBG, DIRECTION_CHOICES, GAP_CHOICES, MODE_CHOICES, QUALITY_CHOICES } from '@truyenoi/api/reader-settings'
 
 const Row = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
   <div className={cn('flex items-center justify-between gap-3 py-2', className)}><span className="text-sm">{label}</span>{children}</div>
@@ -14,24 +14,20 @@ export function ComicSettingsPanel({ settings, onChange }: { settings: ComicSett
   return (
     <div>
       <Row label="Kiểu đọc">
-        <Segmented label="Kiểu đọc" value={settings.mode} onChange={(mode) => onChange({ mode })}
-          options={[{ value: 'scroll', label: 'Cuộn dọc' }, { value: 'page', label: 'Lật trang' }]} />
+        <Segmented label="Kiểu đọc" value={settings.mode} onChange={(mode) => onChange({ mode })} options={MODE_CHOICES} />
       </Row>
       {paged ? (
         <Row label="Hướng đọc">
-          <Segmented label="Hướng đọc" value={settings.direction} onChange={(direction) => onChange({ direction })}
-            options={[{ value: 'ltr', label: 'Trái → phải' }, { value: 'rtl', label: 'Phải → trái' }]} />
+          <Segmented label="Hướng đọc" value={settings.direction} onChange={(direction) => onChange({ direction })} options={DIRECTION_CHOICES} />
         </Row>
       ) : (
         // A page always fits the screen, so gap and frame width only matter when scrolling.
         <Row label="Khoảng cách">
-          <Segmented label="Khoảng cách" value={settings.gap ? 'gap' : 'tight'} onChange={(v) => onChange({ gap: v === 'gap' })}
-            options={[{ value: 'tight', label: 'Liền ảnh' }, { value: 'gap', label: 'Cách nhỏ' }]} />
+          <Segmented label="Khoảng cách" value={settings.gap ? 'gap' : 'tight'} onChange={(v) => onChange({ gap: v === 'gap' })} options={GAP_CHOICES} />
         </Row>
       )}
       <Row label="Chất lượng">
-        <Segmented label="Chất lượng" value={settings.quality} onChange={(quality) => onChange({ quality })}
-          options={[{ value: 'auto', label: 'Tự động' }, { value: 'save', label: 'Tiết kiệm' }]} />
+        <Segmented label="Chất lượng" value={settings.quality} onChange={(quality) => onChange({ quality })} options={QUALITY_CHOICES} />
       </Row>
       {!paged && (
         <Row label="Khung ảnh" className="max-md:hidden">

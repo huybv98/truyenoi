@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeShare, progressText } from '../src/reader'
+import { pageLabel, pageProgressText, pageText, placeShare, progressText } from '../src/reader'
 
 describe('luật chung của trình đọc', () => {
   it('chỗ đọc là phần 0–1 với hai chữ số, ngoài khoảng thì về đầu hoặc cuối', () => {
@@ -8,5 +8,10 @@ describe('luật chung của trình đọc', () => {
   it('chữ tiến độ như trên web', () => {
     expect(progressText(3, 8)).toBe('Chương 3/8 · 38%')
     expect(progressText(8, 8)).toBe('Chương 8/8 · 100%')
+  })
+  it('chữ của trang tranh', () => {
+    expect(pageText(2, 14)).toBe('Trang 2 / 14')
+    expect(pageProgressText(2, 14, 3, 8)).toBe('Trang 2 / 14 · Chương 3/8')
+    expect(pageLabel(3, 2)).toBe('Chương 3, trang 2')
   })
 })

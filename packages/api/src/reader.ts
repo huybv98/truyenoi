@@ -7,6 +7,8 @@ export const READ_TOO_FAST_WHY = 'Để bảo vệ truyện của tác giả kh�
 // A second tap within this time makes a double tap, which shows or hides the tools.
 export const DOUBLE_TAP_MS = 350
 export const DOUBLE_TAP_HINT = 'Chạm 2 lần để mở menu'
+// Comic page mode takes taps its own way, see page-gestures.ts.
+export const PAGE_TAP_HINT = 'Chạm hai bên để lật trang, chạm giữa để mở menu'
 
 // Where in the chapter the reader is: a 0–1 share of its height (scrolling), or the page (comic page mode).
 export interface Place { offset?: number; page?: number }
@@ -25,3 +27,12 @@ export const CHAIN_TEXT = {
 }
 
 export const progressText = (n: number, total: number): string => `Chương ${n}/${total} · ${Math.round((n / total) * 100)}%`
+
+export const pageText = (page: number, count: number): string => `Trang ${page} / ${count}`
+export const pageProgressText = (page: number, count: number, n: number, total: number): string => `${pageText(page, count)} · Chương ${n}/${total}`
+export const pageLabel = (n: number, page: number): string => `Chương ${n}, trang ${page}`
+
+// What a comic loads before it is needed; the data saver loads none of it. Page mode: the pictures of the next `pages`. Both
+// modes: the next chapter and its first `nextPages` pictures, once one of the `lastPages` of the last loaded one is open
+// (page mode) or less than `within` px below the screen (scroll mode).
+export const COMIC_AHEAD = { pages: 2, lastPages: 2, within: 800, nextPages: 3 }

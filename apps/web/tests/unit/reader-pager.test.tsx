@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComicPager, pageStep } from '@/components/reader/ComicPager'
-import { clampPan, zoomAt } from '@/components/reader/usePageGestures'
 import type { Chapter, ComicSettings } from '@truyenoi/api/types'
 import { DEFAULT_COMIC_SETTINGS } from '@truyenoi/api/reader-settings'
 
@@ -80,26 +79,6 @@ describe('ComicPager', () => {
   it('tải trước 2 trang kế tiếp', () => {
     const { container } = render(pager(ch(2, 1, 3)))
     expect([...container.querySelectorAll('img[hidden]')].map((i) => i.getAttribute('src'))).toEqual(['/c2p2.svg', '/c2p3.svg'])
-  })
-})
-
-describe('zoomAt và clampPan', () => {
-  const W = 300, H = 400
-  it('giữ điểm neo đứng yên', () => {
-    const z = zoomAt({ s: 1, x: 0, y: 0 }, 2, 100, 100, W, H)
-    expect(z).toEqual({ s: 2, x: -100, y: -100 })
-    // The content point under (100, 100) is still (100 - x) / s = 100.
-    const z2 = zoomAt(z, 3, 100, 100, W, H)
-    expect((100 - z2.x) / z2.s).toBeCloseTo(100)
-  })
-  it('kẹp trong 1–4×, về 1× thì về gốc', () => {
-    expect(zoomAt({ s: 1, x: 0, y: 0 }, 9, 0, 0, W, H).s).toBe(4)
-    const back = zoomAt({ s: 2, x: -100, y: -100 }, 0.5, 50, 50, W, H)
-    expect(back.s).toBe(1)
-    expect(Math.abs(back.x) + Math.abs(back.y)).toBe(0)
-  })
-  it('không kéo ảnh ra ngoài khung', () => {
-    expect(clampPan({ s: 2, x: 50, y: -999 }, W, H)).toEqual({ s: 2, x: 0, y: -400 })
   })
 })
 

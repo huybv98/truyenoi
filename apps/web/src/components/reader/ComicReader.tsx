@@ -11,7 +11,7 @@ import { ChapterEndNav } from './ChapterEndNav'
 import { ComicPager } from './ComicPager'
 import { ComicSettingsPanel } from './ComicSettingsPanel'
 import { CBG, COMIC_WIDTHS, type ReadResume } from '@truyenoi/api/reader-settings'
-import { CHAIN_TEXT, progressText } from '@truyenoi/api/reader'
+import { CHAIN_TEXT, pageLabel, progressText } from '@truyenoi/api/reader'
 import { useComicSettings } from './readerSettings'
 import { ReaderPanel, ReaderShell, type ToolItem } from './ReaderShell'
 import { ChapterReportForm } from './ChapterReportForm'
@@ -80,7 +80,7 @@ export function ComicReader({ slug, first, total, isLoggedIn, account, resume = 
             {c.pages.map((p, i) => (
               <div key={i} data-testid="comic-page" className={cn(settings.gap && 'mb-2')}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
-                <img src={p.url} width={p.width} height={p.height} loading="lazy" decoding="async" alt={`Chương ${c.n}, trang ${i + 1}`} className="block h-auto w-full" />
+                <img src={p.url} width={p.width} height={p.height} loading="lazy" decoding="async" alt={pageLabel(c.n, i + 1)} className="block h-auto w-full" />
               </div>
             ))}
             {!isWeb && c.nextN !== null && <div className="my-6 border-t border-current/20 pt-3 text-center text-body opacity-70">Hết chương {c.n}</div>}

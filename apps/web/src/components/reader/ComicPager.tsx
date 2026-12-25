@@ -7,7 +7,8 @@ import { apiFetch } from '@truyenoi/api/client'
 import { chapterSchema } from '@truyenoi/api/schemas'
 import type { Chapter } from '@truyenoi/api/types'
 import { cn } from '@/lib/utils'
-import { CHAIN_TEXT } from '@truyenoi/api/reader'
+import { swipeStep, tapStep } from '@truyenoi/api/page-gestures'
+import { CHAIN_TEXT, COMIC_AHEAD, pageLabel, pageProgressText, pageText } from '@truyenoi/api/reader'
 import type { ComicSettings } from '@truyenoi/api/types'
 import { ReaderShell, type ToolItem } from './ReaderShell'
 import { prefetchOnce } from './useNextPrefetch'
@@ -77,7 +78,7 @@ export function ComicPager({ slug, chapter, total, settings, shell, startPage = 
   // Same rule as scroll mode: from the second-to-last page, fetch the next chapter and prefetch its first 3 images.
   const [prefetch, setPrefetch] = useState<string[]>([])
   const [done] = useState(() => new Set<number>())
-  const near = i >= count - 2
+  const near = i >= count - COMIC_AHEAD.lastPages
   useEffect(() => {
     if (!near) return
     void prefetchOnce(done, n, nextN, settings.quality, () => apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema))
@@ -91,7 +92,7 @@ export function ComicPager({ slug, chapter, total, settings, shell, startPage = 
   )
   return (
     <ReaderShell
-      title={`Chương ${n}: ${chapter.title}`} progressText={`Trang ${i + 1} / ${count} · Chương ${n}/${total}`} footer={footer} {...shell}
+      title={`Chương ${n}: ${chapter.title}`} progressText={pageProgressText(i + 1, count, n, total)} footer={footer} {...shell}
     >
       {(toggleBars) => (
         <div className="relative h-full overflow-hidden">
@@ -100,15 +101,15 @@ export function ComicPager({ slug, chapter, total, settings, shell, startPage = 
             {page && (
               // eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule
               <img
-                src={page.url} width={page.width} height={page.height} decoding="async" draggable={false} alt={`Chương ${n}, trang ${i + 1}`}
+                src={page.url} width={page.width} height={page.height} decoding="async" draggable={false} alt={pageLabel(n, i + 1)}
                 className={cn('h-full w-full object-contain', step !== 0 && 'motion-safe:animate-in motion-safe:fade-in-0', step !== 0 && (fromRight ? 'motion-safe:slide-in-from-right-8' : 'motion-safe:slide-in-from-left-8'))}
               />
             )}
           </Stage>
           {/* Warm the cache for the next two pages; hidden images still load, unlike lazy ones. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized by project rule */}
-          {pages.slice(i + 1, i + 3).map((p, k) => <img key={`${i + 1 + k}-${p.url}`} src={p.url} alt="" hidden />)}
-          <p className="sr-only" aria-live="polite">Trang {i + 1} / {count}</p>
+          {pages.slice(i + 1, i + 1 + COMIC_AHEAD.pages).map((p, k) => <img key={`${i + 1 + k}-${p.url}`} src={p.url} alt="" hidden />)}
+          <p className="sr-only" aria-live="polite">{pageText(i + 1, count)}</p>
           <button type="button" onClick={() => go(-1)} className={cn(srBtn, rtl ? 'focus:right-2' : 'focus:left-2')}>Trang trước</button>
           <button type="button" onClick={() => go(1)} className={cn(srBtn, rtl ? 'focus:left-2' : 'focus:right-2')}>Trang sau</button>
           {end && (
@@ -123,10 +124,8 @@ export function ComicPager({ slug, chapter, total, settings, shell, startPage = 
 // Keyed by page index, so whatever a page did to the stage (zoom, a pending tap) ends when the page changes.
 function Stage({ rtl, go, onMenu, children }: { rtl: boolean; go: (d: Step) => void; onMenu: () => void; children: ReactNode }) {
   const { ref, zoom, ...handlers } = usePageGestures({
-    // Thirds: the outer ones turn pages, the middle one toggles the bars.
-    tap: (f) => { if (f < 1 / 3) go(rtl ? 1 : -1); else if (f > 2 / 3) go(rtl ? -1 : 1); else onMenu() },
-    // A finger moving left pulls in the page on the right: the next one left-to-right, the previous one right-to-left.
-    swipe: (dx) => go((dx < 0) !== rtl ? 1 : -1),
+    tap: (f) => { const d = tapStep(f, rtl); if (d) go(d); else onMenu() },
+    swipe: (dx) => go(swipeStep(dx, rtl)),
   })
   // touch-action: none only here, so scroll mode keeps the browser's own pinch zoom.
   return (

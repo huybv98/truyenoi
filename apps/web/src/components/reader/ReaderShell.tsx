@@ -4,7 +4,7 @@ import { CaretLeft } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { Dialog } from 'radix-ui'
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { DOUBLE_TAP_HINT } from '@truyenoi/api/reader'
+import { DOUBLE_TAP_HINT, PAGE_TAP_HINT } from '@truyenoi/api/reader'
 import { safeGet, safeSet } from '@/lib/storage'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -94,7 +94,7 @@ export function ReaderShell({ title, progressText, backHref, tools, panels, bg, 
         </footer>
       )}
       {hint && !bars && !isWeb && (
-        <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs whitespace-nowrap text-white">{paged ? 'Chạm hai bên để lật trang, chạm giữa để mở menu' : DOUBLE_TAP_HINT}</div>
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs whitespace-nowrap text-white">{paged ? PAGE_TAP_HINT : DOUBLE_TAP_HINT}</div>
       )}
       {panels}
     </div>

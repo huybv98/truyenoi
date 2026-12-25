@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '@truyenoi/api/client'
+import { COMIC_AHEAD } from '@truyenoi/api/reader'
 import { chapterSchema } from '@truyenoi/api/schemas'
 import type { Chapter } from '@truyenoi/api/types'
 
@@ -17,7 +18,7 @@ export async function prefetchOnce(done: Set<number>, n: number, nextN: number |
   done.add(n)
   try {
     const next = await load()
-    return next.kind === 'comic' ? next.pages.slice(0, 3).map((p) => p.url) : []
+    return next.kind === 'comic' ? next.pages.slice(0, COMIC_AHEAD.nextPages).map((p) => p.url) : []
   } catch { done.delete(n); return null }
 }
 
@@ -44,8 +45,8 @@ export function useNextPrefetch(slug: string, chapters: Chapter[], quality: 'aut
       const load = async () => chaptersRef.current.find((c) => c.n === nextN) ?? await apiFetch(`/api/v1/stories/${slug}/chapters/${nextN}`, chapterSchema)
       const found = await prefetchOnce(done, last.n, nextN, quality, load)
       if (found) { setState((s) => (s.slug === slug ? { ...s, urls: mergeUrls(s.urls, found) } : s)); io.disconnect() }
-    }, { root: rootEl, rootMargin: '0px 0px 800px 0px' })
-    Array.from(imgs).slice(-2).forEach((el) => io.observe(el))
+    }, { root: rootEl, rootMargin: `0px 0px ${COMIC_AHEAD.within}px 0px` })
+    Array.from(imgs).slice(-COMIC_AHEAD.lastPages).forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [slug, last, quality, done])
 

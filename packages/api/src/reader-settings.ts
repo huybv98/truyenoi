@@ -52,6 +52,11 @@ export const CBG: Record<ComicSettings['bg'], { bg: string; fg: string; name: st
 }
 export const COMIC_WIDTHS: Record<ComicSettings['width'], string> = { sm: '600px', md: '760px', lg: '960px' }
 
+export const MODE_CHOICES: { value: ComicSettings['mode']; label: string }[] = [{ value: 'scroll', label: 'Cuộn dọc' }, { value: 'page', label: 'Lật trang' }]
+export const DIRECTION_CHOICES: { value: ComicSettings['direction']; label: string }[] = [{ value: 'ltr', label: 'Trái → phải' }, { value: 'rtl', label: 'Phải → trái' }]
+export const GAP_CHOICES: { value: 'tight' | 'gap'; label: string }[] = [{ value: 'tight', label: 'Liền ảnh' }, { value: 'gap', label: 'Cách nhỏ' }]
+export const QUALITY_CHOICES: { value: ComicSettings['quality']; label: string }[] = [{ value: 'auto', label: 'Tự động' }, { value: 'save', label: 'Tiết kiệm' }]
+
 export function toComicSettings(o: unknown): ComicSettings {
   const d = DEFAULT_COMIC_SETTINGS
   const r = fields(o)

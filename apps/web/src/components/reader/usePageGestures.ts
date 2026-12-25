@@ -1,31 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-
-const SWIPE_PX = 50
-const TAP_SLOP_PX = 10
-// A second tap within this window (and this close) is a double tap; a single tap waits this long before it counts.
-const DOUBLE_TAP_MS = 250
-const DOUBLE_TAP_PX = 40
-export const MAX_ZOOM = 4
-
-// The stage content is drawn with transform: translate(x, y) scale(s), origin at the top left.
-export interface Zoom { s: number; x: number; y: number }
-const NO_ZOOM: Zoom = { s: 1, x: 0, y: 0 }
-
-// Keeps the scaled content covering the stage, so it cannot be dragged off screen.
-export function clampPan(z: Zoom, w: number, h: number): Zoom {
-  return { s: z.s, x: Math.min(0, Math.max(w * (1 - z.s), z.x)), y: Math.min(0, Math.max(h * (1 - z.s), z.y)) }
-}
-
-// Scales to `scale` (1..MAX_ZOOM) keeping the content point under (px, py) where it is on screen.
-export function zoomAt(z: Zoom, scale: number, px: number, py: number, w: number, h: number): Zoom {
-  const s = Math.min(MAX_ZOOM, Math.max(1, scale))
-  const k = s / z.s
-  return clampPan({ s, x: px - (px - z.x) * k, y: py - (py - z.y) * k }, w, h)
-}
-
-type Pt = { x: number; y: number }
-const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
-const mid = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+import { NO_ZOOM, ZOOM_TAP_MS, ZOOM_TAP_PX, clampPan, dist, lift, mid, pinchTo, zoomAt, zoomByTap, type Pt, type Zoom } from '@truyenoi/api/page-gestures'
 
 // Taps report where they landed (0..1 across the stage) and swipes their horizontal distance; the pager decides what they mean.
 // Pointer Events cover touch, pen and mouse, so a mouse drag on the web turns pages like a swipe.
@@ -82,14 +56,9 @@ export function usePageGestures(on: { tap(fraction: number): void; swipe(dx: num
       pts.current.set(e.pointerId, p)
       const [a, b] = [...pts.current.values()]
       if (b && cur.pinch) {
-        const { d, s, m } = cur.pinch
-        const nm = mid(a, b)
-        cur.pinch = { d, s, m: nm }
-        // Scale about the fingers' midpoint, and follow the midpoint as it moves.
-        setZoom((z) => {
-          const n = zoomAt(z, (s * dist(a, b)) / d, nm.x, nm.y, w, h)
-          return clampPan({ s: n.s, x: n.x + nm.x - m.x, y: n.y + nm.y - m.y }, w, h)
-        })
+        const from = cur.pinch
+        cur.pinch = { ...from, m: mid(a, b) }
+        setZoom((z) => pinchTo(z, from, a, b, w, h))
       } else if (!b && zoom.s > 1) {
         setZoom((z) => clampPan({ ...z, x: z.x + p.x - prev.x, y: z.y + p.y - prev.y }, w, h))
       }
@@ -105,22 +74,20 @@ export function usePageGestures(on: { tap(fraction: number): void; swipe(dx: num
       g.current = null
       if (cur.multi) return
       const { p, w, h } = local(e)
-      const dx = p.x - cur.start.x, dy = p.y - cur.start.y
-      if (Math.hypot(dx, dy) >= TAP_SLOP_PX) {
-        if (zoom.s === 1 && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) on.swipe(dx)
-        return
-      }
+      const did = lift(cur.start, p, zoom.s)
+      if (did === 'swipe') on.swipe(p.x - cur.start.x)
+      if (did !== 'tap') return
       const now = Date.now()
       const lt = lastTap.current
-      if (lt && now - lt.t < DOUBLE_TAP_MS && dist(lt.p, p) < DOUBLE_TAP_PX) {
+      if (lt && now - lt.t < ZOOM_TAP_MS && dist(lt.p, p) < ZOOM_TAP_PX) {
         clearTimeout(timer.current)
         lastTap.current = null
-        setZoom((z) => (z.s > 1 ? NO_ZOOM : zoomAt(z, 2, p.x, p.y, w, h)))
+        setZoom((z) => zoomByTap(z, p, w, h))
         return
       }
       lastTap.current = { t: now, p }
       const f = p.x / w
-      timer.current = setTimeout(() => on.tap(f), DOUBLE_TAP_MS)
+      timer.current = setTimeout(() => on.tap(f), ZOOM_TAP_MS)
     },
     onPointerCancel(e: PointerEvent<HTMLElement>) {
       pts.current.delete(e.pointerId)
