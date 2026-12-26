@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { StatusBar } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
+import { usePushSync } from '@/push/register'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
 // Also for their sign-out: the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
 import { deleteChosenPictures } from '@/me/pictures'
@@ -35,6 +36,7 @@ function Screens() {
   const { c, dark } = useTheme()
   const { status, refresh } = useSession()
   const reduced = useReducedMotion()
+  usePushSync()
   useEffect(() => {
     if (status === 'loading') return
     SplashScreen.hide()

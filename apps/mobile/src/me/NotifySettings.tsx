@@ -7,6 +7,7 @@ import { api, sessionOver } from '@/api/client'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 import { openHref } from '@/nav/href'
+import { PushSwitch } from '@/push/PushSwitch'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
 import { Button } from '@/ui/Button'
@@ -15,13 +16,14 @@ import { Skeleton } from '@/ui/Skeleton'
 import { Text } from '@/ui/Text'
 import { useToast } from '@/ui/Toast'
 import { Panel } from './Panel'
+import { SwitchRow } from './SwitchRow'
 
 const PATH = '/api/v1/me/notify-settings'
 const MINUTE = 60_000
 
 /**
- * What the account receives by push on the web and by email. This phone gets no push, so the web's switch for that is not
- * here. Every control moves only once the change has been saved, so a failure never shows the wrong state.
+ * Whether this phone gets notices, and what the account receives there, by push on the web and by email. Every control moves
+ * only once the change has been saved, so a failure never shows the wrong state.
  */
 export function NotifySettings({ email }: { email: string }) {
   const { c } = useTheme()
@@ -51,20 +53,19 @@ export function NotifySettings({ email }: { email: string }) {
       </Panel>
     )
   }
-  const { kinds, emailDigest, emailVerified, emailAvailable } = settings
+  const { kinds, emailDigest, emailVerified, emailAvailable, appPushAvailable } = settings
   const mailOff = busy || !(emailVerified || emailDigest)
   return (
     <Panel title="Thông báo">
+      {appPushAvailable && <PushSwitch />}
       {emailAvailable && (
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: emailDigest, disabled: mailOff }} disabled={mailOff} onPress={() => save({ emailDigest: !emailDigest })} style={styles.row}>
-          <View style={styles.words}>
-            <Text>Email tóm tắt mỗi ngày</Text>
-            <Text style={[FONT_SIZE.xs, { color: c.mu }]}>
-              {emailVerified ? `Gửi tới ${email} khi có thông báo chưa đọc.` : 'Email chưa được xác minh. Đặt lại mật khẩu qua email một lần để xác minh.'}
-            </Text>
-          </View>
-          <Track on={emailDigest} disabled={mailOff} />
-        </Pressable>
+        <SwitchRow
+          title="Email tóm tắt mỗi ngày"
+          hint={emailVerified ? `Gửi tới ${email} khi có thông báo chưa đọc.` : 'Email chưa được xác minh. Đặt lại mật khẩu qua email một lần để xác minh.'}
+          on={emailDigest}
+          disabled={mailOff}
+          onPress={() => save({ emailDigest: !emailDigest })}
+        />
       )}
       {emailAvailable && !emailVerified && (
         <Pressable accessibilityRole="link" onPress={() => openHref('/quen-mat-khau')} style={styles.link}>
@@ -94,25 +95,9 @@ export function NotifySettings({ email }: { email: string }) {
   )
 }
 
-/** The web's switch; the row around it is what is pressed. */
-function Track({ on, disabled }: { on: boolean; disabled: boolean }) {
-  const { c, dark } = useTheme()
-  const thumb = !dark ? c.bg : on ? c['primary-foreground'] : c.fg
-  return (
-    <View style={[styles.track, { backgroundColor: on ? c.acb : c.bd, alignItems: on ? 'flex-end' : 'flex-start' }, disabled && styles.off]}>
-      <View style={[styles.thumb, { backgroundColor: thumb }]} />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   failed: { alignItems: 'flex-start', gap: 8, marginTop: 8 },
   bone: { height: 72, marginTop: 8 },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, paddingVertical: 4 },
-  words: { flex: 1, gap: 2 },
-  track: { width: 32, height: 18, justifyContent: 'center', padding: 1, borderRadius: 9 },
-  thumb: { width: 16, height: 16, borderRadius: 8 },
-  off: { opacity: 0.5 },
   link: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   linkText: { fontWeight: 600 },
   // At least 8: the accent room of Text would take taps from what is above.

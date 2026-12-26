@@ -3,11 +3,13 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { ListenProvider } from '@/listen/ListenProvider'
 import { MiniPlayer } from '@/listen/MiniPlayer'
 import { RoomProvider, Screen } from '@/listen/room'
+import { usePushOpen } from '@/push/use-push-open'
 
 export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen'
 
 /** Everything that needs a signed-in person. It is unmounted when their session ends, so nothing in it can outlive them. */
 export default function AppLayout() {
+  usePushOpen()
   return (
     <ListenProvider>
       <RoomProvider>

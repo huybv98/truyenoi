@@ -35,3 +35,14 @@ it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
   // This is what makes the plugin block the camera.
   expect(plugins).toContainEqual(['expo-image-picker', expect.objectContaining({ cameraPermission: false })])
 })
+
+it('google-services.json có cạnh app.config.ts thì vào bản build, thiếu thì bản build vẫn làm được', () => {
+  const read = (hasFile: boolean) => {
+    jest.doMock('node:fs', () => ({ ...jest.requireActual<object>('node:fs'), existsSync: (path: string) => hasFile && path.replaceAll('\\', '/').endsWith('/apps/mobile/google-services.json') }))
+    try { return (load('../app.config', { NODE_ENV: 'development' }) as { default: ExpoConfig }).default } finally { jest.dontMock('node:fs') }
+  }
+  expect(read(true).android?.googleServicesFile).toBe('./google-services.json')
+  expect(read(false).android?.googleServicesFile).toBeUndefined()
+  // Every message names this channel; Android shows nothing for one that does not exist.
+  expect(read(true).plugins).toContainEqual(['expo-notifications', expect.objectContaining({ defaultChannel: 'default' })])
+})

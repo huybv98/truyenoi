@@ -67,6 +67,8 @@ function settings(host, store) {
   return {
     ...process.env,
     ...Object.fromEntries([...names].map(([, name]) => [name, ''])),
+    // The one exception, and only from the shell that starts this program: with it the phone gets push.
+    EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN ?? '',
     MOCK: '0',
     SITE_URL: `http://${host}:${WEB_PORT}`,
     DATABASE_URL,
@@ -171,9 +173,11 @@ async function stop() {
   const answering = await Promise.all(ownAddresses().map((host) => listens(host)))
   if (answering.includes(true)) {
     fail(`Kho tệp đã dừng, nhưng cổng ${WEB_PORT} vẫn có chương trình trả lời, có thể là web của server thử còn sót. Tắt nó trong PowerShell:
-  Stop-Process -Id (Get-NetTCPConnection -LocalPort ${WEB_PORT} -State Listen).OwningProcess`)
+  Stop-Process -Id (Get-NetTCPConnection -LocalPort ${WEB_PORT} -State Listen).OwningProcess
+${openPostgres()}`)
   }
-  console.log(`Đã dừng server thử. ${POSTGRES} vẫn chạy, vì phần web của dự án cũng dùng nó.${openPostgres()}`)
+  const kept = docker('inspect', '-f', '{{.State.Running}}', POSTGRES).out === 'true'
+  console.log(`Đã dừng server thử.${kept ? ` ${POSTGRES} vẫn chạy, vì phần web của dự án cũng dùng nó.` : ''}${openPostgres()}`)
 }
 
 const commands = { start, reset, stop }

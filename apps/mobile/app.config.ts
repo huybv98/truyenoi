@@ -1,5 +1,12 @@
+// @ts-expect-error Node runs this file, but the types of Node are not installed: the app itself has nothing of it.
+import { existsSync } from 'node:fs'
 import type { ExpoConfig } from 'expo/config'
 import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins'
+
+declare const __dirname: string
+
+/** The ID on the project's page at expo.dev, not a secret. Without it the app cannot get push (README.md of the repo, deploy step 13). */
+const EAS_PROJECT_ID: string | undefined = undefined
 
 // Expo sets NODE_ENV to production when it bundles a release. Without this check that app would call localhost.
 if (process.env.NODE_ENV === 'production' && !process.env.EXPO_PUBLIC_API_URL) {
@@ -37,8 +44,11 @@ const config: ExpoConfig = {
     // The first comes with expo-image-picker, for videos; the second with Expo's template, for the menu of a development build.
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
     adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: BRAND },
+    // From the owner's Firebase project and not in git. A build without it works, only without push.
+    googleServicesFile: existsSync(`${__dirname}/google-services.json`) ? './google-services.json' : undefined,
   },
   ios: { bundleIdentifier: 'com.truyenoi.app' },
+  extra: { eas: { projectId: EAS_PROJECT_ID } },
   plugins: [
     // Without this a release build lists every screen at /_sitemap.
     ['expo-router', { sitemap: false }],
@@ -51,6 +61,8 @@ const config: ExpoConfig = {
     ['expo-audio', { enableBackgroundPlayback: true, recordAudioAndroid: false, microphonePermission: false }],
     // It shows the phone's own picker, which gives the app only the chosen picture: nothing is ever asked.
     ['expo-image-picker', { photosPermission: false, cameraPermission: false, microphonePermission: false }],
+    // The channel is the one the server names in every message (apps/web/src/server/expo-push.ts); src/push/register.ts makes it.
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: BRAND, defaultChannel: 'default' }],
     ['expo-splash-screen', { image: './assets/icon.png', imageWidth: 200, backgroundColor: BRAND }],
   ],
   experiments: { reactCompiler: true },

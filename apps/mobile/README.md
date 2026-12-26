@@ -67,7 +67,7 @@ Không cần cáp USB. Điện thoại và máy tính phải ở cùng một m�
 
 ### Server thử
 
-`scripts/test-server.mjs` chạy web ở chế độ production tại địa chỉ Wi-Fi của máy tính, cổng 3200, với cơ sở dữ liệu `truyen_app` và kho ảnh, audio riêng (cổng 9010). Nó không đụng cơ sở dữ liệu `truyen`, không dùng khóa nào trong `apps/web/.env`, và mọi dịch vụ ngoài (email, Google, thông báo đẩy, Sentry) đều tắt. Các lệnh gõ được trong PowerShell, ở gốc repo, sau khi đã mở Docker Desktop:
+`scripts/test-server.mjs` chạy web ở chế độ production tại địa chỉ Wi-Fi của máy tính, cổng 3200, với cơ sở dữ liệu `truyen_app` và kho ảnh, audio riêng (cổng 9010). Nó không đụng cơ sở dữ liệu `truyen`, không dùng khóa nào trong `apps/web/.env`, và mọi dịch vụ ngoài (email, Google, Sentry) đều tắt. Thông báo đẩy cũng tắt, trừ khi bật như ở mục dưới. Các lệnh gõ được trong PowerShell, ở gốc repo, sau khi đã mở Docker Desktop:
 
 | Lệnh | Việc |
 | --- | --- |
@@ -82,6 +82,23 @@ Máy tính có nhiều mạng (ví dụ VPN) mà lệnh chọn nhầm thì ghi �
 Postgres chỉ mở trên máy tính này (`127.0.0.1` trong `docker-compose.yml`). Container tạo trước ngày 2026-12-26 vẫn mở cổng 5434 cho cả mạng Wi-Fi, với mật khẩu nằm sẵn trong repo, cho tới khi chạy một lần `docker compose up -d postgres`. Lệnh đó tạo lại container và giữ nguyên dữ liệu. Khi cổng còn mở, `start` và `stop` sẽ nhắc.
 
 Email không được gửi đi: nội dung thư, gồm cả liên kết đặt lại mật khẩu, hiện trong cửa sổ đang chạy server.
+
+### Thông báo đẩy
+
+Cần làm xong bước 13, mục "Việc của chủ dự án lúc deploy" trong `README.md` gốc: dự án Firebase, project Expo và mã truy cập. Rồi:
+
+1. Điền mã dự án vào `EAS_PROJECT_ID` ở đầu `app.config.ts`, đặt `google-services.json` cạnh tệp đó.
+2. Build lại APK như ở mục dưới, từ `prebuild --clean`: cả hai thứ trên chỉ vào app lúc đó.
+3. Bật server thử với mã truy cập, lấy từ đúng cửa sổ đang gõ lệnh. Server không bao giờ đọc nó từ `apps/web/.env`.
+
+   ```powershell
+   $env:EXPO_ACCESS_TOKEN = 'mã truy cập'
+   node apps/mobile/scripts/test-server.mjs start
+   ```
+
+Từ lúc đó, chữ và đường dẫn của mỗi thông báo cho người đã bật công tắc đi qua máy chủ của Expo và Google. Danh sách để thử: Phần D của `docs/kiem-tra-app-android.md`.
+
+Thiếu một trong hai thứ ở bước 1 thì build và app vẫn chạy như thường, chỉ có dòng "Bản app này chưa nhận được thông báo đẩy." ở màn Tôi. Thiếu mã truy cập thì màn Tôi không có dòng nào về việc này.
 
 ### Bản APK
 
@@ -136,6 +153,7 @@ CI chạy `lint`, `typecheck`, `test` và `export`. `pnpm build` và `pnpm e2e` 
 | `app/(app)/` | Mọi màn cần đăng nhập; cả nhóm bị gỡ khi phiên kết thúc |
 | `src/api/` | Phiên đăng nhập, gọi API, bộ nhớ đệm React Query |
 | `src/nav/` | Thanh trên, thanh tab, và `href.ts`: đường dẫn nào mở màn của app, đường dẫn nào mở web |
+| `src/push/` | Thông báo đẩy: đăng ký máy, công tắc, mở màn khi chạm |
 | `src/home/`, `explore/`, `story/`, `comments/`, `reader/`, `listen/`, `me/` | Từng phần của app |
 | `src/ui/`, `src/theme/` | Nút, ô nhập, tờ trượt, chữ; màu và cỡ |
 | `tests/` | Test, với một server giả đứng sau `fetch` (`tests/server.ts`) |
@@ -150,6 +168,8 @@ Kiểu dữ liệu, schema và những luật giống web nằm ở `packages/ap
 - **Không có công tắc 18+.** Truyện 18+ chỉ mở khi tài khoản đã bật mục đó trên web. App chỉ nói đúng một câu về việc này, ở màn chặn của truyện, kèm nút "Quay lại".
 - **Không có giá, không có chữ nào về mua hay trả tiền.** Chương khóa chỉ hiện ổ khóa. App không bán gì và không chỉ chỗ trả tiền, theo quy định của hai kho ứng dụng.
 - **Chưa có đăng nhập Google.** Server đang tắt cách đăng nhập đó cho app, lý do ở `README.md` gốc, mục "Việc khi bắt đầu app di động (P3)".
+- **Công tắc thông báo đẩy nhớ ai đã bật nó trên máy này**, qua cả đăng xuất. Người đó vào lại thì không phải bật lại; người khác vào thì công tắc tắt, và máy bỏ đăng ký của người trước. Máy chỉ giữ mã số của người đó và mã nhận thông báo, không giữ tên.
+- **App đang mở thì thông báo đẩy không hiện lên và không kêu**, chỉ có số trên chuông tăng.
 - **Mỗi lần gọi `GET` một chương là một lượt đọc.** Vì vậy app chỉ gọi một lần cho mỗi chương trong một lần đọc, và không tự gọi lại khi lỗi.
 - **Mở màn nghe:** web tính một lượt đọc, app không tính. Chủ dự án đã được hỏi nên theo bên nào và chưa trả lời, nên hai bên giữ nguyên.
 - **Chương audio kế tiếp được lấy ngay khi chương này bắt đầu phát.** Nút "tiếp" trên màn hình khóa chỉ chạy khi máy đã có sẵn bài sau.
@@ -218,7 +238,9 @@ So với giao diện điện thoại của web. Đây là những khác biệt �
 - Tủ truyện kéo xuống để tải lại được. Thông báo thì không, vì nó tải lại mỗi lần mở màn.
 - Thông báo tải từng 20 tin khi cuộn. Thẻ không có bóng đổ.
 - Tôi có thêm "Người đã chặn" và số phiên bản.
-- Cài đặt thông báo không có mục đẩy cho thiết bị này, vì app chưa nhận thông báo đẩy. Phần "Nhận về" luôn hiện; web ẩn cả mục khi server không có thông báo đẩy lẫn email. App không biết server có thông báo đẩy không, và lựa chọn này cũng áp dụng cho thông báo đẩy trên web của cùng người đó.
+- Phần "Nhận về" trong cài đặt thông báo luôn hiện; web ẩn cả mục khi server không có thông báo đẩy lẫn email. App không biết server có thông báo đẩy tới trình duyệt không, và lựa chọn này cũng áp dụng cho trình duyệt của cùng người đó.
+- Khi thông báo bị chặn, dòng "Thông báo trên thiết bị này" có nút mở cài đặt của điện thoại. Trình duyệt không cho web làm việc đó.
+- Không tắt được thông báo đẩy ở server thì công tắc vẫn bật và có thông báo lỗi. Web tắt luôn ở phía trình duyệt.
 - Xóa tài khoản là một màn riêng thay cho hộp thoại, và chờ biết số truyện sẽ mất rồi mới cho xóa.
 
 ## Đã biết

@@ -171,6 +171,8 @@ const pushToken = z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,64}\]$/, 'MÃ
 export const pushTokenSchema = z.object({ token: pushToken })
 export const pushDeviceSchema = z.object({ token: pushToken, platform: z.enum(['android', 'ios']) })
 export type PushDeviceInput = z.infer<typeof pushDeviceSchema>
+// What a push to the app carries besides its text: the notification's id and the page it leads to.
+export const pushDataSchema = z.object({ id: z.string(), href: z.string() })
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
   // Added later: a server without the field has no mutes to show.

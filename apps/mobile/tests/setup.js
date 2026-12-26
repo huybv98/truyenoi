@@ -41,3 +41,6 @@ jest.mock('expo-audio', () => require('./listen/native-audio').expoAudio)
 jest.mock('expo-image-picker', () => require('./me/native-pictures').imagePicker)
 jest.mock('expo-image-manipulator', () => require('./me/native-pictures').imageManipulator)
 jest.mock('expo-file-system', () => require('./me/native-pictures').fileSystem)
+
+// The phone's notifications: tests/push/native-notifications.ts.
+jest.mock('expo-notifications', () => require('./push/native-notifications').expoNotifications)

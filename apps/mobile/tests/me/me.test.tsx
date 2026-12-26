@@ -151,7 +151,7 @@ describe('cài đặt thông báo', () => {
     expect(checked()).toEqual([false, true, true])
   })
 
-  it('máy chủ không gửi được email: không có dòng email, vẫn có Nhận về; không bao giờ có dòng thông báo trên máy', async () => {
+  it('máy chủ không gửi được email: không có dòng email, vẫn có Nhận về; không gửi được cho app: không có dòng thông báo trên máy', async () => {
     have({ emailAvailable: false, emailVerified: false })
     await open('/toi')
     expect(screen.queryByText(/Email/)).toBeNull()

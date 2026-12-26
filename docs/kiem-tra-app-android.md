@@ -25,7 +25,7 @@ App lấy truyện từ máy tính của bạn, nên máy tính phải chạy tr
 
 6. Đợi khoảng một đến ba phút, đến khi có dòng **"Server thử đang chạy ở: http://…:3200"**. Giữ cửa sổ này mở.
 
-Nếu dưới đó có dòng **CHÚ Ý** nói cơ sở dữ liệu đang mở cho mạng Wi-Fi: chạy một lần lệnh ghi ngay trong dòng ấy, ở một cửa sổ lệnh khác, lúc không làm việc với phần web. Dữ liệu giữ nguyên, và từ đó dòng này không hiện nữa.
+Nếu dưới đó có dòng **CHÚ Ý** nói cơ sở dữ liệu đang mở cho mạng Wi-Fi: chạy một lần lệnh ghi ở dòng ngay bên dưới, bắt đầu bằng `docker compose`, ở một cửa sổ lệnh khác, lúc không làm việc với phần web. Dữ liệu giữ nguyên, và từ đó dòng này không hiện nữa.
 
 ### 2. Xem máy chủ đã chạy chưa
 
@@ -58,7 +58,7 @@ Mật khẩu của mọi tài khoản mẫu là `matkhau-dev`.
 | Hải Tặc Biển Sương | Truyện tranh, 88 chương |
 | Đêm Trắng Sài Gòn | Truyện 18+ |
 
-Mở truyện từ mục **Truyện audio** (tab đó, hàng "Truyện audio mới" ở trang chủ, hoặc danh sách đang lọc Audio) thì vào chế độ Nghe, nút chính ghi "Nghe tiếp chương…". Mở từ chỗ khác thì là chế độ Đọc, nút ghi "Đọc tiếp chương…". Web cũng vậy.
+Mở truyện từ mục **Truyện audio** (tab đó, hàng "Truyện audio mới" ở trang chủ, hoặc danh sách đang lọc Audio) thì vào chế độ Nghe, nút chính ghi "Nghe tiếp chương…". Mở từ chỗ khác thì là chế độ Đọc, nút ghi "Đọc tiếp chương…". Truyện chưa nghe hay chưa đọc lần nào theo chế độ đó thì nút ghi "Nghe từ đầu" hoặc "Đọc từ đầu". Web cũng vậy.
 
 Muốn đưa dữ liệu về như ban đầu: mở thêm một cửa sổ lệnh như ở bước 1 và chạy `node apps/mobile/scripts/test-server.mjs reset`. Sau đó mọi người phải đăng nhập lại.
 
@@ -99,7 +99,7 @@ Ghi chú:
 
 Audio mẫu chỉ là một tiếng "tút" kéo dài, mỗi chương 1 phút. Một số chương không có audio, nên số chương nhảy cách (305, 306, 308…) là đúng.
 
-- [ ] Vào tab **Truyện audio**. Kiếm Tâm Vấn Đạo nằm ngay đầu danh sách. Mở nó, bấm **Nghe tiếp chương 305**, rồi bấm nút phát. Nghe thấy tiếng, thanh thời gian chạy.
+- [ ] Vào tab **Truyện audio**. Kiếm Tâm Vấn Đạo đứng thứ hai trong danh sách, sau Huyết Kiếm Ca. Mở nó, bấm **Nghe tiếp chương 305**, rồi bấm nút phát. Nghe thấy tiếng, thanh thời gian chạy.
 - [ ] Khóa màn hình, để yên **30 phút**. Tiếng không dừng, chương nào hết thì sang chương sau.
 - [ ] Mở app lại. App hiện đúng chương đang phát.
 - [ ] Mở trang web trên trình duyệt của điện thoại, vào mục **Truyện audio**, mở Kiếm Tâm Vấn Đạo. Nút ghi "Nghe tiếp chương" với đúng chương vừa nghe. Nếu trang đã mở từ trước thì tải lại trang.
@@ -333,9 +333,86 @@ Ghi chú:
 
 ---
 
-## Phần D. Phần được thêm sau
+## Phần D. Thông báo đẩy
 
-Thông báo đẩy và những phần làm sau sẽ được ghi ở đây, thành mục D1, D2… Hiện chưa có mục nào.
+**Phần này chỉ thử được khi có đủ hai thứ.** Cách làm nằm ở bước 13, mục "Việc của chủ dự án lúc deploy" trong `README.md` của dự án.
+
+1. Bản cài được làm **sau khi** có dự án Firebase và mã dự án Expo. Bản cài cũ không dùng được cho phần này.
+2. Máy chủ thử được bật kèm khóa của Expo. Trong cửa sổ PowerShell, gõ hai dòng này thay cho lệnh `start` ở phần Chuẩn bị, với mã truy cập ở bước 13.7 nằm giữa hai dấu nháy. Máy tính cần có Internet, và đừng chụp màn hình cửa sổ này.
+
+   ```powershell
+   $env:EXPO_ACCESS_TOKEN = 'mã truy cập'
+   node apps/mobile/scripts/test-server.mjs start
+   ```
+
+Khi còn thiếu, phần còn lại của app vẫn chạy như thường. Mục **Thông báo** trong tab Tôi cho biết thiếu gì:
+
+| Bạn thấy | Nghĩa là |
+| --- | --- |
+| Không có dòng **Thông báo trên thiết bị này** | Máy chủ chưa có khóa |
+| Có dòng đó, ghi "Bản app này chưa nhận được thông báo đẩy." (có khi chỉ sau lần đầu gạt bật) | Bản cài chưa có Firebase hoặc chưa có mã dự án |
+
+**Hai tài khoản.** Trên điện thoại đăng nhập **Kiếm Khách**, người nhận thông báo. Trên máy tính mở địa chỉ của máy chủ thử, đăng nhập **Minh An**, tác giả của Kiếm Tâm Vấn Đạo. Tác giả không nhận thông báo về truyện của chính mình, nên không dùng Minh An trên điện thoại.
+
+**Đăng một chương mới**, việc này lặp lại ở nhiều mục dưới đây: trên máy tính, vào **Tôi**, **Khu tác giả**. Ở truyện **Kiếm Tâm Vấn Đạo** bấm **Chương mới**, gõ tên chương và vài chữ nội dung, bấm **Đăng chương**. Thông báo thường tới sau vài giây.
+
+### D1. Bật
+
+- [ ] Trên điện thoại, mở **Kiếm Tâm Vấn Đạo** và bấm trái tim để theo dõi.
+- [ ] Tắt hẳn app, mở lại, đi qua vài màn. App **không** tự hỏi xin quyền gửi thông báo.
+- [ ] Vào **Tôi**, mục **Thông báo**, gạt **Thông báo trên thiết bị này**. Điện thoại hỏi có cho phép không (Android 12 trở về trước thì không hỏi). Chọn **Cho phép**. Công tắc mờ một lúc rồi mới chuyển sang bật.
+- [ ] Tắt hẳn app rồi mở lại: công tắc vẫn bật.
+
+Ghi chú:
+
+### D2. Từ chối
+
+Gỡ app rồi cài lại và đăng nhập **Kiếm Khách**, để điện thoại hỏi lại từ đầu. Android 12 trở về trước không hỏi, nên bỏ qua hai ô đầu.
+
+- [ ] Gạt bật, chọn **Không cho phép**. Công tắc biến mất, có câu "Bạn đã chặn thông báo. Mở cài đặt của điện thoại để cho phép." và nút **Mở cài đặt**.
+- [ ] Bấm **Mở cài đặt**. Điện thoại mở trang cài đặt của đúng app này. Bật thông báo ở đó rồi quay lại app: công tắc hiện lại, và gạt thì bật được mà không hỏi nữa.
+- [ ] Đang bật, vào cài đặt của điện thoại tắt thông báo của app rồi quay lại: công tắc không còn ở trạng thái bật. Cho phép lại trước khi sang mục sau.
+
+Ghi chú:
+
+### D3. Có chương mới
+
+- [ ] App đang mở ở trang chủ, đăng một chương. Không có gì hiện đè lên màn hình, không có tiếng. Số trên chuông tăng một.
+- [ ] Bấm nút Home để app chạy nền, đăng một chương. Thông báo hiện ra, có hình quyển sách nhỏ, tên truyện và số chương vừa đăng. Bấm vào: app mở đúng chương đó. Bấm Quay lại thì về màn trước đó, và số trên chuông không tính thông báo vừa bấm.
+- [ ] Vuốt app khỏi danh sách app đang mở, đăng một chương. Thông báo vẫn tới. Bấm vào: app mở thẳng chương đó, chỉ một lần. Bấm Quay lại thì về trang chủ.
+- [ ] Sau đó tắt hẳn app và mở lại từ danh sách app gần đây hoặc từ biểu tượng: app vào trang chủ, không tự mở lại chương lúc nãy.
+- [ ] Để app chạy nền, đăng **hai chương liền nhau**. Danh sách thông báo của điện thoại chỉ còn một dòng, là chương sau.
+
+Nếu thông báo không tới khi app đã tắt: ghi lại tên điện thoại và máy có đang bật tiết kiệm pin không. Nếu bạn đã bấm **Buộc dừng** trong cài đặt thì Android không giao thông báo cho tới khi mở lại app. Đó là đúng.
+
+Ghi chú:
+
+### D4. Truyện 18+ không bị nêu tên
+
+Trên máy tính, ở **Khu tác giả**, bấm **Sửa truyện** ở **Kiếm Tâm Vấn Đạo**, bật **Truyện có nội dung 18+**, bấm **Lưu thay đổi**. Thử xong thì tắt lại.
+
+- [ ] Để app chạy nền, đăng một chương. Thông báo chỉ ghi "Truyện bạn theo dõi vừa có chương mới.", không có tên truyện.
+- [ ] Bấm vào: app mở màn **Thông báo**. Tin đó còn chấm chưa đọc.
+
+Ghi chú:
+
+### D5. Đăng xuất
+
+- [ ] Để app chạy nền, đăng một chương và **chưa bấm** vào thông báo. Mở app bằng biểu tượng, đăng xuất. Thông báo đó biến mất khỏi danh sách của điện thoại.
+- [ ] Vẫn đang đăng xuất, đăng thêm một chương. Không có gì tới.
+- [ ] Đăng nhập **Minh An** trên điện thoại. Công tắc **Thông báo trên thiết bị này** đang tắt.
+- [ ] Đăng xuất, đăng nhập lại **Kiếm Khách**, gạt bật. Bật chế độ máy bay rồi đăng xuất. Tắt chế độ máy bay, mở app một lần (vẫn ở màn đăng nhập), rồi đăng một chương. Không có gì tới.
+- [ ] Đăng nhập lại **Kiếm Khách**. Công tắc vẫn bật như trước, không phải gạt lại, và chương đăng sau đó có thông báo.
+
+Ghi chú:
+
+### D6. Bấm thông báo khi đã đăng xuất
+
+Bình thường đăng xuất rồi thì không còn thông báo nào tới. Muốn có một cái để bấm thì phải đăng xuất lúc mất mạng.
+
+- [ ] Đăng nhập **Kiếm Khách**, công tắc đang bật. Bật chế độ máy bay, đăng xuất, bấm nút Home. Tắt chế độ máy bay, **chưa mở app**, rồi đăng một chương. Thông báo tới. Bấm vào: app hiện màn đăng nhập. Đăng nhập lại Kiếm Khách: app mở chương đó, và bấm Quay lại thì về trang chủ.
+
+Ghi chú:
 
 ---
 
@@ -346,7 +423,7 @@ Thông báo đẩy và những phần làm sau sẽ được ghi ở đây, thà
 - Chưa có đăng nhập bằng Google. Hãy dùng email.
 - Audio chỉ là tiếng "tút" dài một phút. Chương truyện chữ chỉ có vài đoạn văn giống nhau.
 - Số bình luận, lượt đọc của truyện mẫu lớn hơn nhiều so với số bình luận thật sự có.
-- Các ô chọn ở mục **Thông báo** trong Tôi được lưu lại, nhưng máy chủ thử không gửi gì.
+- Các ô chọn ở mục **Thông báo** trong Tôi được lưu lại, nhưng máy chủ thử không gửi email, và chỉ gửi thông báo đẩy khi được bật kèm khóa (đầu Phần D).
 - Đăng nhập sai liên tiếp nhiều lần thì phải đợi một chút mới thử tiếp được.
 
 **Do chủ ý**
