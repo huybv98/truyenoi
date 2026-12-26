@@ -25,6 +25,8 @@ App lấy truyện từ máy tính của bạn, nên máy tính phải chạy tr
 
 6. Đợi khoảng một đến ba phút, đến khi có dòng **"Server thử đang chạy ở: http://…:3200"**. Giữ cửa sổ này mở.
 
+Nếu dưới đó có dòng **CHÚ Ý** nói cơ sở dữ liệu đang mở cho mạng Wi-Fi: chạy một lần lệnh ghi ngay trong dòng ấy, ở một cửa sổ lệnh khác, lúc không làm việc với phần web. Dữ liệu giữ nguyên, và từ đó dòng này không hiện nữa.
+
 ### 2. Xem máy chủ đã chạy chưa
 
 Trên điện thoại, mở trình duyệt và vào đúng địa chỉ vừa hiện. Thấy trang đăng nhập là được.
@@ -51,9 +53,12 @@ Mật khẩu của mọi tài khoản mẫu là `matkhau-dev`.
 | Truyện | Dùng để thử |
 | --- | --- |
 | Kiếm Tâm Vấn Đạo | Truyện chữ có audio, 500 chương, có bình luận và đánh giá |
-| Mùa Hạ Năm Ấy | Truyện chữ đã hết, 120 chương |
+| Mùa Hạ Năm Ấy, tác giả **Lam An** | Truyện chữ đã hết, 120 chương. Có một truyện khác trùng tên của Nhóm Hạt Dẻ, đó là chủ ý |
+| Long Vương Thức Tỉnh | Truyện chữ có audio, để thử theo dõi và chấm điểm |
 | Hải Tặc Biển Sương | Truyện tranh, 88 chương |
 | Đêm Trắng Sài Gòn | Truyện 18+ |
+
+Mở truyện từ mục **Truyện audio** (tab đó, hàng "Truyện audio mới" ở trang chủ, hoặc danh sách đang lọc Audio) thì vào chế độ Nghe, nút chính ghi "Nghe tiếp chương…". Mở từ chỗ khác thì là chế độ Đọc, nút ghi "Đọc tiếp chương…". Web cũng vậy.
 
 Muốn đưa dữ liệu về như ban đầu: mở thêm một cửa sổ lệnh như ở bước 1 và chạy `node apps/mobile/scripts/test-server.mjs reset`. Sau đó mọi người phải đăng nhập lại.
 
@@ -82,11 +87,11 @@ Ghi chú:
 
 ### A3. Nhớ chỗ đang đọc
 
-- [ ] Mở **Kiếm Tâm Vấn Đạo**, bấm **Đọc tiếp chương 312**. Cuộn tới giữa chương, quay lại trang truyện, bấm **Đọc tiếp**. Đoạn văn lúc nãy nằm ở đầu màn hình.
-- [ ] Đọc thêm một chút, vuốt tắt app, mở lại và bấm **Đọc tiếp**. Vẫn đúng chỗ.
-- [ ] Mở truyện đó trên trình duyệt của điện thoại, cùng tài khoản, bấm **Đọc tiếp**. Đúng đoạn vừa đọc trong app. Cuộn đi chỗ khác trên web, đợi vài giây rồi thử ngược lại từ web sang app.
+- [ ] Vào tab **Tủ truyện**, mở **Kiếm Tâm Vấn Đạo**, bấm **Đọc tiếp chương 312**. Cuộn tới giữa chương, quay lại trang truyện, bấm **Đọc tiếp**. Đoạn văn lúc nãy nằm ở đầu màn hình.
+- [ ] Đọc thêm một chút, vuốt tắt app, mở lại truyện từ **Tủ truyện** và bấm **Đọc tiếp**. Vẫn đúng chỗ.
+- [ ] Mở trang web trên trình duyệt của điện thoại, đăng nhập cùng tài khoản, cũng mở truyện từ **Tủ truyện** và bấm **Đọc tiếp**. Đúng đoạn vừa đọc trong app. Cuộn đi chỗ khác trên web, đợi vài giây rồi thử ngược lại từ web sang app.
 - [ ] Đọc quá cuối chương sang chương sau. Tên chương ở thanh trên đổi đúng lúc, trang không giật. Quay ra: nút ghi "Đọc tiếp" với chương mới.
-- [ ] Mở **Hải Tặc Biển Sương**, đọc tới giữa chương 60, quay ra rồi vào lại. Đúng trang tranh lúc nãy.
+- [ ] Từ **Tủ truyện** mở **Hải Tặc Biển Sương**, bấm **Đọc tiếp chương 60**, xem tới giữa chương, quay ra rồi vào lại. Đúng trang tranh lúc nãy.
 
 Ghi chú:
 
@@ -94,10 +99,10 @@ Ghi chú:
 
 Audio mẫu chỉ là một tiếng "tút" kéo dài, mỗi chương 1 phút. Một số chương không có audio, nên số chương nhảy cách (305, 306, 308…) là đúng.
 
-- [ ] Vào tab **Truyện audio**, mở **Kiếm Tâm Vấn Đạo**, bấm **Nghe tiếp chương 305**, rồi bấm nút phát. Nghe thấy tiếng, thanh thời gian chạy.
+- [ ] Vào tab **Truyện audio**. Kiếm Tâm Vấn Đạo nằm ngay đầu danh sách. Mở nó, bấm **Nghe tiếp chương 305**, rồi bấm nút phát. Nghe thấy tiếng, thanh thời gian chạy.
 - [ ] Khóa màn hình, để yên **30 phút**. Tiếng không dừng, chương nào hết thì sang chương sau.
 - [ ] Mở app lại. App hiện đúng chương đang phát.
-- [ ] Mở truyện đó trên trình duyệt ở chế độ nghe. Chương ghi trên nút đúng là chương vừa nghe.
+- [ ] Mở trang web trên trình duyệt của điện thoại, vào mục **Truyện audio**, mở Kiếm Tâm Vấn Đạo. Nút ghi "Nghe tiếp chương" với đúng chương vừa nghe. Nếu trang đã mở từ trước thì tải lại trang.
 
 Nếu tiếng tự dừng: ghi lại sau bao nhiêu phút, tên điện thoại, và điện thoại có đang bật tiết kiệm pin không.
 
@@ -105,9 +110,9 @@ Ghi chú:
 
 ### A5. Nút trên màn hình khóa
 
-- [ ] Đang nghe, khóa máy rồi bật sáng màn hình. Màn khóa hiện ảnh bìa, tên chương, tên truyện.
+- [ ] Đang nghe như ở A4, khóa máy rồi bật sáng màn hình. Màn khóa hiện ảnh bìa, tên chương, tên truyện.
 - [ ] Bấm dừng rồi bấm phát. Tiếng dừng và chạy tiếp đúng chỗ.
-- [ ] Bấm lùi: lùi 15 giây. Bấm tiếp: sang chương sau, ảnh và tên đổi theo.
+- [ ] Bấm lùi: lùi 15 giây. Bấm tiếp: sang chương sau, tên chương đổi theo. Ảnh bìa giữ nguyên, vì vẫn là truyện đó.
 
 Ghi chú:
 
@@ -127,7 +132,7 @@ Ghi chú:
 
 ### A8. Ô bình luận và bàn phím
 
-- [ ] Mở **Kiếm Tâm Vấn Đạo**, xuống phần Bình luận, xem tất cả bình luận, bấm vào ô viết. Bàn phím hiện lên, ô viết và nút **Gửi** nằm ngay trên bàn phím.
+- [ ] Mở **Kiếm Tâm Vấn Đạo**, cuộn xuống và bấm dòng **Bình luận (…)**, rồi bấm vào ô viết. Bàn phím hiện lên, ô viết và nút **Gửi** nằm ngay trên bàn phím.
 - [ ] Gõ khoảng bảy dòng. Ô cao dần rồi cuộn bên trong, nút **Gửi** luôn nhìn thấy.
 - [ ] Bấm **Gửi**. Bình luận của bạn hiện ở trên cùng.
 - [ ] Bấm **Trả lời** ở bình luận của người khác, viết rồi gửi. Câu trả lời nằm dưới bình luận đó.
@@ -150,7 +155,7 @@ Ghi chú:
 - [ ] Ở màn đăng nhập bấm **Đăng ký**, điền thông tin. Tạo xong thì vào thẳng app.
 - [ ] Vào **Tôi**, **Sửa hồ sơ**, **Xóa tài khoản**. Nút đỏ **Xóa vĩnh viễn** mờ cho đến khi gõ đúng email.
 - [ ] Bật chế độ máy bay rồi thử xóa. App không xóa: nút vẫn mờ, hoặc báo không kết nối được. Bạn vẫn đang đăng nhập.
-- [ ] Tắt chế độ máy bay, mở một chương audio cho phát, rồi quay lại xóa. Tiếng tắt ngay, app về màn đăng nhập.
+- [ ] Tắt chế độ máy bay, vào tab **Truyện audio**, mở một truyện, bấm **Nghe từ đầu** và cho phát, rồi quay lại xóa. Tiếng tắt ngay, app về màn đăng nhập.
 - [ ] Đăng nhập lại bằng tài khoản vừa xóa: không vào được nữa.
 
 Ghi chú:
@@ -175,7 +180,7 @@ Ghi chú:
 
 ### B2. Tìm kiếm và danh sách truyện
 
-- [ ] Bấm kính lúp. Bàn phím tự hiện. Gõ `mua ha` (không dấu): có gợi ý **Mùa Hạ Năm Ấy**. Mở truyện rồi quay lại: về đúng chỗ trước khi tìm.
+- [ ] Bấm kính lúp. Bàn phím tự hiện. Gõ `mua ha` (không dấu): gợi ý có hai truyện cùng tên **Mùa Hạ Năm Ấy**. Mở truyện của **Lam An** rồi quay lại: về đúng chỗ trước khi tìm.
 - [ ] Tab **Truyện tranh**, cuộn thật nhanh. Không có khoảng trắng kéo dài, không truyện nào hiện hai lần.
 - [ ] Đổi giữa dạng hàng và dạng lưới. Tắt app mở lại: vẫn giữ dạng đã chọn.
 - [ ] Mở bộ lọc, chọn vài mục. Nút dưới cùng cho biết có bao nhiêu truyện. Ở "Số chương" chọn **Tự nhập**, rồi bấm ô tác giả: bàn phím không che ô đang gõ.
@@ -188,7 +193,7 @@ Ghi chú:
 - [ ] Mở **Long Vương Thức Tỉnh**, bấm trái tim: tim đầy ngay, có thông báo ngắn không che nút. Bấm nhanh hai lần: trở về như trước.
 - [ ] Phần giới thiệu dài có "… Xem thêm". Bấm vào thì hiện đủ.
 - [ ] Tab **Chương** của Kiếm Tâm Vấn Đạo: tới trang khác bằng ô số, tìm theo số chương, đổi thứ tự. Danh sách mượt, bàn phím không che ô nhập.
-- [ ] Chấm sao và viết đánh giá, gửi, sửa, rồi xóa. Trước khi xóa app có hỏi lại.
+- [ ] Ở **Long Vương Thức Tỉnh**, bấm **Chấm điểm của bạn**, chọn số sao, viết vài chữ, gửi. Rồi bấm **Sửa**, sau đó **Xóa**: trước khi xóa app có hỏi lại. (Truyện của chính Minh An, như Kiếm Tâm Vấn Đạo và Hải Tặc Biển Sương, không có nút chấm điểm. Đó là đúng.)
 - [ ] Bấm **Báo vi phạm bản quyền** và gửi khi còn trống. Mỗi ô báo thiếu gì. Bàn phím đang mở vẫn cuộn được tới ô cuối.
 
 Ghi chú:
@@ -274,7 +279,9 @@ Ghi chú:
 
 Máy chủ thử không gửi email. Nội dung thư hiện trong cửa sổ lệnh đang chạy trên máy tính.
 
-- [ ] Ở màn đăng nhập bấm **Quên mật khẩu?**, nhập email của một tài khoản. App báo đã gửi.
+Hãy tạo một tài khoản mới để thử, như ở A10. Đổi mật khẩu của tài khoản mẫu thì `matkhau-dev` không còn dùng được cho nó, cho tới khi đưa dữ liệu về như ban đầu.
+
+- [ ] Ở màn đăng nhập bấm **Quên mật khẩu?**, nhập email của tài khoản mới đó. App báo đã gửi liên kết.
 - [ ] Trong cửa sổ lệnh có một liên kết. Mở nó trên máy tính, đặt mật khẩu mới, rồi đăng nhập vào app bằng mật khẩu đó.
 
 Ghi chú:
