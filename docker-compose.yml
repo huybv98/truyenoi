@@ -21,7 +21,8 @@ services:
     # Maintained S3 server with a free image (MinIO dropped its free images); pinned so CI and dev agree.
     image: rustfs/rustfs:1.0.7
     ports:
-      - '9000:9000'
+      # This computer only, as for Postgres above: the keys below are public.
+      - '127.0.0.1:9000:9000'
     environment:
       RUSTFS_ACCESS_KEY: truyen
       RUSTFS_SECRET_KEY: truyen-secret
