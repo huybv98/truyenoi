@@ -76,6 +76,8 @@ export function ExploreScreen({ preset, query: initial }: { preset?: ListKey; qu
   const sort = query.sort ?? 'updated'
   // Only the sort by views has a period; the server ignores it otherwise, so the rows must not claim it either.
   const period = sort === 'views' ? query.period : undefined
+  // A list of audio opens its stories in listen mode (platform spec 6.5).
+  const audio = query.type === 'audio'
 
   const pull = async () => {
     setPulled(true)
@@ -156,7 +158,7 @@ export function ExploreScreen({ preset, query: initial }: { preset?: ListKey; qu
         numColumns={view === 'grid' ? COLUMNS : 1}
         renderItem={({ item }) => (
           <View style={[view === 'grid' ? styles.cell : styles.row, changing && styles.old]}>
-            {view === 'grid' ? <StoryGridItem story={item} /> : <StoryListItem story={item} metaKind={sort} period={period} now={now} />}
+            {view === 'grid' ? <StoryGridItem story={item} audio={audio} /> : <StoryListItem story={item} metaKind={sort} period={period} now={now} audio={audio} />}
           </View>
         )}
         // It would follow a story to its new place when the filter changes, instead of staying at the top.

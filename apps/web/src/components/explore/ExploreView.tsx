@@ -191,6 +191,8 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
   const sort = q.sort ?? 'updated'
   // A period only applies to the views sort; the server ignores it otherwise, so the rows must not claim it either.
   const period = sort === 'views' ? q.period : undefined
+  // A list of audio opens its stories in listen mode (platform spec 6.5).
+  const audio = q.type === 'audio'
   const count = activeFilterCount(q)
   const reset = () => { setPanelKey((k) => k + 1); apply((cur) => ({ q: cur.q })) }
   const change = (update: (q: StoryQuery) => StoryQuery) => { setPanelKey((k) => k + 1); apply(update) }
@@ -260,12 +262,12 @@ export function ExploreView({ initial, query, list, title, view, genres, now }: 
       <div aria-busy={pending} className={cn('transition-opacity', pending && 'opacity-60')}>
         {view === 'grid' ? (
           <div className="grid grid-cols-3 gap-x-3 gap-y-4 pt-2 md:grid-cols-6 md:gap-x-4 md:gap-y-6">
-            {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} /></div>)}
+            {items.map((s) => <div key={s.id} data-testid="story-cell" className="min-w-0"><StoryGridItem story={s} audio={audio} /></div>)}
             {loading && Array.from({ length: isWeb ? 6 : 3 }, (_, i) => <StoryCardSkeleton key={`sk${i}`} />)}
           </div>
         ) : (
           <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
-            {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={sort} period={period} now={now} /></div>)}
+            {items.map((s) => <div key={s.id} data-testid="story-row"><StoryListItem story={s} metaKind={sort} period={period} now={now} audio={audio} /></div>)}
             {loading && Array.from({ length: 2 }, (_, i) => <StoryRowSkeleton key={`sk${i}`} />)}
           </div>
         )}

@@ -374,6 +374,33 @@ describe('hai tab và bảng danh sách', () => {
   })
 })
 
+describe('mở truyện', () => {
+  it.each(['Danh sách dọc', 'Dạng lưới'])('%s: lọc Audio thì vào chế độ Nghe, bỏ lọc thì Đọc; quay lại vẫn đúng chỗ', async (layout) => {
+    const app = await open('/truyen-audio', stories(60))
+    await press(layout)
+    await settle(100)
+    const opens = async (n: number, href: string) => {
+      const places = shown()
+      await fireEvent.press(screen.getByRole('link', { name: new RegExp(`Truyện ${n}(?!\\d)`) }))
+      expect(app.getPathnameWithParams()).toBe(href)
+      await act(async () => router.back())
+      // Longer than a double tap.
+      await settle(600)
+      expect(shown()).toEqual(places)
+    }
+    await scroll(1200)
+    expect(shown()).not.toContain(1)
+    await opens(18, '/truyen/truyen-18?mode=listen')
+    await press('Bỏ Audio')
+    await settle(100)
+    // The list was sent to its top; the fake phone does not follow by itself.
+    await scroll(0)
+    await opens(2, '/truyen/truyen-2')
+    // The choice outlives this test.
+    await press('Danh sách dọc')
+  })
+})
+
 describe('tải lại', () => {
   it('kéo xuống tải lại từ trang đầu, một lời gọi dù đã xem nhiều trang; hỏng thì giữ danh sách và báo', async () => {
     await open('/kham-pha', stories(60))

@@ -274,3 +274,13 @@ describe('ExploreView empty search', () => {
     expect(screen.getByText('Chưa có truyện nào.')).toBeInTheDocument()
   })
 })
+
+describe('ExploreView mở truyện', () => {
+  it.each(['list', 'grid'] as const)('lọc Audio thì vào chế độ Nghe, bỏ lọc thì Đọc (%s)', (view) => {
+    render(<ExploreView {...props(page1('a'), { type: 'audio' })} view={view} />)
+    const link = screen.getByRole('link', { name: /Truyện a/ })
+    expect(link).toHaveAttribute('href', '/truyen/a?mode=listen')
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ Audio' }))
+    expect(link).toHaveAttribute('href', '/truyen/a')
+  })
+})

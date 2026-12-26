@@ -23,14 +23,14 @@ function metaText(s: StorySummary, kind: SortKey, period: Period | undefined, no
 }
 
 /** A row of a list; `metaKind` is what the list is sorted by, and decides what the last line says. */
-export function StoryListItem({ story, metaKind, period, now }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date }) {
+export function StoryListItem({ story, metaKind, period, now, audio = false }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date; audio?: boolean }) {
   const { c, shadow } = useTheme()
   const lines = useRowLines()
   const mu = { color: c.mu }
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => openHref(`/truyen/${story.slug}`)}
+      onPress={() => openHref(audio ? `/truyen/${story.slug}?mode=listen` : `/truyen/${story.slug}`)}
       style={[styles.row, { backgroundColor: c.sf, borderColor: c.line, ...shadow(3) }]}
     >
       <Cover src={story.coverUrl} adult={story.adult} radius={RADIUS.md} style={styles.cover} />

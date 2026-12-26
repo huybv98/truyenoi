@@ -18,10 +18,10 @@ function metaText(s: StorySummary, kind: SortKey, period: Period | undefined, no
   }
 }
 
-export function StoryListItem({ story, metaKind, period, now }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date | string }) {
+export function StoryListItem({ story, metaKind, period, now, audio = false }: { story: StorySummary; metaKind: SortKey; period?: Period; now: Date | string; audio?: boolean }) {
   return (
     <Link
-      href={`/truyen/${story.slug}`}
+      href={audio ? `/truyen/${story.slug}?mode=listen` : `/truyen/${story.slug}`}
       className="group flex gap-3 rounded-2xl border border-line bg-sf p-3 shadow-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac"
     >
       <Cover src={story.coverUrl} adult={story.adult} className="h-32 w-24 flex-none rounded-md" />
