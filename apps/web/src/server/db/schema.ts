@@ -217,7 +217,7 @@ export const comments = pgTable('comments', {
 export const commentLikes = pgTable('comment_likes', {
   commentId: text().notNull().references(() => comments.id, { onDelete: 'cascade' }),
   userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.commentId, t.userId] })])
+}, (t) => [primaryKey({ columns: [t.commentId, t.userId] }), index().on(t.userId)])
 
 export const commentReports = pgTable('comment_reports', {
   commentId: text().notNull().references(() => comments.id, { onDelete: 'cascade' }),

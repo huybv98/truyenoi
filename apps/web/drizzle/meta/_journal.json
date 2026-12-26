@@ -162,6 +162,13 @@
       "when": 1798252206814,
       "tag": "0022_cute_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798253585003,
+      "tag": "0023_normal_tomas",
+      "breakpoints": true
     }
   ]
 }

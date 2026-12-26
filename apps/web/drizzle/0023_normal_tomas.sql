@@ -1,0 +1,1 @@
+CREATE INDEX "comment_likes_user_id_index" ON "comment_likes" USING btree ("user_id");

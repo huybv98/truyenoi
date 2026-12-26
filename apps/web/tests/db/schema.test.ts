@@ -15,6 +15,10 @@ it('khóa trang và khóa audio có index cho kiểm tham chiếu của dọn t�
     where tablename in ('chapter_pages', 'chapter_audio') and indexdef like '%USING btree (key)'`)
   expect(rows.map((r) => r.tablename).sort()).toEqual(['chapter_audio', 'chapter_pages'])
 })
+it('lượt thích bình luận có index theo người dùng, để xóa tài khoản không đọc cả bảng', async () => {
+  const { rows } = await db().execute(sql`select 1 from pg_indexes where tablename = 'comment_likes' and indexdef like '%USING btree (user_id)'`)
+  expect(rows).toHaveLength(1)
+})
 it('thông báo mới mặc định chờ gửi push', async () => {
   await db().insert(notifications).values({ id: 'n-moi', userId: 'u1', kind: 'system', text: 'x', href: '/' })
   expect((await db().select({ pushed: notifications.pushed }).from(notifications).where(eq(notifications.id, 'n-moi')))[0].pushed).toBe(false)
