@@ -57,6 +57,42 @@ iOS chỉ build được trên máy Mac hoặc máy chủ của Expo. Tới nay 
 
 App đọc địa chỉ server từ `EXPO_PUBLIC_API_URL` lúc đóng gói, không đọc lúc chạy. Không đặt thì bản dev gọi `http://localhost:3000`. Bản release thiếu biến này thì build dừng, để không ai phát hành một app gọi vào `localhost`.
 
+Bản release chỉ gọi được địa chỉ `https://`. Riêng khi `EXPO_PUBLIC_API_URL` bắt đầu bằng `http://`, `app.config.ts` mở HTTP thường cho bản đó. Việc này chỉ để thử app trong mạng ở nhà: ai ở cùng mạng cũng đọc được những gì app gửi đi. Cấu hình ấy được ghi vào thư mục `android/` lúc `expo prebuild`, nên đổi địa chỉ thì phải chạy lại `prebuild --clean` trước khi build, nếu không bản cho địa chỉ thật có thể còn mở HTTP thường.
+
+Android 17 chặn app gọi vào mạng nội bộ khi app chưa xin quyền `ACCESS_LOCAL_NETWORK`, nhưng chỉ với app có target SDK từ 37. App đang ở 36 nên không khai quyền nào. Khi nâng target SDK thì bản thử ở nhà cần thêm quyền này, bản cho địa chỉ thật thì không.
+
+## Thử trên điện thoại qua Wi-Fi
+
+Không cần cáp USB. Điện thoại và máy tính phải ở cùng một mạng Wi-Fi.
+
+### Server thử
+
+`scripts/test-server.mjs` chạy web ở chế độ production tại địa chỉ Wi-Fi của máy tính, cổng 3200, với cơ sở dữ liệu `truyen_app` và kho ảnh, audio riêng (cổng 9010). Nó không đụng cơ sở dữ liệu `truyen`, không dùng khóa nào trong `apps/web/.env`, và mọi dịch vụ ngoài (email, Google, thông báo đẩy, Sentry) đều tắt. Các lệnh gõ được trong PowerShell, ở gốc repo, sau khi đã mở Docker Desktop:
+
+| Lệnh | Việc |
+| --- | --- |
+| `node apps/mobile/scripts/test-server.mjs start` | Bật Postgres và kho tệp, tạo và nạp dữ liệu nếu chưa có, build web rồi chạy. Khoảng một phút sau nó in ra địa chỉ để mở trên điện thoại. Giữ cửa sổ mở; dừng bằng Ctrl+C |
+| `node apps/mobile/scripts/test-server.mjs reset` | Đưa dữ liệu thử về như ban đầu. Mọi người phải đăng nhập lại |
+| `node apps/mobile/scripts/test-server.mjs stop` | Dừng server từ một cửa sổ khác. Postgres vẫn chạy, vì web cũng dùng nó |
+
+Máy tính có nhiều mạng (ví dụ VPN) mà lệnh chọn nhầm thì ghi địa chỉ vào sau `start`. Khi địa chỉ của máy tính đổi, app đã cài không tìm thấy server nữa: đặt lại địa chỉ cũ cho máy tính, hoặc build lại app.
+
+Email không được gửi đi: nội dung thư, gồm cả liên kết đặt lại mật khẩu, hiện trong cửa sổ đang chạy server.
+
+### Bản APK
+
+Chạy ở gốc repo, trong Git Bash. Địa chỉ là dòng mà lệnh `start` in ra.
+
+```bash
+export EXPO_PUBLIC_API_URL=http://<địa chỉ>:3200
+pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android
+(cd apps/mobile/android && ./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64)
+mkdir -p apps/mobile/apk
+cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "apps/mobile/apk/truyenoi-0.1.0-$(git rev-parse --short HEAD).apk"
+```
+
+`arm64-v8a` là điện thoại, `x86_64` là máy ảo. Bản này ký bằng khóa thử có sẵn trong khung của Expo, chỉ để cài tay, không đưa lên kho ứng dụng được. Thư mục `apk/` không commit.
+
 ## Lệnh
 
 Thêm `pnpm --filter @truyenoi/mobile` vào trước:

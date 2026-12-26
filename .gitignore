@@ -27,6 +27,8 @@ dist/
 expo-env.d.ts
 apps/mobile/android/
 apps/mobile/ios/
+# release builds for testing on a phone
+apps/mobile/apk/
 
 # misc
 .DS_Store
