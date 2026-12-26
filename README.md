@@ -113,6 +113,8 @@ MOCK=0 pnpm dev
   - Bật: `docker compose -f docker-compose.prod.yml up -d --wait`. Tắt: `docker compose -f docker-compose.prod.yml down` (không thêm `-v`: `-v` xóa volume chứa dữ liệu Postgres).
   - Chạy thật thì tạo `.env` ở gốc repo với `MOCK=0`, `POSTGRES_PASSWORD` (chỉ chữ và số, vì nó nằm trong chuỗi kết nối) và các biến `SITE_URL`, `BETTER_AUTH_SECRET`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `MEDIA_BASE_URL`, `CRON_SECRET`. Quên `MOCK=0` thì bản đó chạy dữ liệu giả mà không báo lỗi. Biến tùy chọn: phần `environment` của tệp compose, ý nghĩa ở bảng cuối tệp này.
   - Compose tự đọc `.env` ở gốc repo để điền biến (tệp này tách khỏi `apps/web/.env` mà web đọc); `COMPOSE_PROJECT_NAME` trong shell hoặc `.env` ghi đè `name: truyen-prod`, nên đừng đặt nó trùng tên stack dev (`truyenoi`).
+  - Việc dọn hằng ngày phải tự đặt lịch: Vercel tự gọi nó (`apps/web/vercel.json`), còn bản chạy bằng Docker thì không có ai gọi. Thiếu nó thì thông báo cũ, tệp không dùng, phiên và địa chỉ nhận thông báo nằm lại mãi (trái với trang chính sách bảo mật), và email tóm tắt không được gửi. Mỗi ngày một lần, gọi `GET /api/cron/cleanup` với header `Authorization: Bearer <CRON_SECRET>` (sai khóa thì trả 401). Ví dụ một dòng crontab trên máy chủ, đổi cổng nếu đã đặt `APP_PORT`, và viết `%` trong khóa thành `\%`:
+    `0 2 * * * curl -fsS -o /dev/null -H 'Authorization: Bearer <CRON_SECRET>' http://localhost:3000/api/cron/cleanup`
 - Sao lưu: `.github/workflows/backup.yml` chạy 20:00 UTC mỗi đêm, chỉ khi có secret `BACKUP_DATABASE_URL`.
 
 ## Việc của giai đoạn tích hợp
