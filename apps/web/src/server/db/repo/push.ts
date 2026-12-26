@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, inArray, lt, lte, notInArray, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
-import { notifications, pushDevices, pushSubscriptions, pushTickets, stories, user } from '@/server/db/schema'
+import { notifications, pushDevices, pushSubscriptions, pushTickets, session, stories, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { iso } from './map'
 
-type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'deleteTickets' | 'claimPushes'>
+type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'deleteTickets' | 'deleteSessions' | 'claimPushes'>
 
 const MAX_DEVICES = 10 // browsers and phones each
 
@@ -69,6 +69,10 @@ export const pushMethods: PushMethods = {
   },
   async deleteTickets(before) {
     await db().delete(pushTickets).where(lt(pushTickets.createdAt, new Date(before)))
+  },
+  // No index on expires_at: this one read a day of a table that it keeps small is cheaper than an index every login and renewal writes to.
+  async deleteSessions(before) {
+    await db().delete(session).where(lt(session.expiresAt, new Date(before)))
   },
   // Both statements pick rows with skip locked, so two runs neither share a row nor wait for (or deadlock) each other.
   async claimPushes(limit, since) {

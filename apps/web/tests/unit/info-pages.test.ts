@@ -31,6 +31,7 @@ it('trang bảo mật nói thật về thông báo tới ứng dụng: đi qua E
 })
 it('địa chỉ nhận thông báo của ứng dụng: trang bảo mật và trang xóa tài khoản cùng nói giữ thêm bao lâu, không dùng từ chuyên môn', () => {
   expect(textOf('bao-mat')).toContain('loại máy (Android hay iOS)')
+  expect(textOf('bao-mat')).toContain('Phiên đăng nhập bị xóa khi bạn đăng xuất, hoặc khoảng 30 ngày sau khi hết hạn.')
   const kept = infoPage('xoa-tai-khoan')!.sections.find((s) => s.heading === 'Dữ liệu được giữ lại')!.paras.join('\n')
   for (const t of [textOf('bao-mat'), kept]) {
     expect(t).toMatch(/địa chỉ (này|nhận thông báo).*tối đa 2 ngày/)

@@ -3,7 +3,7 @@ import { cp, st } from './state'
 
 const settingsOf = (userId: string) => st().notify.get(userId) ?? { mutedKinds: [], digestAt: null }
 
-export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'deleteTickets' | 'claimPushes' | 'listDigests' | 'finishDigest'> = {
+export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'deleteTickets' | 'deleteSessions' | 'claimPushes' | 'listDigests' | 'finishDigest'> = {
   // Seeded users count as verified, as in the Postgres seed.
   async getNotifySettings(userId) {
     return st().users.some((u) => u.id === userId) ? { ...cp(settingsOf(userId)), emailVerified: true } : null
@@ -20,6 +20,7 @@ export const pushMethods: Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' 
   async saveTickets() {},
   async takeTickets() { return [] },
   async deleteTickets() {},
+  async deleteSessions() {},
   async claimPushes() { return [] },
   // Nor does it send email: the cron that would is off in mock mode.
   async listDigests() { return [] },

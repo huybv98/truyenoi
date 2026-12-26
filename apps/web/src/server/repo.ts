@@ -194,6 +194,7 @@ export interface Repo {
   // Takes out up to `limit` tickets sent at or before `before`, oldest first. Concurrent calls never share one.
   takeTickets(before: string, limit: number): Promise<{ id: string; token: string; sentAt: string }[]>
   deleteTickets(before: string): Promise<void> // sent before `before`
+  deleteSessions(before: string): Promise<void> // expired before `before`; the browsers and phones tied to them go too
 
   // Claims (marks as sent) and returns the oldest `limit` waiting notifications. Ones that must not be pushed are marked too
   // but left out: read, of a muted kind, created before `since`, or whose user has neither a browser nor a phone. Concurrent calls never share a row.

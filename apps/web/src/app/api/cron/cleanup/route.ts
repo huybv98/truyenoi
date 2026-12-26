@@ -14,6 +14,10 @@ const digest = (s: string) => createHash('sha256').update(s).digest()
 const RATE_LIMIT_RETENTION_MS = 25 * 3600_000
 // Each publish writes one row per follower; old notices go so the free-tier DB does not fill up with them.
 const NOTIFICATION_RETENTION_MS = 90 * 86_400_000
+// Better Auth deletes an expired session only when its cookie comes back. A phone signed out without a network never sends it, so its
+// person's notices would go there for ever, and every old session would keep an IP address. Not at once: people who have been away
+// for a while are the ones notices should bring back.
+const SESSION_RETENTION_MS = 30 * 86_400_000
 // Rankings look back at most 30 days; a few spare days keep the window whole if the cron skips a run.
 const DAILY_VIEWS_RETENTION_DAYS = 35
 // listCleanup returns at most this many keys (Repo); a full batch means more may be waiting.
@@ -57,6 +61,7 @@ export const GET = withRoute(async (req: Request) => {
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
   await repo.deleteNotifications(new Date(Date.parse(now) - NOTIFICATION_RETENTION_MS).toISOString())
+  await repo.deleteSessions(new Date(Date.parse(now) - SESSION_RETENTION_MS).toISOString())
   // Also here, for a server whose key for the app was taken away: a ticket holds a phone's address.
   await repo.deleteTickets(new Date(Date.parse(now) - RECEIPTS_KEPT_MS).toISOString())
   await repo.deleteDailyViews(vnDay(new Date(now), DAILY_VIEWS_RETENTION_DAYS))

@@ -130,7 +130,7 @@ Push tới app (thêm 2026-12-26) khác ở chỗ Expo, Google và Apple đọc 
 
 - `public/sw.js` thêm `push` (luôn hiện một thông báo, kể cả payload hỏng) và `notificationclick`: đóng thông báo, đánh dấu đã đọc bằng endpoint sẵn có, rồi đưa cửa sổ đang mở của site tới `href` hoặc mở cửa sổ mới. Chỉ mở đường dẫn cùng origin. Vẫn không có `fetch` handler và không cache.
 - Đăng xuất hoặc đặt lại mật khẩu: Better Auth xóa phiên, dòng push bị xóa theo ngay. Không phải sửa nút Đăng xuất.
-- Phiên hết hạn mà người dùng không đăng xuất: vẫn nhận thông báo. Đây là chủ ý, vì phiên chỉ kéo dài 7 ngày sau lần mở site cuối, đúng nhóm người cần được nhắc quay lại.
+- Phiên hết hạn mà người dùng không đăng xuất: vẫn nhận thông báo. Đây là chủ ý, vì phiên chỉ kéo dài 7 ngày sau lần mở site cuối, đúng nhóm người cần được nhắc quay lại. Nhiều nhất 30 ngày sau khi hết hạn: cron hằng ngày xóa phiên hết hạn lâu hơn thế, dòng push mất theo (thêm 2026-12-26). Nhờ vậy máy đăng xuất lúc mất mạng không nhận thông báo của người đó mãi.
 - Lúc bật, trình duyệt lưu id tài khoản vào `localStorage`. Mỗi lần tải trang khi đã đăng nhập (không tính chuyển trang trong site): đúng id đó thì gửi lại `PUT /me/push` để gắn với phiên hiện tại, nên đăng nhập lại không phải bật lại; khác id thì hủy đăng ký ở trình duyệt và gửi `DELETE /me/push`.
 - `DELETE /me/push` vì vậy xóa theo endpoint của bất kỳ ai: endpoint là chuỗi bí mật chỉ trình duyệt đó biết.
 

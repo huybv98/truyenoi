@@ -7,7 +7,7 @@ import { DELETE as unblockRoute, PUT as blockRoute } from '@/app/api/v1/me/block
 import { POST as commentRoute } from '@/app/api/v1/stories/[slug]/comments/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
-import { notifications, rateLimits } from '@/server/db/schema'
+import { notifications, pushDevices, pushSubscriptions, rateLimits, session } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 import { getChapter } from '@/server/services/chapters'
 import { addComment } from '@/server/services/comments'
@@ -193,6 +193,26 @@ it('cron dọn dòng giới hạn tốc độ có cửa sổ đã hết quá m�
   expect(r.status).toBe(200)
   const left = await db().select({ key: rateLimits.key }).from(rateLimits).where(inArray(rateLimits.key, keys))
   expect(left.map((x) => x.key)).toEqual(['test:fresh'])
+})
+
+it('cron xóa phiên hết hạn quá 30 ngày cùng trình duyệt và điện thoại của phiên, giữ phiên mới hết hạn và phiên còn hạn', async () => {
+  const DAY = 86_400_000
+  const sessions = { 'test-31': -31, 'test-29': -29, 'test-con-han': 3 }
+  for (const [id, days] of Object.entries(sessions)) {
+    await db().insert(session).values({ id, token: id, userId: 'u-khac', expiresAt: new Date(Date.now() + days * DAY), ipAddress: '10.0.0.1', userAgent: 'x' })
+    const mine = { userId: 'u-khac', sessionId: id, now: new Date().toISOString() }
+    await repo().savePushSubscription({ endpoint: id, p256dh: 'p', auth: 'a', ...mine })
+    await repo().savePushDevice({ token: id, platform: 'ios', ...mine })
+  }
+  const r = await cleanup(new Request('http://x/api/cron/cleanup', { headers: { authorization: 'Bearer test-cron' } }))
+  expect(r.status).toBe(200)
+  const ids = Object.keys(sessions)
+  const left = [
+    (await db().select({ id: session.id }).from(session).where(inArray(session.id, ids))).map((x) => x.id),
+    (await db().select({ id: pushSubscriptions.endpoint }).from(pushSubscriptions).where(inArray(pushSubscriptions.endpoint, ids))).map((x) => x.id),
+    (await db().select({ id: pushDevices.token }).from(pushDevices).where(inArray(pushDevices.token, ids))).map((x) => x.id),
+  ]
+  for (const kept of left) expect(kept.sort()).toEqual(['test-29', 'test-con-han'])
 })
 
 it('cron xóa thông báo cũ hơn 90 ngày, giữ thông báo mới hơn', async () => {

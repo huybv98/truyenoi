@@ -78,8 +78,8 @@ export const INFO_PAGES: InfoPage[] = [
       { heading: '1. Dữ liệu chúng tôi thu thập', paras: [
         'Thông tin tài khoản: email, tên hiển thị, ảnh đại diện, mật khẩu (chỉ lưu dạng băm); khi đăng nhập bằng Google: tên, email và ảnh từ Google.',
         'Dữ liệu sử dụng: tiến độ đọc và nghe, cài đặt đọc, truyện theo dõi, bình luận, đánh giá, báo cáo, thông báo; với tác giả: truyện, chương và tệp đã tải lên.',
-        'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc với ứng dụng là địa chỉ nhận do dịch vụ Expo cấp và loại máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất. Riêng với ứng dụng, sau mỗi thông báo đã gửi, địa chỉ này còn được giữ tối đa 2 ngày để kiểm tra thông báo có tới nơi không.',
-        'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ).',
+        'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc với ứng dụng là địa chỉ nhận do dịch vụ Expo cấp và loại máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất; nếu bạn không làm vậy, nó bị xóa cùng phiên đăng nhập đã hết hạn. Riêng với ứng dụng, sau mỗi thông báo đã gửi, địa chỉ này còn được giữ tối đa 2 ngày để kiểm tra thông báo có tới nơi không.',
+        'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ). Phiên đăng nhập bị xóa khi bạn đăng xuất, hoặc khoảng 30 ngày sau khi hết hạn.',
       ] },
       { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site, thông báo đẩy và email tóm tắt nếu bạn bật, email cần thiết (đặt lại mật khẩu), chống spam và sao chép hàng loạt, sửa lỗi.'] },
       { heading: '3. Cookie và thống kê', paras: [

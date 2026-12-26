@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.spyOn(pgRepo, 'deleteRateLimits').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteNotifications').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteTickets').mockResolvedValue()
+  vi.spyOn(pgRepo, 'deleteSessions').mockResolvedValue()
   vi.spyOn(pgRepo, 'deleteDailyViews').mockResolvedValue()
   vi.spyOn(pgRepo, 'publishDueChapters').mockResolvedValue(0)
 })
@@ -97,6 +98,16 @@ it('xóa phiếu gửi của app cũ hơn 24 giờ, dù server có gửi cho app
   vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
   await run()
   expect(pgRepo.deleteTickets).toHaveBeenCalledExactlyOnceWith('2026-12-12T20:00:00.000Z')
+})
+
+it('xóa phiên hết hạn quá 30 ngày trước khi gửi thông báo còn chờ', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-31T20:00:00Z'))
+  vi.spyOn(pgRepo, 'listCleanup').mockResolvedValue([])
+  vi.spyOn(pgRepo, 'deleteSessions').mockImplementation(async () => { steps.order.push('sessions') })
+  await run()
+  expect(pgRepo.deleteSessions).toHaveBeenCalledExactlyOnceWith('2026-12-01T20:00:00.000Z')
+  expect(steps.order).toEqual(['sessions', 'alerts', 'push', 'digest'])
 })
 
 it('đăng các chương hẹn giờ đã tới giờ', async () => {
