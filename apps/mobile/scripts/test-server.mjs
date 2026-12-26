@@ -52,10 +52,11 @@ async function ownAddress() {
   socket.close()
   return address
 }
+const ownAddresses = () => Object.values(networkInterfaces()).flat().map((network) => network.address)
 async function address() {
   const given = process.argv[3]
   if (!given) return ownAddress()
-  const own = Object.values(networkInterfaces()).flat().map((network) => network.address)
+  const own = ownAddresses()
   return own.includes(given) ? given : fail(`${given} không phải địa chỉ của máy tính này. Máy có: ${own.join(', ')}`)
 }
 
@@ -80,12 +81,25 @@ function settings(host, store) {
     NEXT_TELEMETRY_DISABLED: '1',
   }
 }
+/** Whatever ends this program, also Ctrl+C or a step that fails, runs `close`. */
+const atExit = (close) => {
+  process.on('exit', close)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit())
+}
 const pnpm = (script, env) => run(`pnpm ${script}`, [], { shell: true, cwd: ROOT, env })
 
 async function startPostgres() {
   if (!docker('version').ok) fail('Docker chưa chạy. Mở Docker Desktop, đợi nó sẵn sàng rồi chạy lại.')
   if (!docker('start', POSTGRES).ok) run('docker', ['compose', 'up', '-d', '--wait', 'postgres'], { cwd: ROOT })
   await until(() => docker('exec', POSTGRES, 'pg_isready', '-U', 'truyen', '-d', 'postgres').ok, 'Postgres')
+}
+/** A container made before docker-compose.yml kept the port to this computer is open to the network until it is made again. */
+const openPostgres = () => {
+  const open = docker('port', POSTGRES, '5432').out.split('\n').some((line) => line && !line.startsWith('127.0.0.1:'))
+  return open ? `
+CHÚ Ý: cơ sở dữ liệu (cổng 5434) đang mở cho mọi máy trong mạng Wi-Fi, cả khi server thử đã dừng.
+Để đóng lại, chạy một lần ở thư mục gốc của dự án: docker compose up -d postgres
+Dữ liệu giữ nguyên. Phần nào đang dùng cơ sở dữ liệu sẽ mất kết nối vài giây.` : ''
 }
 const storeReady = () => until(() => answers(`http://localhost:${STORE_PORT}/health`), 'Kho ảnh và audio')
 
@@ -106,8 +120,7 @@ async function start() {
   const lock = createServer(() => process.exit())
   lock.listen(CONTROL_PORT, '127.0.0.1')
   await Promise.race([once(lock, 'listening'), once(lock, 'error').then(() => fail('Server thử đang chạy ở cửa sổ khác. Dừng nó trước: node apps/mobile/scripts/test-server.mjs stop'))])
-  process.on('exit', () => { web?.kill(); docker('stop', '-t', '2', STORE); console.log('\nĐã dừng server thử.') })
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit())
+  atExit(() => { web?.kill(); docker('stop', '-t', '2', STORE); console.log('\nĐã dừng server thử.') })
 
   await startPostgres()
   await startStore(host)
@@ -125,7 +138,7 @@ Server thử đang chạy ở:  ${site}
 
 Mở địa chỉ này bằng trình duyệt của điện thoại, trong cùng mạng Wi-Fi. Thấy trang đăng nhập là được.
 Giữ cửa sổ này mở và đừng để máy tính ngủ. Muốn dừng thì bấm Ctrl+C.
-`)
+${openPostgres()}`)
 }
 
 async function reset() {
@@ -133,21 +146,34 @@ async function reset() {
   await startPostgres()
   const running = docker('inspect', '-f', '{{.State.Running}}', STORE)
   if (!running.ok) fail('Chưa có gì để làm mới. Chạy lệnh start trước.')
-  if (running.out === 'false') mustDocker('start', STORE)
+  if (running.out === 'false') {
+    atExit(() => docker('stop', '-t', '2', STORE))
+    mustDocker('start', STORE)
+  }
   await storeReady()
   const env = settings(host, 'localhost')
   pnpm('db:migrate', env)
   pnpm('db:seed', env)
-  if (running.out === 'false') docker('stop', '-t', '2', STORE)
   console.log('\nDữ liệu thử đã về như ban đầu. Mọi người đang đăng nhập phải đăng nhập lại.')
 }
+
+const listens = (host) => new Promise((resolve) => {
+  const socket = connect(WEB_PORT, host)
+  socket.on('connect', () => { socket.destroy(); resolve(true) }).on('error', () => resolve(false))
+})
 
 async function stop() {
   const socket = connect(CONTROL_PORT, '127.0.0.1')
   // It closes when the server is gone, or at once when none runs.
   await new Promise((resolve) => socket.on('error', () => {}).on('close', resolve))
   docker('stop', '-t', '2', STORE)
-  console.log(`Đã dừng server thử. ${POSTGRES} vẫn chạy, vì phần web của dự án cũng dùng nó.`)
+  // A server that was killed ends its web only on Windows, and another program can hold the port too.
+  const answering = await Promise.all(ownAddresses().map((host) => listens(host)))
+  if (answering.includes(true)) {
+    fail(`Kho tệp đã dừng, nhưng cổng ${WEB_PORT} vẫn có chương trình trả lời, có thể là web của server thử còn sót. Tắt nó trong PowerShell:
+  Stop-Process -Id (Get-NetTCPConnection -LocalPort ${WEB_PORT} -State Listen).OwningProcess`)
+  }
+  console.log(`Đã dừng server thử. ${POSTGRES} vẫn chạy, vì phần web của dự án cũng dùng nó.${openPostgres()}`)
 }
 
 const commands = { start, reset, stop }

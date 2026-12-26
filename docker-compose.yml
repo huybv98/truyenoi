@@ -2,7 +2,9 @@ services:
   postgres:
     image: postgres:17
     ports:
-      - '${POSTGRES_PORT:-5434}:5432' # 5434 avoids clashing with a Postgres already on the machine
+      # This computer only: the password below is public, and Docker would open the port to the whole Wi-Fi.
+      # 5434 avoids clashing with a Postgres already on the machine.
+      - '127.0.0.1:${POSTGRES_PORT:-5434}:5432'
     environment:
       POSTGRES_USER: truyen
       POSTGRES_PASSWORD: truyen

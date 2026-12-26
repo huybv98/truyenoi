@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
   names: { flex: 1 },
   title: { fontWeight: 600 },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  loading: { marginTop: 8, marginBottom: 6, paddingHorizontal: GUTTER },
+  loading: { marginVertical: 8, paddingHorizontal: GUTTER },
   error: { paddingHorizontal: GUTTER, paddingBottom: 4 },
 })

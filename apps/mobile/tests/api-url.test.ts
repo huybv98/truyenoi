@@ -1,3 +1,5 @@
+import type { ExpoConfig } from 'expo/config'
+
 const load = (file: string, env: Partial<NodeJS.ProcessEnv>): unknown => {
   const before = process.env
   process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, ...env }
@@ -25,4 +27,11 @@ it('HTTP thường chỉ mở cho bản build gọi địa chỉ http:// của m
   expect(manifestChange('http://192.168.0.10:3200')).toBeDefined()
   expect(manifestChange('https://x.vn')).toBeUndefined()
   expect(manifestChange('https://x.vn/http://')).toBeUndefined()
+})
+
+it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
+  const { android, plugins } = (load('../app.config', { NODE_ENV: 'development' }) as { default: ExpoConfig }).default
+  expect(android?.blockedPermissions).toEqual(['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'])
+  // This is what makes the plugin block the camera.
+  expect(plugins).toContainEqual(['expo-image-picker', expect.objectContaining({ cameraPermission: false })])
 })

@@ -77,6 +77,10 @@ Không cần cáp USB. Điện thoại và máy tính phải ở cùng một m�
 
 Máy tính có nhiều mạng (ví dụ VPN) mà lệnh chọn nhầm thì ghi địa chỉ vào sau `start`. Khi địa chỉ của máy tính đổi, app đã cài không tìm thấy server nữa: đặt lại địa chỉ cũ cho máy tính, hoặc build lại app.
 
+`start` build lại `apps/web/.next` bằng cấu hình của server thử: một `pnpm start` đang chạy sẽ mất tệp của nó, và một `pnpm start` chạy sau đó sẽ phục vụ bản build thử này cho tới khi chạy lại `pnpm build`.
+
+Postgres chỉ mở trên máy tính này (`127.0.0.1` trong `docker-compose.yml`). Container tạo trước ngày 2026-12-26 vẫn mở cổng 5434 cho cả mạng Wi-Fi, với mật khẩu nằm sẵn trong repo, cho tới khi chạy một lần `docker compose up -d postgres`. Lệnh đó tạo lại container và giữ nguyên dữ liệu. Khi cổng còn mở, `start` và `stop` sẽ nhắc.
+
 Email không được gửi đi: nội dung thư, gồm cả liên kết đặt lại mật khẩu, hiện trong cửa sổ đang chạy server.
 
 ### Bản APK

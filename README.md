@@ -92,7 +92,7 @@ Chưa so được từng điểm ảnh: ảnh chụp bản mẫu bị cắt bở
 
 ## Backend (MOCK=0)
 
-Cần Docker Desktop đang chạy. Postgres ở cổng 5434, kho S3 (RustFS) ở cổng 9000.
+Cần Docker Desktop đang chạy. Postgres ở cổng 5434 (chỉ mở trên máy này), kho S3 (RustFS) ở cổng 9000.
 
 ```bash
 cp apps/web/.env.example apps/web/.env   # điền BETTER_AUTH_SECRET (>= 32 ký tự) và CRON_SECRET; các giá trị dev khác đã đúng sẵn
