@@ -1,0 +1,25 @@
+# After signing out nothing leads back, and the next person sees only what is theirs.
+appId: com.truyenoi.app
+---
+- runFlow: chung/vao-app.yaml
+- tapOn: Tôi
+- scrollUntilVisible:
+    element: Đăng xuất
+    direction: DOWN
+- tapOn: Đăng xuất
+- extendedWaitUntil:
+    visible: Lưu tủ truyện, đồng bộ chỗ đang đọc.
+    timeout: 10000
+- back
+- launchApp:
+    stopApp: false
+- assertVisible: Lưu tủ truyện, đồng bộ chỗ đang đọc.
+- runFlow:
+    file: chung/dang-nhap.yaml
+    env:
+      EMAIL: kiem-khach@example.com
+      NAME: Kiếm Khách
+- assertNotVisible: Đang đọc
+- tapOn: Tôi
+- assertVisible: kiem-khach@example.com
+- assertNotVisible: minhan@example.com

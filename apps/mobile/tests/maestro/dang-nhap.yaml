@@ -1,0 +1,26 @@
+# A wrong password is refused; the right one lets in, and the app stays signed in after it was closed.
+appId: com.truyenoi.app
+env:
+  EMAIL: minhan@example.com
+  NAME: Minh An
+---
+- launchApp:
+    clearState: true
+- tapOn: ban@email.com
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: sai-mat-khau
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Email hoặc mật khẩu không đúng.*
+    timeout: 20000
+- launchApp:
+    clearState: true
+- runFlow: chung/dang-nhap.yaml
+- assertVisible: Đang đọc
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Xin chào, ${NAME}
+    timeout: 20000
+- assertNotVisible: Mật khẩu

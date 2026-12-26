@@ -1,0 +1,9 @@
+# Opens the app as after a new installation and signs in with an account of the sample data.
+appId: com.truyenoi.app
+env:
+  EMAIL: ${EMAIL || 'minhan@example.com'}
+  NAME: ${NAME || 'Minh An'}
+---
+- launchApp:
+    clearState: true
+- runFlow: dang-nhap.yaml

@@ -93,6 +93,23 @@ cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "apps/mobil
 
 `arm64-v8a` là điện thoại, `x86_64` là máy ảo. Bản này ký bằng khóa thử có sẵn trong khung của Expo, chỉ để cài tay, không đưa lên kho ứng dụng được. Thư mục `apk/` không commit.
 
+Đã thử ngày 2026-12-26 với `http://192.168.0.104:3200`: hai lệnh `prebuild` và `gradlew` ở trên chạy được trên Windows. Lần build đầu mất khoảng 9 phút, lần sau chỉ đổi TypeScript thì hơn một phút; tệp nặng 68 MB. Bản đó cài trên máy ảo Android, gọi thẳng địa chỉ Wi-Fi (không `adb reverse`): đăng nhập được, ảnh bìa và trang truyện tranh hiện đủ. **Chưa thử:** cài trên điện thoại thật, phát audio, gửi ảnh đại diện và mở liên kết sang web từ bản này. Danh sách để thử trên điện thoại: `docs/kiem-tra-app-android.md`.
+
+### Luồng tự động (Maestro)
+
+`tests/maestro/` có hai luồng chạy trên một bản release đã cài, với server thử đang bật:
+
+| Tệp | Kiểm gì |
+| --- | --- |
+| `dang-nhap.yaml` | Sai mật khẩu thì bị từ chối; đúng thì vào; đóng app mở lại vẫn đăng nhập |
+| `dang-xuat.yaml` | Đăng xuất rồi không quay lại được; người sau không thấy gì của người trước |
+
+```bash
+maestro --device <số máy trong adb devices> test apps/mobile/tests/maestro/dang-nhap.yaml
+```
+
+Cần [Maestro](https://github.com/mobile-dev-inc/maestro/releases) (đã dùng 2.14.0) và Java (đã dùng 21). Luồng xóa dữ liệu của app trên máy đó rồi đăng nhập bằng tài khoản mẫu. Chưa có luồng nào cho đọc, nghe và bình luận. CI không chạy các luồng này.
+
 ## Lệnh
 
 Thêm `pnpm --filter @truyenoi/mobile` vào trước:

@@ -1,0 +1,11 @@
+# Fills in the form of the sign-in screen that is open.
+appId: com.truyenoi.app
+---
+- tapOn: ban@email.com
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: matkhau-dev
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Xin chào, ${NAME}
+    timeout: 20000
