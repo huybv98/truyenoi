@@ -143,6 +143,17 @@ it('người khác trả lời bình luận sắp mất giữa lúc xóa: báo b
   await expectCounts()
 })
 
+it('bỏ thích từ tab khác giữa lúc xóa, ở bình luận chính mình đã thích: không khóa chéo', async () => {
+  const other = await say(A, FRIEND)
+  await getRepo().setLike(other.id, ME, true)
+  const done = pausedDeletion()
+  await waitForLockWaiters(1)
+  const unlike = getRepo().setLike(other.id, ME, false)
+  await waitForLockWaiters(2)
+  await blocker.query('commit')
+  expect(await Promise.allSettled([done, unlike])).toEqual([{ status: 'fulfilled', value: true }, { status: 'fulfilled', value: 0 }])
+})
+
 it('ai đó giữ dòng user rồi mới cần dòng truyện (đăng chương hẹn giờ báo người theo dõi): xóa nhường, không khóa chéo', async () => {
   await say(A, ME)
   await blocker.query('begin')

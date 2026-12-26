@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { AppError } from '@truyenoi/api/errors'
 import { db } from '@/server/db/client'
-import { commentLikes, commentReports, comments, reviews, stories, userBlocks } from '@/server/db/schema'
+import { commentLikes, commentReports, comments, reviews, stories, user, userBlocks } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { notBlockedBy } from './blocks'
 import { missingOn, selectComments, toCommentRow } from './map'
 import { notifyReply } from './notifications'
+import { lockStory } from './stories'
 
 // Same wording as the services' own existence check.
 const COMMENT_GONE = 'Không tìm thấy bình luận'
@@ -62,6 +63,8 @@ export const commentMethods: CommentMethods = {
   async insertComment(c) {
     const id = randomUUID()
     await db().transaction(async (tx) => {
+      // Before the comment row, whose foreign keys hold the parent comment: whoever deletes that one has the story first.
+      await lockStory(tx, c.storyId)
       await tx.insert(comments).values({ id, storyId: c.storyId, parentId: c.parentId, userId: c.user.id, body: c.body, chapterN: c.chapterN, createdAt: new Date(c.createdAt) })
       const [s] = await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + 1` }).where(eq(stories.id, c.storyId))
         .returning({ title: stories.title, slug: stories.slug })
@@ -69,18 +72,21 @@ export const commentMethods: CommentMethods = {
     }).catch(missingOn('comments_parent_id_comments_id_fk', COMMENT_GONE))
     return { ...c, id, likes: 0 }
   },
-  // The like row decides whether anything changed: a concurrent duplicate waits on its key and then inserts nothing.
+  // The comment before the like, as when a comment is deleted. Deleting an account holds the user, then their likes, then the
+  // comments: with the user first, this one waits for it empty-handed. The like row decides whether anything changed.
   async setLike(commentId, userId, on) {
     return db().transaction(async (tx) => {
+      await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('key share')
+      const [c] = await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId)).for('update')
+      if (!c) throw new AppError('NOT_FOUND', 404, COMMENT_GONE)
       const changed = on
         ? await tx.insert(commentLikes).values({ commentId, userId }).onConflictDoNothing().returning({ id: commentLikes.commentId })
         : await tx.delete(commentLikes).where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId))).returning({ id: commentLikes.commentId })
-      const [r] = changed.length
-        ? await tx.update(comments).set({ likes: sql`${comments.likes} + ${on ? 1 : -1}` }).where(eq(comments.id, commentId)).returning({ likes: comments.likes })
-        : await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId))
-      if (!r) throw new AppError('NOT_FOUND', 404, COMMENT_GONE)
-      return r.likes
-    }).catch(missingOn('comment_likes_comment_id_comments_id_fk', COMMENT_GONE))
+      if (!changed.length) return c.likes
+      const likes = c.likes + (on ? 1 : -1)
+      await tx.update(comments).set({ likes }).where(eq(comments.id, commentId))
+      return likes
+    })
   },
   // One report per user per comment; reporting again is not an error. The savepoint keeps a foreign-key failure (comment
   // deleted meanwhile) from aborting a caller's surrounding transaction.
