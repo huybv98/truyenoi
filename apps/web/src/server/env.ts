@@ -12,6 +12,7 @@ export interface ServerEnv {
   cloudflare?: { accountId: string; apiToken: string; workerName: string }
   sentryDsn?: string
   vapid?: { publicKey: string; privateKey: string }
+  expoAccessToken?: string
   digestDailyMax: number // digest emails per UTC day; 0 turns them off
 }
 
@@ -54,6 +55,7 @@ export function parseServerEnv(src: Record<string, string | undefined>): ServerE
     cloudflare: group(['CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_WORKER_NAME'], () => ({ accountId: v('CF_ACCOUNT_ID'), apiToken: v('CF_API_TOKEN'), workerName: v('CF_WORKER_NAME') })),
     sentryDsn: group(['SENTRY_DSN'], () => v('SENTRY_DSN')),
     vapid: group(['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'], () => ({ publicKey: v('VAPID_PUBLIC_KEY'), privateKey: v('VAPID_PRIVATE_KEY') })),
+    expoAccessToken: group(['EXPO_ACCESS_TOKEN'], () => v('EXPO_ACCESS_TOKEN')),
     digestDailyMax: Number(digestMax),
   }
 }

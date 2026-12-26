@@ -1,11 +1,11 @@
 // @vitest-environment node
 const next = vi.hoisted(() => ({ after: vi.fn<(fn: () => Promise<void>) => void>() }))
-const env = vi.hoisted((): { vapid?: { publicKey: string; privateKey: string } } => ({}))
+const env = vi.hoisted((): { vapid?: { publicKey: string; privateKey: string }; expoAccessToken?: string } => ({}))
 vi.mock('next/server', () => next)
 vi.mock('@/server/env', () => ({ serverEnv: () => env }))
 
 describe('deliverSoon', () => {
-  beforeEach(() => { vi.stubEnv('MOCK', '0'); env.vapid = { publicKey: 'p', privateKey: 'k' }; next.after.mockReset() })
+  beforeEach(() => { vi.stubEnv('MOCK', '0'); env.vapid = { publicKey: 'p', privateKey: 'k' }; env.expoAccessToken = undefined; next.after.mockReset() })
   afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
   it('chạy lượt gửi sau khi đã trả lời; lượt gửi lỗi chỉ ghi log', async () => {
@@ -26,7 +26,17 @@ describe('deliverSoon', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => deliverSoon()).not.toThrow()
   })
-  it('chưa có khóa VAPID: không làm gì', async () => {
+  it('chỉ có khóa Expo: vẫn chạy; chế độ giả thì không', async () => {
+    env.vapid = undefined
+    env.expoAccessToken = 't'
+    const { deliverSoon } = await import('@/server/services/push')
+    deliverSoon()
+    expect(next.after).toHaveBeenCalledOnce()
+    vi.stubEnv('MOCK', '1')
+    deliverSoon()
+    expect(next.after).toHaveBeenCalledOnce()
+  })
+  it('chưa có khóa nào: không làm gì', async () => {
     env.vapid = undefined
     const { deliverSoon } = await import('@/server/services/push')
     deliverSoon()

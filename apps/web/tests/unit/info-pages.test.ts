@@ -25,9 +25,13 @@ it('trang bảo mật nói rõ thông báo đẩy đi qua hãng nào và email t
   const t = textOf('bao-mat')
   for (const w of ['thông báo đẩy', 'Google', 'Mozilla', 'Apple', 'Microsoft', 'email tóm tắt']) expect(t).toContain(w)
 })
+it('trang bảo mật nói thật về thông báo tới ứng dụng: đi qua Expo, các dịch vụ đọc được, truyện 18+ không ghi tên', () => {
+  const app = infoPage('bao-mat')!.sections.find((s) => s.heading.startsWith('4.'))!.paras.find((p) => p.includes('Expo'))!
+  for (const w of ['Google', 'Apple', 'đọc được', '18+']) expect(app).toContain(w)
+})
 it('trang hướng dẫn chỉ cách bật thông báo đẩy, kể cả trên iPhone', () => {
   const t = textOf('huong-dan')
-  for (const w of ['Thông báo đẩy', 'Thêm vào MH chính']) expect(t).toContain(w)
+  for (const w of ['Thông báo đẩy', 'Thêm vào MH chính', 'Trong ứng dụng']) expect(t).toContain(w)
 })
 it('trang xóa tài khoản: không phải bản nháp, đủ các bước, dữ liệu bị xóa, dữ liệu giữ lại và cách gửi email', () => {
   expect(infoPage('xoa-tai-khoan')).toMatchObject({ title: 'Xóa tài khoản', draft: false, contact: true })

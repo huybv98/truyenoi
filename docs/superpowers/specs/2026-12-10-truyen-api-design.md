@@ -126,7 +126,7 @@ export interface LibraryItem { story: StorySummary; readChapter: number | null; 
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
 export interface NotificationPage extends Paginated<Notification> { unreadCount: number } // unreadCount đếm mọi trang (thêm 2026-12-13)
 // Thêm 2026-12-22. kinds: các loại đang nhận qua push và email; chuông trên site luôn hiện mọi loại.
-export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean; emailAvailable: boolean } // emailAvailable (thêm 2026-12-26): máy chủ có cấu hình gửi thư; false hoặc không có thì giao diện ẩn dòng email
+export interface NotifySettings { kinds: Notification['kind'][]; emailDigest: boolean; emailVerified: boolean; emailAvailable: boolean; appPushAvailable: boolean } // emailAvailable (thêm 2026-12-26): máy chủ có cấu hình gửi thư; false hoặc không có thì giao diện ẩn dòng email. appPushAvailable (thêm 2026-12-26): máy chủ gửi được thông báo đẩy tới app; false hoặc không có thì app ẩn công tắc
 export interface NotifySettingsInput { kinds?: Notification['kind'][]; emailDigest?: boolean } // trường không gửi giữ nguyên
 
 export interface Quota { usedBytes: number; limitBytes: number }
@@ -223,10 +223,12 @@ Tìm kiếm `q` không phân biệt dấu và hoa thường (`kiem tam` khớp "
 | GET | `/me/notifications` | reader | `NotificationPage` (P1; trường `unreadCount` thêm 2026-12-13) | Chỉ hàm |
 | PUT | `/me/notifications/{id}/read` | reader | → 204, gọi lại vẫn 204. Id không có hoặc của người khác → 404 `NOT_FOUND` (thêm 2026-12-13) | Có |
 | PUT | `/me/notifications/read` | reader | Đánh dấu mọi thông báo của người đang đăng nhập đã đọc → 204 (thêm 2026-12-13) | Có |
-| GET | `/me/notify-settings` | reader | `NotifySettings` (thêm 2026-12-22; trường `emailAvailable` thêm 2026-12-26) | Có |
+| GET | `/me/notify-settings` | reader | `NotifySettings` (thêm 2026-12-22; trường `emailAvailable` và `appPushAvailable` thêm 2026-12-26) | Có |
 | PUT | `/me/notify-settings` | reader | body `NotifySettingsInput` → `NotifySettings`. Bật `emailDigest` khi email chưa xác minh → 409 `EMAIL_UNVERIFIED` (thêm 2026-12-22) | Có |
 | PUT | `/me/push` | reader | body `{ endpoint, keys: { p256dh, auth } }` của Web Push → 204; gắn với phiên hiện tại, mỗi người giữ 10 thiết bị mới nhất. `endpoint` phải thuộc Google, Mozilla, Apple hoặc Microsoft → khác thì 400; 429 khi quá 60 lần/giờ (thêm 2026-12-22) | Có |
 | DELETE | `/me/push` | reader | body `{ endpoint }` → 204, kể cả khi không có (thêm 2026-12-22) | Có |
+| PUT | `/me/push-devices` | reader | Điện thoại của app. Body `{ token, platform: 'android' \| 'ios' }` → 204; `token` là Expo push token (`ExponentPushToken[…]`), gắn với phiên hiện tại, đăng ký lại thì chuyển sang người và phiên mới, mỗi người giữ 10 máy mới nhất (không tính trình duyệt). Sai dạng → 400; 429 khi quá 60 lần/giờ, tính chung với `PUT /me/push`. Thông báo tới app có `data: { id, href }`; `href` là `/thong-bao` khi không được lộ tên truyện (18+) (thêm 2026-12-26) | Không |
+| DELETE | `/me/push-devices` | reader | body `{ token }` → 204, kể cả khi không có hoặc máy đang gắn với người khác (thêm 2026-12-26) | Không |
 | POST | `/email/unsubscribe?u=…&t=…` | khách | Tắt email tóm tắt bằng chữ ký trong link của email, body bỏ qua → 204, gọi lại vẫn 204. Chữ ký sai → 400 (thêm 2026-12-22) | Có |
 | GET | `/me/author-application` | reader | `AuthorApplication` gần nhất của mình, hoặc `null` (thêm 2026-12-13) | Có |
 | POST | `/me/author-application` | reader | body `AuthorApplicationInput` → `AuthorApplication` 201 (`pending`). Bút danh 2–50, giới thiệu 10–1000 ký tự sau trim, `sampleUrl` rỗng là không có, khác thì phải là URL `http`/`https` tối đa 500 ký tự; sai → 400 với `fields.penName` / `fields.intro` / `fields.sampleUrl`. 409 `CONFLICT` khi đã là tác giả hoặc admin (theo phiên), khi có đơn đang chờ, khi đơn gần nhất bị từ chối chưa đủ 7 ngày. 429 khi quá 5 lần/phút (thêm 2026-12-13) | Có |

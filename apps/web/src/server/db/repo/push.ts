@@ -1,12 +1,12 @@
-import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lte, notInArray, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
-import { notifications, pushSubscriptions, stories, user } from '@/server/db/schema'
+import { notifications, pushDevices, pushSubscriptions, pushTickets, stories, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { iso } from './map'
 
-type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'claimPushes'>
+type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'claimPushes'>
 
-const MAX_DEVICES = 10
+const MAX_DEVICES = 10 // browsers and phones each
 
 const slugOf = (href: string): string | null => /^\/truyen\/([^/?#]+)/.exec(href)?.[1] ?? null
 
@@ -44,13 +44,36 @@ export const pushMethods: PushMethods = {
   async deletePushSubscription(endpoint) {
     await db().delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint))
   },
+  async savePushDevice({ token, now, ...rest }) {
+    const row = { ...rest, createdAt: new Date(now) }
+    await db().transaction(async (tx) => {
+      await tx.insert(pushDevices).values({ token, ...row }).onConflictDoUpdate({ target: pushDevices.token, set: row })
+      const mine = eq(pushDevices.userId, rest.userId)
+      const keep = tx.select({ token: pushDevices.token }).from(pushDevices).where(mine).orderBy(desc(pushDevices.createdAt)).limit(MAX_DEVICES)
+      await tx.delete(pushDevices).where(and(mine, notInArray(pushDevices.token, keep)))
+    })
+  },
+  async deletePushDevice(token) {
+    await db().delete(pushDevices).where(eq(pushDevices.token, token))
+  },
+  async saveTickets(rows, now) {
+    if (!rows.length) return
+    await db().insert(pushTickets).values(rows.map((r) => ({ ...r, createdAt: new Date(now) }))).onConflictDoNothing()
+  },
+  async takeTickets(before, limit) {
+    const oldest = db().select({ id: pushTickets.id }).from(pushTickets).where(lte(pushTickets.createdAt, new Date(before)))
+      .orderBy(asc(pushTickets.createdAt)).limit(limit).for('update', { skipLocked: true })
+    // array(): the list is made once. Under a plain `in` Postgres may run it again for each row and pass the limit.
+    return db().delete(pushTickets).where(sql`${pushTickets.id} = any(array${oldest})`).returning({ id: pushTickets.id, token: pushTickets.token })
+  },
   // Both statements pick rows with skip locked, so two runs neither share a row nor wait for (or deadlock) each other.
   async claimPushes(limit, since) {
     return db().transaction(async (tx) => {
       await tx.execute(sql`update ${notifications} set pushed = true where id in (
         select n.id from ${notifications} n join ${user} u on u.id = n.user_id
         where not n.pushed and (n.read or n.created_at < ${since}::timestamptz or n.kind = any(u.muted_kinds)
-          or not exists (select 1 from ${pushSubscriptions} p where p.user_id = n.user_id))
+          or not exists (select 1 from ${pushSubscriptions} p where p.user_id = n.user_id)
+            and not exists (select 1 from ${pushDevices} d where d.user_id = n.user_id))
         for update of n skip locked)`)
       const waiting = tx.select({ id: notifications.id }).from(notifications).where(eq(notifications.pushed, false))
         .orderBy(asc(notifications.createdAt), asc(notifications.id)).limit(limit).for('update', { skipLocked: true })
@@ -58,9 +81,12 @@ export const pushMethods: PushMethods = {
       if (!picked.length) return []
       const rows = await tx.update(notifications).set({ pushed: true }).where(inArray(notifications.id, picked))
         .returning({ id: notifications.id, userId: notifications.userId, kind: notifications.kind, text: notifications.text, href: notifications.href })
-      const devices = await tx.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, [...new Set(rows.map((r) => r.userId))]))
+      const people = [...new Set(rows.map((r) => r.userId))]
+      const browsers = await tx.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, people))
+      const phones = await tx.select().from(pushDevices).where(inArray(pushDevices.userId, people))
       return (await withStory(tx, rows)).map(({ userId, ...r }) => ({
-        ...r, targets: devices.filter((d) => d.userId === userId).map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth })),
+        ...r, targets: browsers.filter((d) => d.userId === userId).map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth })),
+        devices: phones.filter((d) => d.userId === userId).map(({ token, platform }) => ({ token, platform })),
       }))
     })
   },

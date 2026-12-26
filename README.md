@@ -154,7 +154,8 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 9. **GitHub Actions secrets** cho sao lưu hằng đêm: `BACKUP_DATABASE_URL` (chuỗi Neon trực tiếp, không phải chuỗi pooled của Vercel: `pg_dump` cần kết nối trực tiếp), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (R2: `auto`). Thiếu `BACKUP_DATABASE_URL` thì workflow bỏ qua.
 10. **Admin đầu tiên**: đăng ký tài khoản trên site, rồi chạy `pnpm admin:grant <email>` với `DATABASE_URL` của deploy.
 11. **Cloudflare Web Analytics** (tùy chọn, miễn phí, không dùng cookie): trong Cloudflare dashboard vào Analytics & Logs, Web Analytics, Add a site, nhập tên miền của site (ví dụ `<tên>.vercel.app`), chọn cách cài bằng đoạn JS và chép giá trị `token` trong `data-cf-beacon`. Đặt `NEXT_PUBLIC_CF_BEACON_TOKEN` trên Vercel rồi build lại; không đặt thì site không chèn script nào.
-12. **Thông báo đẩy** (tùy chọn, miễn phí, không cần tài khoản): chạy `pnpm dlx web-push generate-vapid-keys`, đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`. Giữ nguyên cặp khóa về sau: đổi khóa thì mọi người phải bật lại thông báo.
+12. **Thông báo đẩy tới trình duyệt** (tùy chọn, miễn phí, không cần tài khoản): chạy `pnpm dlx web-push generate-vapid-keys`, đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`. Giữ nguyên cặp khóa về sau: đổi khóa thì mọi người phải bật lại thông báo.
+13. **Thông báo đẩy tới app** (tùy chọn, miễn phí, cần tài khoản Expo): ở expo.dev, phần Access tokens trong cài đặt tài khoản, tạo một mã truy cập và đặt làm `EXPO_ACCESS_TOKEN` trên Vercel. Cũng ở đó, bật "Enhanced Security for Push Notifications": không bật thì ai biết mã nhận của một điện thoại cũng gửi được thông báo tới máy đó. Bước 12 và 13 độc lập, có khóa bên nào thì bên đó gửi. Thông báo tạo ra khi mới có một khóa được tính là đã gửi, không gửi bù khi đặt khóa thứ hai.
 
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
@@ -173,7 +174,8 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | tùy chọn, đủ cặp mới bật |
 | `SMTP_URL`, `MAIL_FROM` | Vercel | tùy chọn, thiếu thì in email ra log và ẩn email tóm tắt |
 | `DIGEST_DAILY_MAX` | Vercel | tùy chọn, số email tóm tắt tối đa mỗi ngày, mặc định 70, `0` là tắt |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | tùy chọn, đủ cặp mới bật thông báo đẩy |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | tùy chọn, đủ cặp mới bật thông báo đẩy tới trình duyệt |
+| `EXPO_ACCESS_TOKEN` | Vercel | tùy chọn, có mới gửi thông báo đẩy tới app; bí mật |
 | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME` | Vercel | tùy chọn, thiếu thì coi request Worker là 0 |
 | `SENTRY_DSN` | Vercel | tùy chọn, thiếu thì tắt Sentry |
 | `NEXT_PUBLIC_SENTRY_DSN` | Vercel | tùy chọn, cùng giá trị `SENTRY_DSN`, báo lỗi trình duyệt; đóng cứng lúc build nên đổi xong phải build lại |

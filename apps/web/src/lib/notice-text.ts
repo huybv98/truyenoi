@@ -9,8 +9,9 @@ const GENERIC: Record<Notification['kind'], string> = {
   system: 'Bạn có thông báo mới từ Truyện Ơi.',
 }
 
-// What push and email may show: a lock screen or an inbox can be seen by others. An email prints its link and a story's slug
-// is its title, so a hidden story links to the notifications page instead.
-export function noticeText(n: NoticeSource): { text: string; emailHref: string } {
-  return n.storyVisible ? { text: n.text, emailHref: n.href } : { text: GENERIC[n.kind], emailHref: '/thong-bao' }
+// What push and email may show: a lock screen or an inbox can be seen by others. A story's slug is its title, so where others
+// can read the link (an email prints it; Expo, Google and Apple see a push to the app) a hidden story links to the
+// notifications page instead.
+export function noticeText(n: NoticeSource): { text: string; publicHref: string } {
+  return n.storyVisible ? { text: n.text, publicHref: n.href } : { text: GENERIC[n.kind], publicHref: '/thong-bao' }
 }

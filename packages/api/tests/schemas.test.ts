@@ -41,10 +41,10 @@ it('trang thông báo: loại lạ bị bỏ, số chưa đọc giữ nguyên', 
   expect(notificationPageSchema.parse(page)).toEqual({ ...page, items: [notice('2')] })
   expect(notificationPageSchema.safeParse({ ...page, unreadCount: undefined }).success).toBe(false)
 })
-it('cài đặt thông báo: máy chủ chưa có emailAvailable thì đọc thành không gửi được email', () => {
+it('cài đặt thông báo: máy chủ chưa có emailAvailable, appPushAvailable thì đọc thành không gửi được', () => {
   const old = { kinds: ['reply'], emailDigest: false, emailVerified: true }
-  expect(notifySettingsSchema.parse(old)).toEqual({ ...old, emailAvailable: false })
-  expect(notifySettingsSchema.parse({ ...old, emailAvailable: true })).toEqual({ ...old, emailAvailable: true })
+  expect(notifySettingsSchema.parse(old)).toEqual({ ...old, emailAvailable: false, appPushAvailable: false })
+  expect(notifySettingsSchema.parse({ ...old, emailAvailable: true, appPushAvailable: true })).toEqual({ ...old, emailAvailable: true, appPushAvailable: true })
 })
 it('trang bình luận: mục sai bị bỏ, số bình luận giữ nguyên; máy chủ chưa có trường này thì không có số', () => {
   const comment = { id: 'c1', user: { id: 'u', name: 'U', avatarUrl: null }, body: 'b', chapterN: null, likes: 0, likedByViewer: false, createdAt: '2026-12-22T00:00:00.000Z', replies: [] }

@@ -18,7 +18,7 @@ export const FEED: HomeFeed = { hero: [], editorPicks: [], updated: [], recentCo
 export const notices = (unreadCount: number) => ({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false, unreadCount })
 
 /** Everything is received and mail can be sent, but the daily one is off. */
-export const SETTINGS: NotifySettings = { kinds: ['new_chapter', 'reply', 'system'], emailDigest: false, emailVerified: true, emailAvailable: true }
+export const SETTINGS: NotifySettings = { kinds: ['new_chapter', 'reply', 'system'], emailDigest: false, emailVerified: true, emailAvailable: true, appPushAvailable: false }
 
 /** Story number `n` of a list. */
 export const story = (n: number, own: Partial<StorySummary> = {}): StorySummary => ({

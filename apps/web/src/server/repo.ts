@@ -1,5 +1,6 @@
 import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, BlockedUser, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@truyenoi/api/types'
 import type { NoticeSource } from '@/lib/notice-text'
+import type { AppDevice } from '@/server/expo-push'
 import type { PushTarget } from '@/server/push-send'
 import { pgRepo } from '@/server/db/repo'
 import { mockRepo } from '@/server/mock/repo'
@@ -54,8 +55,8 @@ export interface DayCounts { day: string; users: number; stories: number; chapte
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface PushDevice { endpoint: string; userId: string; sessionId: string; p256dh: string; auth: string; now: string }
-// A claimed notification with the devices to send it to. storyId: the story its href opens, null when there is none.
-export type PendingPush = NoticeSource & { id: string; storyId: string | null; targets: PushTarget[] }
+// A claimed notification with the browsers (targets) and phones (devices) to send it to. storyId: the story its href opens, null when there is none.
+export type PendingPush = NoticeSource & { id: string; storyId: string | null; targets: PushTarget[]; devices: AppDevice[] }
 // items: the latest 20 of the `total` notices the digest covers, newest first.
 export interface DigestRow { userId: string; email: string; total: number; items: NoticeSource[] }
 
@@ -185,9 +186,15 @@ export interface Repo {
   // Keyed by endpoint: registering again moves it to the given user and session. Keeps each user's 10 latest devices.
   savePushSubscription(s: PushDevice): Promise<void>
   deletePushSubscription(endpoint: string): Promise<void> // unknown endpoints are not an error
+  // The same for the phones of the app, keyed by token and counted apart from the browsers.
+  savePushDevice(d: AppDevice & { userId: string; sessionId: string; now: string }): Promise<void>
+  deletePushDevice(token: string): Promise<void>
+  saveTickets(rows: { id: string; token: string }[], now: string): Promise<void> // an id that is there already stays as it is
+  // Takes out up to `limit` tickets saved at or before `before`, oldest first. Concurrent calls never share one.
+  takeTickets(before: string, limit: number): Promise<{ id: string; token: string }[]>
 
   // Claims (marks as sent) and returns the oldest `limit` waiting notifications. Ones that must not be pushed are marked too
-  // but left out: read, of a muted kind, created before `since`, or whose user has no device. Concurrent calls never share a row.
+  // but left out: read, of a muted kind, created before `since`, or whose user has neither a browser nor a phone. Concurrent calls never share a row.
   claimPushes(limit: number, since: string): Promise<PendingPush[]>
 
   // People due an email: digest on, address verified, and an unread notice of a kind they receive created in (digestAt, now].

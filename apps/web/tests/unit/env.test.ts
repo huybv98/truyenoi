@@ -41,6 +41,11 @@ it('khóa VAPID: đủ hai khóa mới bật push', () => {
   expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub' }).vapid).toBeUndefined()
   expect(parseServerEnv({ ...valid, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'pri' }).vapid).toEqual({ publicKey: 'pub', privateKey: 'pri' })
 })
+it('EXPO_ACCESS_TOKEN: có thì gửi được cho app, thiếu hoặc rỗng thì không', () => {
+  expect(parseServerEnv(valid).expoAccessToken).toBeUndefined()
+  expect(parseServerEnv({ ...valid, EXPO_ACCESS_TOKEN: '' }).expoAccessToken).toBeUndefined()
+  expect(parseServerEnv({ ...valid, EXPO_ACCESS_TOKEN: 't' }).expoAccessToken).toBe('t')
+})
 it('chế độ giả chạy không cần biến backend', async () => {
   vi.stubEnv('MOCK', undefined)
   vi.stubEnv('DATABASE_URL', undefined)

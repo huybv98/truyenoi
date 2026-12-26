@@ -313,6 +313,22 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
   createdAt: createdAt(),
 }, (t) => [index().on(t.userId), index().on(t.sessionId)])
 
+// One phone whose app turned push on, by its Expo push token. Tied to the session like the browsers above.
+export const pushDevices = pgTable('push_devices', {
+  token: text().primaryKey(),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  sessionId: text().notNull().references(() => session.id, { onDelete: 'cascade' }),
+  platform: text({ enum: ['android', 'ios'] }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [check('push_devices_platform_check', sql`${t.platform} in ('android','ios')`), index().on(t.userId), index().on(t.sessionId)])
+
+// Messages Expo accepted. Whether they arrived is asked 15 minutes later, by id; asking takes the row out.
+export const pushTickets = pgTable('push_tickets', {
+  id: text().primaryKey(),
+  token: text().notNull(),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.createdAt)])
+
 export const rateLimits = pgTable('rate_limits', {
   key: text().notNull(),
   windowStart: timestamp({ withTimezone: true }).notNull(),

@@ -1,7 +1,7 @@
 import { count, eq, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import {
-  account, authorApplications, chapterReports, chapters, commentLikes, commentReports, comments, copyrightClaims, follows, notifications, pushSubscriptions,
+  account, authorApplications, chapterReports, chapters, commentLikes, commentReports, comments, copyrightClaims, follows, notifications, pushDevices, pushSubscriptions,
   readingProgress, reviewReports, reviews, session, stories, uploads, user, userBlocks, verification,
 } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
@@ -79,6 +79,7 @@ async function scene() {
 
   await db().insert(userBlocks).values([{ userId: ME, blockedId: OTHER }, { userId: OTHER, blockedId: ME }])
   await db().insert(pushSubscriptions).values({ endpoint: 'https://fcm.googleapis.com/xoa', userId: ME, sessionId: 'xoa-phien', p256dh: 'x', auth: 'x' })
+  await db().insert(pushDevices).values({ token: 'ExponentPushToken[xoa]', userId: ME, sessionId: 'xoa-phien', platform: 'ios' })
   await db().insert(notifications).values({ id: 'xoa-n', userId: ME, kind: 'system', text: 'x', href: '/' })
   await db().insert(authorApplications).values([
     { id: 'xoa-don', userId: ME, penName: 'x', intro: 'x' },
@@ -107,7 +108,7 @@ it('xóa user, phiên, tiến độ, theo dõi, bình luận, đánh giá, thôn
   const s = await scene()
   expect(await getRepo().deleteAccount(ME)).toBe(true)
   expect(await db().select().from(user).where(eq(user.id, ME))).toEqual([])
-  for (const t of [session, account, readingProgress, follows, comments, reviews, notifications, pushSubscriptions, commentLikes, commentReports, reviewReports, chapterReports, authorApplications] as const) {
+  for (const t of [session, account, readingProgress, follows, comments, reviews, notifications, pushSubscriptions, pushDevices, commentLikes, commentReports, reviewReports, chapterReports, authorApplications] as const) {
     expect(await db().select({ n: count() }).from(t).where(eq(t.userId, ME))).toEqual([{ n: 0 }])
   }
   expect(await getRepo().listBlocked(OTHER)).toEqual([])

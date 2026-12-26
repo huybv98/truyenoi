@@ -144,6 +144,7 @@ export const notifySettingsSchema: z.ZodType<NotifySettings, unknown> = z.object
   kinds: noticeKinds, emailDigest: z.boolean(), emailVerified: z.boolean(),
   // Added 2026-12-26: a server without the field cannot say that it sends mail, so the email row stays hidden.
   emailAvailable: z.boolean().default(false),
+  appPushAvailable: z.boolean().default(false), // the same for the switch in the app
 })
 export const notifySettingsInputSchema: z.ZodType<NotifySettingsInput> = z.object({ kinds: noticeKinds.optional(), emailDigest: z.boolean().optional() })
 
@@ -165,6 +166,11 @@ export const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().regex(/^[\w-]{87}=?$/), auth: z.string().regex(/^[\w-]{22}(==)?$/) }),
 })
 export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>
+// A phone of the app: the push token Expo gives it.
+const pushToken = z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,64}\]$/, 'Mã nhận thông báo không hợp lệ')
+export const pushTokenSchema = z.object({ token: pushToken })
+export const pushDeviceSchema = z.object({ token: pushToken, platform: z.enum(['android', 'ios']) })
+export type PushDeviceInput = z.infer<typeof pushDeviceSchema>
 export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
   // Added later: a server without the field has no mutes to show.

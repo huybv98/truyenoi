@@ -10,7 +10,7 @@ const MAIL_TIMEOUT_MS = 10_000
 function digestMail({ userId, email, total, items }: DigestRow) {
   const link = (path: string) => new URL(path, serverEnv().siteUrl).href
   const query = new URLSearchParams({ u: userId, t: unsubscribeToken(userId) })
-  const lines = items.map((n) => { const { text, emailHref } = noticeText(n); return `- ${text}\n  ${link(emailHref)}` })
+  const lines = items.map((n) => { const { text, publicHref } = noticeText(n); return `- ${text}\n  ${link(publicHref)}` })
   return {
     to: email,
     subject: `Bạn có ${total} thông báo mới trên Truyện Ơi`,
