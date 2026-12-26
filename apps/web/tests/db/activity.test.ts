@@ -3,6 +3,7 @@ import type { Me } from '@truyenoi/api/types'
 import { GET as cleanup } from '@/app/api/cron/cleanup/route'
 import { POST as reportRoute } from '@/app/api/v1/comments/[id]/report/route'
 import { DELETE as unlikeRoute, PUT as likeRoute } from '@/app/api/v1/comments/[id]/like/route'
+import { DELETE as unblockRoute, PUT as blockRoute } from '@/app/api/v1/me/blocks/[userId]/route'
 import { POST as commentRoute } from '@/app/api/v1/stories/[slug]/comments/route'
 import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
@@ -159,6 +160,28 @@ it('thích bình luận cũng bị giới hạn theo người dùng, cả thích
   }
   viewer = KHAC
   expect((await likeRoute(new Request('http://x', { method: 'PUT' }), ctx)).status).toBe(200)
+})
+
+it('chặn người dùng cũng bị giới hạn theo người dùng: 30 lần mỗi phút, tính cả chặn lẫn bỏ chặn', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2030-01-01T00:00:05Z'))
+  await db().insert(rateLimits).values({ key: 'block:u1', windowStart: new Date('2030-01-01T00:00:00Z'), count: 28 })
+  viewer = U1
+  const ctx = { params: Promise.resolve({ userId: 'u-khac' }) }
+  const block = () => blockRoute(new Request('http://x', { method: 'PUT' }), ctx)
+  const unblock = () => unblockRoute(new Request('http://x', { method: 'DELETE' }), ctx)
+  expect([(await unblock()).status, (await block()).status]).toEqual([204, 204])
+  for (const r of [await unblock(), await block()]) {
+    expect(r.status).toBe(429)
+    expect(await r.json()).toEqual(RATE_LIMITED)
+  }
+  // The refused unblock changed nothing, and the limit is this user's alone.
+  expect(await repo().isBlocked('u-khac', 'u1')).toBe(true)
+  viewer = KHAC
+  expect((await blockRoute(new Request('http://x', { method: 'PUT' }), { params: Promise.resolve({ userId: 'u-thu-ha' }) })).status).toBe(204)
+  viewer = U1
+  vi.setSystemTime(new Date('2030-01-01T00:01:05Z'))
+  expect((await unblock()).status).toBe(204)
 })
 
 it('cron dọn dòng giới hạn tốc độ có cửa sổ đã hết quá một ngày, giữ dòng chưa tới', async () => {
