@@ -19,3 +19,10 @@ it('bản release thiếu địa chỉ hoặc để trống thì build dừng v�
   expect(() => load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: 'https://x.vn' })).not.toThrow()
   expect(() => load('../app.config', { NODE_ENV: 'development' })).not.toThrow()
 })
+
+it('HTTP thường chỉ mở cho bản build gọi địa chỉ http:// của máy tính trong nhà', () => {
+  const manifestChange = (url: string) => (load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: url }) as { default: { mods?: { android?: { manifest?: unknown } } } }).default.mods?.android?.manifest
+  expect(manifestChange('http://192.168.0.10:3200')).toBeDefined()
+  expect(manifestChange('https://x.vn')).toBeUndefined()
+  expect(manifestChange('https://x.vn/http://')).toBeUndefined()
+})

@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config'
+import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins'
 
 // Expo sets NODE_ENV to production when it bundles a release. Without this check that app would call localhost.
 if (process.env.NODE_ENV === 'production' && !process.env.EXPO_PUBLIC_API_URL) {
@@ -33,8 +34,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'com.truyenoi.app',
-    // expo-image-picker brings this in, for videos.
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    // The first comes with expo-image-picker, for videos; the second with Expo's template, for the menu of a development build.
+    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
     adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: BRAND },
   },
   ios: { bundleIdentifier: 'com.truyenoi.app' },
@@ -55,4 +56,11 @@ const config: ExpoConfig = {
   experiments: { reactCompiler: true },
 }
 
-export default config
+// Android refuses plain HTTP in a release build. The one exception is a build for a test server at home, whose address has no
+// certificate; an app for an https address never gets this. No permission for the local network is needed below target SDK 37.
+const withPlainHttp = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
+  AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults).$['android:usesCleartextTraffic'] = 'true'
+  return mod
+})
+
+export default process.env.EXPO_PUBLIC_API_URL?.startsWith('http://') ? withPlainHttp(config) : config
