@@ -38,7 +38,7 @@ async function deliverOne(send: typeof sendPush, t: PushTarget, payload: string)
   }
 }
 
-// A failed query carries its parameters, here tokens that let others send to a phone: only names and codes reach the log.
+// An error here can quote a token, which lets others send to that phone: only names and codes reach the log.
 function logFailure(what: string, e: unknown): void {
   const { name, cause } = Object(e) as Record<string, unknown>
   console.error(what, { name, code: (Object(cause) as Record<string, unknown>).code })

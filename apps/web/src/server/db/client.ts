@@ -1,10 +1,29 @@
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { Pool } from 'pg'
+import { DrizzleQueryError } from 'drizzle-orm'
+import { drizzle, NodePgPreparedQuery, type NodePgDatabase } from 'drizzle-orm/node-postgres'
+import { DatabaseError, Pool } from 'pg'
 import { serverEnv } from '@/server/env'
 import * as schema from '@/server/db/schema'
 
 // A transaction has the same query API plus savepoint-based transaction(), so tests can run repo code inside one.
 export type Db = Pick<NodePgDatabase<typeof schema>, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction' | 'query'>
+
+function withoutValues({ query, params, cause }: DrizzleQueryError): DrizzleQueryError {
+  if (cause instanceof DatabaseError) {
+    // Key (email)=(…) already exists. / JSON data, line 1: {…
+    cause.detail = cause.where = undefined
+    // invalid input syntax for type integer: "…"
+    for (const p of params) for (const k of ['message', 'stack'] as const) cause[k] = cause[k]?.replaceAll(`"${p}"`, '"…"') ?? ''
+  }
+  return new DrizzleQueryError(query, [], cause)
+}
+
+// The error of a failed query carries the values it ran with: emails, comment texts, push and session tokens. Routes, jobs,
+// Better Auth and Next (for a page) all write errors to the log, and Sentry takes a copy, so the values go here, where every
+// query passes. Drizzle has no hook for it.
+const { execute } = NodePgPreparedQuery.prototype
+NodePgPreparedQuery.prototype.execute = async function (...args) {
+  try { return await execute.apply(this, args) } catch (e) { throw e instanceof DrizzleQueryError ? withoutValues(e) : e }
+}
 
 let pool: Pool | undefined
 let real: NodePgDatabase<typeof schema> | undefined
