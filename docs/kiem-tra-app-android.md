@@ -380,7 +380,7 @@ Ghi chú:
 - [ ] App đang mở ở trang chủ, đăng một chương. Không có gì hiện đè lên màn hình, không có tiếng. Số trên chuông tăng một.
 - [ ] Bấm nút Home để app chạy nền, đăng một chương. Thông báo hiện ra, có hình quyển sách nhỏ, tên truyện và số chương vừa đăng. Bấm vào: app mở đúng chương đó. Bấm Quay lại thì về màn trước đó, và số trên chuông không tính thông báo vừa bấm.
 - [ ] Vuốt app khỏi danh sách app đang mở, đăng một chương. Thông báo vẫn tới. Bấm vào: app mở thẳng chương đó, chỉ một lần. Bấm Quay lại thì về trang chủ.
-- [ ] Sau đó tắt hẳn app và mở lại từ danh sách app gần đây hoặc từ biểu tượng: app vào trang chủ, không tự mở lại chương lúc nãy.
+- [ ] Sau đó bấm Quay lại cho tới khi ra khỏi app (đừng vuốt tắt), rồi mở lại từ danh sách app gần đây: app ở trang chủ, không tự mở lại chương lúc nãy. Làm lại một lần nữa, lần này mở từ biểu tượng: cũng vậy.
 - [ ] Để app chạy nền, đăng **hai chương liền nhau**. Danh sách thông báo của điện thoại chỉ còn một dòng, là chương sau.
 
 Nếu thông báo không tới khi app đã tắt: ghi lại tên điện thoại và máy có đang bật tiết kiệm pin không. Nếu bạn đã bấm **Buộc dừng** trong cài đặt thì Android không giao thông báo cho tới khi mở lại app. Đó là đúng.
@@ -398,19 +398,21 @@ Ghi chú:
 
 ### D5. Đăng xuất
 
+App đang mở thì không bao giờ hiện thông báo, kể cả ở màn đăng nhập. Vì vậy phải bấm nút Home **trước khi** đăng chương thì các ô "không có gì tới" mới có nghĩa.
+
 - [ ] Để app chạy nền, đăng một chương và **chưa bấm** vào thông báo. Mở app bằng biểu tượng, đăng xuất. Thông báo đó biến mất khỏi danh sách của điện thoại.
-- [ ] Vẫn đang đăng xuất, đăng thêm một chương. Không có gì tới.
+- [ ] Vẫn đang đăng xuất, bấm nút Home, đăng thêm một chương rồi chờ nửa phút. Không có gì tới.
 - [ ] Đăng nhập **Minh An** trên điện thoại. Công tắc **Thông báo trên thiết bị này** đang tắt.
-- [ ] Đăng xuất, đăng nhập lại **Kiếm Khách**, gạt bật. Bật chế độ máy bay rồi đăng xuất. Tắt chế độ máy bay, mở app một lần (vẫn ở màn đăng nhập), rồi đăng một chương. Không có gì tới.
-- [ ] Đăng nhập lại **Kiếm Khách**. Công tắc vẫn bật như trước, không phải gạt lại, và chương đăng sau đó có thông báo.
+- [ ] Đăng xuất, đăng nhập lại **Kiếm Khách**, gạt bật. Bật chế độ máy bay, đăng xuất, chờ một phút. Tắt chế độ máy bay, vẫn để app mở ở màn đăng nhập thêm nửa phút. Bấm nút Home, đăng một chương rồi chờ nửa phút. Không có gì tới.
+- [ ] Đăng nhập lại **Kiếm Khách**. Công tắc vẫn bật như trước, không phải gạt lại. Bấm nút Home rồi đăng một chương: có thông báo.
 
 Ghi chú:
 
 ### D6. Bấm thông báo khi đã đăng xuất
 
-Bình thường đăng xuất rồi thì không còn thông báo nào tới. Muốn có một cái để bấm thì phải đăng xuất lúc mất mạng.
+Bình thường đăng xuất rồi thì không còn thông báo nào tới. Muốn có một cái để bấm thì phải đăng xuất lúc mất mạng rồi tắt app ngay, vì app còn mở thì có mạng lại là nó tự gỡ nốt.
 
-- [ ] Đăng nhập **Kiếm Khách**, công tắc đang bật. Bật chế độ máy bay, đăng xuất, bấm nút Home. Tắt chế độ máy bay, **chưa mở app**, rồi đăng một chương. Thông báo tới. Bấm vào: app hiện màn đăng nhập. Đăng nhập lại Kiếm Khách: app mở chương đó, và bấm Quay lại thì về trang chủ.
+- [ ] Đăng nhập **Kiếm Khách**, công tắc đang bật. Bật chế độ máy bay, đăng xuất, vuốt app khỏi danh sách app đang mở. Tắt chế độ máy bay, **chưa mở app**, rồi đăng một chương. Thông báo tới. Bấm vào: app hiện màn đăng nhập. Đăng nhập lại Kiếm Khách: app mở chương đó, và bấm Quay lại thì về trang chủ.
 
 Ghi chú:
 

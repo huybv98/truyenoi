@@ -98,7 +98,7 @@ Cần làm xong bước 13, mục "Việc của chủ dự án lúc deploy" tron
 
 Từ lúc đó, chữ và đường dẫn của mỗi thông báo cho người đã bật công tắc đi qua máy chủ của Expo và Google. Danh sách để thử: Phần D của `docs/kiem-tra-app-android.md`.
 
-Thiếu một trong hai thứ ở bước 1 thì build và app vẫn chạy như thường, chỉ có dòng "Bản app này chưa nhận được thông báo đẩy." ở màn Tôi. Thiếu mã truy cập thì màn Tôi không có dòng nào về việc này.
+Thiếu một trong hai thứ ở bước 1 thì build và app vẫn chạy như thường. Thiếu mã dự án thì màn Tôi có dòng "Bản app này chưa nhận được thông báo đẩy." thay cho công tắc. Có mã dự án mà thiếu `google-services.json` thì công tắc vẫn hiện, gạt thử một lần mới ra dòng đó: app chỉ biết khi hỏi mã nhận thông báo. Thiếu mã truy cập ở bước 3 thì màn Tôi không có dòng nào về việc này.
 
 ### Bản APK
 
