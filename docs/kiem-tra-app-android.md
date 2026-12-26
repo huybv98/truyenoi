@@ -1,0 +1,360 @@
+# Kiểm tra app Truyện Ơi trên điện thoại Android
+
+Danh sách này dành cho người dùng thử app trên điện thoại thật. Bạn không cần biết code.
+
+- Việc quan trọng nhất ở trên cùng. Nếu ít thời gian, chỉ cần làm hết **Phần A**.
+- Mỗi dòng có một ô `[ ]`. Đúng như mô tả thì đổi thành `[x]`. Sai thì để trống và viết vào dòng **Ghi chú** ở cuối mục.
+- Ghi chú tốt có ba ý: bạn vừa bấm gì, bạn thấy gì, lúc mấy giờ. Có ảnh chụp màn hình thì càng tốt.
+- Trước khi báo lỗi, xem mục **"Đã biết, không cần báo"** ở cuối.
+
+## Chuẩn bị
+
+### 1. Bật máy chủ thử trên máy tính
+
+App lấy truyện từ máy tính của bạn, nên máy tính phải chạy trong suốt lúc thử.
+
+1. Điện thoại và máy tính vào **cùng một mạng Wi-Fi**. Trên điện thoại, tắt VPN nếu có.
+2. Đặt máy tính để không tự ngủ.
+3. Mở **Docker Desktop**, đợi đến khi nó báo đang chạy.
+4. Mở thư mục của dự án trong File Explorer. Bấm vào thanh địa chỉ, gõ `powershell` rồi bấm Enter. Một cửa sổ lệnh hiện ra.
+5. Gõ lệnh này rồi bấm Enter:
+
+   ```powershell
+   node apps/mobile/scripts/test-server.mjs start
+   ```
+
+6. Đợi khoảng một đến ba phút, đến khi có dòng **"Server thử đang chạy ở: http://…:3200"**. Giữ cửa sổ này mở.
+
+### 2. Xem máy chủ đã chạy chưa
+
+Trên điện thoại, mở trình duyệt và vào đúng địa chỉ vừa hiện. Thấy trang đăng nhập là được.
+
+- **Không mở được:** xem lại Wi-Fi của hai máy. Vẫn không được thì có thể tường lửa của Windows đang chặn. Hãy báo lại, đừng tự tắt tường lửa.
+- **Địa chỉ đã khác lúc làm bản cài:** app nhớ sẵn một địa chỉ. Lúc viết tài liệu này, địa chỉ là `http://192.168.0.104:3200`. Nếu cửa sổ lệnh hiện số khác với địa chỉ được báo kèm bản cài, app sẽ không vào được dù trình duyệt vào được. Hãy báo số mới để làm lại bản cài.
+
+### 3. Cài app
+
+1. Bản cài là tệp có đuôi `.apk` trong thư mục `apps\mobile\apk` của dự án.
+2. Nối điện thoại với máy tính bằng cáp USB, trên điện thoại chọn **Truyền tệp**, rồi chép tệp đó vào thư mục **Download** của điện thoại.
+3. Trên điện thoại, mở app quản lý tệp, vào **Download**, bấm vào tệp vừa chép.
+4. Điện thoại hỏi có cho cài app từ nguồn này không: cho phép. Nếu Google Play Protect cảnh báo app lạ thì chọn **Vẫn cài đặt**. Bản này chưa qua kho ứng dụng nên có cảnh báo là bình thường.
+
+### 4. Tài khoản và truyện để thử
+
+Mật khẩu của mọi tài khoản mẫu là `matkhau-dev`.
+
+| Tài khoản | Tên | Dùng để |
+| --- | --- | --- |
+| `minhan@example.com` | Minh An | Thử hầu hết các mục. Đã có truyện đang đọc và 2 thông báo chưa đọc |
+| `kiem-khach@example.com` | Kiếm Khách | Thử đổi tài khoản. Chưa đọc truyện nào |
+
+| Truyện | Dùng để thử |
+| --- | --- |
+| Kiếm Tâm Vấn Đạo | Truyện chữ có audio, 500 chương, có bình luận và đánh giá |
+| Mùa Hạ Năm Ấy | Truyện chữ đã hết, 120 chương |
+| Hải Tặc Biển Sương | Truyện tranh, 88 chương |
+| Đêm Trắng Sài Gòn | Truyện 18+ |
+
+Muốn đưa dữ liệu về như ban đầu: mở thêm một cửa sổ lệnh như ở bước 1 và chạy `node apps/mobile/scripts/test-server.mjs reset`. Sau đó mọi người phải đăng nhập lại.
+
+Thử xong: bấm **Ctrl+C** trong cửa sổ đang chạy máy chủ. Đừng để máy chủ chạy khi dùng Wi-Fi ở nơi công cộng.
+
+---
+
+## Phần A. Quan trọng nhất
+
+### A1. Đăng nhập
+
+- [ ] Mở app lần đầu. Thấy màn đăng nhập, chữ có dấu không bị cắt.
+- [ ] Nhập email của Minh An và một mật khẩu sai. App báo "Email hoặc mật khẩu không đúng" và vẫn giữ email bạn đã gõ.
+- [ ] Nhập mật khẩu đúng. Thấy "Xin chào, Minh An" và ảnh bìa các truyện.
+- [ ] Tắt hẳn app (vuốt khỏi danh sách app đang mở) rồi mở lại. App vào thẳng trang chủ, không bắt đăng nhập, không nháy màn đăng nhập.
+
+Ghi chú:
+
+### A2. Đổi tài khoản
+
+- [ ] Vào tab **Tôi**, bấm **Đăng xuất**. Thấy màn đăng nhập ngay. Bấm nút Quay lại của điện thoại: không quay về được màn cũ.
+- [ ] Đăng nhập bằng Kiếm Khách. Không thấy gì của Minh An, dù chỉ thoáng qua: không có mục "Đang đọc", tủ truyện trống, tab Tôi hiện đúng tên và email của Kiếm Khách.
+- [ ] Đăng xuất, đăng nhập lại Minh An. Tủ truyện và mục "Đang đọc" có lại đủ.
+
+Ghi chú:
+
+### A3. Nhớ chỗ đang đọc
+
+- [ ] Mở **Kiếm Tâm Vấn Đạo**, bấm **Đọc tiếp chương 312**. Cuộn tới giữa chương, quay lại trang truyện, bấm **Đọc tiếp**. Đoạn văn lúc nãy nằm ở đầu màn hình.
+- [ ] Đọc thêm một chút, vuốt tắt app, mở lại và bấm **Đọc tiếp**. Vẫn đúng chỗ.
+- [ ] Mở truyện đó trên trình duyệt của điện thoại, cùng tài khoản, bấm **Đọc tiếp**. Đúng đoạn vừa đọc trong app. Cuộn đi chỗ khác trên web, đợi vài giây rồi thử ngược lại từ web sang app.
+- [ ] Đọc quá cuối chương sang chương sau. Tên chương ở thanh trên đổi đúng lúc, trang không giật. Quay ra: nút ghi "Đọc tiếp" với chương mới.
+- [ ] Mở **Hải Tặc Biển Sương**, đọc tới giữa chương 60, quay ra rồi vào lại. Đúng trang tranh lúc nãy.
+
+Ghi chú:
+
+### A4. Nghe khi khóa màn hình 30 phút
+
+Audio mẫu chỉ là một tiếng "tút" kéo dài, mỗi chương 1 phút. Một số chương không có audio, nên số chương nhảy cách (305, 306, 308…) là đúng.
+
+- [ ] Vào tab **Truyện audio**, mở **Kiếm Tâm Vấn Đạo**, bấm **Nghe tiếp chương 305**, rồi bấm nút phát. Nghe thấy tiếng, thanh thời gian chạy.
+- [ ] Khóa màn hình, để yên **30 phút**. Tiếng không dừng, chương nào hết thì sang chương sau.
+- [ ] Mở app lại. App hiện đúng chương đang phát.
+- [ ] Mở truyện đó trên trình duyệt ở chế độ nghe. Chương ghi trên nút đúng là chương vừa nghe.
+
+Nếu tiếng tự dừng: ghi lại sau bao nhiêu phút, tên điện thoại, và điện thoại có đang bật tiết kiệm pin không.
+
+Ghi chú:
+
+### A5. Nút trên màn hình khóa
+
+- [ ] Đang nghe, khóa máy rồi bật sáng màn hình. Màn khóa hiện ảnh bìa, tên chương, tên truyện.
+- [ ] Bấm dừng rồi bấm phát. Tiếng dừng và chạy tiếp đúng chỗ.
+- [ ] Bấm lùi: lùi 15 giây. Bấm tiếp: sang chương sau, ảnh và tên đổi theo.
+
+Ghi chú:
+
+### A6. Có cuộc gọi khi đang nghe
+
+- [ ] Nhờ ai đó gọi vào máy khi app đang phát. Tiếng dừng khi chuông reo.
+- [ ] Sau cuộc gọi, tiếng tự chạy tiếp hoặc đứng yên. Cách nào cũng được, nhưng nút trong app phải đúng: đang kêu thì là "Tạm dừng", đang im thì là "Phát". Ghi lại máy bạn theo cách nào.
+
+Ghi chú:
+
+### A7. Tai nghe
+
+- [ ] Đang nghe bằng tai nghe, rút dây hoặc tắt Bluetooth. Tiếng dừng, không phát ra loa ngoài.
+- [ ] Bấm nút trên tai nghe: dừng, phát, sang chương sau đều đúng.
+
+Ghi chú:
+
+### A8. Ô bình luận và bàn phím
+
+- [ ] Mở **Kiếm Tâm Vấn Đạo**, xuống phần Bình luận, xem tất cả bình luận, bấm vào ô viết. Bàn phím hiện lên, ô viết và nút **Gửi** nằm ngay trên bàn phím.
+- [ ] Gõ khoảng bảy dòng. Ô cao dần rồi cuộn bên trong, nút **Gửi** luôn nhìn thấy.
+- [ ] Bấm **Gửi**. Bình luận của bạn hiện ở trên cùng.
+- [ ] Bấm **Trả lời** ở bình luận của người khác, viết rồi gửi. Câu trả lời nằm dưới bình luận đó.
+
+Ghi chú:
+
+### A9. Ảnh đại diện
+
+- [ ] Tab **Tôi**, **Sửa hồ sơ**, **Chọn ảnh**. Điện thoại mở kho ảnh mà **không hỏi xin quyền**.
+- [ ] Chọn một ảnh dọc chụp bằng máy ảnh, bấm **Lưu**. Ảnh đứng thẳng, không méo, và hiện cả ở tab Tôi.
+- [ ] Chọn ảnh khác thật nặng (vài chục MB nếu có). App không tắt đột ngột.
+- [ ] Bấm **Gỡ ảnh**. Ảnh biến mất, còn hai chữ cái đầu của tên.
+
+Ghi chú:
+
+### A10. Xóa tài khoản
+
+**Tạo một tài khoản mới để thử mục này. Đừng xóa tài khoản mẫu.** Email có thể bịa, ví dụ `thu1@example.com`; mật khẩu từ 8 ký tự.
+
+- [ ] Ở màn đăng nhập bấm **Đăng ký**, điền thông tin. Tạo xong thì vào thẳng app.
+- [ ] Vào **Tôi**, **Sửa hồ sơ**, **Xóa tài khoản**. Nút đỏ **Xóa vĩnh viễn** mờ cho đến khi gõ đúng email.
+- [ ] Bật chế độ máy bay rồi thử xóa. App không xóa: nút vẫn mờ, hoặc báo không kết nối được. Bạn vẫn đang đăng nhập.
+- [ ] Tắt chế độ máy bay, mở một chương audio cho phát, rồi quay lại xóa. Tiếng tắt ngay, app về màn đăng nhập.
+- [ ] Đăng nhập lại bằng tài khoản vừa xóa: không vào được nữa.
+
+Ghi chú:
+
+---
+
+## Phần B. Từng màn hình
+
+Mở web trên trình duyệt để so khi thấy nghi ngờ. Hai bên nên giống nhau về thứ tự, chữ và khoảng cách.
+
+### B1. Trang chủ
+
+- [ ] Cuộn lên xuống, đặt ngón tay lên hàng ảnh bìa hoặc ảnh lớn. Trang vẫn cuộn, không bị kẹt.
+- [ ] Vuốt ngang một hàng truyện. Hàng dừng với một ảnh bìa sát mép trái, và tới được ảnh cuối.
+- [ ] Không chạm gì khoảng 5 giây: ảnh lớn tự đổi. Chạm vào thì nó đứng yên một lúc.
+- [ ] Kéo từ trên xuống: có vòng quay, rồi nội dung mới.
+- [ ] Bấm **Thể loại**: tờ danh sách trượt lên từ dưới. Chọn một thể loại thì tờ đóng và danh sách mở ra.
+- [ ] Đang ở dưới trang, bấm lại tab **Trang chủ**: về đầu trang.
+- [ ] Thanh tab ở dưới không bị thanh điều hướng của điện thoại che.
+
+Ghi chú:
+
+### B2. Tìm kiếm và danh sách truyện
+
+- [ ] Bấm kính lúp. Bàn phím tự hiện. Gõ `mua ha` (không dấu): có gợi ý **Mùa Hạ Năm Ấy**. Mở truyện rồi quay lại: về đúng chỗ trước khi tìm.
+- [ ] Tab **Truyện tranh**, cuộn thật nhanh. Không có khoảng trắng kéo dài, không truyện nào hiện hai lần.
+- [ ] Đổi giữa dạng hàng và dạng lưới. Tắt app mở lại: vẫn giữ dạng đã chọn.
+- [ ] Mở bộ lọc, chọn vài mục. Nút dưới cùng cho biết có bao nhiêu truyện. Ở "Số chương" chọn **Tự nhập**, rồi bấm ô tác giả: bàn phím không che ô đang gõ.
+- [ ] Cuộn xuống ở **Truyện tranh**, sang **Truyện audio** rồi quay lại: còn đúng chỗ.
+
+Ghi chú:
+
+### B3. Trang truyện
+
+- [ ] Mở **Long Vương Thức Tỉnh**, bấm trái tim: tim đầy ngay, có thông báo ngắn không che nút. Bấm nhanh hai lần: trở về như trước.
+- [ ] Phần giới thiệu dài có "… Xem thêm". Bấm vào thì hiện đủ.
+- [ ] Tab **Chương** của Kiếm Tâm Vấn Đạo: tới trang khác bằng ô số, tìm theo số chương, đổi thứ tự. Danh sách mượt, bàn phím không che ô nhập.
+- [ ] Chấm sao và viết đánh giá, gửi, sửa, rồi xóa. Trước khi xóa app có hỏi lại.
+- [ ] Bấm **Báo vi phạm bản quyền** và gửi khi còn trống. Mỗi ô báo thiếu gì. Bàn phím đang mở vẫn cuộn được tới ô cuối.
+
+Ghi chú:
+
+### B4. Đọc truyện chữ
+
+- [ ] **Chạm hai lần** thật nhanh: thanh công cụ hiện, chạm hai lần nữa thì ẩn. Chạm một lần không có gì xảy ra.
+- [ ] Mở **Chữ và màu**. Đổi cỡ chữ và phông: đoạn đang đọc vẫn ở đầu màn hình. Đổi từng màu nền: đồng hồ và pin ở mép trên vẫn đọc được.
+- [ ] Mở **Mục lục**: danh sách mở ngay ở chương đang đọc. Nhảy tới một chương khác bằng ô số.
+- [ ] Đang mở Mục lục, bấm Quay lại của điện thoại: chỉ tờ đó đóng. Bấm lần nữa mới ra khỏi trang đọc.
+- [ ] Đặt điện thoại xuống khi đang đọc, lâu hơn thời gian tự tắt màn hình: màn hình vẫn sáng.
+- [ ] Nhấn giữ vào một đoạn trong chương: không bôi đen, không có nút sao chép. Đây là chủ ý.
+- [ ] Cuối chương, bấm ô **Viết bình luận…**: một tờ mở ra và bàn phím tự hiện. Gửi xong vẫn ở đúng chỗ đang đọc.
+
+Ghi chú:
+
+### B5. Đọc truyện tranh
+
+Dùng **Hải Tặc Biển Sương**.
+
+- [ ] Kiểu cuộn dọc: ảnh hiện đủ, cuộn mượt. Chạm hai lần để hiện công cụ.
+- [ ] Vào **Cài đặt đọc**, chọn **Lật trang**: vẫn đúng trang đang xem.
+- [ ] Chạm bên phải: trang sau. Bên trái: trang trước. Vuốt cũng được. Chạm giữa: hiện công cụ.
+- [ ] Chạm nhanh hai lần cùng một chỗ, hoặc dùng hai ngón: phóng to. Kéo ảnh đi mọi hướng mà trang không bị lật.
+- [ ] Kéo thanh trượt chọn trang: trang chạy theo, không nhảy ngược.
+- [ ] Ở trang cuối, lật tiếp: sang chương sau. Ở trang đầu, lật lùi: về trang cuối của chương trước.
+- [ ] Chọn **Phải → trái**: chạm, vuốt và thanh trượt đều đổi chiều.
+- [ ] Nhấn giữ vào trang tranh: không có gì xảy ra, không có nút lưu ảnh.
+
+Ghi chú:
+
+### B6. Nghe
+
+- [ ] Ở màn **Đang nghe**, kéo thanh thời gian, lùi và tới 15 giây, đổi tốc độ. Tất cả có tác dụng ngay.
+- [ ] Ra khỏi màn nghe: trình phát nhỏ nằm trên thanh tab, không che dòng cuối của danh sách nào. Chạm vào nó thì về lại màn nghe.
+- [ ] Bấm **Hẹn giờ** đến khi ghi **15'**, khóa máy: sau 15 phút thì im.
+- [ ] Chọn hẹn giờ **Hết chương**: dừng khi hết chương, và hẹn giờ tự về "Tắt".
+- [ ] Đang nghe, mở app nhạc khác và phát nhạc: Truyện Ơi dừng. Không bao giờ có hai tiếng cùng lúc.
+- [ ] Làm ngược lại: đang phát nhạc ở app khác thì mở Truyện Ơi, chưa bấm phát. Ghi lại nhạc kia có bị dừng không.
+- [ ] Đang nghe thì đăng xuất: im ngay, màn khóa không còn gì.
+- [ ] Đang nghe, vuốt app khỏi danh sách app đang mở. Ghi lại chuyện gì xảy ra. Nếu tiếng còn chạy thì phải còn nút để dừng nó.
+
+Ghi chú:
+
+### B7. Bình luận, báo cáo, chặn
+
+- [ ] Bấm trái tim ở một bình luận: tim đầy, số tăng một. Bấm lại: như cũ.
+- [ ] Ở bình luận của **Lam Nhi** (truyện Kiếm Tâm Vấn Đạo), bấm **…**, chọn **Báo cáo**: có thông báo "Đã gửi báo cáo". Mở lại: mục đó ghi "Đã báo cáo" và không bấm được.
+- [ ] Bấm **…**, chọn **Chặn Lam Nhi**, xác nhận. Bình luận và đánh giá của người này biến mất.
+- [ ] Vào **Tôi**, **Người đã chặn**, bấm **Bỏ chặn**. Bình luận của Lam Nhi có lại.
+- [ ] Bình luận của chính bạn không có nút **…**.
+
+Ghi chú:
+
+### B8. Tủ truyện và Thông báo
+
+- [ ] Tủ truyện có hai tab kèm số. Đọc thêm một chương rồi quay lại: số chương đã mới.
+- [ ] Bấm chuông. Bấm một thông báo chưa đọc: mở đúng chỗ. Quay lại: chấm của nó mất và số trên chuông giảm một.
+- [ ] Bấm **Đánh dấu đã đọc hết**: mọi chấm và số biến mất.
+
+Ghi chú:
+
+### B9. Tôi
+
+- [ ] Đổi tên trong **Sửa hồ sơ** rồi **Lưu**: tên mới hiện ngay ở lời chào.
+- [ ] Chọn **Sáng**, **Tối**, rồi từng màu nhấn. Tắt app mở lại: vẫn giữ lựa chọn.
+- [ ] Bấm biểu tượng mặt trăng ở trên: cả app chuyển tối. Đi qua tất cả các màn trong nền tối: chữ nào cũng đọc được.
+- [ ] Bấm **Trợ giúp và chính sách** và **Khu tác giả**: mở trang web. Đóng lại thì về app. Trang web có thể đòi đăng nhập riêng.
+
+Ghi chú:
+
+### B10. Truyện 18+
+
+App không có công tắc 18+. Công tắc nằm ở mục Tôi trên trang web.
+
+- [ ] Khi công tắc tắt, tìm "Đêm Trắng Sài Gòn" trong app: không thấy.
+- [ ] Bật **Hiện truyện 18+** trên web, trở lại app, tìm lại: thấy và mở được.
+- [ ] Để trang truyện đó mở, tắt công tắc trên web rồi trở lại app: truyện được thay bằng màn chặn, chỉ có nút **Quay lại**.
+
+Ghi chú:
+
+### B11. Quên mật khẩu
+
+Máy chủ thử không gửi email. Nội dung thư hiện trong cửa sổ lệnh đang chạy trên máy tính.
+
+- [ ] Ở màn đăng nhập bấm **Quên mật khẩu?**, nhập email của một tài khoản. App báo đã gửi.
+- [ ] Trong cửa sổ lệnh có một liên kết. Mở nó trên máy tính, đặt mật khẩu mới, rồi đăng nhập vào app bằng mật khẩu đó.
+
+Ghi chú:
+
+---
+
+## Phần C. Khi mạng yếu, và cài đặt đặc biệt của máy
+
+### C1. Mất mạng
+
+- [ ] Bật chế độ máy bay rồi mở app: có thẻ báo lỗi và nút **Thử lại**, không phải màn trắng. Ra khỏi app, bật mạng, quay lại: app tự vào.
+- [ ] Đang ở trang chủ, mất mạng, kéo xuống: nội dung cũ vẫn còn, có thông báo ngắn.
+- [ ] Mất mạng, gửi bình luận: có dòng báo lỗi, chữ bạn gõ vẫn còn. Bấm trái tim: tim trở lại như cũ và có thông báo.
+- [ ] Mất mạng khi đang nghe: tiếng chạy hết phần đã tải, sau đó báo lỗi kèm **Thử lại**. Có mạng, bấm **Thử lại**: phát tiếp đúng chỗ.
+- [ ] Mất mạng ngay khi một chương audio vừa bắt đầu: hết chương thì app báo không tải được chương sau, hoặc không phát được, chứ không im lặng. Có mạng, bấm **Thử lại**: phát chương sau.
+- [ ] Đang đọc tranh thì mất mạng: trang chưa tải có nút **Thử lại**.
+
+Ghi chú:
+
+### C2. Để app lâu
+
+- [ ] Để app ở trang chủ hơn một phút, đọc hoặc bình luận gì đó trên web, rồi trở lại app: trang chủ và chuông tự mới.
+- [ ] Để app mở ở tab **Truyện tranh** hơn một giờ rồi quay lại: danh sách được tải mới, và có thể không nằm ở đầu trang. Chỉ rời đi vài phút thì vẫn đúng chỗ cũ.
+
+Ghi chú:
+
+### C3. Chữ lớn nhất
+
+Đặt cỡ chữ của điện thoại lên lớn nhất rồi mở lại app.
+
+- [ ] Trang chủ, danh sách, trang truyện, tủ truyện, màn nghe, Tôi: không chữ nào bị cắt hay đè lên nhau. Tên dài có thêm một dòng.
+- [ ] Ở danh sách chương audio và gợi ý tìm kiếm, bấm sát mép dưới của một hàng: mở đúng hàng đó.
+- [ ] Ở ô viết bình luận, nút **Gửi** vẫn nằm trên bàn phím.
+
+Ghi chú:
+
+### C4. Giảm chuyển động, trình đọc màn hình
+
+- [ ] Bật "Xóa ảnh động" (hoặc "Giảm chuyển động") trong phần Hỗ trợ tiếp cận của máy, mở lại app: không gì tự chạy, trang tranh đổi mà không trượt.
+- [ ] Nếu bạn biết dùng TalkBack: đi qua trang chủ, trang truyện, trang đọc, màn nghe. Mọi nút đều được đọc tên, theo thứ tự từ trên xuống. Trong trang đọc có nút "Hiện công cụ".
+
+Ghi chú:
+
+### C5. Bấm ngay sau thông báo ngắn
+
+- [ ] Gửi một báo cáo ở bình luận. Trong lúc thông báo ngắn còn hiện, bấm ngay vào nút khác. Nút đó phải nhận, không phải bấm lần hai.
+
+Ghi chú:
+
+---
+
+## Phần D. Phần được thêm sau
+
+Thông báo đẩy và những phần làm sau sẽ được ghi ở đây, thành mục D1, D2… Hiện chưa có mục nào.
+
+---
+
+## Đã biết, không cần báo
+
+**Do máy chủ và dữ liệu thử**
+
+- Chưa có đăng nhập bằng Google. Hãy dùng email.
+- Audio chỉ là tiếng "tút" dài một phút. Chương truyện chữ chỉ có vài đoạn văn giống nhau.
+- Số bình luận, lượt đọc của truyện mẫu lớn hơn nhiều so với số bình luận thật sự có.
+- Các ô chọn ở mục **Thông báo** trong Tôi được lưu lại, nhưng máy chủ thử không gửi gì.
+- Đăng nhập sai liên tiếp nhiều lần thì phải đợi một chút mới thử tiếp được.
+
+**Do chủ ý**
+
+- Chữ trong chương không chép được.
+- Tủ truyện hiện chương đã **đọc**, kể cả khi bạn vừa nghe. Nghe chỉ đưa truyện lên đầu danh sách.
+- Đọc tranh kiểu lật trang: hai cái chạm nhanh ở hai chỗ xa nhau thì chỉ cái sau được tính.
+- Chọn chất lượng **Tiết kiệm** thì trang tranh kế tiếp hiện chậm hơn một chút.
+- Khu tác giả và quản trị chỉ có trên web.
+
+**Lỗi nhỏ đã ghi lại để sửa sau**
+
+- Đổi cỡ chữ của điện thoại khi app đang mở thì app chạy lại từ đầu.
+- Trong bộ lọc, chữ "Truyện tranh" bị xuống thành hai dòng.
+- Đổi bộ lọc ngay sau khi tắt 18+ trên web: ảnh bìa 18+ có thể còn lại vài giây.
+- Mất mạng rồi quay lại một danh sách đã để hơn một giờ: danh sách chỉ còn phần đầu.
+- Một màn báo "Đã có lỗi xảy ra" có thể vẫn lỗi khi bấm **Thử lại**. Tắt hẳn app rồi mở lại. Riêng lỗi này **hãy báo tên màn hình đó**, vì chưa ai gặp nó.
+- Trên tai nghe: bấm "lùi chương" rồi "dừng" thật nhanh thì app có thể đứng ở "Đang tải…". Mở một chương khác là hết.
