@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { goneTokens, sendExpo, type ExpoMessage } from '@/server/expo-push'
+import { goneTickets, sendExpo, type ExpoMessage } from '@/server/expo-push'
 
 const env = vi.hoisted((): { expoAccessToken?: string } => ({}))
 vi.mock('@/server/env', () => ({ serverEnv: () => env }))
@@ -127,24 +127,24 @@ describe('token của dự án Expo khác', () => {
   })
 })
 
-describe('goneTokens', () => {
+describe('goneTickets', () => {
   const tickets = ['mat', 'tot', 'loi', 'la', 'qua-han'].map((n) => ({ id: `t-${n}`, token: tok(n) }))
-  it('chỉ trả máy có phiếu nhận DeviceNotRegistered; phiếu Expo không còn giữ thì bỏ qua', async () => {
+  it('chỉ trả phiếu có kết quả DeviceNotRegistered; phiếu Expo không còn giữ thì bỏ qua', async () => {
     fetchMock.mockImplementation(answer({ data: {
       't-mat': { status: 'error', message: tok('mat'), details: { error: 'DeviceNotRegistered' } },
       't-tot': { status: 'ok' }, 't-la': 5,
       't-loi': { status: 'error', message: tok('loi'), details: { error: 'InvalidCredentials', fcm: {} } },
     } }))
-    expect(await goneTokens(tickets)).toEqual([tok('mat')])
+    expect(await goneTickets(tickets)).toEqual([{ id: 't-mat', token: tok('mat') }])
     const [{ url, init, body }] = requests()
     expect([url, body]).toEqual(['https://exp.host/--/api/v2/push/getReceipts', { ids: tickets.map((t) => t.id) }])
     expect(init.headers).toMatchObject({ authorization: 'Bearer bi-mat' })
     expect(logged()).toContain('InvalidCredentials')
     expect(logged()).not.toContain('PushToken')
   })
-  it('hỏng cả lượt: không máy nào, không ném', async () => {
+  it('hỏng cả lượt: không phiếu nào, không ném', async () => {
     fetchMock.mockImplementationOnce(answer({ errors: [{ code: 'X', message: 'x' }] }, 500)).mockRejectedValueOnce(new TypeError('x'))
-    expect(await goneTokens(tickets)).toEqual([])
-    expect(await goneTokens(tickets)).toEqual([])
+    expect(await goneTickets(tickets)).toEqual([])
+    expect(await goneTickets(tickets)).toEqual([])
   })
 })

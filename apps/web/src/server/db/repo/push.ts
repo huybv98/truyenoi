@@ -1,10 +1,10 @@
-import { and, asc, desc, eq, inArray, lte, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lt, lte, notInArray, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { notifications, pushDevices, pushSubscriptions, pushTickets, stories, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { iso } from './map'
 
-type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'claimPushes'>
+type PushMethods = Pick<Repo, 'getNotifySettings' | 'saveNotifySettings' | 'savePushSubscription' | 'deletePushSubscription' | 'savePushDevice' | 'deletePushDevice' | 'saveTickets' | 'takeTickets' | 'deleteTickets' | 'claimPushes'>
 
 const MAX_DEVICES = 10 // browsers and phones each
 
@@ -53,18 +53,22 @@ export const pushMethods: PushMethods = {
       await tx.delete(pushDevices).where(and(mine, notInArray(pushDevices.token, keep)))
     })
   },
-  async deletePushDevice(token) {
-    await db().delete(pushDevices).where(eq(pushDevices.token, token))
+  async deletePushDevice(token, sentAt) {
+    await db().delete(pushDevices).where(and(eq(pushDevices.token, token), sentAt === undefined ? undefined : lte(pushDevices.createdAt, new Date(sentAt))))
   },
-  async saveTickets(rows, now) {
+  async saveTickets(rows, sentAt) {
     if (!rows.length) return
-    await db().insert(pushTickets).values(rows.map((r) => ({ ...r, createdAt: new Date(now) }))).onConflictDoNothing()
+    await db().insert(pushTickets).values(rows.map((r) => ({ ...r, createdAt: new Date(sentAt) }))).onConflictDoNothing()
   },
   async takeTickets(before, limit) {
     const oldest = db().select({ id: pushTickets.id }).from(pushTickets).where(lte(pushTickets.createdAt, new Date(before)))
       .orderBy(asc(pushTickets.createdAt)).limit(limit).for('update', { skipLocked: true })
     // array(): the list is made once. Under a plain `in` Postgres may run it again for each row and pass the limit.
-    return db().delete(pushTickets).where(sql`${pushTickets.id} = any(array${oldest})`).returning({ id: pushTickets.id, token: pushTickets.token })
+    const taken = await db().delete(pushTickets).where(sql`${pushTickets.id} = any(array${oldest})`).returning()
+    return taken.map(({ createdAt, ...t }) => ({ ...t, sentAt: iso(createdAt) }))
+  },
+  async deleteTickets(before) {
+    await db().delete(pushTickets).where(lt(pushTickets.createdAt, new Date(before)))
   },
   // Both statements pick rows with skip locked, so two runs neither share a row nor wait for (or deadlock) each other.
   async claimPushes(limit, since) {

@@ -23,8 +23,8 @@ const device = (endpoint: string, o: { userId?: string; sessionId?: string; min?
 const devices = () => db().select().from(pushSubscriptions).orderBy(asc(pushSubscriptions.createdAt))
 
 const tok = (name: string) => `ExponentPushToken[${name}-0123456789]`
-const phone = (name: string, o: { userId?: string; sessionId?: string; min?: number; platform?: 'android' | 'ios' } = {}) =>
-  getRepo().savePushDevice({ token: tok(name), userId: o.userId ?? 'u1', sessionId: o.sessionId ?? 's1', platform: o.platform ?? 'android', now: at(o.min ?? 0) })
+const phone = (name: string, o: { userId?: string; sessionId?: string; min?: number; now?: string; platform?: 'android' | 'ios' } = {}) =>
+  getRepo().savePushDevice({ token: tok(name), userId: o.userId ?? 'u1', sessionId: o.sessionId ?? 's1', platform: o.platform ?? 'android', now: o.now ?? at(o.min ?? 0) })
 const phones = async () => (await db().select().from(pushDevices).orderBy(asc(pushDevices.createdAt), asc(pushDevices.token)))
 
 beforeEach(async () => { await addSession('s1', 'u1'); await addSession('s2', 'u-khac') })
@@ -166,7 +166,8 @@ describe('gửi cho app', () => {
   const MIN = 60_000
   const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
   // Expo at the network's edge. gone: tokens it no longer knows when a message is sent. receipts: what it answers later, by ticket.
-  let expo: { sent: { to: string; body: string; data: unknown; tag?: string }[]; bodies: string[]; asked: string[][]; gone: string[]; receipts: Record<string, unknown>; fail: (() => Response) | null }
+  // during: what happens elsewhere while a message is being sent.
+  let expo: { sent: { to: string; body: string; data: unknown; tag?: string; collapseId?: string }[]; bodies: string[]; asked: string[][]; gone: string[]; receipts: Record<string, unknown>; fail: (() => Response) | null; during: (() => Promise<unknown>) | null }
   const notRegistered = (token: string) => ({ status: 'error', message: `"${token}" is not registered`, details: { error: 'DeviceNotRegistered' } })
   let log: MockInstance<typeof console.error>
   const tickets = async () => (await db().select().from(pushTickets).orderBy(asc(pushTickets.id))).map((t) => [t.id, t.token])
@@ -174,7 +175,7 @@ describe('gửi cho app', () => {
   beforeEach(async () => {
     keys.expoAccessToken = 'bi-mat'
     keys.vapid = { publicKey: 'p', privateKey: 'k' }
-    expo = { sent: [], bodies: [], asked: [], gone: [], receipts: {}, fail: null }
+    expo = { sent: [], bodies: [], asked: [], gone: [], receipts: {}, fail: null, during: null }
     web.sendNotification.mockReset().mockResolvedValue()
     log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
@@ -184,6 +185,7 @@ describe('gửi cho app', () => {
       const messages = body as typeof expo.sent
       expo.bodies.push(init.body)
       expo.sent.push(...messages)
+      await expo.during?.()
       return Response.json({ data: messages.map((m, i) => (expo.gone.includes(m.to) ? notRegistered(m.to) : { status: 'ok', id: `p${expo.bodies.length}-${i}` })) })
     })
     await db().update(notifications).set({ pushed: true })
@@ -235,17 +237,28 @@ describe('gửi cho app', () => {
     expect(claimed[0].devices).toEqual(expect.arrayContaining([{ token: tok('a'), platform: 'android' }, { token: tok('i'), platform: 'ios' }]))
     expect(await waiting()).toEqual([])
   })
-  it('truyện 18+: không có tên hay slug ở bất cứ đâu trong nội dung gửi Expo; web giữ link thật', async () => {
+  it('truyện 18+: không có tên, slug hay id truyện ở bất cứ đâu trong nội dung gửi Expo; web giữ link và nhãn thật', async () => {
+    const [story] = await db().select({ id: stories.id }).from(stories).where(eq(stories.slug, 'mua-ha-nam-ay'))
     await db().update(stories).set({ adult: true }).where(eq(stories.slug, 'mua-ha-nam-ay'))
     await device('e1'); await phone('a'); await phone('i', { platform: 'ios' })
     await notice('n')
     await notice('r', { kind: 'reply', text: 'Lan đã trả lời bình luận của bạn ở Mùa Hạ Năm Ấy.', href: '/truyen/mua-ha-nam-ay/binh-luan' })
     await deliverPushes()
     expect(expo.sent).toHaveLength(4)
-    for (const b of expo.bodies) expect(b).not.toMatch(/Mùa Hạ|mua-ha-nam-ay/i)
+    // The public API answers a story's id with its title.
+    for (const b of expo.bodies) for (const secret of ['Mùa Hạ', 'mua-ha-nam-ay', story.id]) expect(b).not.toContain(secret)
     const n = expo.sent.find((m) => (m.data as { id: string }).id === 'n')!
     expect([n.body, n.data]).toEqual(['Truyện bạn theo dõi vừa có chương mới.', { id: 'n', href: '/thong-bao' }])
-    expect(web.sendNotification.mock.calls.map(([, p]) => (JSON.parse(p) as { href: string }).href)).toContain('/truyen/mua-ha-nam-ay/chuong/5')
+    expect(web.sendNotification.mock.calls.map(([, p]) => JSON.parse(p) as unknown)).toContainEqual(expect.objectContaining({ href: '/truyen/mua-ha-nam-ay/chuong/5', tag: `story:${story.id}` }))
+  })
+  it('chương mới của mọi truyện không được lộ tên dùng chung một nhãn, loại khác giữ nhãn riêng', async () => {
+    await db().update(stories).set({ adult: true }).where(eq(stories.slug, 'mua-ha-nam-ay'))
+    await phone('a'); await phone('i', { platform: 'ios' })
+    await notice('n'); await notice('xoa', { text: 'Truyện Đã Xóa vừa có chương 1.', href: '/truyen/da-xoa/chuong/1' })
+    await notice('r', { kind: 'reply', href: '/truyen/mua-ha-nam-ay/binh-luan' })
+    await deliverPushes()
+    const tags = Object.fromEntries(['n', 'xoa', 'r'].map((id) => [id, expo.sent.filter((m) => (m.data as { id: string }).id === id).map((m) => m.tag ?? m.collapseId)]))
+    expect(tags).toEqual({ n: ['story:hidden', 'story:hidden'], xoa: ['story:hidden', 'story:hidden'], r: ['notice:r', 'notice:r'] })
   })
   it('gửi cho trình duyệt và app cùng lúc, bên này không chờ bên kia', async () => {
     await device('e1'); await phone('a'); await notice('n')
@@ -264,16 +277,51 @@ describe('gửi cho app', () => {
     expect((await tickets()).map(([, token]) => token)).toEqual([tok('tot')])
     expect(expo.asked).toEqual([])
   })
-  it('DeviceNotRegistered ở phiếu nhận: xóa đúng máy đó; phiếu chỉ được kiểm sau 15 phút; quá 24 giờ thì bỏ', async () => {
-    for (const n of ['mat', 'tot', 'moi', 'qua-han']) await phone(n)
+  it('DeviceNotRegistered ở phiếu nhận: xóa đúng máy đó; phiếu chỉ được kiểm sau 15 phút', async () => {
+    for (const n of ['mat', 'tot', 'moi']) await phone(n)
     await getRepo().saveTickets([{ id: 't-mat', token: tok('mat') }, { id: 't-tot', token: tok('tot') }], ago(16 * MIN))
     await getRepo().saveTickets([{ id: 't-moi', token: tok('moi') }], ago(14 * MIN))
-    await getRepo().saveTickets([{ id: 't-qua-han', token: tok('qua-han') }], ago(25 * HOUR))
     expo.receipts = { 't-mat': notRegistered(tok('mat')), 't-tot': { status: 'ok' } }
     await deliverPushes()
-    expect(expo.asked.map((ids) => ids.sort())).toEqual([['t-mat', 't-qua-han', 't-tot']])
-    expect((await phones()).map((d) => d.token)).toEqual(['moi', 'qua-han', 'tot'].map(tok))
+    expect(expo.asked.map((ids) => ids.sort())).toEqual([['t-mat', 't-tot']])
+    expect((await phones()).map((d) => d.token)).toEqual(['moi', 'tot'].map(tok))
     expect(await tickets()).toEqual([['t-moi', tok('moi')]])
+  })
+  it('máy đăng ký lại sau lần gửi: phiếu nhận cũ không xóa nó; máy không đăng ký lại thì bị xóa', async () => {
+    await phone('lai'); await phone('im')
+    await getRepo().saveTickets([{ id: 't-lai', token: tok('lai') }, { id: 't-im', token: tok('im') }], ago(HOUR))
+    await phone('lai', { now: ago(HOUR / 2) })
+    // A later message reached it: the newer ticket must not lend its time to the old one.
+    await getRepo().saveTickets([{ id: 't-lai-2', token: tok('lai') }], ago(20 * MIN))
+    expo.receipts = { 't-lai': notRegistered(tok('lai')), 't-im': notRegistered(tok('im')), 't-lai-2': { status: 'ok' } }
+    await deliverPushes()
+    expect(expo.asked.flat()).toHaveLength(3)
+    expect((await phones()).map((d) => d.token)).toEqual([tok('lai')])
+  })
+  it('máy đăng ký lại trong lúc đang gửi: lời từ chối của lần gửi đó không xóa nó', async () => {
+    await phone('lai'); await phone('im'); await phone('tot')
+    expo.gone = [tok('lai'), tok('im')]
+    let started = 0
+    expo.during = async () => {
+      started = Date.now()
+      await new Promise((r) => { setTimeout(r, 20) })
+      await phone('lai', { now: new Date().toISOString() })
+    }
+    await notice('n')
+    await deliverPushes()
+    expect((await phones()).map((d) => d.token)).toEqual([tok('tot'), tok('lai')])
+    // The ticket carries the time before the send, so its receipt spares a phone that registered meanwhile, too.
+    expect((await db().select().from(pushTickets))[0].createdAt.getTime()).toBeLessThanOrEqual(started)
+  })
+  it('phiếu quá 24 giờ bị xóa hết, không hỏi và không chiếm chỗ của phiếu còn hạn', async () => {
+    await phone('mat')
+    await getRepo().saveTickets(Array.from({ length: 400 }, (_, i) => ({ id: `cu${i}`, token: tok('a') })), ago(25 * HOUR))
+    await getRepo().saveTickets([{ id: 't-mat', token: tok('mat') }], ago(23 * HOUR))
+    expo.receipts = { 't-mat': notRegistered(tok('mat')) }
+    await deliverPushes()
+    expect(expo.asked).toEqual([['t-mat']])
+    expect(await tickets()).toEqual([])
+    expect(await phones()).toEqual([])
   })
   it('mỗi lần kiểm tối đa 300 phiếu, cũ nhất trước; phiếu trùng id không lỗi', async () => {
     await getRepo().saveTickets(Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, token: tok('a') })), ago(HOUR))

@@ -1,7 +1,7 @@
 import { after } from 'next/server'
 import { noticeText } from '@/lib/notice-text'
 import { serverEnv } from '@/server/env'
-import { goneTokens, sendExpo } from '@/server/expo-push'
+import { goneTickets, RECEIPTS_KEPT_MS, sendExpo } from '@/server/expo-push'
 import { sendPush, type PushTarget } from '@/server/push-send'
 import { getRepo, isMockMode, type PendingPush } from '@/server/repo'
 
@@ -20,8 +20,13 @@ const RECEIPTS_PER_RUN = 300
 export const pushPublicKey = (): string | null => (isMockMode() ? null : serverEnv().vapid?.publicKey ?? null)
 export const appPushAvailable = (): boolean => !isMockMode() && serverEnv().expoAccessToken !== undefined
 
-// Same tag replaces: ten chapters of one story in a row leave one notification. The id says nothing about the story.
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+
+// Same tag replaces: ten chapters of one story in a row leave one notification. The public API shows a
+// story's id next to its title, so for a story that must not be named this tag goes only into the web's encrypted payload.
 const tagOf = (n: PendingPush) => (n.kind === 'new_chapter' && n.storyId ? `story:${n.storyId}` : `notice:${n.id}`)
+// Expo, Google and Apple read the app's tag. All stories that must not be named share one: their text and link are the same, too.
+const appTagOf = (n: PendingPush) => (n.kind === 'new_chapter' && !n.storyVisible ? 'story:hidden' : tagOf(n))
 
 const payloadOf = (n: PendingPush) => JSON.stringify({ id: n.id, body: noticeText(n).text, href: n.href, tag: tagOf(n) })
 
@@ -39,18 +44,16 @@ function logFailure(what: string, e: unknown): void {
   console.error(what, { name, code: (Object(cause) as Record<string, unknown>).code })
 }
 
-async function dropPhones(tokens: string[]): Promise<void> {
-  for (const token of new Set(tokens)) await getRepo().deletePushDevice(token)
-}
-
 async function deliverToPhones(send: typeof sendExpo, claimed: PendingPush[]): Promise<void> {
+  // Before the send: a phone that registers again while it runs is not the one Expo refuses.
+  const sentAt = ago(0)
   try {
     const sent = await send(claimed.flatMap((n) => {
       const { text, publicHref } = noticeText(n)
-      return n.devices.map((d) => ({ to: d.token, platform: d.platform, body: text, tag: tagOf(n), data: { id: n.id, href: publicHref } }))
+      return n.devices.map((d) => ({ to: d.token, platform: d.platform, body: text, tag: appTagOf(n), data: { id: n.id, href: publicHref } }))
     }))
-    await getRepo().saveTickets(sent.flatMap(({ ticket, token }) => (ticket ? [{ id: ticket, token }] : [])), new Date().toISOString())
-    await dropPhones(sent.filter((r) => r.gone).map((r) => r.token))
+    await getRepo().saveTickets(sent.flatMap(({ ticket, token }) => (ticket ? [{ id: ticket, token }] : [])), sentAt)
+    for (const r of sent) if (r.gone) await getRepo().deletePushDevice(r.token, sentAt)
   } catch (e) {
     logFailure('app push failed', e)
   }
@@ -60,8 +63,10 @@ async function deliverToPhones(send: typeof sendExpo, claimed: PendingPush[]): P
 // nothing, the next message to that phone brings a new ticket.
 async function checkReceipts(): Promise<void> {
   try {
-    const tickets = await getRepo().takeTickets(new Date(Date.now() - RECEIPT_AFTER_MS).toISOString(), RECEIPTS_PER_RUN)
-    if (tickets.length) await dropPhones(await goneTokens(tickets))
+    // Oldest go first, so tickets without a receipt would keep the others waiting.
+    await getRepo().deleteTickets(ago(RECEIPTS_KEPT_MS))
+    const tickets = await getRepo().takeTickets(ago(RECEIPT_AFTER_MS), RECEIPTS_PER_RUN)
+    if (tickets.length) for (const t of await goneTickets(tickets)) await getRepo().deletePushDevice(t.token, t.sentAt)
   } catch (e) {
     logFailure('push receipts failed', e)
   }
@@ -77,7 +82,7 @@ export async function deliverPushes({ budgetMs = BUDGET_MS, send, sendApp }: { b
   const start = Date.now()
   let claimed: PendingPush[]
   do {
-    claimed = await getRepo().claimPushes(BATCH, new Date(Date.now() - MAX_AGE_MS).toISOString())
+    claimed = await getRepo().claimPushes(BATCH, ago(MAX_AGE_MS))
     await Promise.all([
       ...(toWeb ? claimed.flatMap((n) => { const payload = payloadOf(n); return n.targets.map((t) => deliverOne(toWeb, t, payload)) }) : []),
       toApp && deliverToPhones(toApp, claimed),

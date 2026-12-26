@@ -78,7 +78,7 @@ export const INFO_PAGES: InfoPage[] = [
       { heading: '1. Dữ liệu chúng tôi thu thập', paras: [
         'Thông tin tài khoản: email, tên hiển thị, ảnh đại diện, mật khẩu (chỉ lưu dạng băm); khi đăng nhập bằng Google: tên, email và ảnh từ Google.',
         'Dữ liệu sử dụng: tiến độ đọc và nghe, cài đặt đọc, truyện theo dõi, bình luận, đánh giá, báo cáo, thông báo; với tác giả: truyện, chương và tệp đã tải lên.',
-        'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc địa chỉ nhận mà dịch vụ Expo cấp cho ứng dụng cùng hệ máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất. Riêng phiếu gửi của ứng dụng còn giữ địa chỉ đó thêm một thời gian ngắn, thường dưới một ngày, để biết thông báo có tới nơi không.',
+        'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc với ứng dụng là địa chỉ nhận do dịch vụ Expo cấp và loại máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất. Riêng với ứng dụng, sau mỗi thông báo đã gửi, địa chỉ này còn được giữ tối đa 2 ngày để kiểm tra thông báo có tới nơi không.',
         'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ).',
       ] },
       { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site, thông báo đẩy và email tóm tắt nếu bạn bật, email cần thiết (đặt lại mật khẩu), chống spam và sao chép hàng loạt, sửa lỗi.'] },
@@ -142,6 +142,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Bản sao lưu cơ sở dữ liệu còn chứa dữ liệu cũ tối đa 7 ngày rồi bị xóa.',
         'Thông báo đã gửi cho người khác khi bạn trả lời bình luận của họ có ghi tên hiển thị của bạn; thông báo tự xóa sau 90 ngày.',
         'Thông báo chương mới đã gửi cho người theo dõi truyện của bạn vẫn ghi tên truyện; các thông báo này cũng tự xóa sau 90 ngày.',
+        'Nếu bạn đã bật thông báo trong ứng dụng: địa chỉ nhận thông báo của điện thoại, không còn gắn với tài khoản, được giữ tối đa 2 ngày sau thông báo cuối cùng để kiểm tra thông báo có tới nơi không.',
       ] },
       { heading: 'Khi không đăng nhập được', paras: [
         'Hãy thử "Quên mật khẩu" ở trang đăng nhập trước. Nếu vẫn không vào được, gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây và ghi rõ bạn muốn xóa tài khoản.',

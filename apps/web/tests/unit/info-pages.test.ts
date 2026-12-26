@@ -29,6 +29,14 @@ it('trang bảo mật nói thật về thông báo tới ứng dụng: đi qua E
   const app = infoPage('bao-mat')!.sections.find((s) => s.heading.startsWith('4.'))!.paras.find((p) => p.includes('Expo'))!
   for (const w of ['Google', 'Apple', 'đọc được', '18+']) expect(app).toContain(w)
 })
+it('địa chỉ nhận thông báo của ứng dụng: trang bảo mật và trang xóa tài khoản cùng nói giữ thêm bao lâu, không dùng từ chuyên môn', () => {
+  expect(textOf('bao-mat')).toContain('loại máy (Android hay iOS)')
+  const kept = infoPage('xoa-tai-khoan')!.sections.find((s) => s.heading === 'Dữ liệu được giữ lại')!.paras.join('\n')
+  for (const t of [textOf('bao-mat'), kept]) {
+    expect(t).toMatch(/địa chỉ (này|nhận thông báo).*tối đa 2 ngày/)
+    expect(t).not.toMatch(/phiếu gửi/i)
+  }
+})
 it('trang hướng dẫn chỉ cách bật thông báo đẩy, kể cả trên iPhone', () => {
   const t = textOf('huong-dan')
   for (const w of ['Thông báo đẩy', 'Thêm vào MH chính', 'Trong ứng dụng']) expect(t).toContain(w)

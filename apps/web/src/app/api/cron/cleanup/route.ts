@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { vnDay } from '@/lib/vn-day'
 import { serverEnv } from '@/server/env'
+import { RECEIPTS_KEPT_MS } from '@/server/expo-push'
 import { AppError, json, noContent, withRoute } from '@/server/http'
 import { getRepo, isMockMode } from '@/server/repo'
 import { checkUsageAlerts } from '@/server/services/alerts'
@@ -56,6 +57,8 @@ export const GET = withRoute(async (req: Request) => {
   // The free-tier DB blocks writes at 90%, so finished rate-limit windows must not pile up.
   await repo.deleteRateLimits(new Date(Date.parse(now) - RATE_LIMIT_RETENTION_MS).toISOString())
   await repo.deleteNotifications(new Date(Date.parse(now) - NOTIFICATION_RETENTION_MS).toISOString())
+  // Also here, for a server whose key for the app was taken away: a ticket holds a phone's address.
+  await repo.deleteTickets(new Date(Date.parse(now) - RECEIPTS_KEPT_MS).toISOString())
   await repo.deleteDailyViews(vnDay(new Date(now), DAILY_VIEWS_RETENTION_DAYS))
   // Last, so a failure here never strands rows already deleted above with their objects still stored.
   await checkUsageAlerts(now)

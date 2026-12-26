@@ -322,7 +322,8 @@ export const pushDevices = pgTable('push_devices', {
   createdAt: createdAt(),
 }, (t) => [check('push_devices_platform_check', sql`${t.platform} in ('android','ios')`), index().on(t.userId), index().on(t.sessionId)])
 
-// Messages Expo accepted. Whether they arrived is asked 15 minutes later, by id; asking takes the row out.
+// Messages Expo accepted. Whether they arrived is asked 15 minutes later, by id; asking takes the row out. createdAt is the
+// time just before the message was sent.
 export const pushTickets = pgTable('push_tickets', {
   id: text().primaryKey(),
   token: text().notNull(),

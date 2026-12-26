@@ -188,10 +188,12 @@ export interface Repo {
   deletePushSubscription(endpoint: string): Promise<void> // unknown endpoints are not an error
   // The same for the phones of the app, keyed by token and counted apart from the browsers.
   savePushDevice(d: AppDevice & { userId: string; sessionId: string; now: string }): Promise<void>
-  deletePushDevice(token: string): Promise<void>
-  saveTickets(rows: { id: string; token: string }[], now: string): Promise<void> // an id that is there already stays as it is
-  // Takes out up to `limit` tickets saved at or before `before`, oldest first. Concurrent calls never share one.
-  takeTickets(before: string, limit: number): Promise<{ id: string; token: string }[]>
+  // With `sentAt` only when it registered no later than that: a refusal of an older message says nothing about it now.
+  deletePushDevice(token: string, sentAt?: string): Promise<void>
+  saveTickets(rows: { id: string; token: string }[], sentAt: string): Promise<void> // an id that is there already stays as it is
+  // Takes out up to `limit` tickets sent at or before `before`, oldest first. Concurrent calls never share one.
+  takeTickets(before: string, limit: number): Promise<{ id: string; token: string; sentAt: string }[]>
+  deleteTickets(before: string): Promise<void> // sent before `before`
 
   // Claims (marks as sent) and returns the oldest `limit` waiting notifications. Ones that must not be pushed are marked too
   // but left out: read, of a muted kind, created before `since`, or whose user has neither a browser nor a phone. Concurrent calls never share a row.

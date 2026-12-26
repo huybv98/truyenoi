@@ -5,6 +5,7 @@ export interface AppDevice { token: string; platform: 'android' | 'ios' }
 export interface ExpoMessage { to: string; platform: AppDevice['platform']; body: string; tag: string; data: { id: string; href: string } }
 export interface ExpoResult { token: string; ticket: string | null; gone: boolean }
 
+export const RECEIPTS_KEPT_MS = 24 * 3600_000 // Expo deletes a receipt after this
 const API = 'https://exp.host/--/api/v2/push'
 const MAX_MESSAGES = 100 // Expo's limit for one request
 const TTL_SEC = 86_400
@@ -71,15 +72,15 @@ async function sendBatch(messages: ExpoMessage[]): Promise<ExpoResult[]> {
   }))).flat()
 }
 
-// ticket: ask goneTokens about it 15 minutes later; null when the message was not accepted. gone: the app is no longer on that phone.
+// ticket: ask goneTickets about it 15 minutes later; null when the message was not accepted. gone: the app is no longer on that phone.
 export async function sendExpo(messages: ExpoMessage[]): Promise<ExpoResult[]> {
   const batches = Array.from({ length: Math.ceil(messages.length / MAX_MESSAGES) }, (_, i) => messages.slice(i * MAX_MESSAGES, (i + 1) * MAX_MESSAGES))
   return (await Promise.all(batches.map(sendBatch))).flat()
 }
 
-// The tokens whose receipt says the app is gone; at most 1000 tickets. Expo leaves out receipts it no longer has (24 hours).
-export async function goneTokens(tickets: { id: string; token: string }[]): Promise<string[]> {
+// The tickets whose receipt says the app was gone from that phone; at most 1000. Expo leaves out receipts it does not have.
+export async function goneTickets<T extends { id: string }>(tickets: T[]): Promise<T[]> {
   const receipts = z.record(z.string(), Status).catch({}).parse((await call('getReceipts', { ids: tickets.map((t) => t.id) })).data)
   logErrors(Object.values(receipts))
-  return tickets.filter((t) => isGone(receipts[t.id])).map((t) => t.token)
+  return tickets.filter((t) => isGone(receipts[t.id]))
 }

@@ -108,7 +108,8 @@ Bảng `notifications` là hàng đợi, nên mọi chỗ đang tạo thông bá
 3. Bỏ qua, nhưng vẫn đánh dấu: thông báo đã đọc, loại đã bỏ chọn, người không có thiết bị, dòng tạo quá 48 giờ (để lúc mới bật VAPID không gửi dồn). Các dòng này được loại bằng một câu lệnh trước khi nhận lô, không chiếm chỗ trong lô.
 4. Mỗi cái chờ tối đa 5 giây. Sau 8 giây thì không nhận lô mới, vừa cho cả gói Vercel cũ giới hạn 10 giây trong đa số trường hợp. Phần chưa nhận chờ lượt sau. Hệ quả chấp nhận: truyện có hàng nghìn người theo dõi thì người cuối nhận chậm vài phút, hoặc lâu hơn khi site vắng.
 5. Dịch vụ push trả 404 hoặc 410 thì xóa thiết bị đó. Lỗi khác thì ghi log (không ghi endpoint đầy đủ) và bỏ qua.
-6. Thiếu khóa VAPID hoặc ở chế độ dữ liệu giả thì `deliverPushes()` không làm gì.
+6. Thiếu khóa VAPID hoặc ở chế độ dữ liệu giả thì `deliverPushes()` không gửi gì cho trình duyệt.
+7. App trên điện thoại (thêm 2026-12-26): cùng hàng đợi này, gửi qua Expo khi có `EXPO_ACCESS_TOKEN`, độc lập với khóa VAPID (`apps/web/src/server/expo-push.ts`, kế hoạch `plans/2026-12-22-app-3-push-phat-hanh.md`).
 
 Dùng thư viện `web-push` (MPL-2.0) để mã hóa và ký, không tự viết mật mã. Đây là dependency mới duy nhất, cùng `@types/web-push`.
 
@@ -122,6 +123,8 @@ Một hàm dùng chung cho push và email quyết định chữ hiện ra:
 - Hàm trả cả chữ và link. Email in link ra thành chữ, mà slug chứa tên truyện, nên khi dùng câu chung thì link trong email là `/thong-bao`. Push không hiện link nên giữ `href` thật.
 
 Payload push: tiêu đề "Truyện Ơi", nội dung, `href`, id thông báo, và `tag`. `tag` của chương mới theo từng truyện, nên đăng dồn 10 chương chỉ còn một thông báo mới nhất trên máy; loại khác dùng id thông báo. `tag` không chứa slug hay tên truyện.
+
+Push tới app (thêm 2026-12-26) khác ở chỗ Expo, Google và Apple đọc được nội dung. Khi dùng câu chung, `href` là `/thong-bao` như email, và `tag` của mọi chương mới là `story:hidden`, vì API công khai trả id truyện cùng với tên.
 
 ### 5.6 Service worker và đăng xuất
 
