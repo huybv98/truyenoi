@@ -2,7 +2,7 @@ import { hold, json, on } from '../server'
 import { act, screen } from '@testing-library/react-native'
 import { button, press } from '../story/screen'
 import { phone } from './native-audio'
-import { at, AUDIO, audio, file, go, heard, LAST, list, listen, live, places, platform, play, run, serveAudio } from './screen'
+import { at, AUDIO, audio, file, go, heard, LAST, list, listen, live, places, platform, play, run, serveAudio, shown } from './screen'
 
 describe.each(['ios', 'android'] as const)('%s', (os) => {
   beforeEach(() => platform(os))
@@ -166,4 +166,19 @@ it('iOS: tệp hỏng trong lúc dừng, máy không nói gì: bấm Phát thì 
   await run(16_000)
   expect(screen.getByText('Không phát được audio')).toBeOnTheScreen()
   expect(button('Phát')).toBeOnTheScreen()
+})
+
+it('Android: tệp chương sau hỏng từ lúc tải trước, máy báo sang chương rồi mới báo lỗi: có báo lỗi, Thử lại phát chương đó', async () => {
+  platform('android')
+  await play(1)
+  phone.broken.add(file(2))
+  await run(101_000)
+  shown(2)
+  expect(screen.getByText('Không phát được audio')).toBeOnTheScreen()
+  expect(button('Phát')).toBeOnTheScreen()
+  phone.broken.clear()
+  await press('Thử lại')
+  await run(2000)
+  expect(heard()).toEqual([[file(2), 2]])
+  expect(screen.queryByText('Không phát được audio')).toBeNull()
 })

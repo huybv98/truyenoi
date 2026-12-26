@@ -196,9 +196,13 @@ export class FakePlaylist {
     this.index++
     this.fetch()
     this.time = time
-    // The next file was loaded meanwhile, unless something is wrong with it.
-    if (!this.at(phone.slow) && !this.at(phone.broken)) this.arrive()
+    // The next file was loaded meanwhile, unless something is wrong with it. Android has stopped over that by now: it says
+    // that it moved on, idle, and gives the error right after it, in the same update [ExoPlayerImpl.updatePlaybackInfo].
+    const failed = this.android && this.at(phone.broken)
+    if (failed) this.state = 'failed'
+    else if (!this.at(phone.slow) && !this.at(phone.broken)) this.arrive()
     this.itemChanged()
+    if (failed) this.fail()
   }
 
   stall(): void { this.state = 'stalled'; this.send() }

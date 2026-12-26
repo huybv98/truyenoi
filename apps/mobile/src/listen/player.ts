@@ -212,7 +212,7 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
   /** The list is at another chapter now. The server hears of the old one first, so that it ends up with this one. */
   const moveTo = (own: Run, index: number) => {
     const now = own.tracks[index]
-    Object.assign(own, { index, loaded: false, startAt: 0, next: null })
+    Object.assign(own, { index, begun: false, loaded: false, startAt: 0, next: null })
     stopWaiting(own)
     set({ now, timeSec: 0, error: null })
     own.list.updateLockScreenMetadata(metadata(now))
