@@ -29,7 +29,8 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: RADIUS.lg },
-  option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: RADIUS.md, borderWidth: 1, borderColor: 'transparent' },
+  // The web's `flex-1` with `whitespace-nowrap`: room for its text first, then a share of the rest. Large text still wraps.
+  option: { flexBasis: 'auto', flexGrow: 1, flexShrink: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: RADIUS.md, borderWidth: 1, borderColor: 'transparent' },
   label: { textAlign: 'center' },
   on: { fontWeight: 700 },
   off: { fontWeight: 600 },

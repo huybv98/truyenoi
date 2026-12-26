@@ -437,7 +437,6 @@ Ghi chú:
 **Lỗi nhỏ đã ghi lại để sửa sau**
 
 - Đổi cỡ chữ của điện thoại khi app đang mở thì app chạy lại từ đầu.
-- Trong bộ lọc, chữ "Truyện tranh" bị xuống thành hai dòng.
 - Đổi bộ lọc ngay sau khi tắt 18+ trên web: ảnh bìa 18+ có thể còn lại vài giây.
 - Mất mạng rồi quay lại một danh sách đã để hơn một giờ: danh sách chỉ còn phần đầu.
 - Một màn báo "Đã có lỗi xảy ra" có thể vẫn lỗi khi bấm **Thử lại**. Tắt hẳn app rồi mở lại. Riêng lỗi này **hãy báo tên màn hình đó**, vì chưa ai gặp nó.

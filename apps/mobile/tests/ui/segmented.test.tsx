@@ -17,3 +17,12 @@ it('Segmented: mục đang chọn có accessibilityState.selected', async () => 
   await fireEvent.press(screen.getByText('Theo hệ thống'))
   expect(onChange).toHaveBeenCalledWith('system')
 })
+
+it('Segmented: mỗi mục có chỗ theo chữ của nó rồi mới chia phần còn lại, và co lại được khi chữ to', async () => {
+  await render(
+    <Segmented label="Loại truyện" value="all" onChange={() => {}} options={[{ value: 'all', label: 'Tất cả' }, { value: 'comic', label: 'Truyện tranh' }]} />,
+    { wrapper: Wrapper },
+  )
+  // Jest has no layout. With a basis of 0 all are equally wide, and a long name breaks into two lines.
+  for (const option of screen.getAllByRole('button')) expect(option).toHaveStyle({ flexBasis: 'auto', flexGrow: 1, flexShrink: 1 })
+})
