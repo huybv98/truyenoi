@@ -54,9 +54,9 @@ it('Text: chữ lồng trong chữ giữ cỡ và màu của chữ ngoài', asyn
   expect(inner).not.toHaveStyle({ fontSize: 16 })
 })
 
-it('chừa chỗ phía trên cho dấu chồng của chữ hoa mà bố cục không đổi', async () => {
-  await render(<><Text>Ẩn</Text><Text style={{ marginTop: 4, padding: 2 }}>Ổn</Text><Text>a<Text>b</Text></Text></>, { wrapper: Wrapper })
-  expect(screen.getByText('Ẩn')).toHaveStyle({ paddingTop: 8, marginTop: -8 })
-  expect(screen.getByText('Ổn')).toHaveStyle({ paddingTop: 10, marginTop: -4 })
+it('chừa chỗ cho dấu chồng ở trên và dấu nặng ở dưới, bằng nhau, mà bố cục không đổi', async () => {
+  await render(<><Text>Ẩn</Text><Text style={{ marginTop: 4, marginVertical: 6, padding: 2 }}>Ổn</Text><Text>a<Text>b</Text></Text></>, { wrapper: Wrapper })
+  expect(screen.getByText('Ẩn')).toHaveStyle({ paddingTop: 8, marginTop: -8, paddingBottom: 8, marginBottom: -8 })
+  expect(screen.getByText('Ổn')).toHaveStyle({ paddingTop: 10, marginTop: -4, paddingBottom: 10, marginBottom: -2 })
   expect(screen.getByText('b')).not.toHaveStyle({ paddingTop: 8 })
 })

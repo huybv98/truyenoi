@@ -37,11 +37,15 @@ function scaled({ fontSize, lineHeight, letterSpacing }: TextStyle, by: number):
 }
 
 /**
- * "Ẩ" and "Ổ" rise above the font's ascent. Android cuts what lies outside the view, so "Ẩn" would read "Ấn":
- * padding makes the room and the margin takes it back, so the layout stays the same.
+ * "Ẩ" and "Ổ" rise above the font's ascent, and the dot of "ệ" can hang below a tight line. Android cuts what lies outside
+ * the view, so "Ẩn" would read "Ấn": padding makes the room and the margin takes it back, so the layout stays the same. As
+ * much below as above: a row that wraps centres its children without their margins, and would put the text too low.
  */
 function accentRoom(own: TextStyle) {
-  const padding = own.paddingTop ?? own.paddingVertical ?? own.padding ?? 0
-  const margin = own.marginTop ?? own.marginVertical ?? own.margin ?? 0
-  return typeof padding === 'number' && typeof margin === 'number' && { paddingTop: padding + 8, marginTop: margin - 8 }
+  const room = (side: 'Top' | 'Bottom') => {
+    const padding = own[`padding${side}`] ?? own.paddingVertical ?? own.padding ?? 0
+    const margin = own[`margin${side}`] ?? own.marginVertical ?? own.margin ?? 0
+    return typeof padding === 'number' && typeof margin === 'number' && { [`padding${side}`]: padding + 8, [`margin${side}`]: margin - 8 }
+  }
+  return { ...room('Top'), ...room('Bottom') }
 }
