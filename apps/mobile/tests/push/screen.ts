@@ -6,7 +6,7 @@ import { Platform } from 'react-native'
 import { signOut } from '@/api/auth'
 import { kv } from '@/api/storage'
 import { settle } from '../lists'
-import { phone, reachable, resetPhone, TOKEN } from './native-notifications'
+import { phone, reachable, resetPhone, tellNetwork, TOKEN } from './native-notifications'
 
 export const DEVICES = '/api/v1/me/push-devices'
 export const PUT = `PUT ${DEVICES}`
@@ -47,6 +47,8 @@ export const sent = (route: string) => requests.filter((r) => r.route === route)
 
 export function offline(): void { phone.offline = true; serverOffline() }
 export function online(): void { phone.offline = false; serverOnline() }
+/** The app hears of it, which it does only while it runs. */
+export const network = async (reaches: boolean) => { await act(async () => tellNetwork(reaches)); await settle(100) }
 
 export const TITLE = 'Thông báo trên thiết bị này'
 export const pushSwitch = () => screen.getByRole('switch', { name: new RegExp(`^${TITLE}`) })

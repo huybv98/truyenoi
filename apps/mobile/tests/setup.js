@@ -44,3 +44,4 @@ jest.mock('expo-file-system', () => require('./me/native-pictures').fileSystem)
 
 // The phone's notifications: tests/push/native-notifications.ts.
 jest.mock('expo-notifications', () => require('./push/native-notifications').expoNotifications)
+jest.mock('expo-network', () => require('./push/native-notifications').expoNetwork)

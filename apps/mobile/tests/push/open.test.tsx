@@ -1,11 +1,12 @@
-import { AN, BINH, count, hold, json, on } from '../server'
+import { AN, BINH, count, hold, json, on, unauthenticated } from '../server'
 import { act, screen } from '@testing-library/react-native'
+import type { Me } from '@truyenoi/api/types'
 import { router } from 'expo-router'
 import { depth } from '../depth'
 import { leaveApp, settle } from '../lists'
 import { bell, notice, noticePages, NOTICES, READ } from '../me/screen'
 import { back } from '../reader/text-screen'
-import { open, serve } from '../story/screen'
+import { open, serve, STORY } from '../story/screen'
 import { arrive, arriveInFront, phone, tap } from './native-notifications'
 import { enter, forgetPush, leave, openSignedOut, preparePush, turnedOnBefore } from './screen'
 
@@ -72,17 +73,75 @@ it('chạm khi đã đăng xuất: đăng nhập xong thì vào màn đó', asyn
   expect(screen).toHavePathname('/')
 })
 
-it('chạm rồi đăng xuất trước khi mở được: người sau không vào màn đó', async () => {
-  const me = hold('GET /api/v1/me')
-  tap(push('n1'))
-  await open('/')
-  await leave()
-  on('GET /api/v1/me', () => json(BINH))
-  await enter(BINH.email)
-  await act(async () => me(json(AN)))
-  await settle(100)
-  expect(screen).toHavePathname('/')
-  expect(count(READ('n1'))).toBe(0)
+describe('phiên đã hết hạn ở máy chủ mà điện thoại chưa biết', () => {
+  const routes = ['GET /api/v1/me', STORY, `${STORY}/related`, NOTICES, READ('n1')]
+  const expire = () => routes.forEach((route) => on(route, unauthenticated))
+  const signedInAgain = (me: Me) => {
+    serve()
+    on('GET /api/v1/me', () => json(me))
+    on(NOTICES, noticePages(() => all))
+    on(READ('n1'), done)
+  }
+
+  it('app tắt hẳn: đăng nhập lại thì vào màn đó', async () => {
+    expire()
+    tap(push('n1'))
+    const app = await open('/')
+    expect(screen).toHavePathname('/dang-nhap')
+    signedInAgain(AN)
+    await enter(AN.email)
+    expect(screen).toHavePathname('/truyen/mua-ha')
+    expect([depth(app), count(READ('n1'))]).toEqual([1, 1])
+  })
+
+  it.each([['người đó', AN, '/truyen/mua-ha'], ['người khác', BINH, '/']])('app ở nền, rồi %s đăng nhập: chỉ người đã chạm mới vào màn đó', async (_, me, path) => {
+    await open('/')
+    expire()
+    await tapNow(push('n1'))
+    expect(screen).toHavePathname('/dang-nhap')
+    const before = count(READ('n1'))
+    signedInAgain(me)
+    await enter(me.email)
+    expect(screen).toHavePathname(path)
+    expect(count(READ('n1'))).toBe(before + (me === AN ? 1 : 0))
+    // Once, and not again for the one who comes after them.
+    await leave()
+    signedInAgain(AN)
+    await enter(AN.email)
+    expect(screen).toHavePathname('/')
+  })
+})
+
+describe('thông báo đã mở được thì không mở lần nữa, nhất là cho người sau', () => {
+  it('người sau đăng nhập, và Android mở lại app bằng lần chạm cũ', async () => {
+    await open('/')
+    await tapNow(push('n1'))
+    expect(screen).toHavePathname('/truyen/mua-ha')
+    await leave()
+    await enter(BINH.email)
+    expect(screen).toHavePathname('/')
+
+    await leave()
+    await screen.unmount()
+    tap(push('n1'))
+    await openSignedOut()
+    await enter(BINH.email)
+    expect(screen).toHavePathname('/')
+    expect(count(READ('n1'))).toBe(1)
+  })
+
+  // The sign-out can reach the server before the notice is marked as read: then that call says 401, too.
+  it.each([['đã lưu', 'người khác', done, BINH], ['phiên đã hết', 'người khác', unauthenticated, BINH], ['đã lưu', 'chính người đó', done, AN]])('đăng xuất khi đang đánh dấu đã đọc, máy chủ trả lời %s, rồi %s vào', async (_answer, _who, answer, next) => {
+    await open('/')
+    const read = hold(READ('n1'))
+    await tapNow(push('n1'))
+    await leave()
+    await act(async () => read(answer()))
+    await settle(100)
+    await enter(next.email)
+    expect(screen).toHavePathname('/')
+    expect(count(READ('n1'))).toBe(1)
+  })
 })
 
 it.each<[string, unknown]>([

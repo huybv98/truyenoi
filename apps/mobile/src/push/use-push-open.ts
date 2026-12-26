@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { ApiClientError } from '@truyenoi/api/client'
 import { noContentSchema, pushDataSchema } from '@truyenoi/api/schemas'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { useEffect } from 'react'
 import { api } from '@/api/client'
 import { qk } from '@/api/queries'
+import { useSession } from '@/api/session'
 import { kv } from '@/api/storage'
 import { openHref, resolveHref } from '@/nav/href'
 
@@ -21,35 +23,48 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
 })
 
+type Tap = Notifications.NotificationResponse
+/** A tap whose session turned out to be over: it opens again after the sign-in, for the same person and for nobody else. */
+let missed: { user: string | undefined; tap: Tap } | null = null
+
+const openedIds = () => kv.get(OPENED)?.split(' ') ?? []
+
 /** Opens what a tapped notice is about, and marks it as read. */
-async function openNotice({ notification: { request } }: Notifications.NotificationResponse): Promise<void> {
+async function openNotice(tap: Tap, user: string | undefined): Promise<void> {
   Notifications.clearLastNotificationResponse()
+  const { request } = tap.notification
   const { data } = pushDataSchema.safeParse(request.content.data)
   const id = data?.id ?? request.identifier
-  const opened = kv.get(OPENED)?.split(' ') ?? []
-  if (opened.includes(id)) return
-  kv.set(OPENED, [id, ...opened].slice(0, KEEP).join(' '))
+  if (openedIds().includes(id)) return
+  kv.set(OPENED, [id, ...openedIds()].slice(0, KEEP).join(' '))
 
   const href = data && resolveHref(data.href) ? data.href : LIST
   // Not marked as read: the server sends this link when it must not name the story, and the dot is how the person finds it.
   // `navigate` like the bell, so that the list never stands on top of itself.
   if (href === LIST) return router.navigate(LIST)
   openHref(href)
-  await api(`/api/v1/me/notifications/${encodeURIComponent(id)}/read`, noContentSchema, { method: 'PUT' }).catch(() => {})
+  await api(`/api/v1/me/notifications/${encodeURIComponent(id)}/read`, noContentSchema, { method: 'PUT' }).catch((error: unknown) => {
+    // SESSION_ENDED: the server did it, and the person signed out before the answer came.
+    if (!(error instanceof ApiClientError) || error.status !== 401 || error.code === 'SESSION_ENDED') return
+    kv.set(OPENED, openedIds().filter((other) => other !== id).join(' '))
+    missed = { user, tap }
+  })
 }
 
 /**
  * For the layout of the signed-in screens. The system keeps a tap until it is cleared here, so one made while the app was
- * closed or nobody was in opens as soon as somebody is; a sign-out clears it (src/push/register.ts).
+ * closed or nobody was in opens as soon as somebody is.
  */
 export function usePushOpen(): void {
   const queries = useQueryClient()
+  const user = useSession().me?.id
   useEffect(() => {
     const refresh = () => void queries.invalidateQueries({ queryKey: qk.notifications })
-    const open = (response: Notifications.NotificationResponse) => void openNotice(response).then(refresh)
-    const last = Notifications.getLastNotificationResponse()
+    const open = (tap: Tap) => void openNotice(tap, user).then(refresh)
+    const last = Notifications.getLastNotificationResponse() ?? (missed?.user === user ? missed?.tap : null)
+    missed = null
     if (last) open(last)
     const listeners = [Notifications.addNotificationResponseReceivedListener(open), Notifications.addNotificationReceivedListener(refresh)]
     return () => listeners.forEach((listener) => listener.remove())
-  }, [queries])
+  }, [queries, user])
 }

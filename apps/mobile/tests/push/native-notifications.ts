@@ -44,6 +44,7 @@ export const resetPhone = (): void => void Object.assign(phone, fresh, { channel
 let handler: { handleNotification(): Promise<Behavior> } | null = null
 const tapped = new Set<Listener<Response>>()
 const received = new Set<Listener<object>>()
+const networks = new Set<Listener<{ isInternetReachable: boolean }>>()
 const listen = <T>(all: Set<Listener<T>>) => (listener: Listener<T>) => {
   all.add(listener)
   return { remove: () => void all.delete(listener) }
@@ -95,7 +96,11 @@ export function tap(notice: Notice): void {
   tapped.forEach((listener) => listener(response))
 }
 
-/** In the place of the module (tests/setup.js). */
+/** The system says so at each change of the network, also when only the signal got weaker [NetworkModule.kt of expo-network]. */
+export const tellNetwork = (isInternetReachable: boolean): void => networks.forEach((listener) => listener({ isInternetReachable }))
+
+/** In the place of the modules (tests/setup.js). */
+export const expoNetwork = { addNetworkStateListener: listen(networks) }
 export const expoNotifications = {
   AndroidImportance: { DEFAULT: 5 },
   getPermissionsAsync: async () => {

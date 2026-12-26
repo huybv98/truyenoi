@@ -6,13 +6,15 @@ import { appState, leaveApp, settle } from '../lists'
 import { go } from '../reader/text-screen'
 import { button, open, press } from '../story/screen'
 import { arrive, phone, reachable, restart, TOKEN } from './native-notifications'
-import { arrivesFor, DELETE, enter, flip, forgetPush, isOn, leave, noSwitch, offline, online, openSignedOut, preparePush, pushSwitch, PUT, sent, server, TITLE, turnedOnBefore } from './screen'
+import { arrivesFor, DELETE, enter, flip, forgetPush, isOn, leave, network, noSwitch, offline, online, openSignedOut, preparePush, pushSwitch, PUT, sent, server, TITLE, turnedOnBefore } from './screen'
 
 const HINT = 'Báo ngay khi có chương mới, kể cả khi đã đóng app.'
 const BLOCKED = 'Bạn đã chặn thông báo. Mở cài đặt của điện thoại để cho phép.'
 const FAILED = 'Không bật được thông báo. Vui lòng thử lại.'
 const SETTINGS = 'Mở cài đặt'
 const refused = () => json({ error: { code: 'INTERNAL', message: 'Máy chủ đang bận' } }, 500)
+const saved = ({ cookie }: { cookie: string | null }) => { server.row = { user: AN.id, cookie: cookie! }; return new Response(null, { status: 204 }) }
+const NOTICE = { id: 'n1', tag: 'story:s1', body: 'Chương mới', data: { id: 'n1', href: '/truyen/mua-ha' } }
 const blocked = () => {
   noSwitch()
   expect(screen.getByText(BLOCKED)).toBeOnTheScreen()
@@ -147,7 +149,7 @@ describe('bật và tắt', () => {
     expect(screen.getByText('Máy chủ đang bận')).toBeOnTheScreen()
     expect([kv.get('push-user'), kv.get('push-token'), phone.device, phone.auto]).toEqual([null, null, null, false])
 
-    on(PUT, () => { server.row = { user: AN.id, cookie: '' }; return new Response(null, { status: 204 }) })
+    on(PUT, saved)
     await flip()
     expect(isOn()).toBe(true)
     // The library follows a new token of Google by itself again.
@@ -171,6 +173,22 @@ describe('bật và tắt', () => {
     await flip()
     expect(screen.getByText(FAILED)).toBeOnTheScreen()
     expect(isOn()).toBe(false)
+  })
+
+  it('không bật được: báo ngay, không đợi gỡ xong; gạt lại ngay cũng bật được', async () => {
+    const removal = later<void>()
+    phone.slowRemoval = removal.promise
+    await open('/toi')
+    on(PUT, refused)
+    await flip()
+    expect(screen.getByText('Máy chủ đang bận')).toBeOnTheScreen()
+    expect(pushSwitch()).toBeEnabled()
+    on(PUT, saved)
+    await flip()
+    await act(async () => removal.give())
+    await settle(100)
+    expect(isOn()).toBe(true)
+    expect(arrivesFor()).toBe(AN.id)
   })
 
   it('Expo không trả lời: sau 15 giây thì thôi, bật lại được; câu trả lời muộn không để lại gì', async () => {
@@ -242,6 +260,21 @@ describe('mỗi lần mở app', () => {
     expect(phone.device).not.toBeNull()
     await leaveApp(5000)
     expect(count(PUT)).toBe(2)
+    // Or when the network comes back, but not each time the system says something about it.
+    await network(true)
+    await network(true)
+    expect(count(PUT)).toBe(3)
+    await network(false)
+    await network(true)
+    expect(count(PUT)).toBe(4)
+  })
+
+  it.each([['máy chủ trả lời', 1], ['máy chủ không trả lời', 0]])('còn việc gỡ từ trước mà người đó vẫn đăng nhập, %s: không gỡ token của họ', async (_, puts) => {
+    turnedOnBefore(AN.id)
+    kv.set('push-remove', '1')
+    if (!puts) on('GET /api/v1/me', () => json({}, 500))
+    await open('/')
+    expect([count(PUT), phone.removals, phone.device]).toEqual([puts, 0, 'google-cu'])
   })
 
   it('đã bật nhưng quyền đã bị tắt: không đăng ký; cho phép lại thì đăng ký, không phải gạt', async () => {
@@ -268,9 +301,9 @@ describe('đăng xuất và người khác', () => {
   it('đăng xuất: gỡ thông báo đang hiện và token; người đó đăng nhập lại thì có lại, không phải bật', async () => {
     turnedOnBefore(AN.id)
     await open('/toi')
-    arrive({ id: 'n1', tag: 'story:s1', body: 'Chương mới', data: {} })
+    arrive(NOTICE)
     await leave()
-    expect([phone.shown, phone.device, phone.auto, phone.last]).toEqual([[], null, false, null])
+    expect([phone.shown, phone.device, phone.auto]).toEqual([[], null, false])
     await enter(AN.email)
     expect(arrivesFor()).toBe(AN.id)
     await go('/toi')
@@ -329,6 +362,31 @@ describe('đăng xuất và người khác', () => {
     expect(arrivesFor()).toBe(BINH.id)
   })
 
+  it('đăng xuất khi mất mạng, vẫn để app mở: có mạng lại là gỡ xong, cả thông báo tới trong lúc đó', async () => {
+    turnedOnBefore(AN.id)
+    await open('/toi')
+    offline()
+    await leave()
+    online()
+    arrive(NOTICE)
+    expect(arrivesFor()).toBe(AN.id)
+    await network(true)
+    expect([reachable(), phone.shown]).toEqual([false, []])
+  })
+
+  it('thông báo tới sau khi đăng xuất lúc mất mạng: người khác vào thì không còn thấy, kể cả khi chưa gỡ được token', async () => {
+    turnedOnBefore(AN.id)
+    await open('/toi')
+    offline()
+    await leave()
+    online()
+    phone.offline = true
+    arrive(NOTICE)
+    await enter(BINH.email)
+    expect(phone.device).not.toBeNull()
+    expect(phone.shown).toEqual([])
+  })
+
   it('đăng xuất khi mất mạng rồi tắt app: lần mở sau gỡ nốt, dù chưa ai đăng nhập', async () => {
     turnedOnBefore(AN.id)
     await open('/toi')
@@ -362,6 +420,21 @@ describe('đăng xuất và người khác', () => {
     await flip()
     expect(isOn()).toBe(false)
     await act(async () => removal.give())
+    await settle(100)
+    expect(isOn()).toBe(true)
+    expect(arrivesFor()).toBe(BINH.id)
+  })
+
+  it('đăng xuất khi đang bật, người sau bật ngay: lần gỡ của người trước không động vào của người sau', async () => {
+    const expo = later<void>()
+    phone.slow = expo.promise
+    await open('/toi')
+    await flip()
+    await leave()
+    await enter(BINH.email)
+    await go('/toi')
+    await flip()
+    await act(async () => expo.give())
     await settle(100)
     expect(isOn()).toBe(true)
     expect(arrivesFor()).toBe(BINH.id)

@@ -75,4 +75,12 @@ const withPlainHttp = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
   return mod
 })
 
-export default process.env.EXPO_PUBLIC_API_URL?.startsWith('http://') ? withPlainHttp(config) : config
+// Google's library would fetch a push token at every start, also for people who never turn push on. The app asks for it itself,
+// and that works without this (FirebaseMessaging.getToken of firebase-messaging 25.0.1 does not look at the setting).
+const withoutOwnToken = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
+  AndroidConfig.Manifest.addMetaDataItemToMainApplication(AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults), 'firebase_messaging_auto_init_enabled', 'false')
+  return mod
+})
+
+const built = config.android?.googleServicesFile ? withoutOwnToken(config) : config
+export default process.env.EXPO_PUBLIC_API_URL?.startsWith('http://') ? withPlainHttp(built) : built

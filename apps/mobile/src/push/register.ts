@@ -1,5 +1,6 @@
 import { noContentSchema } from '@truyenoi/api/schemas'
 import Constants from 'expo-constants'
+import { addNetworkStateListener } from 'expo-network'
 import * as Notifications from 'expo-notifications'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -60,12 +61,19 @@ async function register(user: string, session: AuthSession): Promise<void> {
   registered = session
 }
 
-async function removeToken(): Promise<void> {
-  kv.set(REMOVE, '1')
+/** Does nothing while REMOVE is not set. True when a token had to go and has gone. */
+async function removeToken(): Promise<boolean> {
+  if (!kv.get(REMOVE)) return false
   // Otherwise the library registers this phone at Expo again by itself, at the next start of the app.
   await Notifications.setAutoServerRegistrationEnabledAsync(false)
   await Notifications.unregisterForNotificationsAsync()
   kv.remove(REMOVE)
+  return true
+}
+/** For a switch: Google can take half a minute without a network, and the person need not wait for it. */
+function removeTokenLater(): void {
+  kv.set(REMOVE, '1')
+  inLine(removeToken).catch(() => {})
 }
 
 async function dropAtServer(): Promise<void> {
@@ -76,6 +84,7 @@ function forget(): void {
   kv.remove(USER)
   kv.remove(TOKEN)
 }
+const takeNoticesAway = () => Notifications.dismissAllNotificationsAsync().catch(() => {})
 
 async function readPush(user: string): Promise<PushState> {
   if (!projectId() || noFirebase) return 'unsupported'
@@ -99,7 +108,7 @@ async function enablePush(user: string): Promise<PushState> {
       forget()
       noFirebase = lacksFirebase(error)
       if (noFirebase) return 'unsupported'
-      await removeToken().catch(() => {})
+      removeTokenLater()
       throw error
     }
   })
@@ -111,7 +120,7 @@ function disablePush(): Promise<PushState> {
     assertCurrent(session)
     await dropAtServer()
     forget()
-    await removeToken().catch(() => {})
+    removeTokenLater()
     return 'off'
   })
 }
@@ -121,34 +130,43 @@ function syncPush(user: string | null): void {
   const session = currentSession()
   inLine(async () => {
     const owner = kv.get(USER)
-    if (user && owner && owner !== user) {
-      await dropAtServer().catch(() => {})
-      forget()
-      return removeToken()
-    }
-    if (user && owner) {
+    if (user && owner === user) {
       if (registered === session) return
       if ((await Notifications.getPermissionsAsync()).granted) return register(user, session)
+    } else if (user && owner) {
+      await takeNoticesAway()
+      await dropAtServer().catch(() => {})
+      forget()
+      kv.set(REMOVE, '1')
     }
-    if (kv.get(REMOVE)) await removeToken()
+    // After a sign-out without a network the last person's notices came until now.
+    if (await removeToken()) await takeNoticesAway()
   }).catch(() => {})
 }
 
 onSignOut(() => {
-  // What the last person was told must not stay on the screen, and a tap on it must not wait for the next one.
-  Notifications.clearLastNotificationResponse()
-  Notifications.dismissAllNotificationsAsync().catch(() => {})
+  // A tap that nobody has opened yet stays: a session that ended on the server ends here, too, and its person comes back.
+  void takeNoticesAway()
   // usePushSync does it as soon as nobody is in, and again after the next start if the app is closed before.
   if (kv.get(USER)) kv.set(REMOVE, '1')
 })
 
-/** For the root layout: whenever somebody comes or goes, and whenever the app comes to the front. */
+/** For the root layout: whenever somebody comes or goes, the app comes to the front, or the network comes back. */
 export function usePushSync(): void {
-  const user = useSession().me?.id ?? null
+  const { me, status } = useSession()
+  // undefined: not known yet, and a token that must go may be the one of somebody who is still in.
+  const user = status === 'out' ? null : me?.id
   useEffect(() => {
+    if (user === undefined) return
     syncPush(user)
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') syncPush(user) })
-    return () => app.remove()
+    // The system tells every change, also that the signal got weaker.
+    let reached = false
+    const network = addNetworkStateListener(({ isInternetReachable = false }) => {
+      if (isInternetReachable && !reached) syncPush(user)
+      reached = isInternetReachable
+    })
+    return () => { app.remove(); network.remove() }
   }, [user])
 }
 

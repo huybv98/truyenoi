@@ -22,11 +22,27 @@ it('bản release thiếu địa chỉ hoặc để trống thì build dừng v�
   expect(() => load('../app.config', { NODE_ENV: 'development' })).not.toThrow()
 })
 
-it('HTTP thường chỉ mở cho bản build gọi địa chỉ http:// của máy tính trong nhà', () => {
-  const manifestChange = (url: string) => (load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: url }) as { default: { mods?: { android?: { manifest?: unknown } } } }).default.mods?.android?.manifest
-  expect(manifestChange('http://192.168.0.10:3200')).toBeDefined()
-  expect(manifestChange('https://x.vn')).toBeUndefined()
-  expect(manifestChange('https://x.vn/http://')).toBeUndefined()
+/** The config, with or without the owner's google-services.json, whatever lies in the folder. */
+const read = (hasFile: boolean, env: Partial<NodeJS.ProcessEnv> = { NODE_ENV: 'development' }) => {
+  jest.doMock('node:fs', () => ({ ...jest.requireActual<object>('node:fs'), existsSync: (path: string) => hasFile && path.replaceAll('\\', '/').endsWith('/apps/mobile/google-services.json') }))
+  try { return (load('../app.config', env) as { default: ExpoConfig & { mods?: { android?: { manifest?: (props: object) => Promise<{ modResults: Manifest }> } } } }).default } finally { jest.dontMock('node:fs') }
+}
+interface Manifest { manifest: { application: { $: Record<string, string>; 'meta-data'?: { $: Record<string, string> }[] }[] } }
+/** What a build writes into the manifest of the app. */
+const application = async (hasFile: boolean, url: string) => {
+  const config = read(hasFile, { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: url })
+  const modResults: Manifest = { manifest: { application: [{ $: { 'android:name': '.MainApplication' } }] } }
+  await config.mods?.android?.manifest?.({ ...config, modResults, modRequest: {} })
+  return modResults.manifest.application[0]
+}
+
+it('HTTP thường chỉ mở cho bản build gọi địa chỉ http:// của máy tính trong nhà', async () => {
+  for (const hasFile of [true, false]) {
+    const plain = async (url: string) => (await application(hasFile, url)).$['android:usesCleartextTraffic']
+    expect(await plain('http://192.168.0.10:3200')).toBe('true')
+    expect(await plain('https://x.vn')).toBeUndefined()
+    expect(await plain('https://x.vn/http://')).toBeUndefined()
+  }
 })
 
 it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
@@ -37,12 +53,16 @@ it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
 })
 
 it('google-services.json có cạnh app.config.ts thì vào bản build, thiếu thì bản build vẫn làm được', () => {
-  const read = (hasFile: boolean) => {
-    jest.doMock('node:fs', () => ({ ...jest.requireActual<object>('node:fs'), existsSync: (path: string) => hasFile && path.replaceAll('\\', '/').endsWith('/apps/mobile/google-services.json') }))
-    try { return (load('../app.config', { NODE_ENV: 'development' }) as { default: ExpoConfig }).default } finally { jest.dontMock('node:fs') }
-  }
   expect(read(true).android?.googleServicesFile).toBe('./google-services.json')
   expect(read(false).android?.googleServicesFile).toBeUndefined()
   // Every message names this channel; Android shows nothing for one that does not exist.
   expect(read(true).plugins).toContainEqual(['expo-notifications', expect.objectContaining({ defaultChannel: 'default' })])
+})
+
+it('bản có Firebase không tự lấy mã nhận thông báo cho người chưa bật', async () => {
+  const off = { $: { 'android:name': 'firebase_messaging_auto_init_enabled', 'android:value': 'false' } }
+  for (const url of ['https://x.vn', 'http://192.168.0.10:3200']) {
+    expect((await application(true, url))['meta-data']).toEqual([off])
+    expect((await application(false, url))['meta-data']).toBeUndefined()
+  }
 })
