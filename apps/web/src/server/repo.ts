@@ -234,6 +234,7 @@ export interface Repo {
   // One transaction: the user and everything of theirs, their stories as deleteStory does, and the replies under their comments.
   // Counters of other people's stories and comments are recounted from the rows left; copyright claims they sent stay with
   // userId null; their files are released. false when there is no such user (any more).
+  // An admin is refused with a 409, by the role stored at that moment.
   deleteAccount(userId: string): Promise<boolean>
   setShowAdult(userId: string, on: boolean): Promise<void>
   // Ignored when s.updatedAt is older than the stored copy; a part s leaves out keeps its stored value. Returns what is stored afterwards.

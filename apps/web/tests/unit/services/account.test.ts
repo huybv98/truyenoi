@@ -47,6 +47,11 @@ it('admin: 409, kể cả khi phiên còn ghi vai trò cũ', async () => {
   expect(await find('u-thu-ha')).not.toBeNull()
 })
 
+it('kho dữ liệu tự từ chối xóa admin, cùng lỗi 409', async () => {
+  await expect(getRepo().deleteAccount('u-thu-ha')).rejects.toMatchObject({ status: 409, code: 'CONFLICT', message: 'Tài khoản quản trị không tự xóa được. Hãy nhờ quản trị viên khác hạ vai trò trước.' })
+  expect(await find('u-thu-ha')).not.toBeNull()
+})
+
 it('điều hành viên tự xóa được', async () => {
   await deleteAccount(viewerOf('u-phuong-linh', 'phuong-linh@example.com', 'mod'), { confirmEmail: 'phuong-linh@example.com' })
   expect(await find('u-phuong-linh')).toBeNull()

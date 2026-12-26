@@ -1,3 +1,5 @@
+import { AppError } from '@truyenoi/api/errors'
+import { ADMIN_KEPT_MESSAGE } from '@/server/auth-policy'
 import type { Repo } from '@/server/repo'
 import { mockDb, MOCK_USER_ID } from './data'
 import { recount, splitDayKey, st, storyRow } from './state'
@@ -11,7 +13,9 @@ export const accountMethods: Pick<Repo, 'deleteStory' | 'deleteAccount'> = {
   // What Postgres does through foreign keys, row by row.
   async deleteAccount(userId) {
     const s = st()
-    if (!s.users.some((u) => u.id === userId)) return false
+    const me = s.users.find((u) => u.id === userId)
+    if (!me) return false
+    if (me.role === 'admin') throw new AppError('CONFLICT', 409, ADMIN_KEPT_MESSAGE)
     for (const own of s.stories.filter((x) => x.ownerId === userId)) await accountMethods.deleteStory(own.id)
 
     const isMine = (c: { user: { id: string } }) => c.user.id === userId

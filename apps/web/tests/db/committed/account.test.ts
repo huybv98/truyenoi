@@ -6,6 +6,7 @@ import { GET as preview } from '@/app/api/v1/me/delete-preview/route'
 import { db } from '@/server/db/client'
 import { comments, copyrightClaims, follows, rateLimits, reviews, stories, user } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
+import { deleteAccount } from '@/server/services/account'
 
 // Real pool connections (no per-test rollback). Users and stories here are this file's own; deleting them drops the rest.
 let cookieHeader = ''
@@ -152,6 +153,21 @@ it('bỏ thích từ tab khác giữa lúc xóa, ở bình luận chính mình �
   await waitForLockWaiters(2)
   await blocker.query('commit')
   expect(await Promise.allSettled([done, unlike])).toEqual([{ status: 'fulfilled', value: true }, { status: 'fulfilled', value: 0 }])
+})
+
+it('được đặt làm quản trị giữa lúc kiểm và lúc xóa: 409, không xóa gì', async () => {
+  await say(A, ME)
+  await blocker.query('begin')
+  await blocker.query('select 1 from stories where id = $1 for update', [A])
+  // The service has read "reader" and the deletion waits for the story when the role changes.
+  const done = deleteAccount({ id: ME, name: ME, email: `${ME}@example.com`, avatarUrl: null, role: 'reader', showAdult: false, readerSettings: null }, { confirmEmail: `${ME}@example.com` })
+  await waitForLockWaiters(1)
+  await getRepo().updateUser(ME, { role: 'admin' })
+  await blocker.query('commit')
+  await expect(done).rejects.toMatchObject({ status: 409, code: 'CONFLICT', message: 'Tài khoản quản trị không tự xóa được. Hãy nhờ quản trị viên khác hạ vai trò trước.' })
+  expect(await gone()).toBe(false)
+  expect((await getRepo().findStoryById(A))!.commentCount).toBe(1)
+  await expectCounts()
 })
 
 it('ai đó giữ dòng user rồi mới cần dòng truyện (đăng chương hẹn giờ báo người theo dõi): xóa nhường, không khóa chéo', async () => {

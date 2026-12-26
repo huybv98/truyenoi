@@ -1,6 +1,8 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm'
 import { DatabaseError } from 'pg'
+import { AppError } from '@truyenoi/api/errors'
+import { ADMIN_KEPT_MESSAGE } from '@/server/auth-policy'
 import { db, type Db } from '@/server/db/client'
 import { commentLikes, comments, follows, reviews, stories, user, verification } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -24,8 +26,10 @@ const touchedStories = (userId: string) => sql`select story_id as id from commen
 async function deleteOnce(tx: Db, userId: string): Promise<boolean | null> {
   await tx.execute(sql`select 1 from chapters where story_id in (select id from stories where owner_id = ${userId}) order by id for update`)
   const locked = await tx.execute<{ id: string }>(sql`select id from stories where id in (${touchedStories(userId)}) order by id for update`)
-  const [me] = await tx.select({ avatarKey: user.avatarKey }).from(user).where(eq(user.id, userId)).for('update', { skipLocked: true })
+  const [me] = await tx.select({ avatarKey: user.avatarKey, role: user.role }).from(user).where(eq(user.id, userId)).for('update', { skipLocked: true })
   if (!me) return (await tx.select({ id: user.id }).from(user).where(eq(user.id, userId))).length ? null : false
+  // Read under the lock: they can have become an admin since the service looked.
+  if (me.role === 'admin') throw new AppError('CONFLICT', 409, ADMIN_KEPT_MESSAGE)
   // From here the foreign keys stop any new row of this user. One that came in before the lock may be on a story not locked yet.
   const held = new Set(locked.rows.map((s) => s.id))
   if ((await tx.execute<{ id: string }>(touchedStories(userId))).rows.some((s) => !held.has(s.id))) return null
