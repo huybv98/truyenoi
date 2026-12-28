@@ -83,13 +83,14 @@ export function UsersTable({ initial, viewerId, pager, toolbar, manage = true }:
                 <td className="px-3 py-2">{u.name}</td><td className="px-3 py-2 text-mu">{u.email}</td><td className="px-3 py-2">{ROLE[u.role]}</td>
                 {manage && <td className="px-3 py-2">
                   {/* -mx-3 cancels the button's own padding so the value lines up with the column header; the hover fill uses the cell padding. */}
-                  <Button variant="ghost" size="sm" className="-mx-3" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
+                  {/* data-sentry-component here and below: Sentry notes the label of what was clicked, unless it is given this name. */}
+                  <Button variant="ghost" size="sm" className="-mx-3" data-sentry-component="UserQuota" aria-label={`Ảnh ${gbText(u.imageQuotaBytes)} · Audio ${gbText(u.audioQuotaBytes)}. Sửa hạn mức của ${u.name}`} onClick={() => setEditing(u)}>Ảnh {gbText(u.imageQuotaBytes)} · Audio {gbText(u.audioQuotaBytes)}</Button>
                 </td>}
                 <td className="px-3 py-2">
                   {u.mutedUntil ? (
                     <span className="inline-flex items-center gap-2">
                       {vnDateTime(u.mutedUntil)}
-                      <Button variant="outline" size="sm" disabled={busyId === u.id} aria-label={`Gỡ khóa bình luận của ${u.name}`} onClick={() => unmute(u)}>Gỡ khóa</Button>
+                      <Button variant="outline" size="sm" disabled={busyId === u.id} data-sentry-component="UserUnmute" aria-label={`Gỡ khóa bình luận của ${u.name}`} onClick={() => unmute(u)}>Gỡ khóa</Button>
                     </span>
                   ) : <span className="text-mu">—</span>}
                 </td>

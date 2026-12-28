@@ -1,9 +1,10 @@
 import { once } from 'node:events'
-import { createServer, type IncomingMessage, type Server } from 'node:http'
+import { createServer, get, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
 import * as Sentry from '@sentry/nextjs'
 import { DrizzleQueryError, sql } from 'drizzle-orm'
+import { Client } from 'pg'
 import type { MockInstance } from 'vitest'
 import { POST as auth } from '@/app/api/auth/[...all]/route'
 import { register } from '@/instrumentation'
@@ -14,6 +15,11 @@ import { json, withRoute } from '@/server/http'
 // What a failed query leaves behind: the statement, the code and the message, never the values it ran with. Sentry is the real
 // SDK, started as the server starts it, and sends its events to a server of this file.
 const SECRET = 'bi-mat-4711@example.com'
+const IP = '203.0.113.7'
+// Up here, because Sentry sends the lines of code around the one that failed.
+const PUSH = '/gui/dia-chi-4711'
+// Every other value that must stay here ends in -4711, so a failure lists the ones that got out.
+const leaks = (out: string | undefined) => [...new Set(out?.match(/[\w-]+-4711|203\.0\.113\.7/g))]
 let events: string[] = []
 let sentry: Server
 let log: MockInstance<typeof console.error>
@@ -46,23 +52,40 @@ const failures: [string, string, () => Promise<unknown>][] = [
   ['khóa ngoại', '23503', () => db().insert(pushDevices).values({ token: SECRET, userId: 'khong-co', sessionId: 'khong-co', platform: 'ios' })],
 ]
 it.each(failures)('route lỗi vì truy vấn hỏng (%s): log và Sentry giữ câu lệnh và mã, không giữ giá trị', async (_, code, fail) => {
-  const route = withRoute(async (req: Request) => { await req.text(); await fail(); return json({}) })
+  const route = withRoute(async (req: Request) => {
+    await req.text()
+    // As web-push does; whoever knows the path of a push address can send to it.
+    const [push] = await once(get(origin + PUSH), 'response') as [IncomingMessage]
+    push.resume()
+    await fail()
+    return json({})
+  })
   // Over HTTP, so that Sentry sees the request and its body as it does in the real server.
   const web = createServer((req, res) => {
+    if (req.url === PUSH) { res.end(); return }
     void bodyOf(req).then((body) => route(new Request('http://x/api/v1/x', { method: 'POST', body, headers: { origin: 'http://localhost:3000' } }))).then((r) => { res.statusCode = r.status; res.end() })
   })
-  // The page a password is reset on: its address holds a live token.
-  const headers = { referer: 'http://localhost:3000/dat-lai-mat-khau?token=ma-4711' }
-  const r = await fetch(`http://127.0.0.1:${await listen(web)}/api/v1/x`, { method: 'POST', body: JSON.stringify({ email: SECRET }), headers })
+  const origin = `http://127.0.0.1:${await listen(web)}`
+  const headers = {
+    // The page a password is reset on: its address holds a live token.
+    referer: 'http://localhost:3000/dat-lai-mat-khau?token=ma-4711&q=trang-truoc-4711',
+    // Next sends the address of the page along when it loads the next one.
+    'next-router-state-tree': encodeURIComponent('["",{"children":["__PAGE__?{\\"q\\":\\"cay-4711\\"}",{}]}]'),
+    'x-forwarded-for': IP,
+    'cf-connecting-ip': IP,
+  }
+  const r = await fetch(`${origin}/api/v1/x?q=tim-4711@example.com`, { method: 'POST', body: JSON.stringify({ email: SECRET }), headers })
   web.close()
   expect(r.status).toBe(500)
   await Sentry.flush()
   const event = events.find((e) => e.includes('"exception"'))
   for (const out of [logged(), event]) {
     expect(out).toContain('Failed query: ')
-    expect(out).not.toContain('4711')
+    expect(leaks(out)).toEqual([])
   }
   expect(logged()).toContain(code)
+  // What is left still tells where it went wrong.
+  for (const kept of [`"url":"${origin}/api/v1/x"`, '"referer":"http://localhost:3000/dat-lai-mat-khau"', `"url":"${origin}"`]) expect(event).toContain(kept)
 })
 
 it('lỗi vẫn là DrizzleQueryError với mã và tên ràng buộc, để nơi gọi nhận ra nó', async () => {
@@ -71,11 +94,27 @@ it('lỗi vẫn là DrizzleQueryError với mã và tên ràng buộc, để nơ
   expect(e).toMatchObject({ params: [], cause: { code: '23505', constraint: 'user_email_unique', message: 'duplicate key value violates unique constraint "user_email_unique"' } })
 })
 
+it('khóa chéo: giữ dòng Postgres nói ai chờ ai, vì ở đó không có giá trị nào', async () => {
+  const other = new Client({ connectionString: process.env.DATABASE_URL })
+  await other.connect()
+  try {
+    // Postgres ends the side that looks first.
+    await db().execute(sql`set local deadlock_timeout = '200ms'`)
+    await db().execute(sql`select pg_advisory_xact_lock(4711)`)
+    await other.query('begin')
+    await other.query('select pg_advisory_xact_lock(4712)')
+    // Never answered: the connection closes below.
+    other.query('select pg_advisory_xact_lock(4711)').catch(() => {})
+    const e = await db().execute(sql`select pg_advisory_xact_lock(4712)`).catch((x: unknown) => x)
+    expect(e).toMatchObject({ cause: { code: '40P01', detail: expect.stringMatching(/^Process \d+ waits for /) } })
+  } finally { await other.end() }
+})
+
 it('Better Auth tự ghi log lỗi của nó: cũng không có email hay mật khẩu', async () => {
   // Postgres refuses the NUL byte, so the insert fails with the email among its values.
   const body = JSON.stringify({ name: 'x\u0000', email: SECRET, password: 'mat-khau-4711' })
   const r = await auth(new Request('http://localhost:3000/api/auth/sign-up/email', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' }, body }))
   expect(r.status).toBeGreaterThanOrEqual(400)
   expect(logged()).toContain('Failed query: ')
-  expect(logged()).not.toContain('4711')
+  expect(leaks(logged())).toEqual([])
 })

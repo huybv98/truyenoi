@@ -112,6 +112,10 @@ it('khóa bình luận: hiện hạn giờ Việt Nam, gỡ khóa gọi DELETE r
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/v1/admin/users/u2/mute', expect.anything(), { method: 'DELETE' }))
   await waitFor(() => expect(muted.textContent).not.toContain('Gỡ khóa'))
 })
+it('nút có tên người dùng trong nhãn mang tên riêng cho Sentry, để lịch sử bấm của một lỗi không chứa tên ai', () => {
+  render(table([user({ mutedUntil: '2026-12-26T03:05:00.000Z' })]))
+  expect(screen.getAllByRole('button', { name: /Người khác/ }).map((b) => b.dataset.sentryComponent)).toEqual(['UserQuota', 'UserUnmute'])
+})
 it('mô tả mặc định lấy từ hằng số dùng chung', () => {
   render(table([user()]))
   fireEvent.click(screen.getByRole('button', { name: /Sửa hạn mức/ }))

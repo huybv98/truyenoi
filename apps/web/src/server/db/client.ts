@@ -9,8 +9,8 @@ export type Db = Pick<NodePgDatabase<typeof schema>, 'select' | 'insert' | 'upda
 
 function withoutValues({ query, params, cause }: DrizzleQueryError): DrizzleQueryError {
   if (cause instanceof DatabaseError) {
-    // Key (email)=(…) already exists. / JSON data, line 1: {…
-    cause.detail = cause.where = undefined
+    // Key (email)=(…) already exists. / JSON data, line 1: {… Of a deadlock they name only processes and tables, and nothing else does.
+    if (cause.code !== '40P01') cause.detail = cause.where = undefined
     // invalid input syntax for type integer: "…"
     for (const p of params) for (const k of ['message', 'stack'] as const) cause[k] = cause[k]?.replaceAll(`"${p}"`, '"…"') ?? ''
   }
