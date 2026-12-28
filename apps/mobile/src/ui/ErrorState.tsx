@@ -7,18 +7,26 @@ import { useReducedMotion } from './use-reduced-motion'
 
 const STILL_FAILING = 'Vẫn chưa kết nối được.'
 
-/** Only the user starts a retry. A retry that works replaces this; still being here after a beat means it failed. */
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+/**
+ * Only the user starts a retry. A retry that works replaces this; still being here after a beat means it failed. The beat
+ * begins when `onRetry` is done, if it says so.
+ */
+export function ErrorState({ onRetry }: { onRetry: () => void | Promise<void> }) {
   const { c, shadow } = useTheme()
   const reduced = useReducedMotion()
   const [trying, setTrying] = useState(false)
   const [failed, setFailed] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => { gone.current = true; clearTimeout(timer.current) }
+  }, [])
 
-  const retry = () => {
+  const retry = async () => {
     setTrying(true)
-    onRetry()
+    await onRetry()
+    if (gone.current) return
     timer.current = setTimeout(() => {
       setTrying(false)
       setFailed(true)
@@ -38,7 +46,7 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
         accessibilityLabel={action}
         accessibilityState={{ disabled: trying, busy: trying }}
         disabled={trying}
-        onPress={retry}
+        onPress={() => void retry()}
         style={[styles.button, { backgroundColor: c.fg }, trying && styles.off]}
       >
         {trying && <ActivityIndicator size={20} color={c.bg} />}

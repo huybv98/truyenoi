@@ -59,11 +59,11 @@ const OWN: unknown[] = ['own-comments', 'just-blocked']
 const STANDS: unknown[] = ['story', 'chapter']
 /**
  * Forgets the answers of the server, one of which may be what a screen cannot draw. The screens below load them again, with
- * what is typed there and the open chapter as they are.
+ * what is typed there and the open chapter as they are. Resolves when the stories that stay are here again, or did not come.
  */
-export function forgetAnswers(queries: QueryClient): void {
+export function forgetAnswers(queries: QueryClient): Promise<void> {
   void queries.resetQueries({ predicate: (query) => !OWN.includes(query.queryKey[0]) && !(STANDS.includes(query.queryKey[0]) && query.isActive()) })
-  void queries.invalidateQueries({ queryKey: ['story'] })
+  return queries.invalidateQueries({ queryKey: ['story'] })
 }
 
 /** One per session (src/api/auth.ts). SessionProvider gives it to the screens and mounts them anew with the next one. */

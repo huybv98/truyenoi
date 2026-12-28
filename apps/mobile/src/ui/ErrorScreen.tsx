@@ -9,13 +9,16 @@ import { ErrorState } from './ErrorState'
 
 type Props = Pick<ErrorBoundaryProps, 'retry'>
 
+/** Without a network a story is asked for again and again. Nobody waits that long at a button. */
+const LIMIT_MS = 5000
+
 /** In the place of a screen or a layout that cannot be drawn. */
 export function ErrorScreen({ retry }: Props) {
   const { c } = useTheme()
   const queries = useQueryClient()
-  const again = () => {
+  const again = async () => {
     // Else a value that broke the screen breaks it again.
-    forgetAnswers(queries)
+    await Promise.race([forgetAnswers(queries), new Promise((resolve) => setTimeout(resolve, LIMIT_MS))])
     void retry()
   }
   return <View style={[styles.page, { backgroundColor: c.bg }]}><ErrorState onRetry={again} /></View>

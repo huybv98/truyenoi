@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { StatusBar } from 'react-native'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- only here it matters what Reanimated read at the start.
 import { ReducedMotionConfig, ReduceMotion, useReducedMotion as useReducedAtStart } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
 import { usePushSync } from '@/push/register'

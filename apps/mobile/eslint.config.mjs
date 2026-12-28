@@ -16,6 +16,7 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', { paths: [
         { name: 'react-native', importNames: ['Text'], message: 'Dùng Text của @/ui/Text: đúng phông, màu và giới hạn phóng chữ.' },
+        { name: 'react-native-reanimated', importNames: ['useReducedMotion'], message: 'Dùng useReducedMotion của @/ui/use-reduced-motion: hook của Reanimated chỉ đọc một lần lúc mở app.' },
         // The index file pulls in all 1,500 icons: 10 MB of bytecode instead of 3.9 MB, and minutes more to bundle.
         { name: 'phosphor-react-native', allowTypeImports: true, message: "Nhập từng icon: import { XIcon } from 'phosphor-react-native/src/icons/X'." },
       ] }],

@@ -1,10 +1,14 @@
-import { count, hold, json, on, stored } from './server'
+import { count, hold, json, offline, on, online, stored } from './server'
+import { useQueryClient } from '@tanstack/react-query'
 import { fireEvent, screen } from '@testing-library/react-native'
+import type { StoryDetail } from '@truyenoi/api/types'
 import { router } from 'expo-router'
 import { hideAsync } from 'expo-router/build/utils/splash'
 import { renderRouter } from 'expo-router/testing-library'
 import * as SystemUI from 'expo-system-ui'
 import { act } from 'react'
+import { AccessibilityInfo } from 'react-native'
+import { qk } from '@/api/queries'
 import { useUnread } from '@/api/unread'
 import { Text } from '@/ui/Text'
 import { settle } from './lists'
@@ -26,6 +30,8 @@ jest.mock('@/nav/HomeHeader', () => ({ HomeHeader: () => { mockDraw('HomeHeader'
 const Screen = () => { mockDraw('Màn'); return <Text>Màn này</Text> }
 /** Cannot be drawn with 13 unread notices: a value that the bell of the screen below has loaded, and keeps. */
 const Unlucky = () => { if (useUnread() === 13) throw new Error('13'); return <Text>Màn này</Text> }
+/** The same with a story, which the page below shows. */
+const UnluckyStory = () => { if (useQueryClient().getQueryData<StoryDetail>(qk.story('mua-ha'))?.title === '13') throw new Error('13'); return <Text>Màn này</Text> }
 const start = async (initialUrl: string, route = '(app)/truyen/[slug]/index', drawn = Screen) => {
   await renderRouter({ appDir: './app', overrides: { [route]: drawn } }, { initialUrl })
   await settle(100)
@@ -90,6 +96,8 @@ describe('màn hỏng vì một câu trả lời đã nhớ', () => {
     const answer = hold(STORY)
     unread(2)
     await again()
+    // It waits for the story, but not for ever.
+    await settle(5000)
     expect(screen.getByText('Màn này')).toBeOnTheScreen()
     expect(count(STORY)).toBe(stories + 1)
     // Back before the story is here again.
@@ -101,6 +109,52 @@ describe('màn hỏng vì một câu trả lời đã nhớ', () => {
     await settle(100)
     expect(screen.getByText('Đoạn 1 của chương 3.')).toBeOnTheScreen()
     expect(reads()).toEqual([3])
+  })
+
+  describe('đó là truyện của màn bên dưới', () => {
+    beforeEach(async () => {
+      serve({ title: '13' })
+      await start('/truyen/mua-ha', '(app)/truyen/[slug]/binh-luan', UnluckyStory)
+      await go('/truyen/mua-ha/binh-luan')
+      failed()
+    })
+
+    it('Thử lại đợi truyện mới về rồi mới dựng lại, nên bấm một lần là đủ', async () => {
+      const answer = hold(STORY)
+      const before = count(STORY)
+      await press('Thử lại')
+      await settle(2000)
+      const waiting = screen.getByRole('button', { name: 'Đang kết nối' })
+      expect(waiting).toBeDisabled()
+      await fireEvent.press(waiting)
+      expect(count(STORY)).toBe(before + 1)
+      await act(async () => answer(json(detail())))
+      await settle(2000)
+      expect(screen.getByText('Màn này')).toBeOnTheScreen()
+    })
+
+    it('quay lại trong lúc nó đợi: không đọc lời báo lỗi ở màn khác', async () => {
+      offline()
+      await press('Thử lại')
+      await act(async () => router.back())
+      await settle(8000)
+      expect(screen).toHavePathname('/truyen/mua-ha')
+      expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith('Vẫn chưa kết nối được.')
+    })
+
+    it('mất mạng: nút đợi vài giây rồi trở lại; có mạng thì bấm lại là được', async () => {
+      offline()
+      await press('Thử lại')
+      await settle(3000)
+      expect(screen.getByRole('button', { name: 'Đang kết nối' })).toBeDisabled()
+      await settle(3000)
+      failed()
+      expect(screen.getByRole('button', { name: 'Thử lại' })).toBeEnabled()
+      online()
+      serve()
+      await again()
+      expect(screen.getByText('Màn này')).toBeOnTheScreen()
+    })
   })
 })
 
