@@ -44,13 +44,34 @@ export const qk = {
   justBlocked: ['just-blocked'],
 } as const
 
+/**
+ * For a list that loads page by page: loading it again asks for page 1 only, and the pages it has stay until that one is here.
+ * All of them again would take a call for each. To be spread: React Query passes `pages` on, but names it only in the types of
+ * the client's own calls.
+ */
+export const FIRST_PAGE_AGAIN = { pages: 1 }
+
 const ADULT_LISTS: unknown[] = ['home', 'explore', 'related', 'similar', 'search', 'story-count']
 /**
  * Empties the lists that the server makes by "Hiện truyện 18+"; those on a screen load again. Emptied and not only marked as
  * old: stories that must not be seen any more go at once, also when the new list does not come. Not the shelves: what someone
- * has chosen to read stays there, as on the web.
+ * has chosen to read stays there, as on the web. The stories that a list keeps on the screen while a new filter loads are not in
+ * the cache: src/explore/use-explore.ts lets those go.
  */
 export const dropAdultLists = (queries: QueryClient): void => void queries.resetQueries({ predicate: ({ queryKey }) => ADULT_LISTS.includes(queryKey[0]) })
+
+/** What this person did here: no server call brings it back. */
+const OWN: unknown[] = ['own-comments', 'just-blocked']
+/** A screen without its story shows nothing else, so what is typed there would go; and each load of a chapter counts as a read. */
+const STANDS: unknown[] = ['story', 'chapter']
+/**
+ * Forgets the answers of the server, one of which may be what a screen cannot draw. The screens below load them again, with
+ * what is typed there and the open chapter as they are.
+ */
+export function forgetAnswers(queries: QueryClient): void {
+  void queries.resetQueries({ predicate: (query) => !OWN.includes(query.queryKey[0]) && !(STANDS.includes(query.queryKey[0]) && query.isActive()) })
+  void queries.invalidateQueries({ queryKey: ['story'] })
+}
 
 /** One per session (src/api/auth.ts). SessionProvider gives it to the screens and mounts them anew with the next one. */
 export function createQueryClient(): QueryClient {

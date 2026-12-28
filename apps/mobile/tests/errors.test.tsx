@@ -1,14 +1,17 @@
-import { count, stored } from './server'
+import { count, hold, json, on, stored } from './server'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { hideAsync } from 'expo-router/build/utils/splash'
 import { renderRouter } from 'expo-router/testing-library'
 import * as SystemUI from 'expo-system-ui'
 import { act } from 'react'
+import { useUnread } from '@/api/unread'
 import { Text } from '@/ui/Text'
 import { settle } from './lists'
 import { at, heard, player, run, serveAudio } from './listen/screen'
-import { press } from './story/screen'
+import { noticePages, notice, NOTICES } from './me/screen'
+import { at as chapterAt, publish, reads, text } from './reader/screen'
+import { detail, press, serve, STORY } from './story/screen'
 
 /** What throws while it is drawn. */
 const mockBroken = new Set<string>()
@@ -21,8 +24,10 @@ jest.mock('expo-router/build/utils/splash', () => ({ ...jest.requireActual('expo
 jest.mock('@/nav/HomeHeader', () => ({ HomeHeader: () => { mockDraw('HomeHeader'); return null } }))
 
 const Screen = () => { mockDraw('Màn'); return <Text>Màn này</Text> }
-const start = async (initialUrl: string, route = '(app)/truyen/[slug]/index') => {
-  await renderRouter({ appDir: './app', overrides: { [route]: Screen } }, { initialUrl })
+/** Cannot be drawn with 13 unread notices: a value that the bell of the screen below has loaded, and keeps. */
+const Unlucky = () => { if (useUnread() === 13) throw new Error('13'); return <Text>Màn này</Text> }
+const start = async (initialUrl: string, route = '(app)/truyen/[slug]/index', drawn = Screen) => {
+  await renderRouter({ appDir: './app', overrides: { [route]: drawn } }, { initialUrl })
   await settle(100)
 }
 const go = async (url: string) => { await act(async () => router.push(url as '/toi')); await run() }
@@ -57,6 +62,46 @@ it('một màn hỏng khi đang nghe: báo lỗi tại chỗ, tiếng vẫn ch�
   await settle(100)
   expect(screen).toHavePathname(at(1))
   expect(heard()).toHaveLength(1)
+})
+
+describe('màn hỏng vì một câu trả lời đã nhớ', () => {
+  const unread = (n: number) => on(NOTICES, noticePages(() => Array.from({ length: n }, (_, i) => notice(i))))
+  beforeEach(async () => { await stored('minhan'); unread(13) })
+
+  it('Thử lại hỏi máy chủ lại, nên hết hỏng ngay lần bấm đầu', async () => {
+    await start('/', undefined, Unlucky)
+    await go('/truyen/khac')
+    failed()
+    unread(2)
+    await again()
+    expect(screen.getByText('Màn này')).toBeOnTheScreen()
+  })
+
+  it('Thử lại không động tới màn bên dưới: chữ đang gõ còn nguyên, chương đang mở không tải thêm lần nào', async () => {
+    serve({ chapterCount: 8 })
+    publish(text(3))
+    await start(chapterAt(3), undefined, Unlucky)
+    await settle(200)
+    await go('/truyen/mua-ha/binh-luan?chapter=3')
+    await fireEvent.changeText(screen.getByLabelText('Viết bình luận'), 'Đang gõ dở')
+    await go('/truyen/khac')
+    failed()
+    const stories = count(STORY)
+    const answer = hold(STORY)
+    unread(2)
+    await again()
+    expect(screen.getByText('Màn này')).toBeOnTheScreen()
+    expect(count(STORY)).toBe(stories + 1)
+    // Back before the story is here again.
+    await act(async () => router.back())
+    await settle(100)
+    expect(screen.getByLabelText('Viết bình luận')).toHaveDisplayValue('Đang gõ dở')
+    await act(async () => answer(json(detail({ chapterCount: 8 }))))
+    await act(async () => router.back())
+    await settle(100)
+    expect(screen.getByText('Đoạn 1 của chương 3.')).toBeOnTheScreen()
+    expect(reads()).toEqual([3])
+  })
 })
 
 it('một tab hỏng: thanh dưới và các tab khác vẫn dùng được', async () => {

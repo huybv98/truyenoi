@@ -304,7 +304,8 @@ Ghi chú:
 ### C2. Để app lâu
 
 - [ ] Để app ở trang chủ hơn một phút, đọc hoặc bình luận gì đó trên web, rồi trở lại app: trang chủ và chuông tự mới.
-- [ ] Để app mở ở tab **Truyện tranh** hơn một giờ rồi quay lại: danh sách được tải mới, và có thể không nằm ở đầu trang. Chỉ rời đi vài phút thì vẫn đúng chỗ cũ.
+- [ ] Để app mở ở tab **Truyện tranh** hơn một giờ rồi quay lại: danh sách được tải mới và về đầu trang. Chỉ rời đi vài phút thì vẫn đúng chỗ cũ.
+- [ ] Cũng để hơn một giờ, nhưng bật chế độ máy bay trước khi quay lại: danh sách vẫn đủ và vẫn ở chỗ cũ. Có mạng, ra khỏi app rồi quay lại: danh sách mới, ở đầu trang.
 
 Ghi chú:
 
@@ -439,7 +440,4 @@ Ghi chú:
 **Lỗi nhỏ đã ghi lại để sửa sau**
 
 - Đổi cỡ chữ của điện thoại khi app đang mở thì app chạy lại từ đầu.
-- Đổi bộ lọc ngay sau khi tắt 18+ trên web: ảnh bìa 18+ có thể còn lại vài giây.
-- Mất mạng rồi quay lại một danh sách đã để hơn một giờ: danh sách chỉ còn phần đầu.
-- Một màn báo "Đã có lỗi xảy ra" có thể vẫn lỗi khi bấm **Thử lại**. Tắt hẳn app rồi mở lại. Riêng lỗi này **hãy báo tên màn hình đó**, vì chưa ai gặp nó.
 - Trên tai nghe: bấm "lùi chương" rồi "dừng" thật nhanh thì app có thể đứng ở "Đang tải…". Mở một chương khác là hết.

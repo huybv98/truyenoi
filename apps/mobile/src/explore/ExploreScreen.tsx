@@ -60,7 +60,7 @@ export function ExploreScreen({ preset, query: initial }: { preset?: ListKey; qu
   const base = preset ? PRESETS[preset].query : {}
   const start = initial ?? base
   const explore = useExplore(start)
-  const { query, items, total, now, status, view, apply } = explore
+  const { query, items, total, loadedAt, now, status, view, apply } = explore
   const [sheet, setSheet] = useState<'filter' | 'menu' | null>(null)
   const [scrolled, setScrolled] = useState(false)
   const [pulled, setPulled] = useState(false)
@@ -68,8 +68,9 @@ export function ExploreScreen({ preset, query: initial }: { preset?: ListKey; qu
   const list = useRef<FlashListRef<StorySummary>>(null)
   useScrollToTop(list)
   const changing = status === 'changing'
-  // When the filter changes, and again when its stories are here: the person may have scrolled the old ones meanwhile.
-  useEffect(() => list.current?.scrollToOffset({ offset: 0, animated: false }), [query, changing])
+  // When the filter changes, and again when its stories are here: the person may have scrolled the old ones meanwhile. And when
+  // the list was loaded anew: what lies in the middle now is not what they were reading.
+  useEffect(() => list.current?.scrollToOffset({ offset: 0, animated: false }), [query, changing, loadedAt])
 
   const title = preset && (same(query, start) || same(query, base)) ? PRESETS[preset].title : titleOf(query, genres)
   const filters = activeFilters(query, genres)

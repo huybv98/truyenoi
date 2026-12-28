@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorBoundaryProps } from 'expo-router'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- ours needs the theme.
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
+import { forgetAnswers } from '@/api/queries'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT, FONT_SIZE, GUTTER, RADIUS, TOKENS } from '@/theme/tokens'
 import { ErrorState } from './ErrorState'
@@ -10,7 +12,13 @@ type Props = Pick<ErrorBoundaryProps, 'retry'>
 /** In the place of a screen or a layout that cannot be drawn. */
 export function ErrorScreen({ retry }: Props) {
   const { c } = useTheme()
-  return <View style={[styles.page, { backgroundColor: c.bg }]}><ErrorState onRetry={() => void retry()} /></View>
+  const queries = useQueryClient()
+  const again = () => {
+    // Else a value that broke the screen breaks it again.
+    forgetAnswers(queries)
+    void retry()
+  }
+  return <View style={[styles.page, { backgroundColor: c.bg }]}><ErrorState onRetry={again} /></View>
 }
 
 /** In the place of the whole app. What failed may be the theme or the session, so it uses neither. */

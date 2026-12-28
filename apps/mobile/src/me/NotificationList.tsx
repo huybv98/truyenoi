@@ -29,14 +29,13 @@ type Notice = Notification & { loadedAt: number }
 export function NotificationList() {
   const { c } = useTheme()
   const unread = useUnread()
-  const { query, markRead, markAllRead, trim } = useNotices()
+  const { query, markRead, markAllRead } = useNotices()
   const { data, errorUpdateCount, errorUpdatedAt, isRefetchError, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } = query
   const pages = data?.pages
 
-  // Asked anew each time the screen opens, from the first page; when it closes, the further pages go.
+  // Asked anew each time the screen opens.
   useEffect(() => {
     void refetch()
-    return trim
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each opening
   }, [])
 
@@ -65,7 +64,10 @@ export function NotificationList() {
   const more = useCallback(() => {
     if (hasNextPage && !isFetching && !isFetchNextPageError) void fetchNextPage({ cancelRefetch: false })
   }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage])
-  useEffect(() => { if (stuck || wantedAt.current === count) more() }, [stuck, count, more])
+  useEffect(() => {
+    if (count > wantedAt.current) wantedAt.current = 0
+    if (stuck || wantedAt.current === count) more()
+  }, [stuck, count, more])
 
   const toast = useToast()
   const navigation = useNavigation()

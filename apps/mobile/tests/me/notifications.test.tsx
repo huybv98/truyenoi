@@ -254,6 +254,26 @@ describe('thông báo', () => {
     expect(tops.slice(1).map((y, i) => Math.round(y - tops[i]))).toEqual(Array(11).fill(Math.round(tops[1] - tops[0])))
   })
 
+  it.each([['hai', [1200], 21], ['ba', [1200, 3200], 41]])('quay lại app sau khi đã xem %s trang: chỉ hỏi trang đầu; các dòng cũ ở lại tới khi nó về', async (_, ys, last) => {
+    const all = serveNotices(Array.from({ length: 60 }, (_, i) => notice(i + 1)))
+    await open('/thong-bao')
+    for (const y of ys) await scroll(y)
+    const [before, places] = [count(NOTICES), shown()]
+    expect(places).toContain(last)
+    const answer = hold(NOTICES)
+    await leaveApp(61_000)
+    expect(count(NOTICES)).toBe(before + 1)
+    expect(shown()).toEqual(places)
+    await scroll(0)
+    all.unshift(notice(99))
+    on(NOTICES, noticePages(() => all))
+    await act(async () => answer(noticePages(() => all)({ url: 'http://x/' })))
+    await settle(100)
+    expect(count(NOTICES)).toBe(before + 1)
+    expect(shown()).toContain(99)
+    expect(bell()).toBe('Thông báo, 61 chưa đọc')
+  })
+
   it('trang sau không có gì mới: tự hỏi tiếp', async () => {
     const first = Array.from({ length: 20 }, (_, i) => notice(i + 1))
     // The second page repeats the first: new notices pushed everything along.
