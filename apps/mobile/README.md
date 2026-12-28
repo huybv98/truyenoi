@@ -57,7 +57,11 @@ iOS chỉ build được trên máy Mac hoặc máy chủ của Expo. Tới nay 
 
 App đọc địa chỉ server từ `EXPO_PUBLIC_API_URL` lúc đóng gói, không đọc lúc chạy. Không đặt thì bản dev gọi `http://localhost:3000`. Bản release thiếu biến này thì build dừng, để không ai phát hành một app gọi vào `localhost`.
 
-Bản release chỉ gọi được địa chỉ `https://`. Riêng khi `EXPO_PUBLIC_API_URL` bắt đầu bằng `http://`, `app.config.ts` mở HTTP thường cho bản đó. Việc này chỉ để thử app trong mạng ở nhà: ai ở cùng mạng cũng đọc được những gì app gửi đi. Cấu hình ấy được ghi vào thư mục `android/` lúc `expo prebuild`, nên đổi địa chỉ thì phải chạy lại `prebuild --clean` trước khi build, nếu không bản cho địa chỉ thật có thể còn mở HTTP thường.
+Bản release chỉ gọi được địa chỉ `https://`. Riêng khi `EXPO_PUBLIC_API_URL` bắt đầu bằng `http://`, `app.config.ts` mở HTTP thường cho bản đó. Việc này chỉ để thử app trong mạng ở nhà: ai ở cùng mạng cũng đọc được những gì app gửi đi. Cấu hình ấy được ghi vào thư mục `android/` lúc `expo prebuild`, nên đổi địa chỉ thì phải chạy lại `prebuild --clean` trước khi build. Quên thì bản cho địa chỉ `https://` dừng lại và nhắc đúng lệnh đó.
+
+Build cũng dừng khi địa chỉ có khoảng trắng, không bắt đầu bằng `https://` hay `http://` viết chữ thường, hoặc là `http://` trong bản `preview` và `production` của Expo. Đừng để dấu `/` ở cuối: không có gì chặn lỗi này, và app sẽ gọi `https://ten-mien//api/…`.
+
+Gradle không đóng gói lại JavaScript khi chỉ đổi `EXPO_PUBLIC_API_URL` hoặc chỉ sửa `packages/api`, nên APK mới có thể vẫn mang địa chỉ và code cũ. Chạy `prebuild --clean` trước khi build là chắc chắn, vì lệnh này xóa cả bản đóng gói cũ. (Đọc từ code của plugin Gradle, chưa thử bằng một bản build.)
 
 Android 17 chặn app gọi vào mạng nội bộ khi app chưa xin quyền `ACCESS_LOCAL_NETWORK`, nhưng chỉ với app có target SDK từ 37. App đang ở 36 nên không khai quyền nào. Khi nâng target SDK thì bản thử ở nhà cần thêm quyền này, bản cho địa chỉ thật thì không.
 
@@ -131,6 +135,78 @@ maestro --device <số máy trong adb devices> test apps/mobile/tests/maestro/da
 
 Cần [Maestro](https://github.com/mobile-dev-inc/maestro/releases) (đã dùng 2.14.0) và Java (đã dùng 21). Luồng xóa dữ liệu của app trên máy đó rồi đăng nhập bằng tài khoản mẫu. Chưa có luồng nào cho đọc, nghe và bình luận. CI không chạy các luồng này.
 
+## Phát hành
+
+Các bước theo đúng thứ tự nên làm. Viết ngày 28/12/2026 theo tài liệu của Expo, Google và Apple; chưa có bản nào được build trên Expo hay gửi lên kho.
+
+### 1. Chốt trước
+
+| Việc | Vì sao phải chốt trước |
+| --- | --- |
+| Mã app `com.truyenoi.app` | Tải bản đầu tiên lên Google Play rồi thì không đổi được nữa |
+| Tên miền chính thức, có `https://` | Địa chỉ nằm cứng trong từng bản build. Đổi tên miền thì phải ra bản mới, và app đã cài vẫn gọi tên miền cũ |
+| Bốn trang pháp lý: điều khoản, bảo mật, bản quyền, quy định nội dung | Hai kho mở chúng khi duyệt. Duyệt xong thì đổi `draft` thành `false` cho từng trang trong `apps/web/src/lib/info-pages.ts` |
+| Biểu tượng | Đang dùng logo hiện tại. Đổi thì thay ba tệp `icon.png`, `adaptive-icon.png`, `notification-icon.png` trong `assets/` và hai tệp trong `store/` |
+| Độ tuổi, truyện 18+ và email liên hệ | Xem mục 1 và 6 của [`store/quyen-rieng-tu.md`](store/quyen-rieng-tu.md) |
+
+### 2. Tài khoản và chi phí
+
+| Tài khoản | Giá | Dùng để |
+| --- | --- | --- |
+| Expo | Gói miễn phí, có giới hạn số lần build mỗi tháng | Build app, giữ khóa ký, chuyển thông báo đẩy |
+| Google Play Console | 25 USD, trả một lần | Đưa app lên Google Play. Google xác minh danh tính nên hãy đăng ký sớm |
+| Apple Developer Program | 99 USD mỗi năm | Chỉ cần khi làm bản iPhone |
+
+### 3. Đặt cấu hình tại Expo
+
+Làm xong bước 13, mục "Việc của chủ dự án lúc deploy" trong `README.md` gốc. Điền mã dự án vào `EAS_PROJECT_ID` ở đầu `app.config.ts` rồi commit: build trên Expo cần mã này, kể cả khi không dùng thông báo đẩy.
+
+Sau đó mở project trên `expo.dev`, vào **Project settings**, **Environment variables**, **Add Variables**. Thêm hai biến, mỗi biến chọn cả hai môi trường `preview` và `production`:
+
+| Biến | Giá trị | Kiểu |
+| --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | `https://<tên miền>`, không có `/` ở cuối | Plain text |
+| `GOOGLE_SERVICES_JSON` | Tải tệp `google-services.json` lên | File, Secret |
+
+Git bỏ qua `google-services.json` nên tệp này không đi cùng mã nguồn lên Expo. Quên biến thứ hai thì build vẫn xong, nhưng app không nhận được thông báo đẩy. Địa chỉ server không nằm trong `eas.json`, để đổi được mà không phải sửa code.
+
+### 4. Build
+
+Chạy trong thư mục `apps/mobile`. Expo nhận mã nguồn của cả repo, trừ những gì `.gitignore` bỏ qua, nên tệp `.env` không bị gửi đi.
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli@latest login
+pnpm dlx eas-cli@latest build --platform android --profile preview
+```
+
+Bản `preview` là một tệp APK để cài tay. Cài lên điện thoại và thử với server thật những việc trong `docs/kiem-tra-app-android.md` (tài khoản và truyện sẽ khác danh sách đó). Ổn rồi mới build bản cho kho, là một tệp AAB, không cài tay được:
+
+```bash
+pnpm dlx eas-cli@latest build --platform android --profile production
+```
+
+- Lần đầu, lệnh hỏi có tạo khóa ký (keystore) mới không: chọn có. Expo giữ khóa đó, và mọi bản sau phải ký bằng đúng nó. Tải một bản dự phòng bằng `pnpm dlx eas-cli@latest credentials`, cất ngoài repo.
+- Địa chỉ server thiếu hoặc sai thì build dừng. Dòng báo lỗi nằm trong nhật ký của lần build đó trên `expo.dev`, không hiện ở máy của bạn.
+- Số phiên bản người dùng thấy là `version` trong `app.config.ts`, bạn tự tăng trước mỗi bản mới. Số build bên trong thì Expo tự tăng.
+
+### 5. Lên Google Play
+
+1. Trong Play Console tạo app, loại miễn phí. Tải tệp AAB vào **Internal testing** bằng tay. Bước này chưa cần điền biểu mẫu nào, nên cài thử từ kho được ngay.
+2. Điền trang giới thiệu theo [`store/mo-ta.md`](store/mo-ta.md), các biểu mẫu theo [`store/quyen-rieng-tu.md`](store/quyen-rieng-tu.md), phần đăng nhập cho người duyệt theo [`store/ghi-chu-duyet.md`](store/ghi-chu-duyet.md). Những chỗ ghi **[CHƯA CHỐT]** phải xong trước.
+3. Thử kín với ít nhất 12 người tham gia liên tục 14 ngày, rồi xin quyền phát hành công khai. Google đòi việc này với tài khoản cá nhân tạo sau ngày 13/11/2023. Rủ người từ sớm, vì đây là phần lâu nhất.
+4. Phát hành dần cho mọi người.
+
+Chi tiết bước 3 và 4: Task 5 của [kế hoạch](../../docs/superpowers/plans/2026-12-22-app-3-push-phat-hanh.md).
+
+Những bản sau có thể gửi bằng `pnpm dlx eas-cli@latest submit --platform android --profile production`. Lệnh này cần một khóa tài khoản dịch vụ của Google ([cách tạo](https://expo.fyi/creating-google-service-account)); khóa đó là bí mật, tải lên Expo, không để trong repo. Bản gửi lên vào Internal testing, bạn tự chuyển nó sang mức phát hành tiếp theo.
+
+### 6. Bản iPhone
+
+Làm Task 3 của kế hoạch trước, rồi Task 6. Task 3 thêm đăng nhập Google, và quy định 4.8 của Apple (đọc ngày 28/12/2026) đòi: app cho đăng nhập bằng Google thì phải có thêm một cách đăng nhập khác chỉ lấy tên và email, cho giấu email và không theo dõi để quảng cáo. "Đăng nhập với Apple" đáp ứng điều đó. App hiện chỉ có email và mật khẩu nên chưa vướng quy định này, nhưng người chỉ dùng Google trên web thì chưa vào app bằng Google được.
+
+`eas.json` mới có phần chung cho hai hệ. Apple cũng cần biểu tượng vuông không trong suốt, còn `icon.png` có góc trong suốt: khi đó đặt `ios.icon` là `./store/icon-app-store-1024.png`.
+
 ## Lệnh
 
 Thêm `pnpm --filter @truyenoi/mobile` vào trước:
@@ -157,6 +233,7 @@ CI chạy `lint`, `typecheck`, `test` và `export`. `pnpm build` và `pnpm e2e` 
 | `src/home/`, `explore/`, `story/`, `comments/`, `reader/`, `listen/`, `me/` | Từng phần của app |
 | `src/ui/`, `src/theme/` | Nút, ô nhập, tờ trượt, chữ; màu và cỡ |
 | `tests/` | Test, với một server giả đứng sau `fetch` (`tests/server.ts`) |
+| `eas.json`, `store/` | Cấu hình build trên Expo; chữ, câu trả lời và biểu tượng cho kho ứng dụng |
 
 Kiểu dữ liệu, schema và những luật giống web nằm ở `packages/api`. Chữ dùng ở cả hai bên cũng nên đặt ở đó.
 

@@ -46,6 +46,28 @@ const FONTS = [
   font('Lora', 'lora', 'Lora', ['400Regular', '600SemiBold', '700Bold', '400Regular_Italic', '700Bold_Italic']),
 ]
 
+// Packages bring these for things that the app does not do. What is left, with a reason for each: store/quyen-rieng-tu.md, which the
+// owner copies into Google's forms. After a new package look at the merged manifest (`gradlew app:processReleaseMainManifest`).
+const BLOCKED_PERMISSIONS = [
+  // expo-image-picker, for videos; Expo's template, for the menu of a development build.
+  'android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW',
+  // expo-file-system, expo-image and expo-image-picker, for files outside the app. The phone's picker hands over the chosen picture without them.
+  'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE',
+  // expo-notifications, to plan notices again after a restart. Ours all come from the server.
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  // expo-network, which does not use it. expo-secure-store, for values behind a fingerprint. expo-application, to learn where an install came from.
+  'android.permission.ACCESS_WIFI_STATE', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT',
+  'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+  // ShortcutBadger in expo-notifications, for a number on the app's icon.
+  'android.permission.READ_APP_BADGE', 'com.anddoes.launcher.permission.UPDATE_COUNT',
+  'com.htc.launcher.permission.READ_SETTINGS', 'com.htc.launcher.permission.UPDATE_SHORTCUT',
+  'com.huawei.android.launcher.permission.CHANGE_BADGE', 'com.huawei.android.launcher.permission.READ_SETTINGS', 'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+  'com.majeur.launcher.permission.UPDATE_BADGE', 'com.oppo.launcher.permission.READ_SETTINGS', 'com.oppo.launcher.permission.WRITE_SETTINGS',
+  'com.sec.android.provider.badge.permission.READ', 'com.sec.android.provider.badge.permission.WRITE',
+  'com.sonyericsson.home.permission.BROADCAST_BADGE', 'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+  'me.everything.badger.permission.BADGE_COUNT_READ', 'me.everything.badger.permission.BADGE_COUNT_WRITE',
+]
+
 const config: ExpoConfig = {
   name: 'Truyện Ơi',
   slug: 'truyenoi',
@@ -57,11 +79,11 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'com.truyenoi.app',
-    // The first comes with expo-image-picker, for videos; the second with Expo's template, for the menu of a development build.
-    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
-    adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: BRAND },
-    // From the owner's Firebase project and not in git. A build without it works, only without push.
-    googleServicesFile: existsSync(`${__dirname}/google-services.json`) ? './google-services.json' : undefined,
+    blockedPermissions: BLOCKED_PERMISSIONS,
+    // The middle of icon.png would lose the tip of its bookmark under a round mask; here the book is small enough for any of them.
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: BRAND },
+    // From the owner's Firebase project and not in git: EAS has its own copy and names the place. A build without it works, only without push.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? (existsSync(`${__dirname}/google-services.json`) ? './google-services.json' : undefined),
   },
   ios: { bundleIdentifier: 'com.truyenoi.app' },
   extra: { eas: { projectId: EAS_PROJECT_ID } },

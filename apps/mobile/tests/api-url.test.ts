@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 
 const load = (file: string, env: Partial<NodeJS.ProcessEnv>): unknown => {
   const before = process.env
-  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, EAS_BUILD_PROFILE: undefined, ...env }
+  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, EAS_BUILD_PROFILE: undefined, GOOGLE_SERVICES_JSON: undefined, ...env }
   try {
     let loaded: unknown
     jest.isolateModules(() => { loaded = jest.requireActual(file) })
@@ -30,8 +30,8 @@ const release = (url: string, env: Partial<NodeJS.ProcessEnv> = {}, files: Recor
   () => beside(files, () => load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: url, ...env }))
 
 it('bản release thiếu địa chỉ hoặc để trống thì build dừng và nêu tên biến', () => {
-  expect(() => load('../app.config', { NODE_ENV: 'production' })).toThrow(/EXPO_PUBLIC_API_URL/)
-  expect(release('')).toThrow(/EXPO_PUBLIC_API_URL/)
+  expect(() => load('../app.config', { NODE_ENV: 'production' })).toThrow(/Thiếu EXPO_PUBLIC_API_URL/)
+  expect(release('')).toThrow(/Thiếu EXPO_PUBLIC_API_URL/)
   expect(release('https://x.vn')).not.toThrow()
   expect(() => load('../app.config', { NODE_ENV: 'development' })).not.toThrow()
 })
@@ -116,9 +116,36 @@ it('đổi cỡ chữ của điện thoại không làm app chạy lại từ đ
   }
 })
 
-it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
+it('app không xin những quyền mà các gói mang theo nhưng app không dùng', () => {
   const { android, plugins } = (load('../app.config', { NODE_ENV: 'development' }) as { default: ExpoConfig }).default
-  expect(android?.blockedPermissions).toEqual(['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'])
+  // A permission that is missing here comes back into the app without a word, and the answers in store/quyen-rieng-tu.md are wrong.
+  expect(android?.blockedPermissions?.toSorted()).toEqual([
+    'android.permission.ACCESS_WIFI_STATE',
+    'android.permission.READ_APP_BADGE',
+    'android.permission.READ_EXTERNAL_STORAGE',
+    'android.permission.RECEIVE_BOOT_COMPLETED',
+    'android.permission.RECORD_AUDIO',
+    'android.permission.SYSTEM_ALERT_WINDOW',
+    'android.permission.USE_BIOMETRIC',
+    'android.permission.USE_FINGERPRINT',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+    'com.anddoes.launcher.permission.UPDATE_COUNT',
+    'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+    'com.htc.launcher.permission.READ_SETTINGS',
+    'com.htc.launcher.permission.UPDATE_SHORTCUT',
+    'com.huawei.android.launcher.permission.CHANGE_BADGE',
+    'com.huawei.android.launcher.permission.READ_SETTINGS',
+    'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+    'com.majeur.launcher.permission.UPDATE_BADGE',
+    'com.oppo.launcher.permission.READ_SETTINGS',
+    'com.oppo.launcher.permission.WRITE_SETTINGS',
+    'com.sec.android.provider.badge.permission.READ',
+    'com.sec.android.provider.badge.permission.WRITE',
+    'com.sonyericsson.home.permission.BROADCAST_BADGE',
+    'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+    'me.everything.badger.permission.BADGE_COUNT_READ',
+    'me.everything.badger.permission.BADGE_COUNT_WRITE',
+  ])
   // This is what makes the plugin block the camera.
   expect(plugins).toContainEqual(['expo-image-picker', expect.objectContaining({ cameraPermission: false })])
 })
@@ -126,6 +153,8 @@ it('app không xin quyền dùng micro, vẽ đè và máy ảnh', () => {
 it('google-services.json có cạnh app.config.ts thì vào bản build, thiếu thì bản build vẫn làm được', () => {
   expect(read(true).android?.googleServicesFile).toBe('./google-services.json')
   expect(read(false).android?.googleServicesFile).toBeUndefined()
+  // EAS never gets the file from git: it puts its own copy somewhere on the build server and names the place.
+  expect(read(false, { NODE_ENV: 'development', GOOGLE_SERVICES_JSON: '/tmp/eas/google-services.json' }).android?.googleServicesFile).toBe('/tmp/eas/google-services.json')
   // Every message names this channel; Android shows nothing for one that does not exist.
   expect(read(true).plugins).toContainEqual(['expo-notifications', expect.objectContaining({ defaultChannel: 'default' })])
 })

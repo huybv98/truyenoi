@@ -169,6 +169,8 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 
     Bước 12 và 13 độc lập, có khóa bên nào thì bên đó gửi. Thông báo tạo ra khi mới có một khóa được tính là đã gửi, không gửi bù khi đặt khóa thứ hai.
 
+Đưa app lên kho ứng dụng: `apps/mobile/README.md`, mục "Phát hành".
+
 | Biến | Đặt ở | Ghi chú |
 | --- | --- | --- |
 | `MOCK` | Vercel | `1` dữ liệu giả, `0` backend thật |
