@@ -1,6 +1,6 @@
 # Trả lời các biểu mẫu của Google Play và App Store
 
-Tệp này dành cho người điền biểu mẫu. Mỗi câu trả lời đã được đối chiếu với code của app (`apps/mobile/src`, `packages/api`), của server và với trang Chính sách bảo mật (`apps/web/src/lib/info-pages.ts`). Câu hỏi lấy từ tài liệu của hai kho, đọc ngày 28/12/2026; nguồn ở cuối tệp. Chưa ai mở biểu mẫu thật, nên thứ tự và tên nút có thể khác một chút. Hai mục có dấu * là theo hiểu biết chung, tài liệu đã đọc không ghi rõ câu hỏi.
+Tệp này dành cho người điền biểu mẫu. Mỗi câu trả lời đã được đối chiếu với code của app (`apps/mobile/src`, `packages/api`), của server và với trang Chính sách bảo mật (`apps/web/src/lib/info-pages.ts`). Câu hỏi lấy từ tài liệu của hai kho, đọc ngày 28/12/2026; nguồn ở cuối tệp. Chưa ai mở biểu mẫu thật, nên thứ tự và tên nút có thể khác một chút. Mục có dấu * là theo hiểu biết chung, tài liệu đã đọc không ghi rõ câu hỏi.
 
 Chỗ có dấu **[CHƯA CHỐT]** là việc bạn phải quyết định hoặc phải làm trước khi nộp.
 
@@ -104,11 +104,24 @@ Các gói còn mang theo micro, bộ nhớ ngoài, vân tay, Wi-Fi, tự chạy 
 | Mục | Trả lời |
 | --- | --- |
 | Ads | Không có quảng cáo |
-| Advertising ID * | Không dùng. App không có quyền `AD_ID` |
+| Advertising ID | Không dùng. App không có quyền `AD_ID` |
 | Sign-in details | Cả app cần đăng nhập. Chép từ [`ghi-chu-duyet.md`](ghi-chu-duyet.md) |
 | Privacy policy | Đường dẫn ở mục 1 |
 | Target audience and content | Xem mục 6 |
 | Content rating | Xem mục 6 |
+| Financial features | Chọn "My app doesn't provide any financial features" |
+| Health apps | Chọn "My app doesn't provide any health features" |
+| Government apps | Không: app không do cơ quan nhà nước làm hay đặt làm |
+| News and magazines | Không phải khai: chỉ dành cho app tin tức và tạp chí |
+| Child safety standards | Không phải khai: chỉ dành cho app thuộc danh mục Social hoặc Dating, app này ở Books & Reference |
+
+Financial features và Health apps phải khai dù app không có tính năng nào như vậy, ngay từ khi thử kín.
+
+### Bạn có phải là người kinh doanh không (Trader status)
+
+**[CHƯA CHỐT]** Từ cuối năm 2026, mọi tài khoản nhà phát triển phải khai mình là "trader" hay "non-trader". Tài khoản mới phải khai ngay khi tạo, ở **Manage account**, **Account details**, **About you**. Google gọi trader là người làm app vì công việc kinh doanh hay nghề nghiệp, và nêu các dấu hiệu như định thu tiền thường xuyên, kể cả bằng quảng cáo. App hiện không bán gì và không có quảng cáo, nhưng câu trả lời tùy vào kế hoạch của bạn, và bạn chịu trách nhiệm trước pháp luật nếu khai sai. Không phát hành ở châu Âu (EEA) và Anh thì được khai non-trader.
+
+Khai trader bằng tài khoản cá nhân thì địa chỉ và số điện thoại của bạn hiện công khai trên Google Play. Khi đó phải xác nhận lại cho từng app trong trang App content.
 
 ### Dịch vụ chạy nền (Foreground service)
 
@@ -148,9 +161,13 @@ Muốn nhận cả người dưới 18 tuổi thì cần sửa code trước: ho
 
 **[CHƯA CHỐT]** Trước khi nộp, xem lại các truyện 18+ đang có. Với app dạng kho sách, Google yêu cầu truyện có nội dung tình dục chỉ là phần rất nhỏ, không được quảng bá, không phải truyện khiêu dâm. Apple cấm mô tả tình dục lộ liễu nhằm kích dục; app có nội dung như vậy không được lên App Store.
 
-### Báo cáo cả một truyện
+### Báo cáo một truyện, báo cáo một người
 
-**[CHƯA CHỐT]** Người đọc báo cáo được từng bình luận và từng nhận xét. Với một truyện thì chỉ có "Báo vi phạm bản quyền", và "Báo lỗi" cho một chương. Chưa có nút báo cáo truyện vì nội dung không phù hợp, mà truyện cũng là nội dung người dùng đăng. Người duyệt có thể đòi nút này. Nên thêm trước khi nộp; đây là việc sửa code, chưa nằm trong kế hoạch.
+**[CHƯA CHỐT]** Người đọc báo cáo được từng bình luận và từng nhận xét. Không báo cáo được người viết ra chúng, chỉ chặn được. Google đòi app có nội dung người dùng đăng công khai phải có cả hai: báo cáo nội dung và báo cáo người dùng, cùng với chặn.
+
+Với một truyện thì chỉ có "Báo vi phạm bản quyền", và "Báo lỗi" cho một chương. Chưa có nút báo cáo truyện vì nội dung không phù hợp, mà truyện cũng là nội dung người dùng đăng.
+
+Người duyệt có thể đòi cả hai nút. Nên thêm trước khi nộp; đây là việc sửa code, chưa nằm trong kế hoạch.
 
 ### Xếp hạng nội dung
 
@@ -170,7 +187,7 @@ Apple còn hỏi app có tính năng mạng xã hội không (Social Media). Bì
 | Biểu tượng Google Play | PNG 512 × 512, tối đa 1 MB | `icon-play-512.png`, vẽ từ logo hiện tại. **[CHƯA CHỐT]** nếu bạn đổi biểu tượng |
 | Biểu tượng App Store | PNG 1024 × 1024, không trong suốt | `icon-app-store-1024.png`, như trên |
 | Ảnh bìa Google Play (feature graphic) | JPEG hoặc PNG không trong suốt, 1024 × 500. Bắt buộc | Chưa có |
-| Ảnh màn hình điện thoại cho Google Play | 2 đến 8 ảnh PNG hoặc JPEG, mỗi cạnh 320 đến 3.840 px, tối đa 8 MB. Nên là 9:16 | Chưa có |
+| Ảnh màn hình điện thoại cho Google Play | 2 đến 8 ảnh PNG hoặc JPEG, mỗi cạnh 320 đến 3.840 px, cạnh dài không quá 2,3 lần cạnh ngắn, tối đa 8 MB. Nên là 9:16. Điện thoại màn 21:9 chụp ra ảnh dài hơn mức đó, phải cắt bớt: ảnh 1080 × 2520 cắt còn 1080 × 2400. Màn 20:9 thì vừa | Chưa có |
 | Ảnh màn hình cho App Store | 1 đến 10 ảnh, không trong suốt, cỡ 1206 × 2622 hoặc 1179 × 2556. Từ tháng 4/2027, app build bằng SDK iOS 27.1 trở lên phải có thêm ảnh cho iPhone Duo | Chưa có, chụp khi có bản iPhone |
 | Video cho dịch vụ chạy nền | Xem mục 5 | Chưa có |
 | Người liên hệ khi duyệt (Apple) | Họ tên, email, số điện thoại có mã +84 | Chưa có |
@@ -179,6 +196,6 @@ Chụp ảnh màn hình bằng truyện mà bạn có quyền dùng bìa, không
 
 ## Nguồn, đọc ngày 28/12/2026
 
-- Google Play, địa chỉ `support.google.com/googleplay/android-developer/answer/` cộng với số: Data safety `10787469`, xóa tài khoản `13327111`, trang App content `9859455`, độ tuổi mục tiêu `9867159`, xếp hạng nội dung `9859655`, ảnh `9866151`, nội dung người dùng đăng `9876937`, nội dung tình dục `9878810`, dịch vụ chạy nền `13392821`.
+- Google Play, địa chỉ `support.google.com/googleplay/android-developer/answer/` cộng với số: Data safety `10787469`, xóa tài khoản `13327111`, trang App content `9859455`, độ tuổi mục tiêu `9867159`, xếp hạng nội dung `9859655`, ảnh `9866151`, nội dung người dùng đăng `9876937`, nội dung tình dục `9878810`, dịch vụ chạy nền `13392821`, Financial features `13849271`, Health apps `14738291`, Government apps `9514050`, News and magazines `16189314`, Child safety standards `14747720`, Trader status `17594752`. Nguyên văn câu hỏi của phần lớn các mục trong bảng ở mục 5: `developers.google.com/android-publisher/app-store-review/policy-declarations`.
 - Apple: `developer.apple.com/app-store/app-privacy-details/`, `developer.apple.com/app-store/review/guidelines/` (mục 1.1.4, 1.2, 5.1.1), và trong App Store Connect Help: Screenshot specifications, Age ratings values and definitions.
 - Firebase: `firebase.google.com/docs/android/play-data-disclosure`. Expo: `docs.expo.dev/push-notifications/faq`.

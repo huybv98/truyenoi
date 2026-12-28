@@ -25,16 +25,16 @@ Người duyệt của Google và Apple đọc tiếng Anh, nên phần để ch
 
 **Nội dung do người dùng đăng.** Truyện do tác giả đăng trên trang web, và quản trị viên duyệt trước khi hiện ra. Người đọc viết bình luận và nhận xét trong app. Khi đăng ký, người dùng đồng ý với điều khoản, trong đó có quy định nội dung.
 
-- Báo cáo: mở một truyện, bấm "Bình luận", bấm nút ba chấm ("Tùy chọn") dưới bình luận của người khác, chọn "Báo cáo". Nhận xét ở trang truyện cũng có nút này. Báo cáo tới người kiểm duyệt; họ ẩn được nội dung và khóa quyền bình luận của người viết.
-- Chặn: cũng ở nút đó, chọn "Chặn" kèm tên người viết rồi xác nhận. Bình luận và nhận xét của người đó biến mất. Bỏ chặn: thẻ "Tôi", "Người đã chặn".
-- Báo vi phạm bản quyền: ở cuối phần giới thiệu của mỗi truyện, "Báo vi phạm bản quyền".
+- Báo cáo: mở một truyện, bấm "Bình luận", bấm nút ba chấm ("Tùy chọn") dưới bình luận của người khác, chọn "Báo cáo". Nhận xét ở trang truyện (phần "Đánh giá") cũng có nút này. Báo cáo tới người kiểm duyệt; họ ẩn được nội dung và khóa quyền bình luận của người viết.
+- Chặn người viết: cũng ở nút đó, chọn "Chặn" kèm tên người viết rồi xác nhận. Bình luận và nhận xét của người đó biến mất. Bỏ chặn: thẻ "Tôi", "Người đã chặn".
+- Báo vi phạm bản quyền: ở trang truyện, cuối thẻ "Thông tin", "Báo vi phạm bản quyền".
 - Liên hệ: `[CONTACT EMAIL]`.
 
 **Xóa tài khoản.** Thẻ "Tôi", "Sửa hồ sơ", kéo xuống cuối, "Xóa tài khoản", gõ email của tài khoản, "Xóa vĩnh viễn". Tài khoản bị xóa ngay. Hướng dẫn trên web: `https://TÊN-MIỀN/thong-tin/xoa-tai-khoan`.
 
 **Truyện 18+.** Ẩn sẵn với mọi tài khoản. App không có công tắc nào để hiện. Người dùng chỉ bật được trên trang web, và phải xác nhận đủ 18 tuổi. Mở đường dẫn tới một truyện 18+ khi chưa bật thì app hiện màn chặn. Tài khoản thử đang để tắt.
 
-**Phát audio khi khóa màn hình.** Thẻ "Truyện audio", mở một truyện, bấm nút "Nghe" ở cuối màn hình, bấm phát rồi khóa máy. Tiếng vẫn chạy, và màn hình khóa có nút dừng, lùi 15 giây và chương sau.
+**Phát audio khi khóa màn hình.** Thẻ "Truyện audio", mở một truyện, bấm nút ở cuối màn hình ("Nghe từ đầu", hoặc "Nghe tiếp chương N" nếu tài khoản đã nghe truyện đó), bấm nút phát rồi khóa máy. Tiếng vẫn chạy, và màn hình khóa có nút dừng, lùi 15 giây và chương sau.
 
 **Thông báo đẩy.** Mặc định tắt. App chỉ hỏi quyền khi người dùng bật "Thông báo trên thiết bị này" ở thẻ "Tôi".
 
@@ -52,9 +52,9 @@ The place in each story, the library, the reading settings and the list of block
 
 USER-GENERATED CONTENT
 Authors publish stories on our website, and an administrator approves each new story before it is visible. Readers write comments and reviews in the app. By signing up, users accept the terms of use, which include the content rules.
-- Report: open a story, tap "Bình luận" (Comments), tap the three dots under another user's comment, then "Báo cáo" (Report). Reviews on the story page have the same button. Moderators can hide the content and stop its writer from commenting.
-- Block: same three dots, then "Chặn [name]" (Block), and confirm. That user's comments and reviews disappear. To unblock: "Tôi" (Me) tab > "Người đã chặn" (Blocked users).
-- Copyright claim: "Báo vi phạm bản quyền" at the end of each story's description.
+- Report: open a story, tap "Bình luận" (Comments), tap the three dots under another user's comment, then "Báo cáo" (Report). Reviews on the story page ("Đánh giá") have the same button. Moderators can hide the content and stop its writer from commenting.
+- Block the writer: same three dots, then "Chặn [name]" (Block), and confirm. That user's comments and reviews disappear. To unblock: "Tôi" (Me) tab > "Người đã chặn" (Blocked users).
+- Copyright claim: story page > "Thông tin" (Information) tab > "Báo vi phạm bản quyền" (Report a copyright violation) at the end.
 - Contact: [CONTACT EMAIL]
 
 DELETE THE ACCOUNT
@@ -64,7 +64,7 @@ DELETE THE ACCOUNT
 Hidden by default for every account. The app has no switch to show them. A user can turn them on only on our website, after confirming that they are 18 or older. If a link leads to an 18+ story while this is off, the app shows a blocking screen. It is off in the demo account.
 
 BACKGROUND AUDIO
-"Truyện audio" (Audio) tab > open a story > tap the "Nghe" (Listen) button at the bottom > tap play > lock the phone. The sound goes on, and the lock screen has pause, back 15 seconds and next chapter.
+"Truyện audio" (Audio) tab > open a story > tap the button at the bottom, "Nghe từ đầu" (Listen from the start) or "Nghe tiếp chương N" (Go on with chapter N) > tap play > lock the phone. The sound goes on, and the lock screen has pause, back 15 seconds and next chapter.
 
 PUSH NOTIFICATIONS
 Off by default. The app asks for permission only when the user turns on "Thông báo trên thiết bị này" (Notifications on this device) in the "Tôi" (Me) tab.
@@ -73,5 +73,5 @@ Off by default. The app asks for permission only when the user turns on "Thông 
 ### Bản ngắn cho Google Play
 
 ```text
-The whole app needs an account. Use the demo account in the fields above, or tap "Đăng ký" to create one (no email verification). Report or block a user: open a story > "Bình luận" > three dots under a comment. Delete the account: "Tôi" tab > "Sửa hồ sơ" > "Xóa tài khoản". 18+ stories are hidden and can only be turned on on our website.
+The whole app needs an account. Use the demo account in the fields above, or tap "Đăng ký" to create one (no email verification). Report a comment or review, or block its writer: open a story > "Bình luận" (Comments) > three dots under a comment > "Báo cáo" (Report) or "Chặn" (Block). Delete the account: "Tôi" tab > "Sửa hồ sơ" > "Xóa tài khoản". 18+ stories are hidden and can only be turned on on our website.
 ```

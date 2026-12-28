@@ -70,10 +70,10 @@ Phụ đề, tối đa 30 ký tự:
 Truyện chữ, tranh và audio
 ```
 
-Từ khóa, tối đa 100 byte (chữ có dấu tính 2 hoặc 3 byte), không lặp chữ đã có trong tên app:
+Từ khóa, tối đa 100 byte (chữ có dấu tính 2 hoặc 3 byte), không lặp chữ đã có trong tên app và phụ đề. Trừ từ đầu, đây là tên thể loại trong dữ liệu mẫu: site thật không có thể loại nào thì bỏ thể loại đó.
 
 ```text
-tiểu thuyết,truyện tranh,truyện chữ,truyện audio,tủ truyện
+tiểu thuyết,tiên hiệp,ngôn tình,huyền huyễn,trinh thám,kinh dị,đô thị
 ```
 
 ## Loại ứng dụng

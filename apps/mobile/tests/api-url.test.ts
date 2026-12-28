@@ -37,8 +37,8 @@ it('bản release thiếu địa chỉ hoặc để trống thì build dừng v�
 })
 
 it('bản release có địa chỉ viết sai dạng thì build dừng và nói phải viết thế nào', () => {
-  for (const url of ['x.vn', 'HTTPS://x.vn', 'Http://192.168.0.10:3200', ' https://x.vn', 'https://x.vn ', 'https://x .vn', 'https://', 'ftp://x.vn']) {
-    expect(release(url)).toThrow(/EXPO_PUBLIC_API_URL.*https:\/\/.*chữ thường.*khoảng trắng/)
+  for (const url of ['x.vn', 'HTTPS://x.vn', 'Http://192.168.0.10:3200', ' https://x.vn', 'https://x.vn ', 'https://x .vn', 'https://', 'ftp://x.vn', 'https://x.vn/', 'http://192.168.0.10:3200/']) {
+    expect(release(url)).toThrow(/EXPO_PUBLIC_API_URL.*https:\/\/.*chữ thường.*khoảng trắng.*dấu \/ ở cuối/)
   }
   expect(release('http://192.168.0.10:3200')).not.toThrow()
   // `pnpm start` on this computer is nobody's release.
@@ -57,31 +57,39 @@ it('bản development của EAS không cần địa chỉ, vì nó lấy địa 
   expect(release('', { EAS_BUILD_PROFILE: 'development' })).not.toThrow()
 })
 
-describe('thư mục android/ còn mở HTTP thường từ bản thử trước', () => {
+describe('thư mục android/ còn lại từ bản cho một địa chỉ khác', () => {
   const manifest = (more: string) => ({ 'android/app/src/main/AndroidManifest.xml': `<manifest><application android:name=".MainApplication"${more}/></manifest>` })
   const open = manifest(' android:usesCleartextTraffic="true"')
   const { argv } = process
   afterEach(() => { process.argv = argv })
 
-  it('bản cho địa chỉ https:// dừng và nói chạy prebuild --clean', () => {
-    expect(release('https://x.vn', {}, open)).toThrow(/android\/.*prebuild --clean/)
+  it('còn mở HTTP thường thì bản cho địa chỉ https:// dừng và nói chạy prebuild --clean', () => {
+    expect(release('https://x.vn', {}, open)).toThrow(/android\/ còn cho phép.*prebuild --clean/)
   })
 
-  it('bản cho địa chỉ http://, bản dev và thư mục đã sạch thì chạy tiếp', () => {
+  it('chưa mở HTTP thường thì bản cho địa chỉ http:// dừng, vì app sẽ không kết nối được', () => {
+    expect(release('http://192.168.0.10:3200', {}, manifest(''))).toThrow(/android\/ chưa cho phép.*prebuild --clean/)
+  })
+
+  it('thư mục đúng với địa chỉ và bản dev thì chạy tiếp', () => {
     expect(release('http://192.168.0.10:3200', {}, open)).not.toThrow()
     expect(release('https://x.vn', { NODE_ENV: 'development' }, open)).not.toThrow()
+    expect(release('http://192.168.0.10:3200', { NODE_ENV: 'development' }, manifest(''))).not.toThrow()
     expect(release('https://x.vn', {}, manifest(''))).not.toThrow()
     expect(release('https://x.vn', {}, manifest(' android:usesCleartextTraffic="false"'))).not.toThrow()
   })
 
-  it('prebuild tự sửa thư mục đó, còn export không đụng tới nó, nên cả hai không bị chặn', () => {
-    for (const command of ['prebuild', 'export']) {
+  it('lệnh tự tạo thư mục đó hoặc không đụng tới nó thì không bị chặn', () => {
+    // run:android makes a missing folder and reads the config again before HTTP is open in it. Gradle, which it starts, is still stopped.
+    for (const command of ['prebuild', 'run:android', 'export']) {
       process.argv = ['node', 'cli', command, '--platform', 'android']
       expect(release('https://x.vn', {}, open)).not.toThrow()
+      expect(release('http://192.168.0.10:3200', {}, manifest(''))).not.toThrow()
     }
     // What Gradle calls for a release build.
     process.argv = ['node', 'cli', 'export:embed', '--platform', 'android']
     expect(release('https://x.vn', {}, open)).toThrow(/prebuild --clean/)
+    expect(release('http://192.168.0.10:3200', {}, manifest(''))).toThrow(/prebuild --clean/)
   })
 })
 
@@ -106,7 +114,7 @@ it('HTTP thường chỉ mở cho bản build gọi địa chỉ http:// của m
     const plain = async (url: string) => (await application(hasFile, url)).$['android:usesCleartextTraffic']
     expect(await plain('http://192.168.0.10:3200')).toBe('true')
     expect(await plain('https://x.vn')).toBeUndefined()
-    expect(await plain('https://x.vn/http://')).toBeUndefined()
+    expect(await plain('https://x.vn/http://y')).toBeUndefined()
   }
 })
 

@@ -15,17 +15,19 @@ const PROFILE = process.env.EAS_BUILD_PROFILE ?? ''
 // gets its address from the computer that runs Metro. Whatever is wrong here would give an app that is built and cannot connect.
 if (process.env.NODE_ENV === 'production' && PROFILE !== 'development') {
   if (!API_URL) throw new Error('Thiếu EXPO_PUBLIC_API_URL: bản release phải có địa chỉ server, ví dụ EXPO_PUBLIC_API_URL=https://ten-mien')
-  if (!/^https?:\/\/\S+$/.test(API_URL)) {
-    throw new Error(`EXPO_PUBLIC_API_URL đang là "${API_URL}": phải bắt đầu bằng https:// viết chữ thường (http:// chỉ để thử trong nhà) và không có khoảng trắng`)
+  if (!/^https?:\/\/\S*[^\s/]$/.test(API_URL)) {
+    throw new Error(`EXPO_PUBLIC_API_URL đang là "${API_URL}": phải bắt đầu bằng https:// viết chữ thường (http:// chỉ để thử trong nhà), không có khoảng trắng và không có dấu / ở cuối`)
   }
   if (PROFILE && !API_URL.startsWith('https://')) {
     throw new Error(`Bản ${PROFILE} đưa cho người dùng nên chỉ nhận địa chỉ https://, còn EXPO_PUBLIC_API_URL đang là "${API_URL}"`)
   }
-  // Android's folder keeps what `withPlainHttp` below wrote into it. `prebuild` writes the folder again, `export` never reads it.
+  // Android's folder keeps what `withPlainHttp` below did or did not write into it. `prebuild` writes the folder again, `export` never reads
+  // it. `run:android` makes a missing one and reads this file halfway, and then once more in Gradle, which is not let through.
   const manifest = `${__dirname}/android/app/src/main/AndroidManifest.xml`
-  if (API_URL.startsWith('https://') && !['prebuild', 'export'].some((command) => process.argv.includes(command))
-    && existsSync(manifest) && readFileSync(manifest, 'utf8').includes('android:usesCleartextTraffic="true"')) {
-    throw new Error('Thư mục android/ còn cho phép HTTP thường từ một bản thử trước. Chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android')
+  const plain = API_URL.startsWith('http://')
+  if (!['prebuild', 'run:android', 'export'].some((command) => process.argv.includes(command))
+    && existsSync(manifest) && readFileSync(manifest, 'utf8').includes('android:usesCleartextTraffic="true"') !== plain) {
+    throw new Error(`Thư mục android/ ${plain ? 'chưa' : 'còn'} cho phép HTTP thường, không hợp với địa chỉ "${API_URL}". Chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android`)
   }
 }
 

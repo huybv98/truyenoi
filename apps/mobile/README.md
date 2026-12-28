@@ -57,9 +57,9 @@ iOS chỉ build được trên máy Mac hoặc máy chủ của Expo. Tới nay 
 
 App đọc địa chỉ server từ `EXPO_PUBLIC_API_URL` lúc đóng gói, không đọc lúc chạy. Không đặt thì bản dev gọi `http://localhost:3000`. Bản release thiếu biến này thì build dừng, để không ai phát hành một app gọi vào `localhost`.
 
-Bản release chỉ gọi được địa chỉ `https://`. Riêng khi `EXPO_PUBLIC_API_URL` bắt đầu bằng `http://`, `app.config.ts` mở HTTP thường cho bản đó. Việc này chỉ để thử app trong mạng ở nhà: ai ở cùng mạng cũng đọc được những gì app gửi đi. Cấu hình ấy được ghi vào thư mục `android/` lúc `expo prebuild`, nên đổi địa chỉ thì phải chạy lại `prebuild --clean` trước khi build. Quên thì bản cho địa chỉ `https://` dừng lại và nhắc đúng lệnh đó.
+Bản release chỉ gọi được địa chỉ `https://`. Riêng khi `EXPO_PUBLIC_API_URL` bắt đầu bằng `http://`, `app.config.ts` mở HTTP thường cho bản đó. Việc này chỉ để thử app trong mạng ở nhà: ai ở cùng mạng cũng đọc được những gì app gửi đi. Cấu hình ấy được ghi vào thư mục `android/` lúc `expo prebuild`, nên đổi địa chỉ thì phải chạy lại `prebuild --clean` trước khi build. Quên thì build dừng lại và nhắc đúng lệnh đó, dù bạn đổi từ `http://` sang `https://` hay ngược lại.
 
-Build cũng dừng khi địa chỉ có khoảng trắng, không bắt đầu bằng `https://` hay `http://` viết chữ thường, hoặc là `http://` trong bản `preview` và `production` của Expo. Đừng để dấu `/` ở cuối: không có gì chặn lỗi này, và app sẽ gọi `https://ten-mien//api/…`.
+Build cũng dừng khi địa chỉ có khoảng trắng, có dấu `/` ở cuối, không bắt đầu bằng `https://` hay `http://` viết chữ thường, hoặc là `http://` trong bản `preview` và `production` của Expo.
 
 Gradle không đóng gói lại JavaScript khi chỉ đổi `EXPO_PUBLIC_API_URL` hoặc chỉ sửa `packages/api`, nên APK mới có thể vẫn mang địa chỉ và code cũ. Chạy `prebuild --clean` trước khi build là chắc chắn, vì lệnh này xóa cả bản đóng gói cũ. (Đọc từ code của plugin Gradle, chưa thử bằng một bản build.)
 
@@ -139,12 +139,13 @@ Cần [Maestro](https://github.com/mobile-dev-inc/maestro/releases) (đã dùng 
 
 Các bước theo đúng thứ tự nên làm. Viết ngày 28/12/2026 theo tài liệu của Expo, Google và Apple; chưa có bản nào được build trên Expo hay gửi lên kho.
 
-### 1. Chốt trước
+### 1. Làm và chốt trước
 
-| Việc | Vì sao phải chốt trước |
+| Việc | Vì sao phải xong trước |
 | --- | --- |
 | Mã app `com.truyenoi.app` | Tải bản đầu tiên lên Google Play rồi thì không đổi được nữa |
 | Tên miền chính thức, có `https://` | Địa chỉ nằm cứng trong từng bản build. Đổi tên miền thì phải ra bản mới, và app đã cài vẫn gọi tên miền cũ |
+| Trang web chạy thật ở tên miền đó, với dữ liệu thật | App không có dữ liệu riêng: bản thử và người duyệt của kho đều gọi server này. Làm bước 1 đến 10, mục "Việc của chủ dự án lúc deploy" trong `README.md` gốc |
 | Bốn trang pháp lý: điều khoản, bảo mật, bản quyền, quy định nội dung | Hai kho mở chúng khi duyệt. Duyệt xong thì đổi `draft` thành `false` cho từng trang trong `apps/web/src/lib/info-pages.ts` |
 | Biểu tượng | Đang dùng logo hiện tại. Đổi thì thay ba tệp `icon.png`, `adaptive-icon.png`, `notification-icon.png` trong `assets/` và hai tệp trong `store/` |
 | Độ tuổi, truyện 18+ và email liên hệ | Xem mục 1 và 6 của [`store/quyen-rieng-tu.md`](store/quyen-rieng-tu.md) |
@@ -154,7 +155,7 @@ Các bước theo đúng thứ tự nên làm. Viết ngày 28/12/2026 theo tài
 | Tài khoản | Giá | Dùng để |
 | --- | --- | --- |
 | Expo | Gói miễn phí, có giới hạn số lần build mỗi tháng | Build app, giữ khóa ký, chuyển thông báo đẩy |
-| Google Play Console | 25 USD, trả một lần | Đưa app lên Google Play. Google xác minh danh tính nên hãy đăng ký sớm |
+| Google Play Console | 25 USD, trả một lần | Đưa app lên Google Play. Google xác minh danh tính nên hãy đăng ký sớm. Lúc tạo tài khoản phải khai bạn có phải là người kinh doanh (trader) không: xem mục 5 của [`store/quyen-rieng-tu.md`](store/quyen-rieng-tu.md) |
 | Apple Developer Program | 99 USD mỗi năm | Chỉ cần khi làm bản iPhone |
 
 ### 3. Đặt cấu hình tại Expo
@@ -180,7 +181,9 @@ pnpm dlx eas-cli@latest login
 pnpm dlx eas-cli@latest build --platform android --profile preview
 ```
 
-Bản `preview` là một tệp APK để cài tay. Cài lên điện thoại và thử với server thật những việc trong `docs/kiem-tra-app-android.md` (tài khoản và truyện sẽ khác danh sách đó). Ổn rồi mới build bản cho kho, là một tệp AAB, không cài tay được:
+Lệnh `build` in ra đường dẫn tới trang của lần build đó trên `expo.dev`. Trang này có nhật ký, và khi build xong thì có nút tải tệp về. Mở lại sau: `expo.dev`, vào project, **Builds**.
+
+Bản `preview` là một tệp APK để cài tay. Mở trang đó bằng điện thoại để tải và cài, rồi thử với server thật những việc trong `docs/kiem-tra-app-android.md` (tài khoản và truyện sẽ khác danh sách đó). Ổn rồi mới build bản cho kho, là một tệp AAB, không cài tay được. Tải tệp này về máy tính cho bước 5:
 
 ```bash
 pnpm dlx eas-cli@latest build --platform android --profile production
@@ -188,6 +191,7 @@ pnpm dlx eas-cli@latest build --platform android --profile production
 
 - Lần đầu, lệnh hỏi có tạo khóa ký (keystore) mới không: chọn có. Expo giữ khóa đó, và mọi bản sau phải ký bằng đúng nó. Tải một bản dự phòng bằng `pnpm dlx eas-cli@latest credentials`, cất ngoài repo.
 - Địa chỉ server thiếu hoặc sai thì build dừng. Dòng báo lỗi nằm trong nhật ký của lần build đó trên `expo.dev`, không hiện ở máy của bạn.
+- Lệnh có thể cảnh báo `File specified via "android.googleServicesFile" field in your app.json is not checked in to your repository and won't be uploaded to the builder`. Đã thêm biến `GOOGLE_SERVICES_JSON` ở bước 3 thì bỏ qua được: lệnh chạy trên máy bạn không đọc được biến kiểu Secret nên không biết là đã có, còn máy chủ của Expo thì đọc được.
 - Số phiên bản người dùng thấy là `version` trong `app.config.ts`, bạn tự tăng trước mỗi bản mới. Số build bên trong thì Expo tự tăng.
 
 ### 5. Lên Google Play
@@ -205,7 +209,7 @@ Những bản sau có thể gửi bằng `pnpm dlx eas-cli@latest submit --platf
 
 Làm Task 3 của kế hoạch trước, rồi Task 6. Task 3 thêm đăng nhập Google, và quy định 4.8 của Apple (đọc ngày 28/12/2026) đòi: app cho đăng nhập bằng Google thì phải có thêm một cách đăng nhập khác chỉ lấy tên và email, cho giấu email và không theo dõi để quảng cáo. "Đăng nhập với Apple" đáp ứng điều đó. App hiện chỉ có email và mật khẩu nên chưa vướng quy định này, nhưng người chỉ dùng Google trên web thì chưa vào app bằng Google được.
 
-`eas.json` mới có phần chung cho hai hệ. Apple cũng cần biểu tượng vuông không trong suốt, còn `icon.png` có góc trong suốt: khi đó đặt `ios.icon` là `./store/icon-app-store-1024.png`.
+`eas.json` mới có phần chung cho hai hệ. Apple cần biểu tượng 1024 × 1024, còn `icon.png` chỉ 512 × 512: khi đó đặt `ios.icon` là `./store/icon-app-store-1024.png`.
 
 ## Lệnh
 
