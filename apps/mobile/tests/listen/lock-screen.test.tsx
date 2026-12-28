@@ -3,7 +3,7 @@ import { act, screen } from '@testing-library/react-native'
 import { settle } from '../lists'
 import { refused } from '../reader/screen'
 import { button, press } from '../story/screen'
-import { phone } from './native-audio'
+import { phone, STEP } from './native-audio'
 import { asked, at, AUDIO, audio, doze, file, heard, LAST, list, listen, places, platform, play, run, serveAudio, shown, timer } from './screen'
 
 const FAILED = 'Không phát được audio'
@@ -39,6 +39,24 @@ describe('Android: máy phát lại sau khi app coi là đã xong', () => {
     await press('Tạm dừng')
     expect(places().at(-1)).toEqual([1, 30])
     silent()
+  })
+
+  it('Hết chương, rồi Phát và Tạm dừng ở màn khóa lúc app ngủ: khi thức app ở đúng chỗ đó và lưu nó', async () => {
+    await play(1)
+    await timer('Hết chương')
+    await run(101_000)
+    silent()
+    phone.asleep = true
+    list().pressPlay()
+    for (let ms = 0; ms < 30_000; ms += STEP) list().tick(STEP)
+    list().pause()
+    await doze(0)
+    silent()
+    expect(screen.getByText('00:30')).toBeOnTheScreen()
+    expect(places().at(-1)).toEqual([1, 30])
+    await press('Phát')
+    await run(2000)
+    sounds(1, 32)
   })
 
   it('hết chương cuối, Phát ở màn khóa, rồi hẹn 15 phút: vẫn dừng đúng giờ', async () => {
@@ -291,6 +309,22 @@ describe('Android: phím của tai nghe và xe', () => {
     await press('Phát')
     await run(20_000)
     sounds(n, 20)
+  })
+
+  it('phím chương trước rồi phím dừng khi tệp của chương đó chưa về: app dừng ở chương đó, Phát thì nghe được', async () => {
+    await play(1)
+    await run(101_000)
+    shown(2)
+    phone.slow.add(file(1))
+    await key('pressPrevious')
+    await key('pressStop')
+    await settle(60_000)
+    shown(1)
+    silent()
+    phone.slow.clear()
+    await press('Phát')
+    await run(20_000)
+    sounds(1, 20)
   })
 
   it('danh sách mới lên tiếng khi chưa bắt đầu tải: không phải phím dừng', async () => {

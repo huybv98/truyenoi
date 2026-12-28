@@ -440,4 +440,3 @@ Ghi chú:
 **Lỗi nhỏ đã ghi lại để sửa sau**
 
 - Đổi cỡ chữ của điện thoại khi app đang mở thì app chạy lại từ đầu.
-- Trên tai nghe: bấm "lùi chương" rồi "dừng" thật nhanh thì app có thể đứng ở "Đang tải…". Mở một chương khác là hết.

@@ -155,16 +155,18 @@ export function createPlayer(load: (slug: string, n: number, fresh?: boolean) =>
     const due = timerExpired(endsAt, Date.now())
     const sounds = status.playing && !status.isBuffering
     if (own.over) {
-      // The buttons of the phone start it again, or this was only sent earlier. iOS can say so of an empty queue too.
-      if (!sounds || !status.isLoaded || !own.list.playing) return
+      // The buttons of the phone start it again, or this was only sent earlier. iOS can say so of an empty queue too. Android has
+      // nothing loaded after an end or an error; what is loaded there was started again, though it may be paused by now.
+      if (!sounds || !status.isLoaded || !(Platform.OS === 'android' ? own.list.isLoaded : own.list.playing)) return
       own.over = false
       set({ error: null })
     }
     if (status.currentIndex < own.index) {
       // iOS, when nothing is left in its queue, tells the last index that it reported. That is not always the last one.
       if (status.didJustFinish && own.loaded) return end(own, due)
-      // Sent before the list moved on. Otherwise someone went back with a key of a headset, perhaps to a file that fails.
-      if ((!status.isLoaded && !status.error) || own.list.currentIndex !== status.currentIndex) return
+      // Sent before the list moved on. Otherwise someone went back with a key of a headset, on Android perhaps to a file that is
+      // not here yet, or fails.
+      if ((Platform.OS === 'ios' && !status.isLoaded && !status.error) || own.list.currentIndex !== status.currentIndex) return
     }
     if (status.currentIndex !== own.index) {
       const { now, timeSec } = state
