@@ -1,5 +1,5 @@
 // @ts-expect-error Node runs this file, but the types of Node are not installed: the app itself has nothing of it.
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import type { ExpoConfig } from 'expo/config'
 import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins'
 
@@ -8,9 +8,25 @@ declare const __dirname: string
 /** The ID on the project's page at expo.dev, not a secret. Without it the app cannot get push (README.md of the repo, deploy step 13). */
 const EAS_PROJECT_ID: string | undefined = undefined
 
-// Expo sets NODE_ENV to production when it bundles a release. Without this check that app would call localhost.
-if (process.env.NODE_ENV === 'production' && !process.env.EXPO_PUBLIC_API_URL) {
-  throw new Error('Thiếu EXPO_PUBLIC_API_URL: bản release phải có địa chỉ server, ví dụ EXPO_PUBLIC_API_URL=https://ten-mien')
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? ''
+const PROFILE = process.env.EAS_BUILD_PROFILE ?? ''
+
+// Expo sets NODE_ENV to production when it bundles a release, and on EAS during every prebuild: also for a development build, which
+// gets its address from the computer that runs Metro. Whatever is wrong here would give an app that is built and cannot connect.
+if (process.env.NODE_ENV === 'production' && PROFILE !== 'development') {
+  if (!API_URL) throw new Error('Thiếu EXPO_PUBLIC_API_URL: bản release phải có địa chỉ server, ví dụ EXPO_PUBLIC_API_URL=https://ten-mien')
+  if (!/^https?:\/\/\S+$/.test(API_URL)) {
+    throw new Error(`EXPO_PUBLIC_API_URL đang là "${API_URL}": phải bắt đầu bằng https:// viết chữ thường (http:// chỉ để thử trong nhà) và không có khoảng trắng`)
+  }
+  if (PROFILE && !API_URL.startsWith('https://')) {
+    throw new Error(`Bản ${PROFILE} đưa cho người dùng nên chỉ nhận địa chỉ https://, còn EXPO_PUBLIC_API_URL đang là "${API_URL}"`)
+  }
+  // Android's folder keeps what `withPlainHttp` below wrote into it. `prebuild` writes the folder again, `export` never reads it.
+  const manifest = `${__dirname}/android/app/src/main/AndroidManifest.xml`
+  if (API_URL.startsWith('https://') && !['prebuild', 'export'].some((command) => process.argv.includes(command))
+    && existsSync(manifest) && readFileSync(manifest, 'utf8').includes('android:usesCleartextTraffic="true"')) {
+    throw new Error('Thư mục android/ còn cho phép HTTP thường từ một bản thử trước. Chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android')
+  }
 }
 
 const BRAND = '#4f46e5'
@@ -92,4 +108,4 @@ const withTextSize = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
 
 const sized = withTextSize(config)
 const built = config.android?.googleServicesFile ? withoutOwnToken(sized) : sized
-export default process.env.EXPO_PUBLIC_API_URL?.startsWith('http://') ? withPlainHttp(built) : built
+export default API_URL.startsWith('http://') ? withPlainHttp(built) : built

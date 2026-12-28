@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 
 const load = (file: string, env: Partial<NodeJS.ProcessEnv>): unknown => {
   const before = process.env
-  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, ...env }
+  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, EAS_BUILD_PROFILE: undefined, ...env }
   try {
     let loaded: unknown
     jest.isolateModules(() => { loaded = jest.requireActual(file) })
@@ -15,18 +15,81 @@ it('app gọi địa chỉ đã đặt, không đặt thì gọi máy đang ch�
   expect(load('../src/api/url', { NODE_ENV: 'development', EXPO_PUBLIC_API_URL: 'https://x.vn' })).toMatchObject({ API_URL: 'https://x.vn' })
 })
 
+/** Loads the config beside files that are not really there: the owner's google-services.json, and the manifest of an earlier build. */
+const beside = <T,>(files: Record<string, string>, run: () => T): T => {
+  const find = (path: string) => Object.keys(files).find((name) => path.replaceAll('\\', '/').endsWith(`/apps/mobile/${name}`))
+  jest.doMock('node:fs', () => ({
+    ...jest.requireActual<object>('node:fs'),
+    existsSync: (path: string) => find(path) !== undefined,
+    readFileSync: (path: string) => files[find(path) ?? ''],
+  }))
+  try { return run() } finally { jest.dontMock('node:fs') }
+}
+
+const release = (url: string, env: Partial<NodeJS.ProcessEnv> = {}, files: Record<string, string> = {}) =>
+  () => beside(files, () => load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: url, ...env }))
+
 it('bản release thiếu địa chỉ hoặc để trống thì build dừng và nêu tên biến', () => {
   expect(() => load('../app.config', { NODE_ENV: 'production' })).toThrow(/EXPO_PUBLIC_API_URL/)
-  expect(() => load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: '' })).toThrow(/EXPO_PUBLIC_API_URL/)
-  expect(() => load('../app.config', { NODE_ENV: 'production', EXPO_PUBLIC_API_URL: 'https://x.vn' })).not.toThrow()
+  expect(release('')).toThrow(/EXPO_PUBLIC_API_URL/)
+  expect(release('https://x.vn')).not.toThrow()
   expect(() => load('../app.config', { NODE_ENV: 'development' })).not.toThrow()
 })
 
+it('bản release có địa chỉ viết sai dạng thì build dừng và nói phải viết thế nào', () => {
+  for (const url of ['x.vn', 'HTTPS://x.vn', 'Http://192.168.0.10:3200', ' https://x.vn', 'https://x.vn ', 'https://x .vn', 'https://', 'ftp://x.vn']) {
+    expect(release(url)).toThrow(/EXPO_PUBLIC_API_URL.*https:\/\/.*chữ thường.*khoảng trắng/)
+  }
+  expect(release('http://192.168.0.10:3200')).not.toThrow()
+  // `pnpm start` on this computer is nobody's release.
+  expect(release('HTTPS://x.vn', { NODE_ENV: 'development' })).not.toThrow()
+})
+
+it('bản preview và production của EAS chỉ nhận https://', () => {
+  for (const EAS_BUILD_PROFILE of ['preview', 'production']) {
+    expect(release('http://192.168.0.10:3200', { EAS_BUILD_PROFILE })).toThrow(new RegExp(`${EAS_BUILD_PROFILE}.*https://`))
+    expect(release('https://x.vn', { EAS_BUILD_PROFILE })).not.toThrow()
+    expect(release('', { EAS_BUILD_PROFILE })).toThrow(/EXPO_PUBLIC_API_URL/)
+  }
+})
+
+it('bản development của EAS không cần địa chỉ, vì nó lấy địa chỉ từ máy đang chạy Metro', () => {
+  expect(release('', { EAS_BUILD_PROFILE: 'development' })).not.toThrow()
+})
+
+describe('thư mục android/ còn mở HTTP thường từ bản thử trước', () => {
+  const manifest = (more: string) => ({ 'android/app/src/main/AndroidManifest.xml': `<manifest><application android:name=".MainApplication"${more}/></manifest>` })
+  const open = manifest(' android:usesCleartextTraffic="true"')
+  const { argv } = process
+  afterEach(() => { process.argv = argv })
+
+  it('bản cho địa chỉ https:// dừng và nói chạy prebuild --clean', () => {
+    expect(release('https://x.vn', {}, open)).toThrow(/android\/.*prebuild --clean/)
+  })
+
+  it('bản cho địa chỉ http://, bản dev và thư mục đã sạch thì chạy tiếp', () => {
+    expect(release('http://192.168.0.10:3200', {}, open)).not.toThrow()
+    expect(release('https://x.vn', { NODE_ENV: 'development' }, open)).not.toThrow()
+    expect(release('https://x.vn', {}, manifest(''))).not.toThrow()
+    expect(release('https://x.vn', {}, manifest(' android:usesCleartextTraffic="false"'))).not.toThrow()
+  })
+
+  it('prebuild tự sửa thư mục đó, còn export không đụng tới nó, nên cả hai không bị chặn', () => {
+    for (const command of ['prebuild', 'export']) {
+      process.argv = ['node', 'cli', command, '--platform', 'android']
+      expect(release('https://x.vn', {}, open)).not.toThrow()
+    }
+    // What Gradle calls for a release build.
+    process.argv = ['node', 'cli', 'export:embed', '--platform', 'android']
+    expect(release('https://x.vn', {}, open)).toThrow(/prebuild --clean/)
+  })
+})
+
 /** The config, with or without the owner's google-services.json, whatever lies in the folder. */
-const read = (hasFile: boolean, env: Partial<NodeJS.ProcessEnv> = { NODE_ENV: 'development' }) => {
-  jest.doMock('node:fs', () => ({ ...jest.requireActual<object>('node:fs'), existsSync: (path: string) => hasFile && path.replaceAll('\\', '/').endsWith('/apps/mobile/google-services.json') }))
-  try { return (load('../app.config', env) as { default: ExpoConfig & { mods?: { android?: { manifest?: (props: object) => Promise<{ modResults: Manifest }> } } } }).default } finally { jest.dontMock('node:fs') }
-}
+const read = (hasFile: boolean, env: Partial<NodeJS.ProcessEnv> = { NODE_ENV: 'development' }) => beside(
+  hasFile ? { 'google-services.json': '{}' } : {},
+  () => (load('../app.config', env) as { default: ExpoConfig & { mods?: { android?: { manifest?: (props: object) => Promise<{ modResults: Manifest }> } } } }).default,
+)
 interface Item { $: Record<string, string> }
 interface Manifest { manifest: { application: (Item & { 'meta-data'?: Item[]; activity: Item[] })[] } }
 /** What a build writes into the manifest of the app. */
