@@ -1,8 +1,9 @@
-import { eq, inArray, sql } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { Client } from 'pg'
 import { db } from '@/server/db/client'
 import { stories, user } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
+import { waitForLockWaiters } from './lock-waiters'
 
 // Real pool connections (no per-test rollback). Users and the story are this file's own; deleting them drops the rest.
 const WRITER = 'khoa-bl-viet'
@@ -27,15 +28,6 @@ afterEach(async () => {
   await db().delete(user).where(inArray(user.id, [WRITER, READER]))
 })
 
-async function waitForLockWaiters(n: number) {
-  for (let i = 0; i < 200; i++) {
-    const { rows: [r] } = await db().execute<{ n: number }>(sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`)
-    if (r.n >= n) return
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  }
-  throw new Error(`timed out waiting for ${n} lock waiters`)
-}
-
 it('bỏ thích đúng lúc bình luận bị xóa: báo bình luận không còn, không khóa chéo', async () => {
   const repo = getRepo()
   const c = await say(WRITER)
@@ -50,6 +42,19 @@ it('bỏ thích đúng lúc bình luận bị xóa: báo bình luận không cò
   await waitForLockWaiters(2)
   await blocker.query('commit')
   expect(await settled(hidden, unlike)).toEqual([true, 404])
+})
+
+it('một lượt thích còn đang chờ không chặn người khác trả lời bình luận đó', async () => {
+  const c = await say(WRITER)
+  await getRepo().setLike(c.id, READER, true)
+  await blocker.query('begin')
+  await blocker.query('select 1 from comment_likes where comment_id = $1 for update', [c.id])
+  // It has the comment and waits for the like.
+  const unlike = getRepo().setLike(c.id, READER, false)
+  await waitForLockWaiters(1)
+  await say(WRITER, c.id)
+  await blocker.query('commit')
+  expect(await unlike).toBe(0)
 })
 
 it('trả lời lúc nơi khác đang giữ truyện rồi xóa bình luận gốc: báo bình luận không còn, không khóa chéo', async () => {

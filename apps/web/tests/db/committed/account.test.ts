@@ -7,6 +7,7 @@ import { db } from '@/server/db/client'
 import { comments, copyrightClaims, follows, rateLimits, reviews, stories, user } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 import { deleteAccount } from '@/server/services/account'
+import { waitForLockWaiters } from './lock-waiters'
 
 // Real pool connections (no per-test rollback). Users and stories here are this file's own; deleting them drops the rest.
 let cookieHeader = ''
@@ -42,14 +43,6 @@ afterEach(async () => {
   await db().delete(rateLimits).where(like(rateLimits.key, 'delete-account:%'))
 })
 
-async function waitForLockWaiters(n: number) {
-  for (let i = 0; i < 200; i++) {
-    const { rows: [r] } = await db().execute<{ n: number }>(sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`)
-    if (r.n >= n) return
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  }
-  throw new Error(`timed out waiting for ${n} lock waiters`)
-}
 const gone = async () => (await getRepo().findUser(ME)) === null
 async function expectCounts() {
   for (const id of [A, B]) {

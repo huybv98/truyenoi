@@ -74,10 +74,11 @@ export const commentMethods: CommentMethods = {
   },
   // The comment before the like, as when a comment is deleted. Deleting an account holds the user, then their likes, then the
   // comments: with the user first, this one waits for it empty-handed. The like row decides whether anything changed.
+  // Not 'for update': a reply share-locks the comment while it holds the story, so everyone writing there would wait too.
   async setLike(commentId, userId, on) {
     return db().transaction(async (tx) => {
       await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('key share')
-      const [c] = await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId)).for('update')
+      const [c] = await tx.select({ likes: comments.likes }).from(comments).where(eq(comments.id, commentId)).for('no key update')
       if (!c) throw new AppError('NOT_FOUND', 404, COMMENT_GONE)
       const changed = on
         ? await tx.insert(commentLikes).values({ commentId, userId }).onConflictDoNothing().returning({ id: commentLikes.commentId })
