@@ -40,7 +40,7 @@ export function ReviewForm({ slug, open, initial, onClose }: { slug: string; ope
       footer={
         <View style={styles.actions}>
           <Button busy={isPending} disabled={stars === 0} onPress={send}>Gửi đánh giá</Button>
-          <Button variant="outline" onPress={close}>Hủy</Button>
+          <Button variant="outline" disabled={isPending} onPress={close}>Hủy</Button>
         </View>
       }
     >

@@ -69,6 +69,7 @@ describe('đánh giá: chỉ khi canReview; tác giả không thấy ô chấm; 
     const answer = hold(`PUT ${MINE}`)
     await press('Gửi đánh giá')
     await press('Đóng')
+    expect(button('Hủy')).toBeDisabled()
     expect(screen.getByRole('header', { name: 'Chấm điểm truyện' })).toBeOnTheScreen()
     await act(async () => answer(json({}, 500)))
     await settle()

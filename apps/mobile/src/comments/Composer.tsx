@@ -1,7 +1,7 @@
 import { COMMENT_MAX, commentErrorText } from '@truyenoi/api/comment'
 import { XIcon } from 'phosphor-react-native/src/icons/X'
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { onSignOut } from '@/api/auth'
 import { useBottomBar } from '@/listen/room'
@@ -38,6 +38,9 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
   const [text, setText] = useState(() => (chapter && drafts.get(chapter)) ?? '')
   const [open, setOpen] = useState(false)
   const { mutate, isPending, error } = useSendComment(slug, n)
+  const refusal = error && commentErrorText(error)
+  // Not a live region: iOS has none.
+  useEffect(() => { if (refusal) AccessibilityInfo.announceForAccessibility(refusal) }, [refusal])
 
   const change = (now: string) => {
     setText(now)
@@ -63,7 +66,7 @@ export function Composer({ slug, n, replyTo = null, onReplyTo, color }: {
           <Button variant="ghost" size="icon" icon={XIcon} accessibilityLabel="Hủy trả lời" onPress={() => onReplyTo?.(null)} />
         </View>
       )}
-      {error && <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.body, { color: c.ac }]}>{commentErrorText(error)}</Text>}
+      {refusal && <Text style={[FONT_SIZE.body, { color: c.ac }]}>{refusal}</Text>}
       <View style={styles.row}>
         <View style={styles.field}>
           <Input

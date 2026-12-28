@@ -2,7 +2,7 @@ import { XIcon } from 'phosphor-react-native/src/icons/X'
 import { useEffect, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -10,6 +10,7 @@ import { GUTTER, RADIUS, SCRIM } from '@/theme/tokens'
 import { Button } from './Button'
 import { Text } from './Text'
 import { ToastHost } from './Toast'
+import { useReducedMotion } from './use-reduced-motion'
 
 type Props = {
   open: boolean
@@ -51,7 +52,8 @@ function Panel({ title, onClose, children, footer, list }: Omit<Props, 'open'>) 
     testID: 'sheet-drag',
     onUpdate: (e) => { y.set(Math.max(0, e.translationY)) },
     onDeactivate: (e) => {
-      const close = e.translationY > 80 || (e.translationY > 0 && e.velocityY > 600)
+      // Canceled: the phone took the touch away, for its own gesture or a call. The person has not let go.
+      const close = !e.canceled && (e.translationY > 80 || (e.translationY > 0 && e.velocityY > 600))
       if (close) scheduleOnRN(onClose)
       // The owner may refuse to close (unsent text): come back when the sheet is still here after the fade.
       y.set(withDelay(close ? 400 : 0, withTiming(0, { duration: 200 })))

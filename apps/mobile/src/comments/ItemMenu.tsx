@@ -80,7 +80,7 @@ function BlockQuestion({ userId, onClose }: { userId: string; onClose: () => voi
     <View style={styles.choices}>
       <Text style={[FONT_SIZE.sm, { color: c.mu }]}>Bạn sẽ không thấy bình luận và đánh giá của người này nữa.</Text>
       <Button variant="destructive" busy={isPending} onPress={() => mutate(undefined, { onSuccess: onClose })}>Chặn</Button>
-      <Button variant="outline" onPress={onClose}>Hủy</Button>
+      <Button variant="outline" disabled={isPending} onPress={onClose}>Hủy</Button>
     </View>
   )
 }

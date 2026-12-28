@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
+import { useReducedMotion } from '@/ui/use-reduced-motion'
 import { useScreenReader } from '@/ui/use-screen-reader'
 
 /**

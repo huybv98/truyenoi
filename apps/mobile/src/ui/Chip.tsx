@@ -1,9 +1,9 @@
 import { XIcon } from 'phosphor-react-native/src/icons/X'
 import { Pressable, StyleSheet } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
 import { Text } from './Text'
+import { useReducedMotion } from './use-reduced-motion'
 
 /** `removable` adds a close icon; the whole chip stays one button. */
 export function Chip({ selected, removable, onPress, children }: { selected?: boolean; removable?: boolean; onPress: () => void; children: string }) {

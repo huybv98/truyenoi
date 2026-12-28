@@ -4,12 +4,12 @@ import { router, Stack } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { useState, type ReactElement } from 'react'
 import { AccessibilityInfo, Dimensions, FlatList } from 'react-native'
-import * as Reanimated from 'react-native-reanimated'
 import { HeroCarousel } from '@/story/HeroCarousel'
 import { Rail, railCardWidth } from '@/story/Rail'
 import { Button } from '@/ui/Button'
 import { Text } from '@/ui/Text'
 import { appState, settle } from '../lists'
+import { reduceMotion } from '../ui/motion'
 import { Wrapper } from '../ui/wrapper'
 import home from '../../../../contracts/home.json'
 
@@ -24,7 +24,6 @@ const stories = [1, 2, 3].map((n) => ({ ...story, id: `s${n}`, title: `Truyện 
 const six = ['a', 'b', 'c', 'd', 'e', 'f']
 const cards = (data = six) => <Rail data={data} keyOf={(x) => x} renderItem={(x) => <Text>{x}</Text>} />
 
-const reducedMotion = jest.spyOn(Reanimated, 'useReducedMotion')
 const moves = jest.spyOn(FlatList.prototype, 'scrollToOffset')
 /** Where the list has moved itself since the last look. */
 const places = () => {
@@ -41,7 +40,7 @@ const list = () => {
 }
 const swipeTo = (x: number) => fireEvent(list(), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x, y: 0 } } })
 
-beforeEach(() => { jest.clearAllMocks(); reducedMotion.mockReturnValue(false) })
+beforeEach(() => jest.clearAllMocks())
 
 describe('carousel: 4,5 giây đổi; rail: 6 giây; chạm thì dừng 8 giây; giảm chuyển động hoặc app ở nền thì đứng yên', () => {
   it('carousel 4,5 giây, hết thì về đầu', async () => {
@@ -104,11 +103,16 @@ describe('carousel: 4,5 giây đổi; rail: 6 giây; chạm thì dừng 8 giây;
     expect(places()).toEqual(at(STEP, 2 * STEP))
   })
 
-  it('máy xin giảm chuyển động: đứng yên', async () => {
-    reducedMotion.mockReturnValue(true)
+  it('giảm chuyển động, cả khi bật giữa chừng: đứng yên; tắt thì chạy tiếp', async () => {
     await show(<><HeroCarousel stories={stories} />{cards()}</>)
+    await settle(4500)
+    expect(places()).toEqual(at(SLIDE))
+    await reduceMotion(true)
     await settle(60_000)
     expect(places()).toEqual([])
+    await reduceMotion(false)
+    await settle(4500)
+    expect(places()).toEqual(at(2 * SLIDE))
   })
 
   it('app ở nền: đứng yên; trở lại thì chờ đủ một lượt', async () => {

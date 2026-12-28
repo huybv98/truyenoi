@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { StatusBar } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
+import { ReducedMotionConfig, ReduceMotion, useReducedMotion as useReducedAtStart } from 'react-native-reanimated'
 import { SessionProvider, useSession } from '@/api/session'
 import { usePushSync } from '@/push/register'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
@@ -11,6 +11,7 @@ import { deleteChosenPictures } from '@/me/pictures'
 import '@/reader/use-reader-settings'
 import { ErrorScreen, RootError } from '@/ui/ErrorScreen'
 import { ToastProvider } from '@/ui/Toast'
+import { useReducedMotion } from '@/ui/use-reduced-motion'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -36,6 +37,7 @@ function Screens() {
   const { c, dark } = useTheme()
   const { status, refresh } = useSession()
   const reduced = useReducedMotion()
+  const reducedAtStart = useReducedAtStart()
   usePushSync()
   useEffect(() => {
     if (status === 'loading') return
@@ -50,6 +52,8 @@ function Screens() {
   return (
     <NavigationTheme value={{ ...base, colors: { primary: c.ac, background: c.bg, card: c.sf, text: c.fg, border: c.bd, notification: c.destructive } }}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
+      {/* For withTiming and the toasts: by itself Reanimated keeps to what the phone said when the app started. */}
+      {reduced !== reducedAtStart && <ReducedMotionConfig mode={reduced ? ReduceMotion.Always : ReduceMotion.Never} />}
       {status === 'offline' ? (
         <ErrorScreen retry={refresh} />
       ) : (

@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router'
-import { useReducedMotion } from 'react-native-reanimated'
 import { ListenProvider } from '@/listen/ListenProvider'
 import { MiniPlayer } from '@/listen/MiniPlayer'
 import { RoomProvider, Screen } from '@/listen/room'
 import { usePushOpen } from '@/push/use-push-open'
+import { useReducedMotion } from '@/ui/use-reduced-motion'
 
 export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen'
 

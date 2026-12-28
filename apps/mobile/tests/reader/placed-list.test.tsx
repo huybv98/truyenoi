@@ -285,6 +285,7 @@ describe('chỗ đã lưu, rồi danh sách đổi vị trí mà không có ngó
   it.each<[string, number, Record<number, number>[], number[], number]>([
     ['chậm, báo từng lần dời một', 60, [{ 17: 180 }, { 17: 150 }], [80, 50], 110],
     ['Android, ở cuối danh sách, lùi hai lần cho một hàng trên ngắn lại', 24, [{ 14: 30 }], [-70, -140], -180],
+    ['Android, như trên nhưng báo gộp một lần', 24, [{ 14: 30 }], [-140], -180],
   ])('điện thoại %s: không báo gì; người đọc cuộn thì báo', async (_, count, changes, own, person) => {
     const { onSpot, change } = await place(rows(count), 100)
     const { y } = atTop()

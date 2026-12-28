@@ -1,9 +1,9 @@
 import type { Icon } from 'phosphor-react-native'
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, RADIUS } from '@/theme/tokens'
 import { Text } from './Text'
+import { useReducedMotion } from './use-reduced-motion'
 
 type Props = {
   variant?: 'default' | 'outline' | 'ghost' | 'destructive' | 'link'

@@ -5,8 +5,8 @@ import type { ChapterListItem, ReadMode, StoryDetail } from '@truyenoi/api/types
 import { ArrowsDownUpIcon } from 'phosphor-react-native/src/icons/ArrowsDownUp'
 import { LockIcon } from 'phosphor-react-native/src/icons/Lock'
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass'
-import { useMemo, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
 import { useDebounced } from '@/explore/use-debounced'
@@ -50,6 +50,8 @@ export function ChapterTab({ story, mode, now, onPage }: { story: StoryDetail; m
   const total = data?.total ?? (searching ? undefined : story.chapterCount)
   const pages = Math.max(1, Math.ceil((total ?? 0) / CHAPTER_PAGE))
   const current = currentChapter(mode, story)
+  const found = searching && !loading && data ? `Tìm thấy ${data.total} chương` : null
+  useEffect(() => { if (found) AccessibilityInfo.announceForAccessibility(found) }, [found])
   const rows = (chapters: ChapterListItem[], at: Date) => <Rows chapters={chapters} slug={slug} mode={mode} current={current} now={at} />
 
   return (

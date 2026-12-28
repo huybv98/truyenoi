@@ -1,6 +1,5 @@
 import { ROLE_LABEL } from '@truyenoi/api/account'
 import Constants from 'expo-constants'
-import { useScrollToTop } from 'expo-router'
 import { useRef } from 'react'
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import { useSession } from '@/api/session'
@@ -11,13 +10,14 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE, GUTTER } from '@/theme/tokens'
 import { Avatar } from '@/ui/Avatar'
 import { Text, useRowLines } from '@/ui/Text'
+import { useTopOnTabPress } from '@/ui/use-reduced-motion'
 
 export default function MeScreen() {
   const { c } = useTheme()
   const { me } = useSession()
   const lines = useRowLines()
   const page = useRef<ScrollViewInstance>(null)
-  useScrollToTop(page)
+  useTopOnTabPress((animated) => page.current?.scrollTo({ y: 0, animated }))
   if (!me) return null
   return (
     <ScrollView ref={page} contentContainerStyle={styles.page}>

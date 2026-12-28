@@ -60,6 +60,21 @@ describe('tên hiển thị', () => {
     expect(typed()).toBe('An mới')
   })
 
+  it('phím Xong trên bàn phím lưu như nút Lưu, và chỉ một lần', async () => {
+    await open('/toi/ho-so')
+    await type('An mới')
+    const answer = hold(PATCH)
+    const done = () => fireEvent(screen.getByLabelText(NAME), 'submitEditing')
+    await done()
+    await settle()
+    await done()
+    await settle()
+    expect(sent(PATCH)).toEqual([{ name: 'An mới' }])
+    await act(async () => answer(json({ ...AN, name: 'An mới' })))
+    await settle()
+    expect(screen.getByText('Đã lưu hồ sơ.')).toBeOnTheScreen()
+  })
+
   it('lưu xong thì cả app thấy tên mới; câu trả lời cũ tới sau không đưa tên cũ trở lại', async () => {
     await open('/toi')
     const older = hold(ME)

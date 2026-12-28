@@ -3,8 +3,10 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { listHref, PRESETS } from '@truyenoi/api/story-query'
 import type { StorySummary } from '@truyenoi/api/types'
 import { router } from 'expo-router'
+import { ScrollView } from 'react-native'
 import { signOut } from '@/api/auth'
 import { settle } from '../lists'
+import { reduceMotion } from '../ui/motion'
 import { answered, asked, button, field, open, params, press, pull, scroll, scrolls, shown, start, STORIES, top, type } from './screen'
 
 it('mở /kham-pha?list=rank dùng đúng PRESETS; tab Truyện tranh và Truyện audio là hai preset', async () => {
@@ -342,6 +344,14 @@ describe('hai tab và bảng danh sách', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Truyện tranh' }))
     await settle(100)
     expect(toTop()).toBe(1)
+    const animated = () => jest.mocked(ScrollView.prototype.scrollTo).mock.calls.at(-1)?.[0]
+    expect(animated()).toMatchObject({ animated: true })
+
+    await reduceMotion(true)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Truyện tranh' }))
+    await settle(100)
+    expect(toTop()).toBe(2)
+    expect(animated()).toMatchObject({ animated: false })
   })
 
   it('chạm tên danh sách: chọn danh sách khác hay thể loại; quay lại thì danh sách trước còn nguyên', async () => {

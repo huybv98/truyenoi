@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { lenientArray, libraryItemSchema } from '@truyenoi/api/schemas'
 import { STATUS_LABEL, TYPE_LABEL } from '@truyenoi/api/story-filters'
 import type { LibraryItem } from '@truyenoi/api/types'
-import { useNavigation, useScrollToTop } from 'expo-router'
+import { useNavigation } from 'expo-router'
 import { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
@@ -20,6 +20,7 @@ import { Segmented } from '@/ui/Segmented'
 import { Skeleton } from '@/ui/Skeleton'
 import { Text, useRowLines } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
+import { useTopOnTabPress } from '@/ui/use-reduced-motion'
 
 type Tab = 'reading' | 'following'
 
@@ -49,7 +50,7 @@ export function LibraryList() {
     setPulled(false)
   }
   const list = useRef<FlatList<LibraryItem>>(null)
-  useScrollToTop(list)
+  useTopOnTabPress((animated) => list.current?.scrollToOffset({ offset: 0, animated }))
 
   const toast = useToast()
   const navigation = useNavigation()

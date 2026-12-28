@@ -82,5 +82,14 @@ const withoutOwnToken = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
   return mod
 })
 
-const built = config.android?.googleServicesFile ? withoutOwnToken(config) : config
+// A new text size of the phone starts the app again, unless it says that it takes the change itself. React Native does: it tells
+// JavaScript when the app comes back to the front (DeviceInfoModule.onHostResume), and src/ui/Text.tsx scales by that.
+const withTextSize = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
+  const { $ } = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults)
+  if (!$['android:configChanges']?.includes('fontScale')) $['android:configChanges'] += '|fontScale'
+  return mod
+})
+
+const sized = withTextSize(config)
+const built = config.android?.googleServicesFile ? withoutOwnToken(sized) : sized
 export default process.env.EXPO_PUBLIC_API_URL?.startsWith('http://') ? withPlainHttp(built) : built

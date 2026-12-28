@@ -90,14 +90,16 @@ export function PlacedList<T extends { key: string; kind: string }>({ rows, rend
    */
   const byItself = (before: number, end: number) => {
     const now = held.current
-    const by = scrolled.current - before
     // The content got shorter and took the end of the list up with it. A person who moves up leaves the end. If it was a row
-    // above that got shorter, Android moves the list by that a second time: so this comes first, and leaves room for it.
-    if (by < 0 && scrolled.current >= end - 1) {
+    // above that got shorter, Android moves the list by that a second time, and mostly tells both in one report: so this
+    // comes first, and leaves room for it.
+    const atEnd = scrolled.current >= end - 1
+    const by = (atEnd ? scrolled.current : end) - before
+    if (by < 0) {
       now.into += by
       now.min += by
       now.max += by
-      return true
+      if (atEnd) return true
     }
     if (scrolled.current < now.min - 1 || scrolled.current > now.max + 1) return false
     const at = follow()

@@ -162,6 +162,7 @@ describe('chặn', () => {
     const block = hold(BLOCK)
     await ask()
     await press('Chặn')
+    expect(button('Hủy')).toBeDisabled()
     for (const route of [LIST, REVIEWS, HOME]) on(route, () => json({}, 400))
     await act(async () => block(done()))
     await settle(100)

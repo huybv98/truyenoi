@@ -2,7 +2,6 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list'
 import { activeFilters, PERIODS, SORTS } from '@truyenoi/api/story-filters'
 import { PRESETS, toSearchParams, type ListKey } from '@truyenoi/api/story-query'
 import type { Genre, StoryQuery, StorySummary } from '@truyenoi/api/types'
-import { useScrollToTop } from 'expo-router'
 import type { Icon } from 'phosphor-react-native'
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown'
 import { FunnelSimpleIcon } from 'phosphor-react-native/src/icons/FunnelSimple'
@@ -23,6 +22,7 @@ import { Input } from '@/ui/Input'
 import { Segmented } from '@/ui/Segmented'
 import { Text } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
+import { useTopOnTabPress } from '@/ui/use-reduced-motion'
 import { ActiveChips } from './ActiveChips'
 import { EmptySearch } from './EmptySearch'
 import { FilterSheet } from './FilterSheet'
@@ -66,7 +66,7 @@ export function ExploreScreen({ preset, query: initial }: { preset?: ListKey; qu
   const [pulled, setPulled] = useState(false)
 
   const list = useRef<FlashListRef<StorySummary>>(null)
-  useScrollToTop(list)
+  useTopOnTabPress((animated) => list.current?.scrollToOffset({ offset: 0, animated }))
   const changing = status === 'changing'
   // When the filter changes, and again when its stories are here: the person may have scrolled the old ones meanwhile. And when
   // the list was loaded anew: what lies in the middle now is not what they were reading.

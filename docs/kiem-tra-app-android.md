@@ -311,8 +311,9 @@ Ghi chú:
 
 ### C3. Chữ lớn nhất
 
-Đặt cỡ chữ của điện thoại lên lớn nhất rồi mở lại app.
+Mở một chương truyện chữ, đọc tới giữa chương. Không tắt app: ra cài đặt của điện thoại, đặt cỡ chữ lên lớn nhất, rồi quay lại app.
 
+- [ ] App vẫn ở chương đó, không chạy lại từ đầu. Chữ to lên, đoạn đang đọc vẫn ở đầu màn hình.
 - [ ] Trang chủ, danh sách, trang truyện, tủ truyện, màn nghe, Tôi: không chữ nào bị cắt hay đè lên nhau. Tên dài có thêm một dòng.
 - [ ] Ở danh sách chương audio và gợi ý tìm kiếm, bấm sát mép dưới của một hàng: mở đúng hàng đó.
 - [ ] Ở ô viết bình luận, nút **Gửi** vẫn nằm trên bàn phím.
@@ -321,7 +322,7 @@ Ghi chú:
 
 ### C4. Giảm chuyển động, trình đọc màn hình
 
-- [ ] Bật "Xóa ảnh động" (hoặc "Giảm chuyển động") trong phần Hỗ trợ tiếp cận của máy, mở lại app: không gì tự chạy, trang tranh đổi mà không trượt.
+- [ ] Bật "Xóa ảnh động" (hoặc "Giảm chuyển động") trong phần Hỗ trợ tiếp cận của máy rồi quay lại app, không cần tắt app: không gì tự chạy, trang tranh đổi mà không trượt. Ở trang chủ, cuộn xuống rồi bấm lại tab **Trang chủ**: danh sách nhảy ngay lên đầu.
 - [ ] Nếu bạn biết dùng TalkBack: đi qua trang chủ, trang truyện, trang đọc, màn nghe. Mọi nút đều được đọc tên, theo thứ tự từ trên xuống. Trong trang đọc có nút "Hiện công cụ".
 
 Ghi chú:
@@ -436,7 +437,3 @@ Ghi chú:
 - Đọc tranh kiểu lật trang: hai cái chạm nhanh ở hai chỗ xa nhau thì chỉ cái sau được tính.
 - Chọn chất lượng **Tiết kiệm** thì trang tranh kế tiếp hiện chậm hơn một chút.
 - Khu tác giả và quản trị chỉ có trên web.
-
-**Lỗi nhỏ đã ghi lại để sửa sau**
-
-- Đổi cỡ chữ của điện thoại khi app đang mở thì app chạy lại từ đầu.

@@ -22,7 +22,7 @@ export function CommentList(props: Props) {
 function Newest({ slug, n, color }: Props) {
   const { threads, count = 0, loaded, failed, retry } = useComments(slug, n, 'new')
   return (
-    <View style={styles.section}>
+    <View role="group" accessibilityLabel={`Bình luận mới của chương ${n}`} style={styles.section}>
       {threads.slice(0, SHOWN).map(({ comment, at }) => <CommentItem key={comment.id} comment={comment} now={new Date(at)} color={color} />)}
       {failed && (
         <View style={styles.failed}>

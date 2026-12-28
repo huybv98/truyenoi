@@ -63,7 +63,7 @@ function CopyrightClaimSheet({ slug, open, onClose }: { slug: string; open: bool
       footer={isSuccess ? <Button variant="outline" onPress={close}>Đóng</Button> : (
         <View style={styles.actions}>
           <Button busy={isPending} onPress={submit}>Gửi khiếu nại</Button>
-          <Button variant="outline" onPress={close}>Hủy</Button>
+          <Button variant="outline" disabled={isPending} onPress={close}>Hủy</Button>
         </View>
       )}
     >

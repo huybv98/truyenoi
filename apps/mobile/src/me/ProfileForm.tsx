@@ -61,6 +61,7 @@ export function ProfileForm({ me }: { me: Me }) {
     } catch { toast(TOAST_FAILED, 'error') }
   }
   const submit = () => {
+    if (busy) return
     Keyboard.dismiss()
     const problem = nameError(name)
     setWrongName(problem)
@@ -79,7 +80,7 @@ export function ProfileForm({ me }: { me: Me }) {
           {fields.avatarKey && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{fields.avatarKey}</Text>}
         </View>
       </View>
-      <Input label="Tên hiển thị" maxLength={NAME_MAX} autoComplete="nickname" value={name} onChangeText={setName} error={wrongName ?? fields.name} returnKeyType="done" />
+      <Input label="Tên hiển thị" maxLength={NAME_MAX} autoComplete="nickname" value={name} onChangeText={setName} error={wrongName ?? fields.name} returnKeyType="done" onSubmitEditing={submit} />
       {error && !fields.avatarKey && !fields.name && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}</Text>}
       {isSuccess && <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.body, { color: c.ac }]}>{variables === 'remove' ? 'Đã gỡ ảnh đại diện.' : 'Đã lưu hồ sơ.'}</Text>}
       <View style={styles.actions}>

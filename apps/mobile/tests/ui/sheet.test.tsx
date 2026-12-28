@@ -3,6 +3,7 @@ import { StyleSheet, type ViewStyle } from 'react-native'
 import { createGestureController } from 'react-native-gesture-handler/jest-utils'
 import { Sheet } from '@/ui/Sheet'
 import { Text } from '@/ui/Text'
+import { reduceMotion } from './motion'
 import { Wrapper, modalOf } from './wrapper'
 
 const show = async (open = true) => {
@@ -52,6 +53,18 @@ it('Sheet: kéo xuống đủ xa hoặc vuốt nhanh thì đóng, kéo ít thì 
   expect(onClose).toHaveBeenCalledTimes(2)
 })
 
+it('Sheet: máy hủy cú kéo giữa chừng, dù đã kéo xa: không đóng, chữ đang gõ còn đó', async () => {
+  const onClose = await show()
+  await act(() => {
+    const pan = createGestureController('sheet-drag')
+    pan.begin()
+    pan.activate()
+    pan.update({ translationY: 160, velocityY: 900 })
+    pan.cancel({ translationY: 160, velocityY: 900 })
+  })
+  expect(onClose).not.toHaveBeenCalled()
+})
+
 it('Sheet: danh sách tự cuộn không nằm trong ScrollView và luôn có đủ chiều cao của bảng', async () => {
   const heightOf = () => StyleSheet.flatten(screen.getByLabelText('Mục lục').props.style as ViewStyle)?.height
   const inside = <Text>Danh sách</Text>
@@ -63,4 +76,14 @@ it('Sheet: danh sách tự cuộn không nằm trong ScrollView và luôn có đ
   await render(<Sheet open title="Mục lục" onClose={() => {}}>{inside}</Sheet>, { wrapper: Wrapper })
   expect(heightOf()).toBeUndefined()
   expect(screen.getByTestId('sheet-scroll')).toContainElement(screen.getByText('Danh sách'))
+})
+
+it('Sheet: bật hay tắt giảm chuyển động khi app đang mở có tác dụng ngay', async () => {
+  await show()
+  const animation = () => modalOf(screen.getByLabelText('Bộ lọc'))!.props.animationType as string
+  expect(animation()).toBe('fade')
+  await reduceMotion(true)
+  expect(animation()).toBe('none')
+  await reduceMotion(false)
+  expect(animation()).toBe('fade')
 })

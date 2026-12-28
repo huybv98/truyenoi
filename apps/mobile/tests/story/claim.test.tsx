@@ -35,7 +35,8 @@ it('gửi: đúng nội dung, một lần; xong thì cảm ơn; mở lại là �
   await press('Gửi khiếu nại')
   expect(button('Gửi khiếu nại')).toBeDisabled()
   // Not away while it is being sent: the answer would be lost.
-  await press('Hủy')
+  expect(button('Hủy')).toBeDisabled()
+  await press('Đóng')
   await act(async () => answer(json({ id: 'c1', status: 'open', createdAt: '2026-12-24T00:00:00.000Z' }, 201)))
   await settle()
   expect(screen.getByText(SENT)).toBeOnTheScreen()

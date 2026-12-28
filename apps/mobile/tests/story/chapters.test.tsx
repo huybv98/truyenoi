@@ -1,7 +1,7 @@
 import { count, hold, json, on, requests } from '../server'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
-import { FlatList, StyleSheet, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, FlatList, StyleSheet, type ViewStyle } from 'react-native'
 import { settle } from '../lists'
 import { button, chapter, chapterPages, CHAPTERS, link, open, PAGE, press, serve, texts } from './screen'
 
@@ -46,7 +46,11 @@ it('tab Chương: đảo thứ tự, tìm số chương, trang 50, đánh dấu 
   expect(rows()).toEqual([11, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119])
   expect(screen.getByRole('header', { name: 'Kết quả tìm kiếm (11)' })).toBeOnTheScreen()
   expect(screen.queryByRole('header', { name: 'Chương mới nhất' })).toBeNull()
+  // The words of the web's live region.
+  const said = jest.mocked(AccessibilityInfo.announceForAccessibility)
+  expect(said.mock.calls).toEqual([['Tìm thấy 11 chương']])
   await search('không có')
+  expect(said.mock.calls.slice(1)).toEqual([['Tìm thấy 0 chương']])
   expect(rows()).toEqual([])
   expect(screen.getByText('Không tìm thấy chương phù hợp.')).toBeOnTheScreen()
   await search('')

@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useScrollToTop } from 'expo-router'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View, type ListViewToken } from 'react-native'
 import { qk } from '@/api/queries'
@@ -11,6 +10,7 @@ import { SectionHeader } from '@/story/SectionHeader'
 import { useTheme } from '@/theme/ThemeProvider'
 import { GUTTER } from '@/theme/tokens'
 import { ErrorState } from '@/ui/ErrorState'
+import { useTopOnTabPress } from '@/ui/use-reduced-motion'
 
 export default function HomeScreen() {
   // Up here: the quick links work while the page loads, and the sheet must not close when it has.
@@ -33,7 +33,7 @@ function Feed({ onOpenGenres }: { onOpenGenres: () => void }) {
   const [inView, setInView] = useState<string[]>([])
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => setInView(viewableItems.map(({ key }) => key)), [])
   const list = useRef<FlatList<Section>>(null)
-  useScrollToTop(list)
+  useTopOnTabPress((animated) => list.current?.scrollToOffset({ offset: 0, animated }))
   const sections = useMemo(() => feed && homeSections(feed, new Date(dataUpdatedAt), onOpenGenres), [feed, dataUpdatedAt, onOpenGenres])
 
   // Stays during a retry, which it reports itself.

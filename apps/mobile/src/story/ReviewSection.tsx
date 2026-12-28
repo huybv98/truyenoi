@@ -107,7 +107,7 @@ function DeleteSheet({ slug, open, onClose }: { slug: string; open: boolean; onC
       footer={
         <View style={styles.actions}>
           <Button variant="destructive" busy={isPending} onPress={remove}>Xóa</Button>
-          <Button variant="outline" onPress={onClose}>Hủy</Button>
+          <Button variant="outline" disabled={isPending} onPress={onClose}>Hủy</Button>
         </View>
       }
     >

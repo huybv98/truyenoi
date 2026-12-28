@@ -1,9 +1,9 @@
 import { count, hold, json, on, stored } from '../server'
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library'
 import { useState } from 'react'
-import { Button, ScrollView, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Button, ScrollView, StyleSheet } from 'react-native'
 import { signOut } from '@/api/auth'
 import { CommentList } from '@/comments/CommentList'
 import { settle } from '../lists'
@@ -64,6 +64,7 @@ it('chưa có bình luận; không tải được thì báo và Thử lại, kh�
   await press('Thử lại')
   await settle(100)
   expect(screen.getByText('Chưa có bình luận nào cho chương này.')).toBeOnTheScreen()
+  expect(within(screen.getByLabelText('Bình luận mới của chương 7')).getByRole('button', { name: BOX })).toBeOnTheScreen()
 })
 
 it('viết: ô mở bảng có ô nhập và Gửi; xong thì bảng đóng, bình luận đứng đầu, đếm thêm', async () => {
@@ -94,6 +95,7 @@ it('lỗi: lời của máy chủ và chữ đã gõ còn trong bảng; đóng r
   on(SEND, refuse(403, 'Bạn tạm thời không bình luận được tới 17:00 20/12/2026'))
   await press('Gửi')
   expect(modalOf(screen.getByText('Bạn tạm thời không bình luận được tới 17:00 20/12/2026'))).not.toBeNull()
+  expect(jest.mocked(AccessibilityInfo.announceForAccessibility).mock.calls).toEqual([['Bạn tạm thời không bình luận được tới 17:00 20/12/2026']])
   expect(field().props.value).toBe('Xin chào')
   await press('Đóng')
   expect(button(BOX)).toHaveTextContent('Xin chào')

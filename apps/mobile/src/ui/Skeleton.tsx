@@ -1,7 +1,8 @@
 import type { StyleProp, ViewStyle } from 'react-native'
-import Animated, { useReducedMotion } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { useTheme } from '@/theme/ThemeProvider'
 import { RADIUS } from '@/theme/tokens'
+import { useReducedMotion } from './use-reduced-motion'
 
 /** Decorative placeholder: the loading screen around it carries the label. Size and radius come from `style`. */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
