@@ -6,6 +6,7 @@ import { qk } from '@/api/queries'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { leaveApp, settle } from '../lists'
 import { resetPhone } from '../listen/native-audio'
+import { arriveInFront } from '../push/native-notifications'
 import { depth } from '../depth'
 import { play } from '../listen/screen'
 import { PROGRESS, publish, saved, text, at } from '../reader/screen'
@@ -200,8 +201,11 @@ describe('thông báo', () => {
       await settle(100)
       all.unshift(notice(99))
       await act(async () => { jest.setSystemTime(Date.now() + 120_000) })
+      const before = count(NOTICES)
       await goBack()
       expect(bell()).toBe('Thông báo, 1 chưa đọc')
+      // The bell needs one page, however many the list had.
+      expect(count(NOTICES)).toBe(before + 1)
     })
 
     it.each([['chạm một thông báo', 1], ['đóng màn có hai trang', 25]])('dữ liệu đã bị báo là cũ thì %s vẫn để nó cũ', async (_, length) => {
@@ -254,24 +258,38 @@ describe('thông báo', () => {
     expect(tops.slice(1).map((y, i) => Math.round(y - tops[i]))).toEqual(Array(11).fill(Math.round(tops[1] - tops[0])))
   })
 
-  it.each([['hai', [1200], 21], ['ba', [1200, 3200], 41]])('quay lại app sau khi đã xem %s trang: chỉ hỏi trang đầu; các dòng cũ ở lại tới khi nó về', async (_, ys, last) => {
-    const all = serveNotices(Array.from({ length: 60 }, (_, i) => notice(i + 1)))
+  it.each<[string, () => Promise<void>]>([
+    ['mở một thông báo, đọc hơn một phút rồi quay lại', async () => {
+      await tap('Tin 41')
+      expect(screen).toHavePathname('/truyen/truyen-41')
+      jest.setSystemTime(Date.now() + 61_000)
+      await back()
+    }],
+    ['một thông báo tới khi app đang mở', () => act(() => arriveInFront({ id: 'n99', tag: 'n99', body: 'Tin 99', data: null }))],
+    ['rời app hơn một phút', () => leaveApp(61_000)],
+  ])('đang ở trang thứ ba, %s: tải lại cả ba trang, chỗ đang xem đứng yên', async (_, reload) => {
+    const all = serveNotices(Array.from({ length: 70 }, (_, i) => notice(i + 1)))
     await open('/thong-bao')
-    for (const y of ys) await scroll(y)
+    for (const y of [1200, 3200]) await scroll(y)
     const [before, places] = [count(NOTICES), shown()]
-    expect(places).toContain(last)
-    const answer = hold(NOTICES)
-    await leaveApp(61_000)
-    expect(count(NOTICES)).toBe(before + 1)
-    expect(shown()).toEqual(places)
-    await scroll(0)
+    expect(places).toContain(41)
     all.unshift(notice(99))
-    on(NOTICES, noticePages(() => all))
-    await act(async () => answer(noticePages(() => all)({ url: 'http://x/' })))
+    const late: (() => void)[] = []
+    on(NOTICES, async (req) => {
+      if (!req.url.endsWith('page=1')) await new Promise<void>((resolve) => late.push(resolve))
+      return noticePages(() => all)(req)
+    })
+    await reload()
     await settle(100)
-    expect(count(NOTICES)).toBe(before + 1)
-    expect(shown()).toContain(99)
-    expect(bell()).toBe('Thông báo, 61 chưa đọc')
+    for (const further of [1, 2]) {
+      expect(count(NOTICES)).toBe(before + 1 + further)
+      expect(shown()).toEqual(places)
+      await act(async () => late.shift()!())
+      await settle(100)
+    }
+    // The new one has pushed the others along by one.
+    expect(shown()).toEqual(places.map((n) => n - 1))
+    expect(count(NOTICES)).toBe(before + 3)
   })
 
   it('trang sau không có gì mới: tự hỏi tiếp', async () => {

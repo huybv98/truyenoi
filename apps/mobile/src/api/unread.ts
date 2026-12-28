@@ -3,7 +3,7 @@ import { noContentSchema, notificationPageSchema } from '@truyenoi/api/schemas'
 import type { Notification, NotificationPage } from '@truyenoi/api/types'
 import { api } from './client'
 import { useRefetchOnFocus } from './focus'
-import { FIRST_PAGE_AGAIN, qk } from './queries'
+import { qk } from './queries'
 
 const MINUTE = 60_000
 
@@ -13,7 +13,6 @@ type Pages = InfiniteData<NotificationPage & { loadedAt: number }, number>
 /** Not spread and not read here: React Query renders a component again for the fields it has read, and the bell reads one. */
 function useNoticesQuery() {
   return useInfiniteQuery({
-    ...FIRST_PAGE_AGAIN,
     queryKey: qk.notifications,
     queryFn: async ({ pageParam, signal }) => {
       const page = await api(`/api/v1/me/notifications?page=${pageParam}`, notificationPageSchema, { signal })
@@ -46,7 +45,11 @@ export function useNotices() {
     await api('/api/v1/me/notifications/read', noContentSchema, { method: 'PUT' })
     if (showRead(queries, null)) loadAgain()
   }
-  return { query, markRead, markAllRead }
+  /** Drops all pages but the first: loading them again would take a call for each. The number stays the newest one. */
+  const trim = (): void => rewrite(queries, (data) => data.pages.length > 1
+    ? { pages: [{ ...data.pages[0], unreadCount: data.pages.at(-1)!.unreadCount }], pageParams: data.pageParams.slice(0, 1) }
+    : null)
+  return { query, markRead, markAllRead, trim }
 }
 
 /** The number on the bell. */
@@ -56,8 +59,8 @@ export function useUnread(): number {
   return data?.pages.at(-1)?.unreadCount ?? 0
 }
 
-/** Changes the cached pages without passing them off as loaded now. */
-function rewrite(queries: QueryClient, change: (data: Pages) => Pages): void {
+/** Changes the cached pages without passing them off as loaded now; null from `change` leaves them alone. */
+function rewrite(queries: QueryClient, change: (data: Pages) => Pages | null): void {
   const state = queries.getQueryState<Pages>(qk.notifications)
   const data = state?.data && change(state.data)
   if (!state || !data) return

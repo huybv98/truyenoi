@@ -44,13 +44,6 @@ export const qk = {
   justBlocked: ['just-blocked'],
 } as const
 
-/**
- * For a list that loads page by page: loading it again asks for page 1 only, and the pages it has stay until that one is here.
- * All of them again would take a call for each. To be spread: React Query passes `pages` on, but names it only in the types of
- * the client's own calls.
- */
-export const FIRST_PAGE_AGAIN = { pages: 1 }
-
 const ADULT_LISTS: unknown[] = ['home', 'explore', 'related', 'similar', 'search', 'story-count']
 /**
  * Empties the lists that the server makes by "Hiện truyện 18+"; those on a screen load again. Emptied and not only marked as

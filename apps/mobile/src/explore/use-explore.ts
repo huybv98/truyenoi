@@ -6,7 +6,7 @@ import { useIsFocused } from 'expo-router'
 import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
 import { AppState } from 'react-native'
 import { api } from '@/api/client'
-import { FIRST_PAGE_AGAIN, qk } from '@/api/queries'
+import { qk } from '@/api/queries'
 import { useSession } from '@/api/session'
 import { useListView, type ListView } from './list-view'
 import { useDebounced } from './use-debounced'
@@ -14,6 +14,11 @@ import { useDebounced } from './use-debounced'
 const PAGE_SIZE: Record<ListView, number> = { list: 20, grid: 24 }
 export const pageSchema = lenientPage(storySummarySchema)
 const HOUR = 3600_000
+/**
+ * Loading the list again asks for page 1 only, and the pages it has stay until that one is here. All of them again would take a
+ * call for each. To be spread: React Query passes `pages` on, but names it only in the types of the client's own calls.
+ */
+const FIRST_PAGE_AGAIN = { pages: 1 }
 
 /** The page with the time it was loaded ("3 giờ trước" is counted from there), and whether 18+ was shown when it was asked for. */
 type Page = Paginated<StorySummary> & { loadedAt: number; adult?: boolean }
