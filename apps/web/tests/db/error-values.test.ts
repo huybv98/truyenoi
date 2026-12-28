@@ -11,6 +11,7 @@ import { register } from '@/instrumentation'
 import { db } from '@/server/db/client'
 import { pushDevices, user } from '@/server/db/schema'
 import { json, withRoute } from '@/server/http'
+import { sendMail } from '@/server/mail'
 
 // What a failed query leaves behind: the statement, the code and the message, never the values it ran with. Sentry is the real
 // SDK, started as the server starts it, and sends its events to a server of this file.
@@ -18,6 +19,7 @@ const SECRET = 'bi-mat-4711@example.com'
 const IP = '203.0.113.7'
 // Up here, because Sentry sends the lines of code around the one that failed.
 const PUSH = '/gui/dia-chi-4711'
+const RESET = 'http://localhost:3000/dat-lai-mat-khau?token=ma-4711'
 // Every other value that must stay here ends in -4711, so a failure lists the ones that got out.
 const leaks = (out: string | undefined) => [...new Set(out?.match(/[\w-]+-4711|203\.0\.113\.7/g))]
 let events: string[] = []
@@ -69,10 +71,10 @@ it.each(failures)('route lỗi vì truy vấn hỏng (%s): log và Sentry giữ 
   const headers = {
     // The page a password is reset on: its address holds a live token.
     referer: 'http://localhost:3000/dat-lai-mat-khau?token=ma-4711&q=trang-truoc-4711',
-    // Next sends the address of the page along when it loads the next one.
-    'next-router-state-tree': encodeURIComponent('["",{"children":["__PAGE__?{\\"q\\":\\"cay-4711\\"}",{}]}]'),
     'x-forwarded-for': IP,
     'cf-connecting-ip': IP,
+    // Hosts tell more about a reader than the SDK knows of.
+    'x-vercel-ip-city': 'thanh-pho-4711',
   }
   const r = await fetch(`${origin}/api/v1/x?q=tim-4711@example.com`, { method: 'POST', body: JSON.stringify({ email: SECRET }), headers })
   web.close()
@@ -86,6 +88,15 @@ it.each(failures)('route lỗi vì truy vấn hỏng (%s): log và Sentry giữ 
   expect(logged()).toContain(code)
   // What is left still tells where it went wrong.
   for (const kept of [`"url":"${origin}/api/v1/x"`, '"referer":"http://localhost:3000/dat-lai-mat-khau"', `"url":"${origin}"`]) expect(event).toContain(kept)
+})
+
+it('chưa có SMTP nên thư được ghi ra console: lỗi xảy ra sau đó không mang theo địa chỉ và đường dẫn trong thư', async () => {
+  await sendMail({ to: SECRET, subject: 'Đặt lại mật khẩu', text: RESET })
+  Sentry.captureException(new Error('hong sau khi gui thu'))
+  await Sentry.flush()
+  const event = events.find((e) => e.includes('"exception"'))
+  expect(event).toContain('hong sau khi gui thu')
+  expect(leaks(event)).toEqual([])
 })
 
 it('lỗi vẫn là DrizzleQueryError với mã và tên ràng buộc, để nơi gọi nhận ra nó', async () => {
