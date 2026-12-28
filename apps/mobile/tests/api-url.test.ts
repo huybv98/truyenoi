@@ -80,16 +80,25 @@ describe('thư mục android/ còn lại từ bản cho một địa chỉ khác
   })
 
   it('lệnh tự tạo thư mục đó hoặc không đụng tới nó thì không bị chặn', () => {
-    // run:android makes a missing folder and reads the config again before HTTP is open in it. Gradle, which it starts, is still stopped.
-    for (const command of ['prebuild', 'run:android', 'export']) {
+    for (const command of ['prebuild', 'export']) {
       process.argv = ['node', 'cli', command, '--platform', 'android']
       expect(release('https://x.vn', {}, open)).not.toThrow()
       expect(release('http://192.168.0.10:3200', {}, manifest(''))).not.toThrow()
     }
-    // What Gradle calls for a release build.
-    process.argv = ['node', 'cli', 'export:embed', '--platform', 'android']
-    expect(release('https://x.vn', {}, open)).toThrow(/prebuild --clean/)
-    expect(release('http://192.168.0.10:3200', {}, manifest(''))).toThrow(/prebuild --clean/)
+  })
+
+  it('lệnh build trên thư mục đó thì dừng, chưa có thư mục thì chạy tiếp', () => {
+    // The second is what Gradle calls for a release build.
+    for (const command of ['run:android', 'export:embed']) {
+      process.argv = ['node', 'cli', command, '--platform', 'android']
+      expect(release('https://x.vn', {}, open)).toThrow(/prebuild --clean/)
+      expect(release('http://192.168.0.10:3200', {}, manifest(''))).toThrow(/prebuild --clean/)
+      expect(release('http://192.168.0.10:3200')).not.toThrow()
+    }
+  })
+
+  it('lời báo nói phải đặt địa chỉ trong cùng cửa sổ lệnh, vì prebuild cũng đọc nó', () => {
+    expect(release('http://192.168.0.10:3200', {}, manifest(''))).toThrow(/cùng cửa sổ lệnh.*EXPO_PUBLIC_API_URL.*prebuild --clean/)
   })
 })
 

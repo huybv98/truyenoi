@@ -113,13 +113,13 @@ Các gói còn mang theo micro, bộ nhớ ngoài, vân tay, Wi-Fi, tự chạy 
 | Health apps | Chọn "My app doesn't provide any health features" |
 | Government apps | Không: app không do cơ quan nhà nước làm hay đặt làm |
 | News and magazines | Không phải khai: chỉ dành cho app tin tức và tạp chí |
-| Child safety standards | Không phải khai: chỉ dành cho app thuộc danh mục Social hoặc Dating, app này ở Books & Reference |
+| Child safety standards | Không phải khai: chỉ dành cho app thuộc danh mục Social hoặc Dating và app trò chuyện ẩn danh hay ngẫu nhiên. App này ở Books & Reference và không có chức năng trò chuyện |
 
 Financial features và Health apps phải khai dù app không có tính năng nào như vậy, ngay từ khi thử kín.
 
 ### Bạn có phải là người kinh doanh không (Trader status)
 
-**[CHƯA CHỐT]** Từ cuối năm 2026, mọi tài khoản nhà phát triển phải khai mình là "trader" hay "non-trader". Tài khoản mới phải khai ngay khi tạo, ở **Manage account**, **Account details**, **About you**. Google gọi trader là người làm app vì công việc kinh doanh hay nghề nghiệp, và nêu các dấu hiệu như định thu tiền thường xuyên, kể cả bằng quảng cáo. App hiện không bán gì và không có quảng cáo, nhưng câu trả lời tùy vào kế hoạch của bạn, và bạn chịu trách nhiệm trước pháp luật nếu khai sai. Không phát hành ở châu Âu (EEA) và Anh thì được khai non-trader.
+**[CHƯA CHỐT]** Mọi tài khoản nhà phát triển phải khai mình là "trader" hay "non-trader", dù phát hành ở nước nào. Tài khoản mới phải khai ngay khi tạo, tài khoản đã có phải khai chậm nhất ngày 1/2/2027, ở **Manage account**, **Account details**, **About you**. Google gọi trader là người làm app vì công việc kinh doanh hay nghề nghiệp, và nêu các dấu hiệu như định thu tiền thường xuyên, kể cả bằng quảng cáo. App hiện không bán gì và không có quảng cáo, nhưng câu trả lời tùy vào kế hoạch của bạn, và bạn chịu trách nhiệm trước pháp luật nếu khai sai. Google còn có thể đình chỉ hoặc đóng tài khoản khai sai, và khuyên hỏi luật sư nếu không chắc. Không phát hành ở châu Âu (EEA) và Anh thì được khai non-trader.
 
 Khai trader bằng tài khoản cá nhân thì địa chỉ và số điện thoại của bạn hiện công khai trên Google Play. Khi đó phải xác nhận lại cho từng app trong trang App content.
 
@@ -187,7 +187,7 @@ Apple còn hỏi app có tính năng mạng xã hội không (Social Media). Bì
 | Biểu tượng Google Play | PNG 512 × 512, tối đa 1 MB | `icon-play-512.png`, vẽ từ logo hiện tại. **[CHƯA CHỐT]** nếu bạn đổi biểu tượng |
 | Biểu tượng App Store | PNG 1024 × 1024, không trong suốt | `icon-app-store-1024.png`, như trên |
 | Ảnh bìa Google Play (feature graphic) | JPEG hoặc PNG không trong suốt, 1024 × 500. Bắt buộc | Chưa có |
-| Ảnh màn hình điện thoại cho Google Play | 2 đến 8 ảnh PNG hoặc JPEG, mỗi cạnh 320 đến 3.840 px, cạnh dài không quá 2,3 lần cạnh ngắn, tối đa 8 MB. Nên là 9:16. Điện thoại màn 21:9 chụp ra ảnh dài hơn mức đó, phải cắt bớt: ảnh 1080 × 2520 cắt còn 1080 × 2400. Màn 20:9 thì vừa | Chưa có |
+| Ảnh màn hình điện thoại cho Google Play | 2 đến 8 ảnh JPEG hoặc PNG 24-bit không trong suốt, mỗi cạnh 320 đến 3.840 px, cạnh dài không quá 2,3 lần cạnh ngắn, tối đa 8 MB. Nên là 9:16. Điện thoại màn 21:9 chụp ra ảnh dài hơn mức đó, phải cắt bớt: ảnh 1080 × 2520 cắt còn 1080 × 2400. Màn 20:9 thì vừa | Chưa có |
 | Ảnh màn hình cho App Store | 1 đến 10 ảnh, không trong suốt, cỡ 1206 × 2622 hoặc 1179 × 2556. Từ tháng 4/2027, app build bằng SDK iOS 27.1 trở lên phải có thêm ảnh cho iPhone Duo | Chưa có, chụp khi có bản iPhone |
 | Video cho dịch vụ chạy nền | Xem mục 5 | Chưa có |
 | Người liên hệ khi duyệt (Apple) | Họ tên, email, số điện thoại có mã +84 | Chưa có |

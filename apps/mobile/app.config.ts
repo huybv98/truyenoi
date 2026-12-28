@@ -21,13 +21,13 @@ if (process.env.NODE_ENV === 'production' && PROFILE !== 'development') {
   if (PROFILE && !API_URL.startsWith('https://')) {
     throw new Error(`Bản ${PROFILE} đưa cho người dùng nên chỉ nhận địa chỉ https://, còn EXPO_PUBLIC_API_URL đang là "${API_URL}"`)
   }
-  // Android's folder keeps what `withPlainHttp` below did or did not write into it. `prebuild` writes the folder again, `export` never reads
-  // it. `run:android` makes a missing one and reads this file halfway, and then once more in Gradle, which is not let through.
+  // Android's folder keeps what `withPlainHttp` below did or did not write into it. `prebuild` writes the folder again, `export` never
+  // reads it.
   const manifest = `${__dirname}/android/app/src/main/AndroidManifest.xml`
   const plain = API_URL.startsWith('http://')
-  if (!['prebuild', 'run:android', 'export'].some((command) => process.argv.includes(command))
+  if (!['prebuild', 'export'].some((command) => process.argv.includes(command))
     && existsSync(manifest) && readFileSync(manifest, 'utf8').includes('android:usesCleartextTraffic="true"') !== plain) {
-    throw new Error(`Thư mục android/ ${plain ? 'chưa' : 'còn'} cho phép HTTP thường, không hợp với địa chỉ "${API_URL}". Chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android`)
+    throw new Error(`Thư mục android/ ${plain ? 'chưa' : 'còn'} cho phép HTTP thường, không hợp với địa chỉ "${API_URL}". Trong cùng cửa sổ lệnh đã đặt EXPO_PUBLIC_API_URL, chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android`)
   }
 }
 
