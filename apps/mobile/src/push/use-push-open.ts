@@ -29,14 +29,16 @@ let missed: { user: string | undefined; tap: Tap } | null = null
 
 const openedIds = () => kv.get(OPENED)?.split(' ') ?? []
 
-/** Opens what a tapped notice is about, and marks it as read. */
-async function openNotice(tap: Tap, user: string | undefined): Promise<void> {
+/** Opens what a tapped notice is about, and marks it as read. `again`: a missed tap, whose id is in the list already. */
+async function openNotice(tap: Tap, user: string | undefined, again: boolean): Promise<void> {
   Notifications.clearLastNotificationResponse()
   const { request } = tap.notification
   const { data } = pushDataSchema.safeParse(request.content.data)
   const id = data?.id ?? request.identifier
-  if (openedIds().includes(id)) return
-  kv.set(OPENED, [id, ...openedIds()].slice(0, KEEP).join(' '))
+  if (!again) {
+    if (openedIds().includes(id)) return
+    kv.set(OPENED, [id, ...openedIds()].slice(0, KEEP).join(' '))
+  }
 
   const href = data && resolveHref(data.href) ? data.href : LIST
   // Not marked as read: the server sends this link when it must not name the story, and the dot is how the person finds it.
@@ -45,9 +47,8 @@ async function openNotice(tap: Tap, user: string | undefined): Promise<void> {
   openHref(href)
   await api(`/api/v1/me/notifications/${encodeURIComponent(id)}/read`, noContentSchema, { method: 'PUT' }).catch((error: unknown) => {
     // SESSION_ENDED: the server did it, and the person signed out before the answer came.
-    if (!(error instanceof ApiClientError) || error.status !== 401 || error.code === 'SESSION_ENDED') return
-    kv.set(OPENED, openedIds().filter((other) => other !== id).join(' '))
-    missed = { user, tap }
+    // The id stays in the list: Android can start the app with this tap when somebody else is in.
+    if (error instanceof ApiClientError && error.status === 401 && error.code !== 'SESSION_ENDED') missed = { user, tap }
   })
 }
 
@@ -60,11 +61,12 @@ export function usePushOpen(): void {
   const user = useSession().me?.id
   useEffect(() => {
     const refresh = () => void queries.invalidateQueries({ queryKey: qk.notifications })
-    const open = (tap: Tap) => void openNotice(tap, user).then(refresh)
-    const last = Notifications.getLastNotificationResponse() ?? (missed?.user === user ? missed?.tap : null)
-    missed = null
+    const open = (tap: Tap, again = false) => void openNotice(tap, user, again).then(refresh)
+    const last = Notifications.getLastNotificationResponse()
     if (last) open(last)
-    const listeners = [Notifications.addNotificationResponseReceivedListener(open), Notifications.addNotificationReceivedListener(refresh)]
+    else if (missed && missed.user === user) open(missed.tap, true)
+    missed = null
+    const listeners = [Notifications.addNotificationResponseReceivedListener((tap) => open(tap)), Notifications.addNotificationReceivedListener(refresh)]
     return () => listeners.forEach((listener) => listener.remove())
   }, [queries, user])
 }

@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native'
-import { signIn, signUp } from '@/api/auth'
+import { currentSession, signIn, signUp } from '@/api/auth'
 import { useSession } from '@/api/session'
 import { API_URL } from '@/api/url'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -12,6 +12,10 @@ import { Input } from '@/ui/Input'
 import { Text } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
 import { TextLink } from './AuthShell'
+
+const NOT_IN = 'Không đăng nhập được. Thử lại.'
+/** The form whose try the server accepted without anyone being in after it. Its session ended and took it away; the next one says so. */
+let refused: 'login' | 'register' | null = null
 
 /** One form for Đăng nhập and Đăng ký, as on the web. The name is public (shown on comments), so sign-up asks for it. */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
@@ -23,7 +27,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(() => (refused === mode ? NOT_IN : null))
   const [busy, setBusy] = useState(false)
   const emailField = useRef<TextInputInstance>(null)
   const passwordField = useRef<TextInputInstance>(null)
@@ -32,6 +36,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setError(text)
     AccessibilityInfo.announceForAccessibility(text)
   }
+
+  useEffect(() => {
+    if (refused !== mode) return
+    refused = null
+    AccessibilityInfo.announceForAccessibility(NOT_IN)
+  }, [mode])
 
   const submit = async () => {
     if (busy) return
@@ -42,8 +52,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setError(null)
     setBusy(true)
     const problem = login ? await signIn(email.trim(), password) : await signUp(name.trim(), email.trim(), password)
-    // Once the person is known, app/_layout.tsx replaces this screen.
-    if (!problem) await refresh()
+    if (!problem) {
+      refused = mode
+      // Once the person is known, app/_layout.tsx replaces this screen.
+      await refresh()
+      if (currentSession().used()) refused = null
+    }
     setBusy(false)
     if (problem) fail(problem)
   }

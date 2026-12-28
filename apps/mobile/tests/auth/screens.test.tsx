@@ -1,8 +1,9 @@
-import { AN, count, hold, json, offline, on, requests, session } from '../server'
+import { AN, count, hold, json, offline, on, requests, session, unauthenticated } from '../server'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
 import * as WebBrowser from 'expo-web-browser'
 import { AccessibilityInfo, TextInput } from 'react-native'
+import { signOut } from '@/api/auth'
 
 const SIGN_IN = 'POST /api/auth/sign-in/email'
 const SIGN_UP = 'POST /api/auth/sign-up/email'
@@ -48,6 +49,28 @@ describe('đăng nhập', () => {
     // The same error twice is announced twice.
     await press('Đăng nhập')
     await waitFor(() => expect(said()).toEqual([text, text]))
+  })
+
+  it.each([
+    ['không kèm phiên', () => on(SIGN_IN, () => json({ ok: true }))],
+    ['phiên không dùng được', () => on('GET /api/v1/me', unauthenticated)],
+  ])('máy chủ nhận nhưng %s: biểu mẫu báo lỗi và đọc nó; lần sau vào được thì không còn báo', async (_, answer) => {
+    answer()
+    await open()
+    await fill(account)
+    await press('Đăng nhập')
+    await screen.findByText('Không đăng nhập được. Thử lại.')
+    expect(said()).toEqual(['Không đăng nhập được. Thử lại.'])
+    expect(button('Đăng nhập')).toBeEnabled()
+
+    on(SIGN_IN, () => session('minhan'))
+    on('GET /api/v1/me', () => json(AN))
+    await fill(account)
+    await press('Đăng nhập')
+    await screen.findByText('Xin chào, Minh An')
+    await act(async () => { await signOut() })
+    await screen.findByLabelText('Email')
+    expect(screen.queryByText('Không đăng nhập được. Thử lại.')).toBeNull()
   })
 
   it('mất mạng: báo không kết nối được máy chủ', async () => {
@@ -120,6 +143,15 @@ describe('đăng ký', () => {
     await fill(account)
     await press('Đăng ký')
     await screen.findByText(text)
+  })
+
+  it('máy chủ nhận nhưng không kèm phiên: biểu mẫu báo lỗi', async () => {
+    on(SIGN_UP, () => json({ ok: true }))
+    await open()
+    await link('Đăng ký')
+    await fill(account)
+    await press('Đăng ký')
+    await screen.findByText('Không đăng nhập được. Thử lại.')
   })
 
   it('thiếu tên thì nhắc tên; ô mật khẩu gợi ý mật khẩu mới', async () => {

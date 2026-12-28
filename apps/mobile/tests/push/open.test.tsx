@@ -73,6 +73,9 @@ it('chạm khi đã đăng xuất: đăng nhập xong thì vào màn đó', asyn
   expect(screen).toHavePathname('/')
 })
 
+/** Android starts the closed app with the tap that opened it before; whoever is in stays in. */
+const restart = async () => { await screen.unmount(); tap(push('n1')); await openSignedOut() }
+
 describe('phiên đã hết hạn ở máy chủ mà điện thoại chưa biết', () => {
   const routes = ['GET /api/v1/me', STORY, `${STORY}/related`, NOTICES, READ('n1')]
   const expire = () => routes.forEach((route) => on(route, unauthenticated))
@@ -110,6 +113,17 @@ describe('phiên đã hết hạn ở máy chủ mà điện thoại chưa biế
     await enter(AN.email)
     expect(screen).toHavePathname('/')
   })
+
+  it('người khác đăng nhập, và Android mở lại app bằng lần chạm cũ: không vào màn của người trước', async () => {
+    await open('/')
+    expire()
+    await tapNow(push('n1'))
+    expect(screen).toHavePathname('/dang-nhap')
+    signedInAgain(BINH)
+    await enter(BINH.email)
+    await restart()
+    expect(screen).toHavePathname('/')
+  })
 })
 
 describe('thông báo đã mở được thì không mở lần nữa, nhất là cho người sau', () => {
@@ -138,7 +152,10 @@ describe('thông báo đã mở được thì không mở lần nữa, nhất l�
     await leave()
     await act(async () => read(answer()))
     await settle(100)
+    on(READ('n1'), done)
     await enter(next.email)
+    expect(screen).toHavePathname('/')
+    await restart()
     expect(screen).toHavePathname('/')
     expect(count(READ('n1'))).toBe(1)
   })

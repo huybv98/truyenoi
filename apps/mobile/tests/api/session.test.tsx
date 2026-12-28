@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { tagListSchema } from '@truyenoi/api/schemas'
 import { renderRouter } from 'expo-router/testing-library'
+import * as SecureStore from 'expo-secure-store'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { onSignOut, signIn } from '@/api/auth'
@@ -77,6 +78,39 @@ it('mở app khi mất mạng rồi quay lại app khi đã có mạng: tự và
   online()
   await leaveApp(5000)
   await home('Minh An')
+})
+
+describe('mở app mà không đọc được phiên đã lưu trong máy: hiện Đăng nhập', () => {
+  const locked = async () => {
+    await stored('minhan')
+    const read = jest.mocked(SecureStore.getItemAsync)
+    const works = read.getMockImplementation()!
+    read.mockRejectedValue(new Error('Keystore'))
+    await open()
+    await loginScreen()
+    return () => read.mockImplementation(works)
+  }
+
+  it('quay lại app thì tự vào, không phải mở lại app', async () => {
+    const unlock = await locked()
+    await leaveApp(5000)
+    expect(screen).toHavePathname('/dang-nhap')
+    unlock()
+    await leaveApp(5000)
+    await home('Minh An')
+    expect(await storedCookie()).toContain('"minhan"')
+  })
+
+  it('đã bấm đăng nhập người khác: quay lại app không đưa người cũ vào', async () => {
+    const unlock = await locked()
+    const answer = hold('POST /api/auth/sign-in/email')
+    await login(BINH.email)
+    unlock()
+    await leaveApp(5000)
+    expect(count('GET /api/v1/me')).toBe(0)
+    await act(async () => answer(session('binh')))
+    await home('Bình')
+  })
 })
 
 describe('bấm Thử lại lần nữa khi lần đầu chưa có trả lời', () => {
@@ -377,6 +411,23 @@ it('hai lần hỏi hồ sơ cùng lúc: câu trả lời cũ tới sau không �
   await act(async () => late(json({ ...AN, name: 'Tên mới' })))
   await settle()
   await screen.findByText('in Tên mới nhất')
+})
+
+it.each([['trước', true], ['sau', false]])('lần hỏi hồ sơ mới hơn hỏng: tên mới từ lần trước, về %s khi hỏng, vẫn hiện', async (_, early) => {
+  await stored('minhan')
+  on('GET /api/v1/library', () => json([]))
+  await probe()
+  await screen.findByText('in Minh An')
+  // A new name was saved; then the app came back and asked once more.
+  const saved = hold('GET /api/v1/me')
+  await press('Tải lại')
+  await settle()
+  const newer = hold('GET /api/v1/me')
+  await press('Tải lại')
+  await settle()
+  const answers = [() => saved(json({ ...AN, name: 'Tên mới' })), () => newer(json({}, 503))]
+  for (const answer of early ? answers : answers.reverse()) { await act(async () => answer()); await settle() }
+  expect(screen.getByText('in Tên mới')).toBeOnTheScreen()
 })
 
 it('"Hiện truyện 18+" đổi trên web: mọi danh sách theo nó bị bỏ, thứ khác thì không', async () => {

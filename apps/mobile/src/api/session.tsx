@@ -3,7 +3,7 @@ import { meSchema } from '@truyenoi/api/schemas'
 import type { Me } from '@truyenoi/api/types'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { currentSession, endSession, onSignOut, renewSession, signOut } from './auth'
+import { currentSession, endSession, onSignOut, renewSession, signOut, type AuthSession } from './auth'
 import { api } from './client'
 import { dropAdultLists } from './queries'
 
@@ -16,31 +16,38 @@ const SessionContext = createContext<Session | null>(null)
 
 /** Who is signed in, and the cache that belongs to them. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [{ me, status, session: { id, queries } }, setState] = useState(() => withCache({ me: null, status: 'loading' }))
+  const [{ me, status, session: shownSession }, setState] = useState(() => withCache({ me: null, status: 'loading' }))
+  const { id, queries } = shownSession
 
-  const asked = useRef(0)
+  /** The calls below that wait or were answered, the oldest first. Without those that failed, and those before an answer. */
+  const calls = useRef<{ session: AuthSession; me?: Me }[]>([])
   /** Asks the server who this is. Also call it after a sign-in and after a change of profile. */
   const refresh = useCallback(async () => {
     const session = currentSession()
-    const turn = ++asked.current
-    const show = (next: State) => {
-      if (session !== currentSession()) return
-      const newest = turn === asked.current
-      // While someone is in, only the newest call counts: an answer from before a change of profile can come after the one that
-      // has the new name. Before that any answer lets them in: "Thử lại" can be pressed again while the first try still waits.
-      // The same answer keeps the same `me`, so that asking again renders no screen anew.
-      setState((s) => (s.status === 'in' && !newest ? s : { ...next, me: replaceEqualDeep(s.me, next.me), session }))
-    }
+    const show = (next: (s: State) => State) => { if (session === currentSession()) setState((s) => ({ ...next(s), session })) }
     if (!(await session.client.getCookie())) {
       endSession(session)
-      return show({ me: null, status: 'out' })
+      return show(() => ({ me: null, status: 'out' }))
     }
-    try {
-      show({ me: await api('/api/v1/me', meSchema), status: 'in' })
-    } catch {
-      // A 401 has ended the session already. Anything else says nothing about it, so whoever is in stays in.
-      if (session === currentSession() && turn === asked.current) setState((s) => (s.status === 'in' ? s : withCache({ me: null, status: 'offline' })))
-    }
+    if (session !== currentSession()) return
+
+    const call: (typeof calls.current)[number] = { session }
+    calls.current = [...calls.current.filter((other) => other.session === session), call]
+    // A 401 ends the session. Any other failure says nothing about it, so whoever is in stays in.
+    call.me = await api('/api/v1/me', meSchema).catch(() => undefined)
+    const place = calls.current.indexOf(call)
+    if (place < 0) return
+    if (call.me) calls.current.splice(0, place)
+    else calls.current.splice(place, 1)
+    const newest = calls.current.at(-1)
+    show((s) => {
+      // While someone is in, only the newest call counts: an answer from before a change of profile can come after the one that
+      // has the new name. Before that any answer lets them in: "Thử lại" can be pressed again while the first try still waits.
+      const now = newest?.me ?? (s.status === 'in' ? undefined : call.me)
+      // The same answer keeps the same `me`, so that asking again renders no screen anew.
+      if (now) return { me: replaceEqualDeep(s.me, now), status: 'in' }
+      return s.status === 'in' ? s : { me: null, status: 'offline' }
+    })
   }, [])
 
   useEffect(() => {
@@ -52,13 +59,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   // What was changed on the web meanwhile counts at once, above all "Hiện truyện 18+" switched off; and a start without network
-  // gets its next try. Not while nobody is in: without a cookie `refresh` ends the session, and that may be the one of a
-  // sign-in that waits for its answer.
+  // gets its next try. Nobody may seem to be in only because the phone could not read its store at the start. Then ask the one
+  // session that is shown: without a cookie `refresh` ends the current one, which may be of a sign-in that waits for its answer.
   useEffect(() => {
-    if (status !== 'in' && status !== 'offline') return
-    const app = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh() })
+    if (status === 'loading') return
+    const app = AppState.addEventListener('change', async (state) => {
+      if (state !== 'active') return
+      if (status === 'out' && (!(await shownSession.client.getCookie()) || shownSession !== currentSession())) return
+      void refresh()
+    })
     return () => app.remove()
-  }, [status, refresh])
+  }, [status, shownSession, refresh])
 
   const shown = useRef<Me | null>(null)
   useEffect(() => {
