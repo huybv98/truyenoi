@@ -1,3 +1,5 @@
+import { NAME_MAX, nameError } from '@truyenoi/api/account'
+
 export const LINK_BLOCKED_MESSAGE = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác nhận. Hãy dùng "Quên mật khẩu" để lấy lại tài khoản rồi thử lại.'
 
 export const ADMIN_KEPT_MESSAGE = 'Tài khoản quản trị không tự xóa được. Hãy nhờ quản trị viên khác hạ vai trò trước.'
@@ -6,6 +8,22 @@ export const ADMIN_KEPT_MESSAGE = 'Tài khoản quản trị không tự xóa đ
 // after the real owner links Google or Apple. Linking into an existing user therefore needs a verified email (a reset link counts).
 export function canLinkAccount(user: { emailVerified: boolean } | null, providerId: string): boolean {
   return user === null || providerId === 'credential' || user.emailVerified
+}
+
+// Control, format and lone surrogate characters: Postgres refuses NUL, and the others hide or reorder text. A ZWJ stays only
+// after an emoji, which it joins to the next one.
+const UNSEEN = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D|(?!\u200D)[\p{Cc}\p{Cf}\p{Cs}]/gu
+
+// A display name out of what Google or the app (for Apple) sent, within the rule of the profile form. Cut between whole
+// characters as a reader sees them, so no emoji or accent is split.
+export function providerName(raw: string | undefined): string {
+  let name = ''
+  for (const { segment } of new Intl.Segmenter('vi').segment((raw ?? '').normalize('NFC').replace(UNSEEN, '').trim())) {
+    if (name.length + segment.length > NAME_MAX) break
+    name += segment
+  }
+  name = name.trim()
+  return nameError(name) === null ? name : 'Bạn đọc'
 }
 
 // Codes Better Auth appends as ?error= when Google sign-in fails: its own implicit-link refusal, and our account hook's code.

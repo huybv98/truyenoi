@@ -1,10 +1,9 @@
 import { expo } from '@better-auth/expo'
-import { NAME_MAX } from '@truyenoi/api/account'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { and, eq, exists, ne } from 'drizzle-orm'
-import { canLinkAccount, LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
+import { canLinkAccount, LINK_BLOCKED_MESSAGE, providerName } from '@/server/auth-policy'
 import { baseDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
 import { serverEnv } from '@/server/env'
@@ -69,14 +68,14 @@ function createAuth() {
     },
     socialProviders: {
       // The app's idToken has the web client as its audience on both systems, so it needs no client id of its own here.
-      ...(env.google && { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret } }),
+      ...(env.google && { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret, mapProfileToUser: (p) => ({ name: providerName(p.name) }) } }),
       ...(env.apple && {
         apple: {
-          // No clientSecret: only the app signs in with Apple, by idToken, and without it the browser flow cannot start.
+          // No clientSecret: only the app signs in with Apple, by idToken (see hooks.before).
           clientId: env.apple.clientId,
           appBundleIdentifier: env.apple.bundleId,
           // Apple tells the app the name once, at the first sign-in ever, and the app passes on what it likes.
-          mapProfileToUser: (p) => ({ name: p.name.slice(0, NAME_MAX) || 'Bạn đọc' }),
+          mapProfileToUser: (p) => ({ name: providerName(p.name) }),
         },
       }),
     },
@@ -91,6 +90,12 @@ function createAuth() {
     rateLimit: { storage: 'database' },
     advanced: { database: { generateId: () => crypto.randomUUID() } },
     hooks: {
+      // The browser flow would store the caller's state and then fail for want of a clientSecret.
+      before: createAuthMiddleware(async ({ path, body }) => {
+        if ((path === '/sign-in/social' || path === '/link-social') && body?.provider === 'apple' && !body.idToken) {
+          throw new APIError('NOT_FOUND', { code: 'PROVIDER_NOT_FOUND', message: 'Provider not found' })
+        }
+      }),
       // Better Auth refuses the implicit link before our account hook runs, and tells an idToken sign-in so in English.
       // Only the body changes: the answer keeps the 401 of the refusal.
       after: createAuthMiddleware(async ({ path, context: { returned } }) => {

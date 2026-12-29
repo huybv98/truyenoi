@@ -217,7 +217,7 @@ export const profileInputSchema = z.object({ name: z.string().optional(), avatar
 // Added 2026-12-23 (account deletion). stories: how many of the user's own stories go with the account.
 export const deletePreviewSchema = z.object({ stories: z.number() })
 // appleCode (added 2026-12-29): a fresh authorization code from Apple, for an account that has Apple; the server revokes with it.
-export const deleteAccountInputSchema = z.object({ confirmEmail: z.string(), appleCode: z.string().optional() })
+export const deleteAccountInputSchema = z.object({ confirmEmail: z.string(), appleCode: z.string().max(1024).optional() })
 
 // Added 2026-12-29 (GET /auth-providers).
 export const authProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean() }) satisfies z.ZodType<AuthProviders>

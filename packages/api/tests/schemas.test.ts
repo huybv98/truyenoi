@@ -1,4 +1,4 @@
-import { commentPageSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, notifySettingsSchema, storySummarySchema } from '../src/schemas'
+import { commentPageSchema, deleteAccountInputSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, notifySettingsSchema, storySummarySchema } from '../src/schemas'
 
 const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
 const story = (id: string) => ({
@@ -69,4 +69,8 @@ it('mục tủ truyện', () => {
   const item = { story: story('s'), readChapter: null, lastReadAt: null, newChapters: 2 }
   expect(libraryItemSchema.parse(item)).toEqual(item)
   expect(libraryItemSchema.safeParse({ ...item, newChapters: '2' }).success).toBe(false)
+})
+it('xóa tài khoản: mã Apple không bắt buộc, dài quá thì bị từ chối', () => {
+  const ok = (appleCode?: string) => deleteAccountInputSchema.safeParse({ confirmEmail: 'a@b.c', appleCode }).success
+  expect([ok(), ok('c'.repeat(1024)), ok('c'.repeat(1025))]).toEqual([true, true, false])
 })

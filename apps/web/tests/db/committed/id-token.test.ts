@@ -202,6 +202,14 @@ describe.each<Provider>(['apple', 'google'])('idToken %s', (p) => {
     expect(await providersOf(id)).toEqual([p, 'credential'].sort())
     expect(await sessionUser(await signIn(p, idToken(p, { sub: email, email })))).toBe(id)
   })
+
+  it('tên có ký tự NUL: vẫn đăng nhập được, ký tự đó bị bỏ', async () => {
+    const email = newEmail()
+    const name = 'Lê\u0000 Hoa'
+    const r = await signIn(p, idToken(p, { sub: email, email, name }), p === 'apple' ? { user: { name: { firstName: name } } } : {})
+    expect(r.status).toBe(200)
+    expect((await userOf(email)).name).toBe('Lê Hoa')
+  })
 })
 
 it('không tự đặt emailVerified được khi đăng ký hay sửa hồ sơ', async () => {
@@ -241,10 +249,14 @@ it('Apple không gửi tên (đã từng đăng nhập): vẫn có tên hiển t
 })
 
 it('Apple qua trình duyệt không mở được: web không có nút Apple', async () => {
-  const r = await post('/sign-in/social', { provider: 'apple', callbackURL: '/idt-web' })
-  await db().delete(verification).where(like(verification.value, '%/idt-web%'))
-  expect(r.status).toBe(500)
-  expect(r.headers.get('location')).toBeNull()
+  const log = vi.spyOn(console, 'error')
+  for (const path of ['/sign-in/social', '/link-social']) {
+    const r = await post(path, { provider: 'apple', callbackURL: '/idt-web', additionalData: { x: 'x'.repeat(1000) } })
+    expect(await answer(r)).toMatchObject({ status: 404, code: 'PROVIDER_NOT_FOUND' })
+  }
+  const rows = await db().delete(verification).where(like(verification.value, '%/idt-web%')).returning({ id: verification.id })
+  expect(rows).toEqual([])
+  expect(log).not.toHaveBeenCalled()
 })
 
 describe('xóa tài khoản có Apple', () => {
