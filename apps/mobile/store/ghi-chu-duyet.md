@@ -29,7 +29,7 @@ Người duyệt của Google và Apple đọc tiếng Anh, nên phần để ch
 - Báo cáo bình luận: mở một truyện, bấm "Bình luận", bấm nút ba chấm ("Tùy chọn") dưới bình luận của người khác, chọn "Báo cáo". Nhận xét ở trang truyện (phần "Đánh giá") cũng có nút này.
 - Báo cáo người viết: cũng ở nút ba chấm đó, chọn "Báo cáo người này", chọn một lý do, bấm "Gửi báo cáo".
 - Báo cáo truyện: ở trang truyện, cuối thẻ "Thông tin", bấm "Báo cáo truyện", chọn một lý do, bấm "Gửi báo cáo".
-- Báo cáo tới người kiểm duyệt; họ ẩn được bình luận và nhận xét, khóa được quyền bình luận của một người. Quản trị viên gỡ được truyện. Người bị báo cáo không biết ai đã báo.
+- Báo cáo tới người kiểm duyệt; họ ẩn được bình luận và nhận xét, khóa được quyền bình luận của một người. Quản trị viên gỡ được truyện và khóa hẳn được một tài khoản: người đó ra khỏi mọi máy và không đăng nhập lại được. Người bị báo cáo không biết ai đã báo.
 - Chặn người viết: cũng ở nút đó, chọn "Chặn" kèm tên người viết rồi xác nhận. Bình luận và nhận xét của người đó biến mất. Bỏ chặn: thẻ "Tôi", "Người đã chặn".
 - Báo vi phạm bản quyền: cạnh nút "Báo cáo truyện", "Báo vi phạm bản quyền".
 - Liên hệ: `[CONTACT EMAIL]`.
@@ -59,7 +59,7 @@ Authors publish stories on our website, and an administrator approves each new s
 - Report a comment: open a story, tap "Bình luận" (Comments), tap the three dots under another user's comment, then "Báo cáo" (Report). Reviews on the story page ("Đánh giá") have the same button.
 - Report a user: same three dots, then "Báo cáo người này" (Report this person), pick a reason, "Gửi báo cáo" (Send).
 - Report a story: story page > "Thông tin" (Information) tab > "Báo cáo truyện" (Report the story) at the end, pick a reason, "Gửi báo cáo".
-- Moderators can hide comments and reviews and stop a user from commenting. Administrators can take a story down. The reported user is not told who reported.
+- Moderators can hide comments and reviews and stop a user from commenting. Administrators can take a story down and ban an account: the user is signed out on every device and cannot sign in again. The reported user is not told who reported.
 - Block the writer: same three dots, then "Chặn [name]" (Block), and confirm. That user's comments and reviews disappear. To unblock: "Tôi" (Me) tab > "Người đã chặn" (Blocked users).
 - Copyright claim: "Báo vi phạm bản quyền" (Report a copyright violation), beside "Báo cáo truyện".
 - Contact: [CONTACT EMAIL]

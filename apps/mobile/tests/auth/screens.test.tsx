@@ -33,6 +33,7 @@ describe('đăng nhập', () => {
 
   it.each([
     ['sai mật khẩu', refused(401, 'INVALID_EMAIL_OR_PASSWORD'), 'Email hoặc mật khẩu không đúng.'],
+    ['tài khoản bị khóa', refused(403, 'ACCOUNT_BANNED'), 'Tài khoản này đã bị khóa do vi phạm quy định. Nếu cho là nhầm lẫn, hãy liên hệ quản trị viên.'],
     ['thử quá nhiều lần', refused(429, ''), 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.'],
     ['email không hợp lệ', refused(400, 'INVALID_EMAIL'), 'Email không hợp lệ.'],
     ['server lỗi', () => new Response('<html>', { status: 502 }), 'Có lỗi xảy ra, vui lòng thử lại'],

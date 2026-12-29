@@ -126,8 +126,9 @@ export type IdToken = { token: string; nonce?: string; user?: { name: { firstNam
 export const notSignedIn = (provider: Provider): string => `Không đăng nhập được với ${provider === 'apple' ? 'Apple' : 'Google'}. Thử lại, hoặc dùng email và mật khẩu.`
 export const signInWith = (provider: Provider, idToken: IdToken): Promise<string | null> =>
   errorText(replaceSession().client.signIn.social({ provider, idToken }), (error) => {
-    // The one text that is ours. Of the other codes some mean something else in `authErrorText`; what has no code is of no provider.
+    // The two texts that are ours. Of the other codes some mean something else in `authErrorText`; what has no code is of no provider.
     if (error.code === 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL' && error.message) return error.message
+    if (error.code === 'ACCOUNT_BANNED') return authErrorText(error)
     return error.code ? notSignedIn(provider) : authErrorText(error)
   })
 /** The mailed link opens the web page. Without redirectTo the link's callback is empty and the token fails. */

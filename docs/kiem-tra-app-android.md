@@ -293,6 +293,17 @@ Hãy tạo một tài khoản mới để thử, như ở A10. Đổi mật kh�
 
 Ghi chú:
 
+### B12. Tài khoản bị khóa
+
+Trên máy tính, mở địa chỉ của máy chủ thử và đăng nhập bằng quản trị viên mẫu `thu-ha@example.com` (mật khẩu `matkhau-dev`), rồi vào `/quan-tri`. Trên điện thoại, đăng nhập **Kiếm Khách**.
+
+- [ ] Trên web, ở bảng **Người dùng**, tìm Kiếm Khách, bấm **Khóa tài khoản** và xác nhận. Dưới tên hiện "Đã khóa từ …".
+- [ ] Trên điện thoại, bấm nút Home rồi mở lại app: app về màn đăng nhập, không nháy qua lại.
+- [ ] Đăng nhập lại Kiếm Khách với mật khẩu đúng: app báo "Tài khoản này đã bị khóa do vi phạm quy định…". Gõ sai mật khẩu thì vẫn là câu "Email hoặc mật khẩu không đúng".
+- [ ] Trên web bấm **Mở khóa**. Trên điện thoại đăng nhập lại được như trước.
+
+Ghi chú:
+
 ---
 
 ## Phần C. Khi mạng yếu, và cài đặt đặc biệt của máy

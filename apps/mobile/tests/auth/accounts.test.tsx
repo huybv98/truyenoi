@@ -16,6 +16,7 @@ const GOOGLE = 'Tiếp tục với Google'
 const APPLE = 'Tiếp tục với Apple'
 const NOT_IN = 'Không đăng nhập được. Thử lại.'
 const BLOCKED = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác nhận. Hãy dùng "Quên mật khẩu" để lấy lại tài khoản rồi thử lại.'
+const BANNED = 'Tài khoản này đã bị khóa do vi phạm quy định. Nếu cho là nhầm lẫn, hãy liên hệ quản trị viên.'
 const failedWith = (name: string) => `Không đăng nhập được với ${name}. Thử lại, hoặc dùng email và mật khẩu.`
 
 const serve = (google: boolean, apple: boolean) => on(PROVIDERS, () => json({ google, apple }))
@@ -185,6 +186,7 @@ describe.each([[GOOGLE, 'google', 'Google'], [APPLE, 'apple', 'Apple']] as const
 
   it.each<[string, () => Response, string]>([
     ['email đã có tài khoản chưa xác nhận', () => json({ code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL', message: BLOCKED }, 401), BLOCKED],
+    ['tài khoản bị khóa', () => json({ code: 'ACCOUNT_BANNED', message: BANNED }, 403), BANNED],
     ['token bị từ chối', () => json({ code: 'INVALID_TOKEN', message: 'Invalid token' }, 401), failedWith(brand)],
     ['máy chủ không có khóa', () => json({ code: 'PROVIDER_NOT_FOUND', message: 'Provider not found' }, 404), failedWith(brand)],
     ['lỗi khác', () => json({ code: 'OAUTH_LINK_ERROR', message: 'account not linked' }, 401), failedWith(brand)],
