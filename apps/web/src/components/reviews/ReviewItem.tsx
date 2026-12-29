@@ -39,7 +39,8 @@ export function useReviewReport(loggedIn: boolean, login: () => void) {
   }
 }
 
-export function ReviewItem({ review, now, onReport, actions }: { review: Review; now: string; onReport?: () => void; actions?: ReactNode }) {
+// actions come before "Báo cáo", more after it.
+export function ReviewItem({ review, now, onReport, actions, more }: { review: Review; now: string; onReport?: () => void; actions?: ReactNode; more?: ReactNode }) {
   return (
     <div data-testid="review" className="flex gap-2.5 py-3.5">
       <UserAvatar name={review.user.name} url={review.user.avatarUrl} className="size-[34px] text-xs" />
@@ -49,9 +50,10 @@ export function ReviewItem({ review, now, onReport, actions }: { review: Review;
         </div>
         {review.body && <div className="mt-0.5 leading-normal break-words whitespace-pre-wrap">{review.body}</div>}
         {(actions || onReport) && (
-          <div className="mt-1 flex gap-3 text-xs text-mu">
+          <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-mu">
             {actions}
             {onReport && <button type="button" onClick={onReport} className={reviewAction}>Báo cáo</button>}
+            {more}
           </div>
         )}
       </div>

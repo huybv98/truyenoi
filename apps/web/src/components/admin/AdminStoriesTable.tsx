@@ -14,16 +14,17 @@ import { Cover } from '@/components/story/Cover'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 
-// takenDown: rejected by a copyright takedown (the server knows the note); only those offer "Khôi phục".
-export interface AdminStoryRow { story: AdminStory; takenDown: boolean }
+// takenDown: rejected by a takedown (the server knows the notes); only those offer "Khôi phục". byReport: taken down in the report
+// queue, not over a copyright claim.
+export interface AdminStoryRow { story: AdminStory; takenDown: boolean; byReport?: boolean }
 
 const HEAD = 'bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl'
 const LINK = 'inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra')
 const base = (id: string) => `/api/v1/admin/stories/${encodeURIComponent(id)}`
 
-function statusText({ story, takenDown }: AdminStoryRow): string {
-  if (takenDown) return 'Bị gỡ (bản quyền)'
+function statusText({ story, takenDown, byReport }: AdminStoryRow): string {
+  if (takenDown) return byReport ? 'Bị gỡ (vi phạm nội dung)' : 'Bị gỡ (bản quyền)'
   return { approved: 'Đã duyệt', pending: 'Chờ duyệt', rejected: 'Bị từ chối' }[story.moderation]
 }
 

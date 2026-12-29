@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNotNull, or, sql, type AnyColumn } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, or, sql, type AnyColumn } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { db } from '@/server/db/client'
 import { chapters, comments, reviews, stories, storyDailyViews, user } from '@/server/db/schema'
@@ -11,7 +11,7 @@ export const adminStoryMethods: Pick<Repo, 'queryAdminStories' | 'restoreStory' 
     const where = and(
       o.nq ? or(contains(stories.titleNorm, o.nq), contains(stories.authorNorm, o.nq)) : undefined,
       o.moderation ? eq(stories.moderation, o.moderation) : undefined,
-      o.note === undefined ? undefined : eq(stories.moderationNote, o.note),
+      o.notes && inArray(stories.moderationNote, o.notes),
       o.adult === undefined ? undefined : eq(stories.adult, o.adult),
     )
     const [rows, [{ total }]] = await Promise.all([

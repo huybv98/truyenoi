@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { pageParam } from '@/lib/params'
 import { listAdminStories, type AdminStoryStatus } from '@/server/services/admin-stories'
-import { TAKEDOWN_NOTE } from '@/server/services/claims'
+import { isTakenDown, REPORT_TAKEDOWN_NOTE } from '@/server/services/claims'
 import { requireViewer } from '@/server/session'
 
 export const metadata = { title: 'Truyện · Quản trị · Truyện Ơi', robots: { index: false, follow: false } }
@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             <NativeSelectOption value="cho">Chờ duyệt</NativeSelectOption>
             <NativeSelectOption value="duyet">Đã duyệt</NativeSelectOption>
             <NativeSelectOption value="tu-choi">Bị từ chối</NativeSelectOption>
-            <NativeSelectOption value="go">Bị gỡ (bản quyền)</NativeSelectOption>
+            <NativeSelectOption value="go">Bị gỡ</NativeSelectOption>
           </NativeSelect>
         </div>
         <div className="grid gap-1.5">
@@ -61,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         <Button type="submit" variant="outline">Lọc</Button>
       </Form>
       <p className="pt-3 text-body text-mu">{list.total} truyện</p>
-      <AdminStoriesTable rows={list.items.map((story) => ({ story, takenDown: story.moderation === 'rejected' && story.moderationNote === TAKEDOWN_NOTE }))} />
+      <AdminStoriesTable rows={list.items.map((story) => ({ story, takenDown: isTakenDown(story), byReport: story.moderationNote === REPORT_TAKEDOWN_NOTE }))} />
       <QueuePager label="Phân trang truyện" param="trang" path="/quan-tri/truyen" page={list.page} total={list.total} pageSize={list.pageSize} params={params} />
     </div>
   )

@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 const c = (id: string, body: string): Comment => ({ id, user: { id: 'u', name: 'An Binh', avatarUrl: null }, body, chapterN: null, likes: 0, likedByViewer: false, createdAt: new Date().toISOString(), replies: [] })
 const page = (items: Comment[], hasMore: boolean): Paginated<Comment> => ({ items, page: 1, pageSize: 20, total: 40, hasMore })
 const view = (initial: Paginated<Comment>, sort: 'new' | 'top') =>
-  <CommentList slug="x" title="T" initial={initial} total={40} sort={sort} loggedIn now={new Date().toISOString()} />
+  <CommentList slug="x" title="T" initial={initial} total={40} sort={sort} viewerId="toi" now={new Date().toISOString()} />
 
 afterEach(() => vi.unstubAllGlobals())
 

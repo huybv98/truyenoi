@@ -26,5 +26,5 @@ export default async function CommentsPage({ params, searchParams }: { params: P
   if (!story) notFound()
   const initial = await listCommentsWithCount(slug, { chapter, sort, page: 1, viewerId })
   if (!initial) notFound()
-  return <CommentList slug={slug} title={story.title} initial={initial} total={initial.commentCount} sort={sort} chapter={chapter} loggedIn={viewer !== null} now={new Date().toISOString()} />
+  return <CommentList slug={slug} title={story.title} initial={initial} total={initial.commentCount} sort={sort} chapter={chapter} viewerId={viewerId} now={new Date().toISOString()} />
 }

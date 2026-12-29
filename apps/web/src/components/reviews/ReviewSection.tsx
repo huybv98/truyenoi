@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { z } from 'zod'
+import { ReportUser } from '@/components/common/ReportButton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -96,7 +97,9 @@ export function ReviewSection({ story, reviews, reviewTotal = story.ratingCount,
         <p className="mt-2 text-body text-mu">Đọc ít nhất 1 chương để chấm điểm.</p>
       ) : null}
       <div>
-        {others.map((r) => <ReviewItem key={r.id} review={r} now={now} onReport={() => void report(r)} />)}
+        {others.map((r) => (
+          <ReviewItem key={r.id} review={r} now={now} onReport={() => void report(r)} more={<ReportUser user={r.user} signedIn={viewer !== null} className={reviewAction} />} />
+        ))}
       </div>
       {reviewTotal > SHOWN && (
         <Link href={`/truyen/${story.slug}/danh-gia`} className="inline-flex min-h-11 items-center gap-1 rounded-sm font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac">

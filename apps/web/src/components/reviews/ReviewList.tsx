@@ -2,19 +2,21 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { ReportUser } from '@/components/common/ReportButton'
 import { CommentSkeleton } from '@/components/common/Skeleton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
 import { apiFetch, ApiClientError } from '@truyenoi/api/client'
 import { paginated, reviewSchema } from '@truyenoi/api/schemas'
 import type { Paginated, Review } from '@truyenoi/api/types'
-import { ReviewItem, useReviewReport } from './ReviewItem'
+import { ReviewItem, reviewAction, useReviewReport } from './ReviewItem'
 
 const pageSchema = paginated(reviewSchema)
 
 // Read-only list: writing a review happens on the story's info tab.
-export function ReviewList({ slug, title, rating, total, initial, loggedIn, now }: {
-  slug: string; title: string; rating: number; total: number; initial: Paginated<Review>; loggedIn: boolean; now: string
+export function ReviewList({ slug, title, rating, total, initial, viewerId, now }: {
+  slug: string; title: string; rating: number; total: number; initial: Paginated<Review>; viewerId: string | null; now: string
 }) {
+  const loggedIn = viewerId !== null
   const router = useRouter()
   const pathname = usePathname()
   const toast = useToast()
@@ -53,7 +55,12 @@ export function ReviewList({ slug, title, rating, total, initial, loggedIn, now 
         <div className="text-body text-mu">{title}{rating > 0 ? ` · ★ ${rating.toFixed(1)}` : ''}</div>
       </div>
       {items.length === 0 && <p className="py-6 text-mu">Chưa có đánh giá nào.</p>}
-      {items.map((r) => <ReviewItem key={r.id} review={r} now={now} onReport={() => void report(r)} />)}
+      {items.map((r) => (
+        <ReviewItem
+          key={r.id} review={r} now={now} onReport={() => void report(r)}
+          more={r.user.id !== viewerId && <ReportUser user={r.user} signedIn={loggedIn} className={reviewAction} />}
+        />
+      ))}
       {loading && <><CommentSkeleton /><CommentSkeleton /></>}
       {more.hasMore && (
         <div className="flex justify-center py-4">

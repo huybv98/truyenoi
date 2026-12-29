@@ -23,6 +23,12 @@ it('trạng thái: bị gỡ có nút Khôi phục, gọi API rồi làm mới',
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/v1/admin/stories/s1/restore', expect.anything(), { method: 'POST' }))
   await waitFor(() => expect(refresh).toHaveBeenCalled())
 })
+it('truyện bị gỡ từ hàng đợi báo cáo ghi đúng lý do, vẫn khôi phục được', () => {
+  render(<AdminStoriesTable rows={[{ story: story({ moderation: 'rejected', moderationNote: 'x' }), takenDown: true, byReport: true }]} />)
+  const row = screen.getByTestId('admin-story')
+  expect(row).toHaveTextContent('Bị gỡ (vi phạm nội dung)')
+  expect(within(row).getByRole('button', { name: 'Khôi phục Kiếm Tâm' })).toBeInTheDocument()
+})
 it('xóa chỉ bật khi gõ đúng tên truyện', async () => {
   render(<AdminStoriesTable rows={[{ story: story(), takenDown: false }]} />)
   fireEvent.click(screen.getByRole('button', { name: 'Xóa Kiếm Tâm' }))

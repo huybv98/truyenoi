@@ -1,4 +1,4 @@
-import type { AdminCopyrightClaim, ClaimStatus, CopyrightClaim, CopyrightClaimInput, Me, Paginated } from '@truyenoi/api/types'
+import type { AdminCopyrightClaim, ClaimStatus, CopyrightClaim, CopyrightClaimInput, Me, Moderation, Paginated } from '@truyenoi/api/types'
 import { claimErrors, normalizeClaim } from '@truyenoi/api/copyright-claim'
 import { AppError } from '@/server/http'
 import { getRepo } from '@/server/repo'
@@ -6,8 +6,13 @@ import { requireAdmin } from './admin'
 import { deliverSoon } from './push'
 import { findStoryRow, invalid, notFound, nowIso, pageArgs, requireSession, toPaginated } from './shared'
 
-// The author area shows this as the rejection reason.
+// The author area shows these as the rejection reason: taken down over a copyright claim, or by an admin in the report queue.
 export const TAKEDOWN_NOTE = 'Gỡ do khiếu nại bản quyền'
+export const REPORT_TAKEDOWN_NOTE = 'Gỡ do vi phạm quy định nội dung'
+export const TAKEDOWN_NOTES = [TAKEDOWN_NOTE, REPORT_TAKEDOWN_NOTE]
+// Not a rejection its author can fix: only an admin restores the story.
+export const isTakenDown = (s: { moderation: Moderation; moderationNote: string | null }): boolean =>
+  s.moderation === 'rejected' && s.moderationNote !== null && TAKEDOWN_NOTES.includes(s.moderationNote)
 
 export async function submitClaim(slug: string, viewer: Me | null, input: CopyrightClaimInput): Promise<CopyrightClaim> {
   const me = requireSession(viewer)

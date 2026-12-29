@@ -161,7 +161,7 @@ describe('trang tất cả đánh giá', () => {
   it('xem thêm tải trang sau, nối thêm không trùng, hết thì ẩn nút', async () => {
     const fetchFn = vi.fn().mockResolvedValue(reply(200, { items: [rv('b', 'ub'), rv('c', 'uc', 5, 'Trang hai')], page: 2, pageSize: 20, total: 3, hasMore: false }))
     vi.stubGlobal('fetch', fetchFn)
-    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={3} initial={{ items: [rv('a', 'ua'), rv('b', 'ub')], page: 1, pageSize: 20, total: 3, hasMore: true }} loggedIn now={NOW} />)
+    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={3} initial={{ items: [rv('a', 'ua'), rv('b', 'ub')], page: 1, pageSize: 20, total: 3, hasMore: true }} viewerId="toi" now={NOW} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Đánh giá (3)')
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xem thêm đánh giá' })) })
     expect(fetchFn).toHaveBeenCalledWith('/api/v1/stories/x/reviews?page=2', expect.anything())
@@ -171,7 +171,7 @@ describe('trang tất cả đánh giá', () => {
   })
 
   it('mọi người đánh giá đều bị chặn: tiêu đề đếm 0, điểm sao của truyện vẫn hiện', () => {
-    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={0} initial={{ items: [], page: 1, pageSize: 20, total: 0, hasMore: false }} loggedIn now={NOW} />)
+    render(<ReviewList slug="x" title="Truyện thử" rating={4} total={0} initial={{ items: [], page: 1, pageSize: 20, total: 0, hasMore: false }} viewerId="toi" now={NOW} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Đánh giá (0)')
     expect(screen.getByText('Truyện thử · ★ 4.0')).toBeInTheDocument()
   })

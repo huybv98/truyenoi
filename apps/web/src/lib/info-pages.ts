@@ -54,7 +54,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Mọi câu hỏi về tài khoản, lỗi của site hay góp ý, bạn gửi email cho chúng tôi theo địa chỉ dưới đây. Hãy ghi rõ email tài khoản và đường dẫn trang gặp lỗi để chúng tôi hỗ trợ nhanh hơn.',
       ] },
       { heading: 'Những việc có kênh riêng', paras: [
-        'Lỗi trong một chương: dùng "Báo lỗi" trong trình đọc. Bình luận hoặc đánh giá vi phạm: bấm "Báo cáo" ngay dưới nội dung đó. Truyện vi phạm bản quyền: dùng nút "Báo vi phạm bản quyền" trên trang truyện. Các kênh này đi thẳng tới người xử lý nên nhanh hơn email.',
+        'Lỗi trong một chương: dùng "Báo lỗi" trong trình đọc. Bình luận hoặc đánh giá vi phạm: bấm "Báo cáo" ngay dưới nội dung đó, hoặc "Báo cáo người này" nếu người viết quấy rối, giả mạo hay spam. Truyện có nội dung vi phạm: dùng nút "Báo cáo truyện" trên trang truyện. Truyện vi phạm bản quyền: dùng nút "Báo vi phạm bản quyền" trên trang truyện. Các kênh này đi thẳng tới người xử lý nên nhanh hơn email.',
       ] },
     ],
   },
@@ -119,7 +119,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Tôn trọng tác giả và người đọc khác: không xúc phạm, quấy rối, tiết lộ thông tin cá nhân của người khác, quảng cáo hay spam. Bình luận trùng nguyên văn nội dung bạn vừa gửi trong 10 phút hoặc chứa quá 2 đường link bị từ chối tự động. Hạn chế tiết lộ nội dung truyện (spoil) ở bình luận chung.',
       ] },
       { heading: 'Báo cáo và xử lý', paras: [
-        'Bấm "Báo cáo" dưới bình luận hoặc đánh giá vi phạm. Quản trị viên và điều hành viên xem báo cáo, có thể ẩn nội dung và tạm khóa quyền bình luận, đánh giá của người vi phạm trong một thời gian; vi phạm nặng hoặc lặp lại có thể bị khóa tài khoản.',
+        'Bấm "Báo cáo" dưới bình luận hoặc đánh giá vi phạm, "Báo cáo người này" ở cùng chỗ đó để báo người viết, và "Báo cáo truyện" ở trang truyện để báo cả truyện. Người bị báo cáo không biết ai đã báo. Quản trị viên và điều hành viên xem báo cáo, có thể ẩn nội dung, gỡ truyện và tạm khóa quyền bình luận, đánh giá của người vi phạm trong một thời gian; vi phạm nặng hoặc lặp lại có thể bị khóa tài khoản.',
       ] },
     ],
   },
@@ -133,7 +133,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Tài khoản bị xóa ngay, mọi thiết bị bị đăng xuất và không khôi phục được. Tài khoản quản trị không tự xóa được: cần quản trị viên khác hạ vai trò trước.',
       ] },
       { heading: 'Dữ liệu bị xóa', paras: [
-        'Hồ sơ (tên, email, ảnh đại diện, mật khẩu, liên kết với Google), cài đặt, tiến độ đọc và nghe, truyện theo dõi, thông báo, danh sách chặn, đơn đăng ký tác giả và các báo cáo bạn đã gửi.',
+        'Hồ sơ (tên, email, ảnh đại diện, mật khẩu, liên kết với Google), cài đặt, tiến độ đọc và nghe, truyện theo dõi, thông báo, danh sách chặn, đơn đăng ký tác giả, các báo cáo bạn đã gửi và các báo cáo về bạn.',
         'Mọi bình luận của bạn, kèm các trả lời bên dưới, cùng lượt thích và đánh giá của bạn.',
         'Nếu bạn là tác giả: mọi truyện của bạn cùng các chương, bình luận, đánh giá và khiếu nại về truyện đó. Ảnh và audio đã tải lên được xóa khỏi kho lưu trữ trong lần dọn tự động hằng ngày.',
       ] },

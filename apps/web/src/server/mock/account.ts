@@ -45,6 +45,8 @@ export const accountMethods: Pick<Repo, 'deleteStory' | 'deleteAccount'> = {
     for (const id of followed) storyRow(id)!.followers = [...s.follows.values()].filter((set) => set.has(id)).length
 
     s.chapterReports = s.chapterReports.filter((r) => r.userId !== userId)
+    s.storyReports = s.storyReports.filter((r) => r.userId !== userId)
+    s.userReports = s.userReports.filter((r) => r.userId !== userId && r.reportedId !== userId)
     s.blocks = s.blocks.filter((b) => b.userId !== userId && b.blockedId !== userId)
     s.notices = s.notices.filter((n) => n.userId !== userId)
     const undecide = <T extends { decidedBy: string | null }>(row: T): T => (row.decidedBy === userId ? { ...row, decidedBy: null } : row)
@@ -69,6 +71,7 @@ export const accountMethods: Pick<Repo, 'deleteStory' | 'deleteAccount'> = {
     st().claims = st().claims.filter((c) => c.storyId !== id)
     st().storyTags.delete(id)
     st().chapterReports = st().chapterReports.filter((r) => !r.chapterId.startsWith(`${id}:`))
+    st().storyReports = st().storyReports.filter((r) => r.storyId !== id)
     for (const set of st().follows.values()) set.delete(id)
     for (const k of [...st().progress.keys()]) if (k.endsWith(`|${id}`)) st().progress.delete(k)
     for (const k of [...st().dailyViews.keys()]) if (splitDayKey(k).storyId === id) st().dailyViews.delete(k)

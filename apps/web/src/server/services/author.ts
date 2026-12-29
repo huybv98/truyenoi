@@ -6,7 +6,7 @@ import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
 import { deliverSoon } from './push'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
-import { TAKEDOWN_NOTE } from './claims'
+import { isTakenDown } from './claims'
 import { payerFor, verifyNewKeys } from './uploads'
 import { authorQuotas, isDbBlocked } from './usage'
 
@@ -112,8 +112,8 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
     // A null cover from the form means "unchanged", not "remove".
     coverKey: patch.coverKey ?? undefined,
     // The owner fixing a rejected story sends it back to the queue; an admin's own edit does not.
-    // A copyright takedown is not a fixable rejection: only an admin may restore it, so it keeps its state and note.
-    ...(s.moderation === 'rejected' && s.moderationNote !== TAKEDOWN_NOTE && requireSession(viewer).role !== 'admin' && { moderation: 'pending' as const, moderationNote: null }),
+    // A takedown is not a fixable rejection: only an admin may restore it, so it keeps its state and note.
+    ...(s.moderation === 'rejected' && !isTakenDown(s) && requireSession(viewer).role !== 'admin' && { moderation: 'pending' as const, moderationNote: null }),
   })
   if (patch.tags) await repo.setStoryTags(s.id, tagsOf(patch.tags))
   return toDetail((await repo.findStoryById(s.id))!)

@@ -1,6 +1,8 @@
 import { Book, Eye, Star } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { ReportStory } from '@/components/common/ReportButton'
+import { buttonVariants } from '@/components/ui/button'
 import { ReviewSection } from '@/components/reviews/ReviewSection'
 import type { Review, StoryDetail } from '@truyenoi/api/types'
 import { formatCount } from '@truyenoi/api/format'
@@ -53,7 +55,10 @@ export function InfoTab({ story, reviews, reviewTotal, now }: { story: StoryDeta
       )}
       <ReadMore text={story.description} />
       <ReviewSection story={story} reviews={reviews} reviewTotal={reviewTotal} now={now} />
-      <div className="mt-4 border-t border-line pt-2"><CopyrightClaimDialog slug={story.slug} signedIn={story.viewer !== null} /></div>
+      <div className="mt-4 flex flex-wrap gap-x-5 border-t border-line pt-2">
+        {!story.viewer?.isOwner && <ReportStory slug={story.slug} signedIn={story.viewer !== null} className={buttonVariants({ variant: 'link', size: 'sm', className: 'px-0 text-mu' })} />}
+        <CopyrightClaimDialog slug={story.slug} signedIn={story.viewer !== null} />
+      </div>
     </div>
   )
 }

@@ -310,7 +310,7 @@ it('bảng truyện quản trị và khôi phục truyện bị gỡ giống nha
     await r.updateStory('hai-tac-id', { moderation: 'rejected', moderationNote: 'Khác', editorPick: true })
   }
   for (const o of [{ page: 1, pageSize: 30 }, { page: 3, pageSize: 30 }, { nq: 'kiem', page: 1, pageSize: 30 }, { moderation: 'rejected' as const, page: 1, pageSize: 30 },
-    { moderation: 'rejected' as const, note: NOTE, page: 1, pageSize: 30 }, { adult: true, page: 1, pageSize: 30 }, { adult: false, nq: 'a', page: 2, pageSize: 7 }]) {
+    { moderation: 'rejected' as const, notes: [NOTE, 'x'], page: 1, pageSize: 30 }, { adult: true, page: 1, pageSize: 30 }, { adult: false, nq: 'a', page: 2, pageSize: 7 }]) {
     expect(await ids(pgRepo, o)).toEqual(await ids(mockRepo, o))
   }
   const notice = { userId: 'u1', text: 'Khôi phục thử', href: '/truyen/kiem-tam-van-dao', now: '2026-12-19T00:00:00.000Z' }
@@ -394,6 +394,44 @@ it('báo lỗi chương: hàng đợi, danh sách của tác giả, thông báo 
   expect(pg[1]).toHaveLength(1)
   expect(pg[3]).toEqual([true, false, false])
 })
+it('báo cáo truyện và người dùng: hàng đợi, số việc chờ, gỡ truyện, khóa và bỏ qua giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    const at = (m: number) => `2026-12-13T0${m}:00:00.000Z`
+    const story = (storyId: string, userId: string, m: number, note: string | null = null) => r.insertStoryReport({ storyId, userId, reason: m % 2 ? 'sexual' : 'spam', note, createdAt: at(m) })
+    const person = (reportedId: string, userId: string, m: number, note: string | null = null) => r.insertUserReport({ reportedId, userId, reason: m % 2 ? 'harass' : 'other', note, createdAt: at(m) })
+    const pending = (await r.adminCounts()).pending
+    // Four people on one story: the queue shows the newest three reasons. The first one reports twice.
+    for (const [i, u] of ['u-kiem-khach', 'u-lam-nhi', 'u-mai-chi', 'u-hoang-long'].entries()) await story('kiem-tam-id', u, i + 1, i ? null : 'Chương 3')
+    await story('kiem-tam-id', 'u-kiem-khach', 8, 'lần hai')
+    await story('mua-ha-id', 'u-kiem-khach', 1)
+    await story('hai-tac-id', 'u-kiem-khach', 1)
+    await person('u-hoang-long', 'u-kiem-khach', 1, 'Chửi: nhiều lần')
+    await person('u-hoang-long', 'u-lam-nhi', 1)
+    await person('u-kiem-khach', 'u-hoang-long', 2)
+    const p = { page: 1, pageSize: 50 }
+    const before = [await r.queryReports(p), await r.queryReports({ ...p, kinds: ['story'] }), await r.queryReports({ page: 2, pageSize: 1, kinds: ['user'] }), await r.queryReports({ ...p, kinds: ['comment', 'review'] })]
+    const added = (await r.adminCounts()).pending - pending
+    const notice = { userId: 'u1', text: 'Truyện bị gỡ', href: '/tac-gia', now: at(9) }
+    await r.updateStory('hai-tac-id', { moderation: 'rejected', moderationNote: 'Khác' })
+    const done = [
+      await r.hideReported('story', 'kiem-tam-id', at(9)), await r.takeDownReported('kiem-tam-id', { note: 'Gỡ', notice }), await r.takeDownReported('kiem-tam-id', { note: 'Gỡ', notice }),
+      await r.takeDownReported('hai-tac-id', { note: 'Gỡ', notice }), await r.dismissReports('story', 'mua-ha-id'), await r.dismissReports('story', 'mua-ha-id'),
+      await r.hideReported('user', 'u-hoang-long', at(9)), await r.hideReported('user', 'u-hoang-long', at(9)), await r.dismissReports('user', 'u-kiem-khach'), await r.dismissReports('user', 'u-kiem-khach'),
+    ]
+    const state = async (id: string) => { const s = (await r.findStoryById(id))!; return [s.moderation, s.moderationNote] }
+    return {
+      before, added, done, stories: [await state('kiem-tam-id'), await state('hai-tac-id'), await state('mua-ha-id')], mutes: [await r.findMutedUntil('u-hoang-long'), await r.findMutedUntil('u-kiem-khach')],
+      notices: (await r.listNotificationPage('u1', p)).rows.filter((n) => n.text === 'Truyện bị gỡ').length, after: await r.queryReports({ ...p, kinds: ['story', 'user'] }),
+    }
+  }
+  const pg = await run(pgRepo)
+  expect(pg).toEqual(await run(mockRepo))
+  expect(pg.added).toBe(5)
+  expect(pg.done).toEqual([false, true, false, true, true, false, true, false, true, false])
+  expect(pg.notices).toBe(1)
+  expect(pg.after).toEqual({ rows: [], total: 0 })
+  expect(pg.before[1].rows[0]).toMatchObject({ id: 'kiem-tam-id', reportCount: 4, reasons: ['spam', 'sexual', 'spam'] })
+})
 it('chống spam: bình luận và nhận xét gần đây của một người giống nhau', async () => {
   const run = async (r: typeof pgRepo) => {
     const now = Date.now()
@@ -422,6 +460,8 @@ it('xóa tài khoản: truyện, số đếm, bình luận, đánh giá, đơn, 
     for (const id of ['u1', 'u-mai-chi']) await r.setLike(other, id, true)
     await r.saveReview({ storyId: 'mua-ha-id', user: user('u1'), stars: 1, body: '', now })
     await r.insertReport({ commentId: other, userId: 'u1', reason: 'x', createdAt: now })
+    for (const storyId of ['mua-ha-id', 'kiem-tam-id']) for (const userId of ['u1', 'u-khac']) await r.insertStoryReport({ storyId, userId, reason: 'spam', note: null, createdAt: now })
+    for (const [reportedId, userId] of [['u1', 'u-khac'], ['u-khac', 'u1'], ['u-khac', 'u-mai-chi']]) await r.insertUserReport({ reportedId, userId, reason: 'spam', note: null, createdAt: now })
     await r.setBlocked('u-mai-chi', 'u1', true, now)
     await r.setFollowing('u-khac', 'mua-ha-id', true)
     const a = await r.insertApplication({ userId: 'u-khac', penName: 'x', intro: 'x', sampleUrl: null, now })

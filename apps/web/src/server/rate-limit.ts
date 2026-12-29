@@ -15,6 +15,9 @@ export async function rateLimit(key: string, limit: number, windowSec: number, m
   }
 }
 
+// One budget covers a comment, a review, a story and a person; chapter errors have their own (services/chapter-reports).
+export const limitReports = (userId: string): Promise<void> => rateLimit(`report:${userId}`, 10, 3600)
+
 // Vercel sets x-forwarded-for itself (a client value is not passed through as the first entry); x-real-ip covers other proxies.
 export function clientIp(h: Headers): string {
   return h.get('x-forwarded-for')?.split(',')[0].trim() || h.get('x-real-ip')?.trim() || 'unknown'

@@ -449,6 +449,7 @@ export const mockRepo: Repo = {
     const pending = stories.filter((s) => s.moderation === 'pending').length + st().applications.filter((a) => a.status === 'pending').length
       + new Set(st().reports.map((r) => r.commentId)).size + new Set(st().reviewReports.map((r) => r.reviewId)).size
       + new Set(st().chapterReports.map((r) => r.chapterId)).size
+      + new Set(st().storyReports.map((r) => r.storyId)).size + new Set(st().userReports.map((r) => r.reportedId)).size
       + st().claims.filter((c) => c.status === 'open').length
     return { users: st().users.length, stories: stories.length, chapters, authors: new Set(stories.map((s) => s.author.id)).size, pending }
   },

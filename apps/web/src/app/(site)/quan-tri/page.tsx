@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ActionQueue } from '@/components/admin/ActionQueue'
+import { ActionQueue, type ActionRow } from '@/components/admin/ActionQueue'
 import { AdminNav } from '@/components/admin/AdminNav'
 import { AdultToggle } from '@/components/admin/AdultToggle'
 import { DuplicatesTable } from '@/components/admin/DuplicatesTable'
@@ -8,13 +8,13 @@ import { StorageUsage } from '@/components/admin/StorageUsage'
 import { UsersTable } from '@/components/admin/UsersTable'
 import { QueuePager } from '@/components/admin/QueuePager'
 import { SearchForm } from '@/components/admin/SearchForm'
-import type { Paginated } from '@truyenoi/api/types'
+import type { AdminReport, Paginated } from '@truyenoi/api/types'
 import { formatCount } from '@truyenoi/api/format'
 import { pageParam } from '@/lib/params'
 import { getAdminOverview, listDuplicates, listModerationStories, listUsers } from '@/server/services/admin'
 import { listAuthorApplications } from '@/server/services/applications'
 import { listClaims } from '@/server/services/claims'
-import { listReports } from '@/server/services/reports'
+import { listReports, MUTE_DAYS } from '@/server/services/reports'
 import { requireViewer } from '@/server/session'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -34,6 +34,43 @@ async function paged<T>(load: (o: { page: number; pageSize: number }) => Promise
   return first.page > last ? load({ page: last, pageSize }) : first
 }
 
+// What the report queue shows of one kind: its name, what a dialog calls the item, where its story link goes, and its own actions.
+function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: string } & Pick<ActionRow, 'name' | 'quickLabel' | 'confirm' | 'noConfirm'> {
+  switch (r.kind) {
+    case 'comment': return { label: 'Bình luận', name: `bình luận của ${r.user.name}`, path: '/binh-luan' }
+    case 'review': return { label: 'Đánh giá', name: `đánh giá của ${r.user.name}`, path: '/danh-gia' }
+    // A reported chapter is the author's to fix: the queue only closes its reports.
+    case 'chapter': return { label: 'Chương', name: r.body, path: `/chuong/${r.chapterN}`, quickLabel: 'Đã sửa', noConfirm: true }
+    // Taking a story down is admin-only, as for a copyright claim; a mod opens the story and may close the reports.
+    case 'story': return {
+      label: 'Truyện', name: r.body, noConfirm: !isAdmin,
+      confirm: { action: 'hide', label: 'Gỡ truyện', description: 'Truyện biến mất khỏi site như truyện bị từ chối và tác giả nhận thông báo. Khôi phục được ở Quản lý truyện.' },
+    }
+    case 'user': return {
+      label: 'Người dùng', name: r.body,
+      confirm: { action: 'hide', label: 'Khóa bình luận', description: `Người này không bình luận và đánh giá được trong ${MUTE_DAYS} ngày. Các báo cáo về người này được đóng.` },
+    }
+  }
+}
+
+function reportRow(r: AdminReport, isAdmin: boolean): ActionRow {
+  const { label, path = '', ...row } = reportKind(r, isAdmin)
+  return {
+    id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, ...row,
+    cells: [
+      label,
+      <div key="b" className="max-w-96 min-w-64 whitespace-pre-line">
+        {r.stars !== null && <div className="font-semibold">{r.stars} sao</div>}
+        {r.body || <span className="text-mu">Chỉ chấm sao</span>}
+        <div className="mt-1 text-xs text-mu">Lý do: {r.reasons.join(' · ')}</div>
+      </div>,
+      r.user.name,
+      r.story ? <Link key="s" href={`/truyen/${r.story.slug}${path}`} className={LINK}>{r.story.title}</Link> : <span key="s" className="text-mu">Không có</span>,
+      r.reportCount, day(r.lastReportedAt),
+    ],
+  }
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   // Mods get the report queue, pending stories and the users table (to lift mutes); the rest is admin-only.
   const viewer = await requireViewer('/quan-tri', 'mod')
@@ -45,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const [overview, users, duplicates, stories, applications, reports, claims] = await Promise.all([
     isAdmin ? getAdminOverview() : null, paged((o) => listUsers({ ...o, ...(params.q && { q: params.q }) }), params.trang, USERS_SIZE), isAdmin ? listDuplicates() : null,
     paged(listModerationStories, params.duyet, QUEUE_SIZE), isAdmin ? paged(listAuthorApplications, params.don, QUEUE_SIZE) : null,
-    paged((o) => listReports({ ...o, kinds: ['comment', 'review', 'chapter'] }), params.baocao, QUEUE_SIZE), isAdmin ? paged(listClaims, params.khieunai, QUEUE_SIZE) : null,
+    paged((o) => listReports({ ...o, kinds: ['comment', 'review', 'chapter', 'story', 'user'] }), params.baocao, QUEUE_SIZE), isAdmin ? paged(listClaims, params.khieunai, QUEUE_SIZE) : null,
   ])
   const pager = (p: Paginated<unknown>, param: string, label: string) => <QueuePager label={label} param={param} page={p.page} total={p.total} pageSize={p.pageSize} params={params} />
   const page = users.page
@@ -98,34 +135,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       />}
       <ActionQueue
         title="Báo cáo" empty="Không có báo cáo nào cần xử lý." base="/api/v1/admin/reports" testId="report-row"
-        columns={['Loại', 'Nội dung', 'Người viết', 'Truyện', 'Lượt báo cáo', 'Báo cáo gần nhất']}
+        columns={['Loại', 'Nội dung', 'Người bị báo', 'Truyện', 'Lượt báo cáo', 'Báo cáo gần nhất']}
         quick={{ action: 'dismiss', label: 'Bỏ qua' }}
         confirm={{ action: 'hide', label: 'Ẩn', description: 'Nội dung bị xóa hẳn, không khôi phục được; bình luận gốc mất cả các trả lời.', mute: true }}
         pager={pager(reports, 'baocao', 'Phân trang báo cáo')}
-        rows={reports.items.map((r) => r.kind === 'chapter' ? {
-          // A reported chapter is the author's to fix: the queue only closes its reports.
-          id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, name: r.body, quickLabel: 'Đã sửa', noConfirm: true,
-          cells: [
-            'Chương',
-            <div key="b" className="max-w-96 min-w-64 whitespace-pre-line">{r.body}<div className="mt-1 text-xs text-mu">Lý do: {r.reasons.join(' · ')}</div></div>,
-            r.user.name,
-            <Link key="s" href={`/truyen/${r.story.slug}/chuong/${r.chapterN}`} className={LINK}>{r.story.title}</Link>,
-            r.reportCount, day(r.lastReportedAt),
-          ],
-        } : {
-          id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, name: `${r.kind === 'comment' ? 'bình luận' : 'đánh giá'} của ${r.user.name}`,
-          cells: [
-            r.kind === 'comment' ? 'Bình luận' : 'Đánh giá',
-            <div key="b" className="max-w-96 min-w-64 whitespace-pre-line">
-              {r.stars !== null && <div className="font-semibold">{r.stars} sao</div>}
-              {r.body || <span className="text-mu">Chỉ chấm sao</span>}
-              <div className="mt-1 text-xs text-mu">Lý do: {r.reasons.join(' · ')}</div>
-            </div>,
-            r.user.name,
-            <Link key="s" href={`/truyen/${r.story.slug}/${r.kind === 'comment' ? 'binh-luan' : 'danh-gia'}`} className={LINK}>{r.story.title}</Link>,
-            r.reportCount, day(r.lastReportedAt),
-          ],
-        })}
+        rows={reports.items.map((r) => reportRow(r, isAdmin))}
       />
       {claims && <ActionQueue
         title="Khiếu nại bản quyền" empty="Không có khiếu nại nào đang mở." base="/api/v1/admin/copyright-claims" testId="claim-row"

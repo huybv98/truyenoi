@@ -19,5 +19,5 @@ export default async function ReviewsPage({ params }: { params: Promise<{ slug: 
   const viewer = await getViewer()
   const [story, initial] = await Promise.all([getStory(slug, null), listReviews(slug, { viewerId: viewer?.id ?? null })])
   if (!story || !initial) notFound()
-  return <ReviewList slug={slug} title={story.title} rating={story.rating} total={initial.total} initial={initial} loggedIn={viewer !== null} now={new Date().toISOString()} />
+  return <ReviewList slug={slug} title={story.title} rating={story.rating} total={initial.total} initial={initial} viewerId={viewer?.id ?? null} now={new Date().toISOString()} />
 }

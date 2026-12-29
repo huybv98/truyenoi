@@ -4,6 +4,7 @@ import { Heart } from '@phosphor-icons/react/dist/ssr'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReportUser } from '@/components/common/ReportButton'
 import { Segmented } from '@/components/common/Segmented'
 import { CommentSkeleton } from '@/components/common/Skeleton'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
@@ -25,9 +26,10 @@ const patch = (list: Comment[], id: string, fn: (c: Comment) => Comment): Commen
 
 const act = 'inline-flex min-h-11 items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11'
 
-export function CommentList({ slug, title, initial, total, sort, loggedIn, now, chapter }: {
-  slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; loggedIn: boolean; now: string; chapter?: number
+export function CommentList({ slug, title, initial, total, sort, viewerId, now, chapter }: {
+  slug: string; title: string; initial: Paginated<Comment>; total: number; sort: Sort; viewerId: string | null; now: string; chapter?: number
 }) {
+  const loggedIn = viewerId !== null
   const router = useRouter()
   const toast = useToast()
   const pathname = usePathname()
@@ -142,12 +144,13 @@ export function CommentList({ slug, title, initial, total, sort, loggedIn, now, 
           {c.chapterN !== null && <span className="ml-1.5 inline-block rounded-sm bg-acs px-1.5 py-px align-middle text-2xs font-semibold whitespace-nowrap text-ac">Chương {c.chapterN}</span>}
         </div>
         <div className="mt-0.5 leading-normal break-words whitespace-pre-wrap">{c.body}</div>
-        <div className="mt-1 flex gap-3 text-xs text-mu">
+        <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-mu">
           <button type="button" aria-pressed={c.likedByViewer} aria-label={`Thích (${c.likes})`} onClick={() => void like(c)} className={cn(act, c.likedByViewer && 'text-ac')}>
             <Heart size={13} weight={c.likedByViewer ? 'fill' : 'regular'} aria-hidden /> {c.likes}
           </button>
           <button type="button" onClick={() => reply(c)} className={act}>Trả lời</button>
           <button type="button" onClick={() => void report(c)} className={act}>Báo cáo</button>
+          {c.user.id !== viewerId && <ReportUser user={c.user} signedIn={loggedIn} className={act} />}
         </div>
       </div>
     </div>

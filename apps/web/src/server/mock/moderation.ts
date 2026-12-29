@@ -3,7 +3,7 @@ import type { ClaimRow, Repo } from '@/server/repo'
 import { chapterReportItems, dropChapterReports } from './chapter-reports'
 import { cp, must, pageOf, pushNotice, recount, st, storyRow } from './state'
 
-interface Report { userId: string; reason: string; createdAt: string }
+interface Report { userId: string; reason: string; note?: string | null; createdAt: string }
 
 // < on strings is code-unit order, the Postgres repo's collate "C".
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -14,12 +14,13 @@ function byItem<R extends Report>(list: R[], key: (r: R) => string): Map<string,
   return out
 }
 
-function toReport(kind: ReportKind, item: { id: string; body: string; user: { id: string; name: string }; storyId: string }, stars: number | null, reports: Report[]): AdminReport {
-  const s = must(storyRow(item.storyId), `story ${item.storyId}`)
+// storyId null: a reported person, who belongs to no story.
+function toReport(kind: ReportKind, item: { id: string; body: string; user: { id: string; name: string }; storyId: string | null }, stars: number | null, reports: Report[]): AdminReport {
+  const s = item.storyId === null ? null : must(storyRow(item.storyId), `story ${item.storyId}`)
   const newest = [...reports].sort((a, b) => cmp(b.createdAt, a.createdAt) || cmp(a.userId, b.userId))
   return {
-    kind, id: item.id, body: item.body, stars, user: { id: item.user.id, name: item.user.name }, story: { slug: s.slug, title: s.title },
-    reportCount: reports.length, lastReportedAt: newest[0].createdAt, reasons: newest.slice(0, 3).map((r) => r.reason),
+    kind, id: item.id, body: item.body, stars, user: { id: item.user.id, name: item.user.name }, story: s && { slug: s.slug, title: s.title },
+    reportCount: reports.length, lastReportedAt: newest[0].createdAt, reasons: newest.slice(0, 3).map((r) => (r.note ? `${r.reason}: ${r.note}` : r.reason)),
   }
 }
 
@@ -34,13 +35,34 @@ function reported(): AdminReport[] {
     if (r) out.push(toReport('review', r, r.stars, list))
   }
   out.push(...chapterReportItems())
+  for (const [id, list] of byItem(st().storyReports, (r) => r.storyId)) {
+    const s = storyRow(id)
+    if (s) out.push(toReport('story', { id, body: s.title, user: s.author, storyId: id }, null, list))
+  }
+  for (const [id, list] of byItem(st().userReports, (r) => r.reportedId)) {
+    const u = st().users.find((x) => x.id === id)
+    if (u) out.push(toReport('user', { id, body: u.name, user: u, storyId: null }, null, list))
+  }
   return out.sort((a, b) => b.reportCount - a.reportCount || cmp(b.lastReportedAt, a.lastReportedAt) || cmp(a.kind, b.kind) || cmp(a.id, b.id))
+}
+
+const dropStoryReports = (id: string): boolean => {
+  const before = st().storyReports.length
+  st().storyReports = st().storyReports.filter((r) => r.storyId !== id)
+  return st().storyReports.length < before
+}
+const dropUserReports = (id: string): boolean => {
+  const before = st().userReports.length
+  st().userReports = st().userReports.filter((r) => r.reportedId !== id)
+  return st().userReports.length < before
 }
 
 // Same steps as the Postgres repo's hideReported; returns the writer, or null when nothing was hidden.
 function hide(kind: ReportKind, id: string): string | null {
   // A chapter is never deleted from the report queue; its author fixes it (the service refuses before this).
-  if (kind === 'chapter') return null
+  // A story is taken down by takeDownReported.
+  if (kind === 'chapter' || kind === 'story') return null
+  if (kind === 'user') return dropUserReports(id) ? id : null
   if (kind === 'comment') {
     const c = st().comments.find((x) => x.id === id)
     if (!c || !st().reports.some((r) => r.commentId === id)) return null
@@ -60,7 +82,7 @@ function hide(kind: ReportKind, id: string): string | null {
   return r.user.id
 }
 
-export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'findMutedUntil' | 'insertClaim' | 'findClaim' | 'queryClaims' | 'decideClaim'> = {
+export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'dismissReports' | 'insertStoryReport' | 'insertUserReport' | 'takeDownReported' | 'findMutedUntil' | 'insertClaim' | 'findClaim' | 'queryClaims' | 'decideClaim'> = {
   async queryReports(p) { return pageOf(reported().filter((r) => !p.kinds || p.kinds.includes(r.kind)), p) },
   async hideReported(kind, id, muteUntil) {
     const writer = hide(kind, id)
@@ -71,10 +93,26 @@ export const moderationMethods: Pick<Repo, 'queryReports' | 'hideReported' | 'di
   },
   async dismissReports(kind, id) {
     if (kind === 'chapter') return dropChapterReports(id)
+    if (kind === 'story') return dropStoryReports(id)
+    if (kind === 'user') return dropUserReports(id)
     const before = st().reports.length + st().reviewReports.length
     if (kind === 'comment') st().reports = st().reports.filter((r) => r.commentId !== id)
     else st().reviewReports = st().reviewReports.filter((r) => r.reviewId !== id)
     return st().reports.length + st().reviewReports.length < before
+  },
+  async insertStoryReport(row) {
+    if (!st().storyReports.some((r) => r.storyId === row.storyId && r.userId === row.userId)) st().storyReports.push(cp(row))
+  },
+  async insertUserReport(row) {
+    if (!st().userReports.some((r) => r.reportedId === row.reportedId && r.userId === row.userId)) st().userReports.push(cp(row))
+  },
+  async takeDownReported(storyId, d) {
+    if (!dropStoryReports(storyId)) return false
+    const s = must(storyRow(storyId), `story ${storyId}`)
+    if (s.moderation === 'rejected') return true
+    Object.assign(s, { moderation: 'rejected', moderationNote: d.note })
+    if (d.notice) pushNotice(d.notice)
+    return true
   },
   async findMutedUntil(userId) { return st().mutes.get(userId) ?? null },
 

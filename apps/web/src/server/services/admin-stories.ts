@@ -3,13 +3,13 @@ import { norm } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo, type StoryRow } from '@/server/repo'
 import { requireAdmin, toAdminStory } from './admin'
-import { TAKEDOWN_NOTE } from './claims'
+import { isTakenDown, TAKEDOWN_NOTES } from './claims'
 import { BANNER_RATIO, BANNER_RATIO_SLACK } from '@/lib/upload'
 import { deliverSoon } from './push'
 import { invalid, notFound, nowIso, pageArgs, toPaginated } from './shared'
 import { payerFor, verifyNewKeys } from './uploads'
 
-// 'taken-down' is a rejection with the copyright note: only those can be restored here.
+// 'taken-down' is a rejection with one of the takedown notes: only those can be restored here.
 export type AdminStoryStatus = Moderation | 'taken-down'
 export const ADMIN_STORIES_PAGE = 30
 
@@ -19,7 +19,7 @@ export async function listAdminStories(opts: { q?: string; status?: AdminStorySt
   const nq = opts.q ? norm(opts.q) : ''
   const { rows, total } = await getRepo().queryAdminStories({
     ...(nq && { nq }), adult: opts.adult, ...p,
-    ...(opts.status === 'taken-down' ? { moderation: 'rejected', note: TAKEDOWN_NOTE } : opts.status && { moderation: opts.status }),
+    ...(opts.status === 'taken-down' ? { moderation: 'rejected', notes: TAKEDOWN_NOTES } : opts.status && { moderation: opts.status }),
   })
   return toPaginated(rows.map(toAdminStory), total, p)
 }
@@ -50,11 +50,11 @@ export async function setStoryFlags(id: string, patch: { editorPick?: boolean; b
   return toAdminStory(await findOr404(id))
 }
 
-// Undoes a copyright takedown (the claim turned out wrong). Claims already decided keep their history.
+// Undoes a takedown (the claim or the reports turned out wrong). Claims already decided keep their history.
 export async function restoreTakenDown(id: string, viewer: Me | null): Promise<void> {
   requireAdmin(viewer)
   const s = await findOr404(id)
   const notice = s.ownerId ? { userId: s.ownerId, text: `Truyện ${s.title} đã được khôi phục và hiện công khai trở lại.`, href: `/truyen/${s.slug}`, now: nowIso() } : null
-  if (!(await getRepo().restoreStory(s.id, { note: TAKEDOWN_NOTE, notice }))) throw new AppError('CONFLICT', 409, 'Truyện không ở trạng thái bị gỡ')
+  if (!isTakenDown(s) || !(await getRepo().restoreStory(s.id, { note: s.moderationNote!, notice }))) throw new AppError('CONFLICT', 409, 'Truyện không ở trạng thái bị gỡ')
   deliverSoon()
 }

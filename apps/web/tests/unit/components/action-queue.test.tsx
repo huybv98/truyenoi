@@ -70,6 +70,25 @@ it('hộp không có ô khóa thì POST không body; lỗi máy chủ hiện tro
   expect(apiFetch.mock.calls[0]).toEqual(['/api/v1/admin/copyright-claims/k1/remove', expect.anything(), { method: 'POST' }])
   expect(screen.getAllByTestId('claim-row')).toHaveLength(1)
 })
+it('dòng có việc riêng: nhãn, lời hỏi và ô khóa theo dòng, không theo bảng', async () => {
+  render(reports([
+    { id: 'story/s1', path: 'story/s1', name: 'Mùa Hạ', cells: ['Truyện', 'Mùa Hạ'], confirm: { action: 'hide', label: 'Gỡ truyện', description: 'Truyện biến mất.' } },
+    ...rows,
+  ]))
+  const [story, comment] = screen.getAllByTestId('report-row')
+  expect(within(comment).getByRole('button', { name: 'Ẩn' })).toBeInTheDocument()
+  expect(within(story).queryByRole('button', { name: 'Ẩn' })).toBeNull()
+  fireEvent.click(within(story).getByRole('button', { name: 'Gỡ truyện' }))
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toHaveTextContent('Gỡ truyện “Mùa Hạ”?')
+  expect(dialog).toHaveTextContent('Truyện biến mất.')
+  expect(within(dialog).queryByRole('checkbox')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Gỡ truyện' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/reports/story/s1/hide')
+  // The table's own action sends JSON to this endpoint, so it refuses a POST without a body.
+  expect(apiFetch.mock.calls[0][2]).toEqual({ method: 'POST', body: JSON.stringify({ mute: false }) })
+})
 it('dòng báo lỗi chương: nút "Đã sửa" chạy dismiss, không có nút Ẩn', async () => {
   render(reports([{ id: 'chapter/k:3', path: 'chapter/k%3A3', name: 'Chương 3: A', cells: ['Chương', 'Chương 3: A'], quickLabel: 'Đã sửa', noConfirm: true }]))
   const row = screen.getByTestId('report-row')

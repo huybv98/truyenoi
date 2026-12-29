@@ -61,6 +61,63 @@ test.describe('xử lý báo cáo', () => {
   })
 })
 
+// Seeded stories and people of their own for each project: mock state is shared, every mock role is one account, and a story made
+// here would be that account's own, which it may not report.
+test.describe('báo cáo truyện và người dùng', () => {
+  const target = (info: TestInfo) => (info.project.name.startsWith('app')
+    ? { slug: 'co-gai-doc-sao', person: 'Lam Nhi' } : { slug: 'robot-va-meo', person: 'Hoàng Long' })
+
+  test('độc giả báo cáo truyện; admin gỡ truyện rồi khôi phục', async ({ page, context, baseURL }, info) => {
+    const { slug } = target(info)
+    await page.goto(`/truyen/${slug}`)
+    const { id } = await (await page.request.get(`/api/v1/stories/${slug}`)).json() as { id: string }
+    const title = await page.getByRole('heading', { level: 1 }).innerText()
+    await page.getByRole('button', { name: 'Báo cáo truyện' }).click()
+    const form = page.getByRole('dialog', { name: 'Báo cáo truyện' })
+    await form.getByLabel('Bạo lực, thù ghét').check()
+    await form.getByLabel(/Ghi chú/).fill('E2E chương 2')
+    await form.getByRole('button', { name: 'Gửi báo cáo' }).click()
+    await expect(form.getByRole('status')).toContainText('Đã gửi báo cáo')
+
+    await asRole(context, baseURL!, 'admin')
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('report-row').filter({ hasText: 'E2E chương 2' }).filter({ hasText: title })
+    await expect(row).toContainText('Lý do: Bạo lực, thù ghét: E2E chương 2')
+    try {
+      await row.getByRole('button', { name: 'Gỡ truyện' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Gỡ truyện' }).click()
+      await expect(row).toHaveCount(0)
+      await page.goto(`/quan-tri/truyen?duyet=go&q=${encodeURIComponent(title)}`)
+      const gone = page.getByTestId('admin-story').filter({ hasText: title })
+      await expect(gone).toContainText('Bị gỡ (vi phạm nội dung)')
+      await gone.getByRole('button', { name: `Khôi phục ${title}` }).click()
+      await expect(gone).toHaveCount(0)
+    } finally {
+      await page.request.post(`/api/v1/admin/stories/${id}/restore`)
+    }
+    expect((await page.request.get(`/api/v1/stories/${slug}`)).status()).toBe(200)
+  })
+
+  test('độc giả báo cáo người viết bình luận; mod bỏ qua', async ({ page, context, baseURL }, info) => {
+    const { person } = target(info)
+    await page.goto(`/truyen/${SLUG}/binh-luan`)
+    await page.getByTestId('comment').filter({ has: page.getByText(person, { exact: true }) }).first().getByRole('button', { name: 'Báo cáo người này' }).click()
+    const form = page.getByRole('dialog', { name: `Báo cáo ${person}` })
+    await form.getByRole('button', { name: 'Gửi báo cáo' }).click()
+    await expect(form.getByRole('alert')).toHaveText('Chọn một lý do')
+    await form.getByLabel('Giả mạo người khác').check()
+    await form.getByRole('button', { name: 'Gửi báo cáo' }).click()
+    await expect(form.getByRole('status')).toContainText('Đã gửi báo cáo')
+
+    await asRole(context, baseURL!, 'mod')
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('report-row').filter({ hasText: 'Giả mạo người khác' }).filter({ hasText: person })
+    await expect(row.getByRole('button', { name: 'Khóa bình luận' })).toBeVisible()
+    await row.getByRole('button', { name: 'Bỏ qua' }).click()
+    await expect(row).toHaveCount(0)
+  })
+})
+
 // A story made here has no chapters, so even approved it is in no list (explore.spec counts 72); afterEach deletes it.
 const storyBody = (title: string) => ({ title, type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'Truyện thử khiếu nại.', coverKey: null })
 const CLAIM = { name: 'E2E Chủ Quyền', email: 'chuquyen@example.com', description: 'Tôi là tác giả gốc của truyện này.' }

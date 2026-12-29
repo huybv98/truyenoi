@@ -59,10 +59,10 @@ it('ẩn một trả lời chỉ xóa trả lời đó', async () => {
 
 it('ẩn review: số sao và lượt chấm tính lại', async () => {
   const r = await seededReview()
-  const before = (await getStory(r.story.slug, null))!
+  const before = (await getStory(r.story!.slug, null))!
   await hideReported('review', r.id, false, ADMIN)
-  const after = (await getStory(r.story.slug, null))!
-  const left = (await listReviews(r.story.slug, { pageSize: 50 }))!.items
+  const after = (await getStory(r.story!.slug, null))!
+  const left = (await listReviews(r.story!.slug, { pageSize: 50 }))!.items
   expect(left.some((x) => x.id === r.id)).toBe(false)
   expect(after.ratingCount).toBe(before.ratingCount - 1)
   expect(after.rating).toBe(left.length ? left.reduce((n, x) => n + x.stars, 0) / left.length : 0)

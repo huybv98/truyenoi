@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from './reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, CommentPage, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StorySummary } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, CommentPage, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StoryReportInput, StorySummary, UserReportInput } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
 const storyStatus = z.enum(['ongoing', 'completed'])
 const role = z.enum(['reader', 'author', 'mod', 'admin'])
 export const moderationSchema = z.enum(['pending', 'approved', 'rejected'])
-export const reportKindSchema = z.enum(['comment', 'review', 'chapter'])
+export const reportKindSchema = z.enum(['comment', 'review', 'chapter', 'story', 'user'])
 export const chapterReportReasonSchema = z.enum(['typo', 'missing', 'order', 'media', 'other'])
 export const claimStatusSchema = z.enum(['open', 'removed', 'dismissed'])
 export const copyrightClaimSchema: z.ZodType<CopyrightClaim> = z.object({ id: z.string(), status: claimStatusSchema, createdAt: z.string() })
@@ -224,3 +224,11 @@ export const authorChapterReportSchema = z.object({
   chapterId: z.string(), n: z.number(), title: z.string(), reportCount: z.number(), lastReportedAt: z.string(),
   items: z.array(z.object({ reason: chapterReportReasonSchema, note: z.string().nullable(), createdAt: z.string() })),
 })
+
+// Added 2026-12-29 (reports of a story and of a person).
+export const storyReportInputSchema = z.object({
+  reason: z.enum(['sexual', 'rating', 'violence', 'illegal', 'spam', 'other']), note: z.string().max(2000).nullable().optional(),
+}) satisfies z.ZodType<StoryReportInput>
+export const userReportInputSchema = z.object({
+  reason: z.enum(['harass', 'spam', 'profile', 'impersonate', 'other']), note: z.string().max(2000).nullable().optional(),
+}) satisfies z.ZodType<UserReportInput>

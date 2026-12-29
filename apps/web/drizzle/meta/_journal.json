@@ -169,6 +169,13 @@
       "when": 1798253585003,
       "tag": "0023_normal_tomas",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798510740018,
+      "tag": "0024_slim_mephistopheles",
+      "breakpoints": true
     }
   ]
 }

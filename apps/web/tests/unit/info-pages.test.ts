@@ -38,6 +38,11 @@ it('địa chỉ nhận thông báo của ứng dụng: trang bảo mật và tr
     expect(t).not.toMatch(/phiếu gửi/i)
   }
 })
+it('trang liên hệ và quy định chỉ đủ các chỗ báo cáo; trang xóa tài khoản nói cả báo cáo về mình', () => {
+  for (const slug of ['lien-he', 'quy-dinh']) for (const w of ['"Báo cáo"', '"Báo cáo người này"', '"Báo cáo truyện"']) expect(textOf(slug), slug).toContain(w)
+  expect(textOf('quy-dinh')).toContain('gỡ truyện')
+  expect(infoPage('xoa-tai-khoan')!.sections.find((s) => s.heading === 'Dữ liệu bị xóa')!.paras.join('\n')).toContain('các báo cáo bạn đã gửi và các báo cáo về bạn')
+})
 it('trang hướng dẫn chỉ cách bật thông báo đẩy, kể cả trên iPhone', () => {
   const t = textOf('huong-dan')
   for (const w of ['Thông báo đẩy', 'Thêm vào MH chính', 'Trong ứng dụng']) expect(t).toContain(w)

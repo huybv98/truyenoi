@@ -260,6 +260,30 @@ export const chapterReports = pgTable('chapter_reports', {
   check('chapter_reports_reason_check', sql`${t.reason} in ('typo','missing','order','media','other')`),
 ])
 
+// Reports of a whole story and of a person: one open report per reporter, like chapter_reports. Closing them deletes the rows.
+export const storyReports = pgTable('story_reports', {
+  storyId: text().notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reason: text({ enum: ['sexual', 'rating', 'violence', 'illegal', 'spam', 'other'] }).notNull(),
+  note: text(),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.storyId, t.userId] }),
+  check('story_reports_reason_check', sql`${t.reason} in ('sexual','rating','violence','illegal','spam','other')`),
+])
+
+// reportedId is the person the report is about, userId the one who sent it.
+export const userReports = pgTable('user_reports', {
+  reportedId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reason: text({ enum: ['harass', 'spam', 'profile', 'impersonate', 'other'] }).notNull(),
+  note: text(),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.reportedId, t.userId] }),
+  check('user_reports_reason_check', sql`${t.reason} in ('harass','spam','profile','impersonate','other')`),
+])
+
 // userId no longer sees blockedId's comments, replies and reviews (spec 2026-12-22 6.10). The key serves every filter lookup;
 // the index serves the cascade when the blocked account is deleted.
 export const userBlocks = pgTable('user_blocks', {

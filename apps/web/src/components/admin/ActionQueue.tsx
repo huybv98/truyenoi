@@ -10,10 +10,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 
 // path is the row's part of the URL below base, already encoded; name is what the confirm dialog calls the row.
-// quickLabel renames the harmless action for this row; noConfirm leaves the row without the confirmed one.
-export interface ActionRow { id: string; path: string; name: string; cells: ReactNode[]; quickLabel?: string; noConfirm?: boolean }
+// quickLabel renames the harmless action for this row; confirm replaces the table's confirmed one; noConfirm leaves the row without any.
+export interface ActionRow { id: string; path: string; name: string; cells: ReactNode[]; quickLabel?: string; confirm?: ConfirmAction; noConfirm?: boolean }
 interface QuickAction { action: string; label: string }
-// mute adds the "lock the writer's comments" box and sends { mute } as the body.
+// mute adds the "lock the writer's comments" box and sends { mute } as the body. The endpoint then wants a body for every row,
+// so a row whose own action has no box sends { mute: false }.
 interface ConfirmAction extends QuickAction { description: string; mute?: boolean }
 
 const HEAD = 'bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl'
@@ -43,6 +44,8 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
       router.refresh()
     } catch (e) { onError(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusy(false) }
   }
+  // What the open dialog asks about.
+  const asked = asking?.confirm ?? confirm
   const ask = (row: ActionRow) => { setAsking(row); setMute(false); setAskErr('') }
 
   return (
@@ -59,7 +62,7 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
                   {r.cells.map((c, i) => <td key={columns[i]} className="px-3 py-2">{c}</td>)}
                   <td className="px-3 py-2">
                     <Button variant="outline" size="sm" disabled={busy} onClick={() => { setErr(''); void run(r, quick.action, undefined, setErr) }}>{r.quickLabel ?? quick.label}</Button>
-                    {!r.noConfirm && <>{' '}<Button variant="destructive" size="sm" disabled={busy} onClick={() => ask(r)}>{confirm.label}</Button></>}
+                    {!r.noConfirm && <>{' '}<Button variant="destructive" size="sm" disabled={busy} onClick={() => ask(r)}>{(r.confirm ?? confirm).label}</Button></>}
                   </td>
                 </tr>
               ))}
@@ -71,10 +74,10 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
       <Dialog open={asking !== null} onOpenChange={(o) => { if (!o) setAsking(null) }}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>{confirm.label} “{asking?.name}”?</DialogTitle>
-            <DialogDescription>{confirm.description}</DialogDescription>
+            <DialogTitle>{asked.label} “{asking?.name}”?</DialogTitle>
+            <DialogDescription>{asked.description}</DialogDescription>
           </DialogHeader>
-          {confirm.mute && (
+          {asked.mute && (
             <div className="flex min-h-11 items-center gap-2.5">
               <Checkbox id={`${headId}-mute`} checked={mute} onCheckedChange={(v) => setMute(v === true)} />
               <Label htmlFor={`${headId}-mute`} className="min-h-11">Khóa bình luận của người viết 7 ngày</Label>
@@ -84,8 +87,8 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
           <DialogFooter>
             <Button variant="outline" onClick={() => setAsking(null)}>Hủy</Button>
             <Button variant="destructive" disabled={busy}
-              onClick={() => { if (asking) void run(asking, confirm.action, confirm.mute ? JSON.stringify({ mute }) : undefined, setAskErr) }}>
-              {confirm.label}
+              onClick={() => { if (asking) void run(asking, asked.action, confirm.mute ? JSON.stringify({ mute }) : undefined, setAskErr) }}>
+              {asked.label}
             </Button>
           </DialogFooter>
         </DialogContent>

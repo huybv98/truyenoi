@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/server/db/client'
-import { comments, stories, user } from '@/server/db/schema'
+import { comments, notifications, stories, storyReports, user, userReports } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 
 // Real connections (no rollback): the story lock must keep two admins hiding at once from taking the count down twice.
@@ -11,6 +11,10 @@ afterEach(async () => {
   if (made.length) await db().delete(comments).where(inArray(comments.id, made))
   made = []
   await db().update(user).set({ mutedUntil: null }).where(eq(user.id, WRITER))
+  await db().delete(storyReports)
+  await db().delete(userReports)
+  await db().delete(notifications).where(eq(notifications.text, 'Gỡ thử'))
+  await db().update(stories).set({ moderation: 'approved', moderationNote: null }).where(eq(stories.id, STORY))
 })
 const count = async () => (await db().select({ n: stories.commentCount }).from(stories).where(eq(stories.id, STORY)))[0].n
 
@@ -29,4 +33,29 @@ it('hai admin cùng ẩn một bình luận có trả lời: xóa một lần, s
   expect(await count()).toBe(before)
   expect(await repo.findComment(reply.id)).toBeNull()
   expect(await repo.findMutedUntil(WRITER)).toBe(until)
+})
+
+it('hai admin cùng gỡ một truyện, cùng khóa một người: mỗi việc một lần, một thông báo', async () => {
+  const repo = getRepo()
+  const now = new Date().toISOString()
+  const notice = { userId: WRITER, text: 'Gỡ thử', href: '/tac-gia', now }
+  await repo.insertStoryReport({ storyId: STORY, userId: 'u-lam-nhi', reason: 'spam', note: null, createdAt: now })
+  await repo.insertUserReport({ reportedId: WRITER, userId: 'u-lam-nhi', reason: 'spam', note: null, createdAt: now })
+  const taken = await Promise.all([1, 2].map(() => repo.takeDownReported(STORY, { note: 'Gỡ', notice })))
+  expect(taken.filter(Boolean)).toHaveLength(1)
+  expect(await db().select().from(notifications).where(eq(notifications.text, 'Gỡ thử'))).toHaveLength(1)
+  const until = new Date(Date.now() + 86_400_000).toISOString()
+  expect((await Promise.all([1, 2].map(() => repo.hideReported('user', WRITER, until)))).filter(Boolean)).toHaveLength(1)
+  expect(await repo.findMutedUntil(WRITER)).toBe(until)
+})
+
+it('cùng một người gửi hai báo cáo một lúc: một dòng, không lỗi; đối tượng vừa bị xóa là 404', async () => {
+  const repo = getRepo()
+  const createdAt = new Date().toISOString()
+  const row = { userId: 'u-lam-nhi', reason: 'spam' as const, note: null, createdAt }
+  await Promise.all([1, 2].flatMap(() => [repo.insertStoryReport({ ...row, storyId: STORY }), repo.insertUserReport({ ...row, reportedId: WRITER })]))
+  expect(await db().select().from(storyReports)).toHaveLength(1)
+  expect(await db().select().from(userReports)).toHaveLength(1)
+  await expect(repo.insertStoryReport({ ...row, storyId: 'khong-co' })).rejects.toMatchObject({ status: 404 })
+  await expect(repo.insertUserReport({ ...row, reportedId: 'khong-co' })).rejects.toMatchObject({ status: 404 })
 })

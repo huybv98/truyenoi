@@ -1,4 +1,4 @@
-import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, BlockedUser, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryStatus, StoryType, Tag, UploadKind } from '@truyenoi/api/types'
+import type { AdminReport, AdminUser, AuthorChapterReport, AuthorRef, BlockedUser, ChapterAudio, ChapterReportReason, ClaimStatus, Comment, Genre, Moderation, Notification, ReadMode, ReaderSettings, ReportKind, Review, Role, SortKey, StoryDetail, StoryQuery, StoryReportReason, StoryStatus, StoryType, Tag, UploadKind, UserReportReason } from '@truyenoi/api/types'
 import type { NoticeSource } from '@/lib/notice-text'
 import type { AppDevice } from '@/server/expo-push'
 import type { PushTarget } from '@/server/push-send'
@@ -21,6 +21,8 @@ export type CommentRow = Omit<Comment, 'replies' | 'likedByViewer'> & { storyId:
 export interface ReportRow { commentId: string; userId: string; reason: string; createdAt: string }
 export type ReviewRow = Review & { storyId: string }
 export interface ChapterReportRow { chapterId: string; userId: string; reason: ChapterReportReason; note: string | null; createdAt: string }
+export interface StoryReportRow { storyId: string; userId: string; reason: StoryReportReason; note: string | null; createdAt: string }
+export interface UserReportRow { reportedId: string; userId: string; reason: UserReportReason; note: string | null; createdAt: string } // userId reports reportedId
 export interface ReviewReportRow { reviewId: string; userId: string; reason: string; createdAt: string }
 // offset (0–1 of the chapter's height) or page (comic page mode): where in chapter n the reader is; read mode only.
 export interface ProgressStep { mode: ReadMode; n: number; positionSec: number; offset: number | null; page: number | null; force: boolean; at: string }
@@ -81,8 +83,9 @@ export interface Repo {
   queryModeration(o: { moderation: Moderation } & PageArgs): Promise<Rows<StoryRow>> // oldest first, ties in insertion order
   // Only a pending story changes; the notice goes out in the same transaction. false when the story was not pending.
   decideStory(id: string, d: { moderation: 'approved' | 'rejected'; note: string | null; notice: NewNotice | null }): Promise<boolean>
-  // The admin story table: every story whatever its moderation, newest first, ties in insertion order; nq (norm()-ed) matches title or author.
-  queryAdminStories(o: { nq?: string; moderation?: Moderation; note?: string; adult?: boolean } & PageArgs): Promise<Rows<StoryRow>>
+  // The admin story table: every story whatever its moderation, newest first, ties in insertion order; nq (norm()-ed) matches title or author,
+  // notes the ones whose moderation note is one of them.
+  queryAdminStories(o: { nq?: string; moderation?: Moderation; notes?: string[]; adult?: boolean } & PageArgs): Promise<Rows<StoryRow>>
   // Only a story still rejected with exactly this note changes: approved again, note cleared, the notice in the same transaction.
   restoreStory(id: string, d: { note: string; notice: NewNotice | null }): Promise<boolean>
   incrementViews(storyId: string, day: string): Promise<void> // views + 1 and that day's reads + 1, atomically
@@ -147,9 +150,15 @@ export interface Repo {
   queryReports(p: PageArgs & { kinds?: ReportKind[] }): Promise<Rows<AdminReport>>
   // Deletes the item (a comment with its replies) and so its reports, under the story lock: commentCount drops by the comments
   // removed, rating is recomputed. muteUntil keeps the writer from commenting and reviewing until then; a longer mute stays.
+  // Kind user: nothing is deleted but the reports; the person is muted. Kinds chapter and story: false, nothing changes.
   // false when the item is gone or has no reports left (already handled).
   hideReported(kind: ReportKind, id: string, muteUntil: string | null): Promise<boolean>
   dismissReports(kind: ReportKind, id: string): Promise<boolean> // drops the item's reports; false when there were none
+  insertStoryReport(r: StoryReportRow): Promise<void> // one per user per story; reporting again is not an error and changes nothing
+  insertUserReport(r: UserReportRow): Promise<void> // one per user per person; reporting again is not an error and changes nothing
+  // Under the story lock: drops the story's reports and rejects it with `note`, the notice in the same transaction. A story already
+  // rejected keeps its state and note, and no notice goes out. false when it has no reports left (already handled).
+  takeDownReported(storyId: string, d: { note: string; notice: NewNotice | null }): Promise<boolean>
   findMutedUntil(userId: string): Promise<string | null>
   // Chapter error reports (kind 'chapter' above: hideReported never deletes a chapter, dismissReports closes its reports).
   // Locks the chapter row first, so reports racing on one chapter send its owner one notice: `notice` goes out unless that

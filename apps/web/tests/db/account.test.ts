@@ -2,7 +2,7 @@ import { count, eq, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import {
   account, authorApplications, chapterReports, chapters, commentLikes, commentReports, comments, copyrightClaims, follows, notifications, pushDevices, pushSubscriptions,
-  readingProgress, reviewReports, reviews, session, stories, uploads, user, userBlocks, verification,
+  readingProgress, reviewReports, reviews, session, stories, storyReports, uploads, user, userBlocks, userReports, verification,
 } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
 
@@ -76,6 +76,8 @@ async function scene() {
   await db().insert(readingProgress).values({ userId: ME, storyId: T, readN: 1 })
   const [c] = await db().select({ id: chapters.id }).from(chapters).where(eq(chapters.storyId, T)).limit(1)
   await db().insert(chapterReports).values({ chapterId: c.id, userId: ME, reason: 'typo' })
+  await db().insert(storyReports).values({ storyId: T, userId: ME, reason: 'spam' })
+  await db().insert(userReports).values([{ reportedId: OTHER, userId: ME, reason: 'spam' }, { reportedId: ME, userId: OTHER, reason: 'spam' }, { reportedId: OTHER, userId: FRIEND, reason: 'spam' }])
 
   await db().insert(userBlocks).values([{ userId: ME, blockedId: OTHER }, { userId: OTHER, blockedId: ME }])
   await db().insert(pushSubscriptions).values({ endpoint: 'https://fcm.googleapis.com/xoa', userId: ME, sessionId: 'xoa-phien', p256dh: 'x', auth: 'x' })
@@ -108,9 +110,11 @@ it('xóa user, phiên, tiến độ, theo dõi, bình luận, đánh giá, thôn
   const s = await scene()
   expect(await getRepo().deleteAccount(ME)).toBe(true)
   expect(await db().select().from(user).where(eq(user.id, ME))).toEqual([])
-  for (const t of [session, account, readingProgress, follows, comments, reviews, notifications, pushSubscriptions, pushDevices, commentLikes, commentReports, reviewReports, chapterReports, authorApplications] as const) {
+  for (const t of [session, account, readingProgress, follows, comments, reviews, notifications, pushSubscriptions, pushDevices, commentLikes, commentReports, reviewReports, chapterReports, storyReports, authorApplications] as const) {
     expect(await db().select({ n: count() }).from(t).where(eq(t.userId, ME))).toEqual([{ n: 0 }])
   }
+  // The reports this person sent and the ones about them are gone; the one between two others stays.
+  expect(await db().select({ about: userReports.reportedId, by: userReports.userId }).from(userReports)).toEqual([{ about: OTHER, by: FRIEND }])
   expect(await getRepo().listBlocked(OTHER)).toEqual([])
   // Reset tokens and account-link states name the user in value only, without a foreign key.
   expect((await db().select({ id: verification.id }).from(verification).where(sql`${verification.id} like 'xoa-v%'`)).map((v) => v.id)).toEqual(['xoa-v3'])
