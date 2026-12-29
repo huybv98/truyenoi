@@ -46,6 +46,8 @@ test('lật trang: qua trang cuối sang chương sau, lùi về trang cuối ch
   const last = cur.pages.length
   await pageMode(page)
   await page.goto(`${STORY}/chuong/60`)
+  // The server's scroll view names its first image the same; keys work once the pager is there.
+  await expect(page.getByTestId('comic-pager')).toBeVisible()
   await expect(pageImg(page, 60, 1)).toBeVisible()
   for (let i = 2; i < last; i++) {
     await page.keyboard.press('ArrowRight')
