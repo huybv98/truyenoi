@@ -427,11 +427,54 @@ Ghi chú:
 
 ---
 
+## Phần E. Đăng nhập bằng Google
+
+**Bản cài không có mã của Google** chỉ cần một ô này, rồi bỏ qua phần còn lại:
+
+- [ ] Màn đăng nhập và màn đăng ký giống như trước: không có chữ "Google", không có chữ "hoặc", không có khoảng trống lạ phía trên ô Email.
+
+**Bản cài có mã** cần khóa Google ở cả bản cài và máy chủ thử: xem mục "Đăng nhập Google và Apple" trong `apps/mobile/README.md`. Điện thoại phải có Dịch vụ Google Play. Dùng tài khoản Google của chính bạn; tốt nhất là máy có hai tài khoản.
+
+### E1. Vào app
+
+- [ ] Mở màn đăng nhập. Nút **Tiếp tục với Google** có chữ G nhiều màu, nằm trên ô Email. Lúc nút hiện ra, ô Email không nhảy chỗ. Xem cả giao diện tối.
+- [ ] Bấm nút, rồi đóng khung chọn tài khoản. Không có thông báo lỗi nào, chữ đã gõ trong ô Email còn nguyên, bấm lại được.
+- [ ] Bấm nút, chọn tài khoản. Vào thẳng trang chủ với tên ở Google.
+- [ ] Tắt hẳn app rồi mở lại. Vẫn đăng nhập.
+- [ ] Đăng xuất, bấm lại nút Google. Điện thoại **hỏi chọn tài khoản**, không tự vào bằng tài khoản cũ.
+- [ ] Chọn tài khoản Google thứ hai. Không thấy gì của người trước.
+
+Ghi chú:
+
+### E2. Khi có trục trặc
+
+- [ ] Bật chế độ máy bay, bấm nút Google. Có một dòng chữ đỏ tiếng Việt trên màn đăng nhập, app không treo. Tắt chế độ máy bay, bấm lại thì vào được.
+- [ ] Bấm nút, để nguyên khung chọn tài khoản, bấm nút Home, mở lại app từ biểu tượng rồi mới chọn. Vào được, hoặc phải bấm lại nút; app không treo.
+- [ ] Nếu hiện "(mã 10)": dừng lại và báo. Google chưa biết khóa ký của bản cài này.
+
+Ghi chú:
+
+### E3. Email đã có tài khoản
+
+- [ ] Đăng ký bằng email và mật khẩu, dùng đúng địa chỉ Gmail của bạn. Đăng xuất, bấm nút Google, chọn tài khoản đó. App không cho vào mà nói email này chưa xác nhận và chỉ cách dùng "Quên mật khẩu".
+- [ ] Làm theo: **Quên mật khẩu**, lấy liên kết trong cửa sổ đang chạy máy chủ, đặt mật khẩu mới. Bấm nút Google lần nữa thì vào đúng tài khoản cũ.
+
+Ghi chú:
+
+### E4. Xóa tài khoản
+
+- [ ] Đăng nhập bằng Google, xóa tài khoản như ở A10. App về màn đăng nhập và báo "Đã xóa tài khoản."
+- [ ] Bấm nút Google, chọn lại đúng tài khoản đó. App tạo một tài khoản mới, trống.
+
+Ghi chú:
+
+---
+
 ## Đã biết, không cần báo
 
 **Do máy chủ và dữ liệu thử**
 
-- Chưa có đăng nhập bằng Google. Hãy dùng email.
+- Không có nút **Tiếp tục với Google** nếu bản cài làm không có mã của Google. Hãy dùng email. Có nút thì thử Phần E.
 - Audio chỉ là tiếng "tút" dài một phút. Chương truyện chữ chỉ có vài đoạn văn giống nhau.
 - Số bình luận, lượt đọc của truyện mẫu lớn hơn nhiều so với số bình luận thật sự có.
 - Các ô chọn ở mục **Thông báo** trong Tôi được lưu lại, nhưng máy chủ thử không gửi email, và chỉ gửi thông báo đẩy khi được bật kèm khóa (đầu Phần D).

@@ -13,6 +13,7 @@ Người duyệt của Google và Apple đọc tiếng Anh, nên phần để ch
 - Để tắt "Hiện truyện 18+" ở tài khoản đó.
 - Để sẵn vài bình luận và nhận xét của người khác ở một truyện, để người duyệt thử được báo cáo và chặn. Cần ít nhất một truyện chữ, một truyện tranh và một truyện audio.
 - Người duyệt có thể thử xóa chính tài khoản này. Trước mỗi lần nộp, đăng nhập thử; mất rồi thì tạo lại.
+- Bản nộp có mã đăng nhập Google hoặc Apple (README của app, mục "Đăng nhập Google và Apple") thì chép thêm đoạn ở mục "Thêm khi có đăng nhập Google, Apple" vào ngay sau phần SIGN-IN. Không có mã thì không chép: người duyệt sẽ tìm nút không có.
 - **[CHƯA CHỐT]** Thay `[CONTACT EMAIL]` bằng email liên hệ và `[DOMAIN]` bằng tên miền trong phần tiếng Anh.
 
 ## Tiếng Việt
@@ -74,6 +75,22 @@ BACKGROUND AUDIO
 
 PUSH NOTIFICATIONS
 Off by default. The app asks for permission only when the user turns on "Thông báo trên thiết bị này" (Notifications on this device) in the "Tôi" (Me) tab.
+```
+
+### Thêm khi có đăng nhập Google, Apple
+
+Nội dung tiếng Việt: có thể đăng nhập bằng Google (iPhone: cả Apple) thay cho mật khẩu; tài khoản thử không cần tới. Người dùng Apple xóa tài khoản trên iPhone thì Apple hỏi xác nhận một lần nữa, để app gỡ luôn liên kết ở Apple; đóng khung đó thì tài khoản không bị xóa.
+
+Android:
+
+```text
+"Tiếp tục với Google" (Continue with Google) is an optional way to sign in. The demo account does not need it.
+```
+
+iPhone:
+
+```text
+Sign in with Apple and "Tiếp tục với Google" (Continue with Google) are optional ways to sign in. The demo account does not need them. When a user who signed in with Apple deletes the account, Apple's sheet appears once more: the app needs it to revoke the Apple token. Closing that sheet keeps the account.
 ```
 
 ### Bản ngắn cho Google Play

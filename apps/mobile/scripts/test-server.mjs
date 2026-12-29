@@ -67,8 +67,10 @@ function settings(host, store) {
   return {
     ...process.env,
     ...Object.fromEntries([...names].map(([, name]) => [name, ''])),
-    // The one exception, and only from the shell that starts this program: with it the phone gets push.
+    // The exceptions, and only from the shell that starts this program: with the first the phone gets push, with the other two Google's sign-in.
     EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN ?? '',
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? '',
     MOCK: '0',
     SITE_URL: `http://${host}:${WEB_PORT}`,
     DATABASE_URL,

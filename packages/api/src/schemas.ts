@@ -222,6 +222,9 @@ export const deleteAccountInputSchema = z.object({ confirmEmail: z.string(), app
 // Added 2026-12-29 (GET /auth-providers).
 export const authProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean() }) satisfies z.ZodType<AuthProviders>
 
+// Better Auth's GET /api/auth/list-accounts, what the app needs of it: how someone can sign in, and who they are there.
+export const linkedAccountsSchema = z.array(z.object({ providerId: z.string(), accountId: z.string() }))
+
 // Added 2026-12-19 (chapter error reports).
 export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: z.string().max(2000).nullable().optional() })
 export const authorChapterReportSchema = z.object({

@@ -1,7 +1,7 @@
 // @ts-expect-error Node runs this file, but the types of Node are not installed: the app itself has nothing of it.
 import { existsSync, readFileSync } from 'node:fs'
 import type { ExpoConfig } from 'expo/config'
-import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins'
+import { AndroidConfig, withAndroidManifest, withEntitlementsPlist, withInfoPlist } from 'expo/config-plugins'
 
 declare const __dirname: string
 
@@ -30,6 +30,16 @@ if (process.env.NODE_ENV === 'production' && PROFILE !== 'development') {
     throw new Error(`Thư mục android/ ${plain ? 'chưa' : 'còn'} cho phép HTTP thường, không hợp với địa chỉ "${API_URL}". Trong cùng cửa sổ lệnh đã đặt EXPO_PUBLIC_API_URL, chạy lệnh này rồi build lại: pnpm --filter @truyenoi/mobile exec expo prebuild --clean --platform android`)
   }
 }
+
+const googleId = (name: 'WEB' | 'IOS', value: string | undefined) => {
+  // Not shown: next to the ID on Google's page stands a secret, and what is wrong here may be that.
+  if (value && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(value)) throw new Error(`EXPO_PUBLIC_GOOGLE_${name}_CLIENT_ID viết sai dạng: phải là Client ID, kết thúc bằng .apps.googleusercontent.com, không có khoảng trắng`)
+  return value
+}
+const GOOGLE_WEB = googleId('WEB', process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)
+const GOOGLE_IOS = googleId('IOS', process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID)
+// Both or neither, as src/auth/phone-accounts.ts shows the buttons. Android needs nothing here: Google knows the app by its signing key.
+const IOS_SIGN_IN = GOOGLE_WEB && GOOGLE_IOS
 
 const BRAND = '#4f46e5'
 
@@ -87,7 +97,7 @@ const config: ExpoConfig = {
     // From the owner's Firebase project and not in git: EAS has its own copy and names the place. A build without it works, only without push.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? (existsSync(`${__dirname}/google-services.json`) ? './google-services.json' : undefined),
   },
-  ios: { bundleIdentifier: 'com.truyenoi.app' },
+  ios: { bundleIdentifier: 'com.truyenoi.app', ...(IOS_SIGN_IN && { usesAppleSignIn: true }) },
   extra: { eas: { projectId: EAS_PROJECT_ID } },
   plugins: [
     // Without this a release build lists every screen at /_sitemap.
@@ -104,6 +114,11 @@ const config: ExpoConfig = {
     // The channel is the one the server names in every message (apps/web/src/server/expo-push.ts); src/push/register.ts makes it.
     ['expo-notifications', { icon: './assets/notification-icon.png', color: BRAND, defaultChannel: 'default' }],
     ['expo-splash-screen', { image: './assets/icon.png', imageWidth: 200, backgroundColor: BRAND }],
+    ...(IOS_SIGN_IN ? [
+      // The address with which Google's page returns to the app: the ID, read backwards.
+      ['@react-native-google-signin/google-signin', { iosUrlScheme: IOS_SIGN_IN.split('.').reverse().join('.') }] satisfies [string, object],
+      'expo-apple-authentication',
+    ] : []),
   ],
   experiments: { reactCompiler: true },
 }
@@ -130,6 +145,16 @@ const withTextSize = (own: ExpoConfig) => withAndroidManifest(own, (mod) => {
   return mod
 })
 
-const sized = withTextSize(config)
+// Expo runs the plugin of expo-apple-authentication for every app in which the package is installed, listed above or not. A build
+// that cannot sign in with Apple must stay without both: an app with the right cannot be signed before its ID at Apple has it too.
+const withoutAppleRight = (own: ExpoConfig) => withInfoPlist(withEntitlementsPlist(own, (mod) => {
+  delete mod.modResults['com.apple.developer.applesignin']
+  return mod
+}), (mod) => {
+  delete mod.modResults.CFBundleAllowMixedLocalizations
+  return mod
+})
+
+const sized = withTextSize(IOS_SIGN_IN ? config : withoutAppleRight(config))
 const built = config.android?.googleServicesFile ? withoutOwnToken(sized) : sized
 export default API_URL.startsWith('http://') ? withPlainHttp(built) : built

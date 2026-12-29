@@ -1,5 +1,6 @@
 import { expoClient } from '@better-auth/expo/client'
 import { authErrorText } from '@truyenoi/api/auth-errors'
+import type { AuthProviders } from '@truyenoi/api/types'
 import { createAuthClient } from 'better-auth/client'
 import * as SecureStore from 'expo-secure-store'
 import { createQueryClient } from './queries'
@@ -103,12 +104,13 @@ export async function signOut(): Promise<void> {
   await disk
 }
 
-type Result = Promise<{ error: Parameters<typeof authErrorText>[0] | null }>
+type Problem = Parameters<typeof authErrorText>[0]
+type Result = Promise<{ error: Problem | null }>
 /** null when it worked. The auth client rejects only when the server cannot be reached; everything else is an `error`. */
-async function errorText(result: Result): Promise<string | null> {
+async function errorText(result: Result, text: (error: Problem) => string = authErrorText): Promise<string | null> {
   try {
     const { error } = await result
-    return error && authErrorText(error)
+    return error && text(error)
   } catch { return 'Không kết nối được máy chủ' }
 }
 
@@ -117,6 +119,17 @@ export const signIn = (email: string, password: string): Promise<string | null> 
   errorText(replaceSession().client.signIn.email({ email, password }))
 export const signUp = (name: string, email: string, password: string): Promise<string | null> =>
   errorText(replaceSession().client.signUp.email({ name, email, password }))
+
+export type Provider = keyof AuthProviders
+/** What the phone got from Google or Apple. Apple's comes with the nonce it was asked with, and once with the name. */
+export type IdToken = { token: string; nonce?: string; user?: { name: { firstName: string } } }
+export const notSignedIn = (provider: Provider): string => `Không đăng nhập được với ${provider === 'apple' ? 'Apple' : 'Google'}. Thử lại, hoặc dùng email và mật khẩu.`
+export const signInWith = (provider: Provider, idToken: IdToken): Promise<string | null> =>
+  errorText(replaceSession().client.signIn.social({ provider, idToken }), (error) => {
+    // The one text that is ours. Of the other codes some mean something else in `authErrorText`; what has no code is of no provider.
+    if (error.code === 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL' && error.message) return error.message
+    return error.code ? notSignedIn(provider) : authErrorText(error)
+  })
 /** The mailed link opens the web page. Without redirectTo the link's callback is empty and the token fails. */
 export const requestPasswordReset = (email: string): Promise<string | null> =>
   errorText(current.client.requestPasswordReset({ email, redirectTo: '/dat-lai-mat-khau' }))

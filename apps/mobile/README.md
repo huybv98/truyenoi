@@ -71,7 +71,7 @@ Không cần cáp USB. Điện thoại và máy tính phải ở cùng một m�
 
 ### Server thử
 
-`scripts/test-server.mjs` chạy web ở chế độ production tại địa chỉ Wi-Fi của máy tính, cổng 3200, với cơ sở dữ liệu `truyen_app` và kho ảnh, audio riêng (cổng 9010). Nó không đụng cơ sở dữ liệu `truyen`, không dùng khóa nào trong `apps/web/.env`, và mọi dịch vụ ngoài (email, Google, Sentry) đều tắt. Thông báo đẩy cũng tắt, trừ khi bật như ở mục dưới. Các lệnh gõ được trong PowerShell, ở gốc repo, sau khi đã mở Docker Desktop:
+`scripts/test-server.mjs` chạy web ở chế độ production tại địa chỉ Wi-Fi của máy tính, cổng 3200, với cơ sở dữ liệu `truyen_app` và kho ảnh, audio riêng (cổng 9010). Nó không đụng cơ sở dữ liệu `truyen`, không dùng khóa nào trong `apps/web/.env`, và mọi dịch vụ ngoài (email, Google, Sentry) đều tắt. Thông báo đẩy và đăng nhập Google chỉ bật khi đưa khóa vào như ở các mục dưới. Các lệnh gõ được trong PowerShell, ở gốc repo, sau khi đã mở Docker Desktop:
 
 | Lệnh | Việc |
 | --- | --- |
@@ -135,6 +135,69 @@ maestro --device <số máy trong adb devices> test apps/mobile/tests/maestro/da
 
 Cần [Maestro](https://github.com/mobile-dev-inc/maestro/releases) (đã dùng 2.14.0) và Java (đã dùng 21). Luồng xóa dữ liệu của app trên máy đó rồi đăng nhập bằng tài khoản mẫu. Chưa có luồng nào cho đọc, nghe và bình luận. CI không chạy các luồng này.
 
+## Đăng nhập Google và Apple
+
+Mặc định tắt. Bản build không có mã thì không có nút nào, không hỏi máy chủ và không gọi tới Google hay Apple. Nút hiện khi có đủ hai điều: bản build có mã, và máy chủ có khóa (`GET /api/v1/auth-providers`).
+
+| Hệ | Cần trong bản build | Cần ở máy chủ | Nút hiện ra |
+| --- | --- | --- | --- |
+| Android | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google | Google |
+| iPhone | Biến trên và `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google và Apple | Apple và Google. Thiếu một thứ bất kỳ thì không có nút nào |
+
+Hai mã này không bí mật. `GOOGLE_CLIENT_SECRET` và khóa của Apple thì bí mật, và chỉ đặt ở máy chủ.
+
+### Lấy mã Google cho Android
+
+1. Làm mục 1 và 2 của bước 14, phần "Việc của chủ dự án lúc deploy" trong `README.md` gốc. **Client ID** của client loại **Web application** là giá trị của `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Nó phải trùng với `GOOGLE_CLIENT_ID` ở máy chủ, nếu không máy chủ từ chối mọi lần đăng nhập.
+2. Lấy dấu vân tay SHA-1 của khóa ký. Google nhận ra app bằng tên gói cùng dấu này, và mỗi khóa có một dấu riêng:
+
+   | Bản cài | Lấy SHA-1 ở đâu |
+   | --- | --- |
+   | APK tự build trên máy (ký bằng khóa thử của Expo) | Trong `apps/mobile/android`, sau `prebuild`: `./gradlew signingReport`, đọc dòng `SHA1` của `Variant: release`. Hiện là `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` |
+   | APK `preview` build trên Expo | Trong `apps/mobile`: `pnpm dlx eas-cli@latest credentials`, chọn Android, chọn `preview`, đọc dòng **SHA1 Fingerprint** |
+   | Bản cài từ Google Play | Play Console, mở app, vào trang **App signing**, phần **App signing key certificate**. Google ký lại app bằng khóa này, nên dấu ở Expo không dùng được cho bản từ kho |
+
+3. Trong **Google Auth Platform**, mục **Clients**, tạo một client loại **Android** cho mỗi dấu: **Package name** là `com.truyenoi.app`, **SHA-1 certificate fingerprint** là dấu ở trên. Client ID của các client này không phải chép đi đâu.
+4. Đặt biến rồi build lại từ `prebuild --clean`. Build trên Expo thì đặt biến như mục "Phát hành", bước 3.
+
+Khóa thử của Expo ai cũng có. Còn client cho khóa đó thì người khác làm được một app giả cùng tên gói và xin Google đăng nhập thay app này. Thử xong thì xóa client đó.
+
+Nút hiện mà bấm vào chỉ ra "Không đăng nhập được với Google. … (mã 10)": Google không biết khóa ký của bản này. Xem lại bước 2 và 3: đúng dấu của đúng bản cài, đúng tên gói, cùng dự án với client Web.
+
+### Thêm cho iPhone
+
+1. Làm mục 4 đến 8 của bước 14 trong `README.md` gốc (cần tài khoản Apple Developer).
+2. Trong mục **Clients** của Google, tạo client loại **iOS**, **Bundle ID** là `com.truyenoi.app`. Client ID của nó là giá trị của `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`.
+3. Đặt cả hai biến rồi build. `app.config.ts` tự thêm địa chỉ trở về của Google và quyền "Đăng nhập với Apple".
+
+### Thử với server thử
+
+Trong PowerShell, đặt khóa ở đúng cửa sổ sẽ chạy server. Server thử không đọc chúng từ `apps/web/.env`.
+
+```powershell
+$env:GOOGLE_CLIENT_ID = 'Client ID loại Web'
+$env:GOOGLE_CLIENT_SECRET = 'Client secret'
+node apps/mobile/scripts/test-server.mjs start
+```
+
+Khi làm APK, thêm dòng này vào trước lệnh `prebuild` ở mục "Bản APK":
+
+```bash
+export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Client ID loại Web>
+```
+
+### Khi người dùng Apple xóa tài khoản
+
+Trên iPhone, app hỏi Apple một mã mới rồi gửi kèm, để máy chủ gỡ liên kết ở phía Apple. Đóng khung của Apple thì tài khoản không bị xóa.
+
+Trên Android, trên máy đang dùng một Tài khoản Apple khác, hoặc khi bản build hay máy chủ không có Apple, tài khoản vẫn bị xóa hết ở phía mình nhưng không gỡ được liên kết ở Apple. Ở Apple khi đó còn lại: tên app trong danh sách "Đăng nhập với Apple" của người đó, và địa chỉ email ẩn nếu họ đã chọn "Ẩn email". Người dùng tự gỡ trong **Cài đặt** của iPhone, bấm vào tên mình, **Đăng nhập với Apple**, hoặc ở `account.apple.com`.
+
+### Thư viện
+
+Android dùng `@react-native-google-signin/google-signin` bản miễn phí. Bản này gọi Google Sign-In đời cũ (`play-services-auth`), loại Google đã ngừng phát triển và khuyên chuyển sang Credential Manager. Hiện vẫn chạy và Google chưa công bố ngày tắt. Khi phải đổi thì chỉ sửa `src/auth/phone-accounts.ts`.
+
+Phần native của các gói luôn nằm trong app, kể cả khi không có mã. Chúng không thêm quyền Android nào.
+
 ## Phát hành
 
 Các bước theo đúng thứ tự nên làm. Viết ngày 28/12/2026 theo tài liệu của Expo, Google và Apple; chưa có bản nào được build trên Expo hay gửi lên kho.
@@ -162,12 +225,14 @@ Các bước theo đúng thứ tự nên làm. Viết ngày 28/12/2026 theo tài
 
 Làm xong bước 13, mục "Việc của chủ dự án lúc deploy" trong `README.md` gốc. Điền mã dự án vào `EAS_PROJECT_ID` ở đầu `app.config.ts` rồi commit: build trên Expo cần mã này, kể cả khi không dùng thông báo đẩy.
 
-Sau đó mở project trên `expo.dev`, vào **Project settings**, **Environment variables**, **Add Variables**. Thêm hai biến, mỗi biến chọn cả hai môi trường `preview` và `production`:
+Sau đó mở project trên `expo.dev`, vào **Project settings**, **Environment variables**, **Add Variables**. Thêm các biến sau, mỗi biến chọn cả hai môi trường `preview` và `production`:
 
 | Biến | Giá trị | Kiểu |
 | --- | --- | --- |
 | `EXPO_PUBLIC_API_URL` | `https://<tên miền>`, không có `/` ở cuối | Plain text |
 | `GOOGLE_SERVICES_JSON` | Tải tệp `google-services.json` lên | File, Secret |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Tùy chọn, xem "Đăng nhập Google và Apple" | Plain text |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Tùy chọn, chỉ cho bản iPhone | Plain text |
 
 Git bỏ qua `google-services.json` nên tệp này không đi cùng mã nguồn lên Expo. Quên biến thứ hai thì build vẫn xong, nhưng app không nhận được thông báo đẩy. Địa chỉ server không nằm trong `eas.json`, để đổi được mà không phải sửa code.
 
@@ -207,7 +272,7 @@ Những bản sau có thể gửi bằng `pnpm dlx eas-cli@latest submit --platf
 
 ### 6. Bản iPhone
 
-Làm Task 3 của kế hoạch trước, rồi Task 6. Task 3 thêm đăng nhập Google, và quy định 4.8 của Apple (đọc ngày 28/12/2026) đòi: app cho đăng nhập bằng Google thì phải có thêm một cách đăng nhập khác chỉ lấy tên và email, cho giấu email và không theo dõi để quảng cáo. "Đăng nhập với Apple" đáp ứng điều đó. App hiện chỉ có email và mật khẩu nên chưa vướng quy định này, nhưng người chỉ dùng Google trên web thì chưa vào app bằng Google được.
+Làm Task 6 của kế hoạch. Quy định 4.8 của Apple (đọc ngày 28/12/2026) đòi: app cho đăng nhập bằng Google thì phải có thêm một cách đăng nhập khác chỉ lấy tên và email, cho giấu email và không theo dõi để quảng cáo. "Đăng nhập với Apple" đáp ứng điều đó, nên app trên iPhone hiện cả hai nút hoặc không nút nào. Không đặt mã thì app chỉ có email và mật khẩu, không vướng quy định này, nhưng người chỉ dùng Google trên web thì không vào app bằng Google được.
 
 `eas.json` mới có phần chung cho hai hệ. Apple cần biểu tượng 1024 × 1024, còn `icon.png` chỉ 512 × 512: khi đó đặt `ios.icon` là `./store/icon-app-store-1024.png`.
 
@@ -232,6 +297,7 @@ CI chạy `lint`, `typecheck`, `test` và `export`. `pnpm build` và `pnpm e2e` 
 | `app/(auth)/` | Đăng nhập, đăng ký, quên mật khẩu |
 | `app/(app)/` | Mọi màn cần đăng nhập; cả nhóm bị gỡ khi phiên kết thúc |
 | `src/api/` | Phiên đăng nhập, gọi API, bộ nhớ đệm React Query |
+| `src/auth/` | Biểu mẫu đăng nhập, đăng ký; nút và khung chọn tài khoản của Google, Apple |
 | `src/nav/` | Thanh trên, thanh tab, và `href.ts`: đường dẫn nào mở màn của app, đường dẫn nào mở web |
 | `src/push/` | Thông báo đẩy: đăng ký máy, công tắc, mở màn khi chạm |
 | `src/home/`, `explore/`, `story/`, `comments/`, `reader/`, `listen/`, `me/` | Từng phần của app |
@@ -248,7 +314,9 @@ Kiểu dữ liệu, schema và những luật giống web nằm ở `packages/ap
 - **Chữ trong chương không chọn và không chép được**, trên Android, iOS và cả web (chủ dự án chốt 2026-12-25). Bình luận và phần giới thiệu không thuộc luật này.
 - **Không có công tắc 18+.** Truyện 18+ chỉ mở khi tài khoản đã bật mục đó trên web. App chỉ nói đúng một câu về việc này, ở màn chặn của truyện, kèm nút "Quay lại".
 - **Không có giá, không có chữ nào về mua hay trả tiền.** Chương khóa chỉ hiện ổ khóa. App không bán gì và không chỉ chỗ trả tiền, theo quy định của hai kho ứng dụng.
-- **Chưa có đăng nhập Google.** Server đang tắt cách đăng nhập đó cho app, lý do ở `README.md` gốc, mục "Việc khi bắt đầu app di động (P3)".
+- **Đăng nhập Google và Apple dùng khung chọn tài khoản của máy, không dùng trình duyệt.** Cách qua trình duyệt đang tắt ở server, lý do ở `README.md` gốc, mục "Việc khi bắt đầu app di động (P3)".
+- **App không để Google nhớ tài khoản.** Ngay sau khi có mã, và một lần nữa khi đăng xuất, app đăng xuất khỏi thư viện của Google, để người sau trên cùng máy được hỏi tài khoản. Việc này chạy ngầm; không được thì vẫn đăng xuất như thường.
+- **Người đã rời màn đăng nhập hoặc đã vào bằng tài khoản khác thì câu trả lời của Google, Apple bị bỏ**, dù họ vừa chọn tài khoản.
 - **Công tắc thông báo đẩy nhớ ai đã bật nó trên máy này**, qua cả đăng xuất. Người đó vào lại thì không phải bật lại; người khác vào thì công tắc tắt, và máy bỏ đăng ký của người trước. Máy chỉ giữ mã số của người đó và mã nhận thông báo, không giữ tên.
 - **App đang mở thì thông báo đẩy không hiện lên và không kêu**, chỉ có số trên chuông tăng.
 - **Mỗi lần gọi `GET` một chương là một lượt đọc.** Vì vậy app chỉ gọi một lần cho mỗi chương trong một lần đọc, và không tự gọi lại khi lỗi.
@@ -277,6 +345,8 @@ So với giao diện điện thoại của web. Đây là những khác biệt �
 
 - Màn đăng nhập và màn đăng ký có dòng dẫn tới điều khoản và chính sách bảo mật.
 - Đặt mật khẩu mới từ email mở trên web.
+- Bản build có mã Google, Apple: trong lúc hỏi máy chủ, chỗ của các nút được giữ trống sẵn, để ô đang gõ không bị đẩy xuống. Máy chủ không nhận thì chỗ trống còn đó.
+- iPhone có thêm nút Apple, do chính iOS vẽ, và một dòng nói trước rằng "Ẩn email" tạo tài khoản mới. Web chưa có nút Apple.
 
 **Trang chủ và Khám phá**
 
@@ -327,4 +397,5 @@ So với giao diện điện thoại của web. Đây là những khác biệt �
 
 ## Đã biết
 
+- Trên iPhone, mất mạng đúng lúc vừa đồng ý ở trang của Google thì app im lặng như khi bấm hủy, vì thư viện dùng cùng một mã lỗi (`-5`) cho cả hai. Bấm lại là được.
 - Trên iPhone, sau khi chương audio cuối kết thúc, nút phát ở màn hình khóa không làm gì. Mở app và bấm "Phát" thì nghe lại được.

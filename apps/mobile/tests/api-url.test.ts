@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 
 const load = (file: string, env: Partial<NodeJS.ProcessEnv>): unknown => {
   const before = process.env
-  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, EAS_BUILD_PROFILE: undefined, GOOGLE_SERVICES_JSON: undefined, ...env }
+  process.env = { ...before, EXPO_PUBLIC_API_URL: undefined, EAS_BUILD_PROFILE: undefined, GOOGLE_SERVICES_JSON: undefined, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: undefined, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: undefined, ...env }
   try {
     let loaded: unknown
     jest.isolateModules(() => { loaded = jest.requireActual(file) })
@@ -182,4 +182,47 @@ it('bản có Firebase không tự lấy mã nhận thông báo cho người ch�
     expect((await application(true, url))['meta-data']).toEqual([off])
     expect((await application(false, url))['meta-data']).toBeUndefined()
   }
+})
+
+describe('mã đăng nhập Google và Apple', () => {
+  const WEB = '12-web.apps.googleusercontent.com'
+  const IOS = '12-ios.apps.googleusercontent.com'
+  const withIds = (web?: string, ios?: string) =>
+    (load('../app.config', { NODE_ENV: 'development', EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: web, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ios }) as { default: ExpoConfig }).default
+  const GOOGLE = '@react-native-google-signin/google-signin'
+  const APPLE = 'expo-apple-authentication'
+  const signIn = ({ ios, plugins }: ExpoConfig) => ({ apple: ios?.usesAppleSignIn, plugins: plugins?.filter((plugin) => [GOOGLE, APPLE].includes(String(Array.isArray(plugin) ? plugin[0] : plugin))) })
+
+  it('không có mã, hoặc iPhone chưa đủ hai mã: cấu hình đúng như hôm nay', () => {
+    const today = withIds()
+    expect(signIn(today)).toEqual({ apple: undefined, plugins: [] })
+    expect(today.ios).toEqual({ bundleIdentifier: 'com.truyenoi.app' })
+    for (const own of [withIds(''), withIds(WEB), withIds(undefined, IOS), withIds('', IOS)]) expect(JSON.stringify(own)).toBe(JSON.stringify(today))
+  })
+
+  it('đủ hai mã: iPhone nhận địa chỉ trở về của Google và quyền Đăng nhập với Apple', () => {
+    expect(signIn(withIds(WEB, IOS))).toEqual({ apple: true, plugins: [[GOOGLE, { iosUrlScheme: 'com.googleusercontent.apps.12-ios' }], APPLE] })
+  })
+
+  it('Expo tự thêm phần của Apple cho mọi app có cài gói: bản không đủ mã bỏ lại, bản đủ mã giữ', async () => {
+    type Mod = (props: object) => Promise<{ modResults: object }>
+    // As Expo does it: after all plugins of the app, so ours has to come later in the chain.
+    const plugin = jest.requireActual<{ default(own: ExpoConfig): ExpoConfig & { mods: { ios: Record<'entitlements' | 'infoPlist', Mod> } } }>('expo-apple-authentication/app.plugin.js')
+    const written = async (own: ExpoConfig) => {
+      const full = plugin.default(own)
+      const run = async (mod: 'entitlements' | 'infoPlist') => (await full.mods.ios[mod]({ ...full, modResults: { other: 1 }, modRequest: {} })).modResults
+      return [await run('entitlements'), await run('infoPlist')]
+    }
+    for (const own of [withIds(), withIds(WEB), withIds(undefined, IOS)]) expect(await written(own)).toEqual([{ other: 1 }, { other: 1 }])
+    expect((await written(withIds(WEB, IOS)))[0]).toEqual({ other: 1, 'com.apple.developer.applesignin': ['Default'] })
+  })
+
+  it('mã viết sai dạng thì build dừng, nêu tên biến và không in ra giá trị, vì có thể là khóa bí mật dán nhầm', () => {
+    for (const bad of ['GOCSPX-bi-mat', ` ${WEB}`, `https://${WEB}`, `${WEB}/`]) {
+      for (const [name, run] of [['WEB', () => withIds(bad, IOS)], ['IOS', () => withIds(WEB, bad)]] as const) {
+        expect(run).toThrow(`EXPO_PUBLIC_GOOGLE_${name}_CLIENT_ID`)
+        expect(run).not.toThrow(bad)
+      }
+    }
+  })
 })

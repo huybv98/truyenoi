@@ -1,5 +1,5 @@
 import {
-  chapterAudioWithNavSchema, chapterSchema, commentPageSchema, deletePreviewSchema, homeFeedSchema, meSchema, notificationPageSchema, notifySettingsSchema,
+  authProvidersSchema, chapterAudioWithNavSchema, chapterSchema, commentPageSchema, deletePreviewSchema, homeFeedSchema, meSchema, notificationPageSchema, notifySettingsSchema,
   storyDetailSchema, tagListSchema,
 } from '@truyenoi/api/schemas'
 import { genresSchema } from '@/api/genres'
@@ -24,6 +24,7 @@ const { readdirSync, readFileSync } = jest.requireActual<{
 
 /** For each released answer in contracts/: how every call of the app that gets it reads it. */
 const READS: Record<string, { parse(raw: unknown): unknown }[]> = {
+  'auth-providers': [authProvidersSchema],
   authors: [filterAuthors, searchAuthors],
   blocks: [blocksSchema],
   'chapter-audio': [chapterAudioWithNavSchema],

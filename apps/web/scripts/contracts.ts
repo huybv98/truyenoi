@@ -36,6 +36,7 @@ export const samples: Record<string, () => Promise<Response>> = {
   'delete-preview': async () => (await import('@/app/api/v1/me/delete-preview/route')).GET(),
   authors: async () => (await import('@/app/api/v1/authors/route')).GET(req('authors?q=an')),
   tags: async () => (await import('@/app/api/v1/tags/route')).GET(req('tags?q=h')),
+  'auth-providers': async () => (await import('@/app/api/v1/auth-providers/route')).GET(),
 }
 
 async function ok(res: Promise<Response>): Promise<Response> {

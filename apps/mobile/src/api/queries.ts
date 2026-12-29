@@ -36,6 +36,8 @@ export const qk = {
   authors: (q: string) => ['authors', q],
   search: (q: string) => ['search', q],
   me: ['me'],
+  /** About the server, not about a person: whose sign-in it takes besides email. */
+  authProviders: ['auth-providers'],
   blocks: ['blocks'],
   notifySettings: ['notify-settings'],
   /** What goes with the account when it is deleted. */

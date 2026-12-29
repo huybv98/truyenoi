@@ -7,7 +7,8 @@ import { ReducedMotionConfig, ReduceMotion, useReducedMotion as useReducedAtStar
 import { SessionProvider, useSession } from '@/api/session'
 import { usePushSync } from '@/push/register'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
-// Also for their sign-out: the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
+// Also for their sign-out: Google's account, the person's pictures and settings of the reader go from the phone, also when nothing used them since the start.
+import '@/auth/phone-accounts'
 import { deleteChosenPictures } from '@/me/pictures'
 import '@/reader/use-reader-settings'
 import { ErrorScreen, RootError } from '@/ui/ErrorScreen'

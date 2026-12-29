@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router'
+import { useNavigation, useRouter } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native'
-import { currentSession, signIn, signUp } from '@/api/auth'
+import { currentSession, signIn, signInWith, signUp, type Provider } from '@/api/auth'
 import { useSession } from '@/api/session'
 import { API_URL } from '@/api/url'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -12,6 +12,8 @@ import { Input } from '@/ui/Input'
 import { Text } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
 import { TextLink } from './AuthShell'
+import { askPhone } from './phone-accounts'
+import { ProviderButtons } from './ProviderButtons'
 
 const NOT_IN = 'Không đăng nhập được. Thử lại.'
 /** The form whose try the server accepted without anyone being in after it. Its session ended and took it away; the next one says so. */
@@ -23,12 +25,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const { c } = useTheme()
   const { refresh } = useSession()
   const router = useRouter()
+  const navigation = useNavigation()
   const toast = useToast()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(() => (refused === mode ? NOT_IN : null))
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Provider | 'email' | null>(null)
   const emailField = useRef<TextInputInstance>(null)
   const passwordField = useRef<TextInputInstance>(null)
 
@@ -43,6 +46,31 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     AccessibilityInfo.announceForAccessibility(NOT_IN)
   }, [mode])
 
+  /** The end of every way to sign in. */
+  const finish = async (problem: string | null) => {
+    if (!problem) {
+      refused = mode
+      // Once the person is known, app/_layout.tsx replaces this screen.
+      await refresh()
+      if (currentSession().used()) refused = null
+    }
+    setBusy(null)
+    if (problem) fail(problem)
+  }
+
+  const withPhone = async (provider: Provider) => {
+    if (busy) return
+    Keyboard.dismiss()
+    setError(null)
+    setBusy(provider)
+    const session = currentSession()
+    const answer = await askPhone(provider)
+    // The phone's sheet has no time limit. Whoever went to another form or is back in their own account meanwhile must not be
+    // replaced by its answer. Nor whoever is just being signed in by the other form and came back to this one.
+    if (answer === null || session !== currentSession() || !navigation.isFocused()) return setBusy(null)
+    await finish(typeof answer === 'string' ? answer : await signInWith(provider, answer))
+  }
+
   const submit = async () => {
     if (busy) return
     // The message stands above the button, where the keyboard may cover it.
@@ -50,22 +78,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     if (!login && !name.trim()) return fail('Vui lòng nhập tên hiển thị.')
     if (!email.trim() || !password) return fail('Vui lòng nhập email và mật khẩu.')
     setError(null)
-    setBusy(true)
-    const problem = login ? await signIn(email.trim(), password) : await signUp(name.trim(), email.trim(), password)
-    if (!problem) {
-      refused = mode
-      // Once the person is known, app/_layout.tsx replaces this screen.
-      await refresh()
-      if (currentSession().used()) refused = null
-    }
-    setBusy(false)
-    if (problem) fail(problem)
+    setBusy('email')
+    await finish(login ? await signIn(email.trim(), password) : await signUp(name.trim(), email.trim(), password))
   }
 
   const web = (path: string) => void openBrowserAsync(`${API_URL}${path}`).catch(() => toast(TOAST_FAILED, 'error'))
 
   return (
     <>
+      <ProviderButtons busy={busy} onPress={(provider) => void withPhone(provider)} />
       <View style={styles.fields}>
         {!login && (
           <Input
@@ -88,7 +109,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       </View>
       {login && <View style={styles.forgot}><TextLink onPress={() => router.push('/quen-mat-khau')}>Quên mật khẩu?</TextLink></View>}
       {error && <Text style={[FONT_SIZE.sm, styles.error, { color: c.destructive }]}>{error}</Text>}
-      <Button size="lg" busy={busy} onPress={() => void submit()} style={styles.submit}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
+      <Button size="lg" busy={busy === 'email'} disabled={busy !== null} onPress={() => void submit()} style={styles.submit}>{login ? 'Đăng nhập' : 'Đăng ký'}</Button>
       <View style={[styles.line, styles.other]}>
         <Text style={[FONT_SIZE.sm, { color: c.mu }]}>{login ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}</Text>
         <TextLink bold onPress={() => (login ? router.push('/dang-ky') : router.dismissTo('/dang-nhap'))}>{login ? 'Đăng ký' : 'Đăng nhập'}</TextLink>

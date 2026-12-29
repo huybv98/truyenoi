@@ -45,3 +45,15 @@ jest.mock('expo-file-system', () => require('./me/native-pictures').fileSystem)
 // The phone's notifications: tests/push/native-notifications.ts.
 jest.mock('expo-notifications', () => require('./push/native-notifications').expoNotifications)
 jest.mock('expo-network', () => require('./push/native-notifications').expoNetwork)
+
+// The phone's sign-in sheets and its digest: tests/auth/native-accounts.ts.
+jest.mock('../node_modules/@react-native-google-signin/google-signin/lib/module/spec/NativeGoogleSignin', () => ({ NativeModule: require('./auth/native-accounts').googleNative }))
+jest.mock('expo-apple-authentication', () => ({
+  ...jest.requireActual('../node_modules/expo-apple-authentication/build/AppleAuthentication.types'),
+  AppleAuthenticationButton: require('./auth/native-accounts').AppleButton,
+  signInAsync: (given) => require('./auth/native-accounts').appleSheet(given),
+}))
+jest.mock('expo-crypto', () => {
+  const { createHash, randomUUID } = require('node:crypto')
+  return { randomUUID, CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, digestStringAsync: async (_, text) => createHash('sha256').update(text).digest('hex') }
+})

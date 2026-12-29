@@ -27,7 +27,7 @@ Khi duyệt trang Chính sách bảo mật, nên thêm một ý: chữ người 
 | App có thu thập hoặc chia sẻ loại dữ liệu nào trong danh sách không? | Có |
 | Mọi dữ liệu thu thập có được mã hóa trên đường truyền không? | Có. Bản build trên Expo chỉ nhận địa chỉ `https://` |
 | Có cách để người dùng yêu cầu xóa dữ liệu không? | Có |
-| App có cho tạo tài khoản không, bằng cách nào? * | Có, bằng email và mật khẩu |
+| App có cho tạo tài khoản không, bằng cách nào? * | Có, bằng email và mật khẩu. Bản build có mã Google (README, mục "Đăng nhập Google và Apple") thì chọn thêm OAuth |
 | Đường dẫn để yêu cầu xóa tài khoản | `https://TÊN-MIỀN/thong-tin/xoa-tai-khoan` |
 
 ### Từng loại dữ liệu
@@ -45,6 +45,8 @@ Chọn đúng các loại trong bảng. Với mọi loại: **Thu thập: có. C
 | App activity: Other user-generated content | Tùy chọn | App functionality; Fraud prevention, security, and compliance | Bình luận, trả lời, nhận xét, ghi chú khi báo lỗi chương, báo cáo truyện hay báo cáo một người, nội dung đơn báo vi phạm bản quyền |
 | App activity: Other actions | Tùy chọn | App functionality | Thích, theo dõi, chấm sao, báo cáo, chặn người khác, cài đặt đọc và cài đặt thông báo |
 | Device or other IDs | Tùy chọn | App functionality | Chỉ khi người dùng bật "Thông báo trên thiết bị này": mã nhận thông báo, mã bản cài của Expo và của Firebase |
+
+**Đăng nhập Google và Apple** (chỉ khi bản build có mã): không thêm loại nào vào bảng. App gửi máy chủ một mã xác nhận của Google hoặc Apple, trong đó có email, tên và mã số của người đó ở bên ấy; Google còn kèm địa chỉ ảnh đại diện. Chúng thuộc Name, Email address, User IDs và Photos, đều đã khai. App không gửi gì về truyện đang đọc cho Google hay Apple.
 
 Mật khẩu cũng được gửi khi đăng nhập, nhưng biểu mẫu không có loại nào cho mật khẩu. Server chỉ giữ dạng băm.
 
@@ -64,7 +66,7 @@ Vị trí, số điện thoại, địa chỉ, thông tin tài chính, sức kh�
 
 ## 3. App Store: App Privacy
 
-Chỉ cần khi làm bản iPhone. Nếu lúc đó đã thêm đăng nhập Google và Apple (Task 3 của [kế hoạch](../../../docs/superpowers/plans/2026-12-22-app-3-push-phat-hanh.md)) thì đọc lại cả mục này.
+Chỉ cần khi làm bản iPhone. Đăng nhập Google và Apple không thêm loại nào vào bảng dưới: tên, email và mã số tài khoản đã có. **[CHƯA CHỐT]** Bản có mã thì trước khi nộp, xem báo cáo quyền riêng tư mà Xcode tạo ra từ các thư viện (Generate Privacy Report): thư viện của Google tự khai phần của nó ở đó, và chưa ai xem vì chưa build bản iPhone.
 
 Câu đầu tiên, "app có thu thập dữ liệu không": **có**. Câu về theo dõi (tracking): **không** với mọi loại, vì không có quảng cáo và không đưa dữ liệu cho bên môi giới nào. Mọi loại đều **gắn với danh tính** (linked to the user), vì app luôn chạy dưới một tài khoản.
 
@@ -96,6 +98,8 @@ Danh sách này đọc từ manifest đã gộp của bản release, ngày 28/12
 | `VIBRATE` | Rung khi có thông báo |
 | `com.google.android.c2dm.permission.RECEIVE` | Nhận thông báo từ Firebase |
 | `com.truyenoi.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Android tự thêm, để app khác không gửi được tín hiệu vào app này |
+
+Thư viện đăng nhập Google và Apple, thêm ngày 29/12/2026, không khai quyền nào (đọc từ manifest của từng gói, chưa gộp lại bằng một bản build).
 
 Các gói còn mang theo micro, bộ nhớ ngoài, vân tay, Wi-Fi, tự chạy khi mở máy và số trên biểu tượng app. App không dùng đến nên đã chặn trong `BLOCKED_PERMISSIONS` của `app.config.ts`; một test giữ danh sách đó. App cũng không xin máy ảnh, vị trí hay danh bạ: ảnh đại diện lấy qua khung chọn ảnh của điện thoại.
 

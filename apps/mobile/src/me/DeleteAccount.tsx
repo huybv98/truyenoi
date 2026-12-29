@@ -10,6 +10,7 @@ import { currentSession, endSession } from '@/api/auth'
 import { api } from '@/api/client'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
+import { Canceled, newAppleCode } from '@/auth/phone-accounts'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
@@ -61,11 +62,18 @@ function Form({ email }: { email: string }) {
   const known = preview.isSuccess && !preview.isFetching
   const stories = preview.data?.stories ?? 0
 
-  const { mutateAsync, error } = useMutation({
+  const { mutateAsync, error, reset } = useMutation({
     ...DELETION,
     // Never held back to be sent when the network returns.
     networkMode: 'always',
-    mutationFn: (confirmEmail: string) => api('/api/v1/me', noContentSchema, { method: 'DELETE', body: JSON.stringify({ confirmEmail }) }),
+    mutationFn: async (confirmEmail: string) => {
+      const session = currentSession()
+      const appleCode = await newAppleCode().finally(() => {
+        // Not `assertCurrent`: its code means below that the server had answered, and here nothing was sent.
+        if (session !== currentSession()) throw new ApiClientError(401, 'NOT_SENT', 'Phiên đăng nhập đã kết thúc')
+      })
+      return api('/api/v1/me', noContentSchema, { method: 'DELETE', body: JSON.stringify({ confirmEmail, appleCode }) })
+    },
   })
   // Of the session, not of this screen: it may be left and opened again while the server works.
   const busy = useIsMutating(DELETION) > 0
@@ -80,6 +88,7 @@ function Form({ email }: { email: string }) {
     try {
       await mutateAsync(typed)
     } catch (e) {
+      if (e instanceof Canceled) return reset()
       // `api` says this only after a good answer: it is done, but a 401 of another call had ended the session before.
       if (e instanceof ApiClientError && e.code === 'SESSION_ENDED') toast('Tài khoản vừa đăng xuất đã được xóa.')
       // The session ended, by this answer or while it was awaited, and nothing is known: this try or an earlier one may have
