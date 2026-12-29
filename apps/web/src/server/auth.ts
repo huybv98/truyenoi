@@ -19,15 +19,14 @@ async function linkTarget(userId: string): Promise<{ emailVerified: boolean } | 
 }
 
 // Only the mailbox owner can open a reset link, so a reset confirms the email. Whoever was in the account before that may be
-// a squatter with a provider account that merely claims this email: everything but the new password goes. Sessions too,
-// because Better Auth ended them just before this and a provider sign-in may have slipped in between.
+// a squatter with a provider account that merely claims this email: everything but the new password goes.
+// Sessions go after every reset: Better Auth ended them before it stored the new password, and a sign-in may have slipped in between.
 // Any other way of confirming the email of an existing user (verification mail, email change; both off) must do the same.
 async function confirmEmail(userId: string): Promise<void> {
   const { user, account, session } = schema
   await baseDb().transaction(async (tx) => {
     const confirmed = await tx.update(user).set({ emailVerified: true }).where(and(eq(user.id, userId), eq(user.emailVerified, false))).returning({ id: user.id })
-    if (!confirmed.length) return
-    await tx.delete(account).where(and(eq(account.userId, userId), ne(account.providerId, 'credential')))
+    if (confirmed.length) await tx.delete(account).where(and(eq(account.userId, userId), ne(account.providerId, 'credential')))
     await tx.delete(session).where(eq(session.userId, userId))
   })
 }
@@ -44,8 +43,9 @@ function createAuth() {
     // the trusted origins in development, and the app ships as its own build, so it is dropped. Recheck on upgrade.
     plugins: [{ ...expo(), init: undefined }],
     // The plugin's proxy signs an OAuth state cookie for whoever opens the link, which undoes the browser binding
-    // of the state (login CSRF).
-    disabledPaths: ['/expo-authorization-proxy'],
+    // of the state (login CSRF). No client calls the other two: one would let whoever is in the account overwrite the
+    // owner's new password, the other stores any name and picture URL past the rules of PATCH /me.
+    disabledPaths: ['/expo-authorization-proxy', '/change-password', '/update-user'],
     // baseDb(): this instance outlives any test transaction that is open when it is first built.
     database: drizzleAdapter(baseDb(), { provider: 'pg', schema }),
     emailAndPassword: {
@@ -98,11 +98,27 @@ function createAuth() {
       }),
       // Better Auth refuses the implicit link before our account hook runs, and tells an idToken sign-in so in English.
       // Only the body changes: the answer keeps the 401 of the refusal.
-      after: createAuthMiddleware(async ({ path, context: { returned } }) => {
+      after: createAuthMiddleware(async ({ path, body, context: { returned, newSession, responseHeaders, internalAdapter, password } }) => {
         if (path === '/sign-in/social' && isAPIError(returned) && returned.body?.code === 'OAUTH_LINK_ERROR' && returned.body.message === 'account not linked') throw linkBlocked()
+        // The owner may have reset the password after it was checked and before this session was stored, so it is checked
+        // again. Whoever knows the old one gets the answer to a wrong password, without the cookie of the deleted session.
+        if (path === '/sign-in/email' && newSession) {
+          const hash = (await internalAdapter.findCredentialAccount(newSession.user.id))?.password
+          if (hash && (await password.verify({ hash, password: body.password }))) return
+          await internalAdapter.deleteSession(newSession.session.token)
+          for (const name of ['set-cookie', 'location']) responseHeaders?.delete(name)
+          throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' })
+        }
       }),
     },
     databaseHooks: {
+      user: {
+        create: {
+          // The sign-up forms keep to the rule for names and send no picture; other callers may not. The name is cleaned, not
+          // refused, because the forms have no words for a refused one. A provider's name and picture come from its token.
+          before: async ({ name }, ctx) => (ctx?.path === '/sign-up/email' ? { data: { name: providerName(name), image: null } } : undefined),
+        },
+      },
       account: {
         create: {
           // Better Auth already refuses implicit linking into an unverified user; this also covers every other

@@ -212,14 +212,23 @@ describe.each<Provider>(['apple', 'google'])('idToken %s', (p) => {
   })
 })
 
-it('không tự đặt emailVerified được khi đăng ký hay sửa hồ sơ', async () => {
+it('Google: ảnh đại diện vẫn được lưu', async () => {
   const email = newEmail()
-  await post('/sign-up/email', { name: 'Người Thử', email, password: PASSWORD, emailVerified: true })
+  const picture = 'https://lh3.googleusercontent.com/a/anh'
+  expect((await signIn('google', idToken('google', { sub: email, email, picture }))).status).toBe(200)
+  expect((await userOf(email)).image).toBe(picture)
+})
+
+it('không tự đặt emailVerified được khi đăng ký; đường sửa hồ sơ của Better Auth đã tắt', async () => {
+  const email = newEmail()
+  expect((await post('/sign-up/email', { name: 'Người Thử', email, password: PASSWORD, emailVerified: true })).status).toBe(200)
+  expect((await userOf(email)).emailVerified).toBe(false)
   const r = await post('/sign-in/email', { email, password: PASSWORD })
-  await getAuth().handler(new Request(`${SITE}/api/auth/update-user`, {
+  const update = await getAuth().handler(new Request(`${SITE}/api/auth/update-user`, {
     method: 'POST', headers: { 'content-type': 'application/json', origin: SITE, cookie: cookiesOf(r), 'x-forwarded-for': `${IPS}${++requests}` }, body: JSON.stringify({ name: 'Tên Mới', emailVerified: true }),
   }))
-  expect((await userOf(email)).emailVerified).toBe(false)
+  expect(update.status).toBe(404)
+  expect(await userOf(email)).toMatchObject({ name: 'Người Thử', emailVerified: false })
 })
 
 it('Apple: token mang sha256 của nonce, app gửi nonce gốc: được', async () => {

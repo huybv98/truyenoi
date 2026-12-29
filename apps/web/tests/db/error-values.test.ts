@@ -8,6 +8,7 @@ import { Client } from 'pg'
 import type { MockInstance } from 'vitest'
 import { POST as auth } from '@/app/api/auth/[...all]/route'
 import { register } from '@/instrumentation'
+import { getAuth } from '@/server/auth'
 import { db } from '@/server/db/client'
 import { pushDevices, user } from '@/server/db/schema'
 import { json, withRoute } from '@/server/http'
@@ -122,10 +123,14 @@ it('khóa chéo: giữ dòng Postgres nói ai chờ ai, vì ở đó không có 
 })
 
 it('Better Auth tự ghi log lỗi của nó: cũng không có email hay mật khẩu', async () => {
-  // Postgres refuses the NUL byte, so the insert fails with the email among its values.
-  const body = JSON.stringify({ name: 'x\u0000', email: SECRET, password: 'mat-khau-4711' })
+  // As when two people sign up with one email at once: the check finds nobody, then the insert fails over the seeded account.
+  const email = 'minhan@example.com'
+  const spy = vi.spyOn((await getAuth().$context).internalAdapter, 'findUserByEmail').mockResolvedValueOnce(null)
+  const body = JSON.stringify({ name: 'Người Thử', email, password: 'mat-khau-4711' })
   const r = await auth(new Request('http://localhost:3000/api/auth/sign-up/email', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' }, body }))
+  spy.mockRestore()
   expect(r.status).toBeGreaterThanOrEqual(400)
   expect(logged()).toContain('Failed query: ')
   expect(leaks(logged())).toEqual([])
+  expect(logged()).not.toContain(email)
 })

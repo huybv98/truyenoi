@@ -97,6 +97,69 @@ it('quên mật khẩu gửi đúng một mail tới email đó, có liên kết
   expect((await db().select({ v: user.emailVerified }).from(user).where(eq(user.email, email)))[0].v).toBe(true)
 })
 
+// The answer to a wrong password, as far as a caller can tell the two apart.
+const refusal = async (r: Response) => ({ status: r.status, headers: [...r.headers.keys()], body: await r.json() })
+
+it('đăng nhập bằng mật khẩu cũ đang dở lúc chủ đặt lại mật khẩu: bị từ chối y như sai mật khẩu, không còn phiên', async () => {
+  const email = newEmail()
+  await signUp(email)
+  const { password } = await getAuth().$context
+  const { verify } = password
+  const spy = vi.spyOn(password, 'verify').mockImplementationOnce(async (input) => {
+    const right = await verify(input)
+    await resetPassword(email, 'matkhau-moi-1')
+    return right
+  })
+  const late = await call('/sign-in/email', { email, password: 'matkhau-cu-1', callbackURL: '/' })
+  spy.mockRestore()
+  expect(late.headers.getSetCookie()).toEqual([])
+  expect(await refusal(late)).toEqual(await refusal(await call('/sign-in/email', { email, password: 'sai-mat-khau', callbackURL: '/' })))
+  expect(late.status).toBe(401)
+  expect(await db().select().from(session).where(eq(session.userId, await userId(email)))).toEqual([])
+  expect((await call('/sign-in/email', { email, password: 'matkhau-moi-1' })).status).toBe(200)
+})
+
+it('tài khoản đã xác nhận: phiên mở bằng mật khẩu cũ sau khi Better Auth dọn phiên mà trước khi đổi mật khẩu cũng mất', async () => {
+  const email = newEmail()
+  await signUp(email)
+  await db().update(user).set({ emailVerified: true }).where(eq(user.email, email))
+  const { internalAdapter } = await getAuth().$context
+  const { updatePassword } = internalAdapter
+  let late: Response | undefined
+  const spy = vi.spyOn(internalAdapter, 'updatePassword').mockImplementationOnce(async (...args) => {
+    late = await call('/sign-in/email', { email, password: 'matkhau-cu-1' })
+    return updatePassword(...args)
+  })
+  await resetPassword(email, 'matkhau-moi-1')
+  spy.mockRestore()
+  expect(late?.status).toBe(200)
+  expect(await db().select().from(session).where(eq(session.userId, await userId(email)))).toEqual([])
+})
+
+it('đổi mật khẩu và sửa hồ sơ qua Better Auth đều tắt: 404, không đổi gì', async () => {
+  const email = newEmail()
+  const cookie = cookiesOf(await signUp(email))
+  for (const [path, body] of [
+    ['/change-password', { currentPassword: 'matkhau-cu-1', newPassword: 'matkhau-gian-1' }],
+    ['/update-user', { name: 'x'.repeat(5000), image: 'https://evil.example/a.png' }],
+  ] as const) {
+    const r = await POST(new Request(`${SITE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE, cookie }, body: JSON.stringify(body) }))
+    expect([path, r.status]).toEqual([path, 404])
+  }
+  expect((await call('/sign-in/email', { email, password: 'matkhau-cu-1' })).status).toBe(200)
+  expect((await db().select({ name: user.name, image: user.image }).from(user).where(eq(user.email, email)))[0]).toEqual({ name: 'Người Thử', image: null })
+})
+
+it.each([
+  ['quá dài thì cắt', 'x'.repeat(5000), 'x'.repeat(50)],
+  ['có ký tự ẩn thì bỏ', 'Lê\u0000 \u202eHoa', 'Lê Hoa'],
+  ['quá ngắn thì dùng tên chung', ' A ', 'Bạn đọc'],
+])('đăng ký bằng email: tên %s; ảnh gửi kèm không được lưu', async (_, name, want) => {
+  const email = newEmail()
+  await signUp(email, { name, image: 'https://evil.example/a.png' })
+  expect((await db().select({ name: user.name, image: user.image }).from(user).where(eq(user.email, email)))[0]).toEqual({ name: want, image: null })
+})
+
 it('nối Google: email chưa xác nhận thì bị chặn kèm lời nhắn, đặt lại mật khẩu xong thì nối được', async () => {
   const email = newEmail()
   await signUp(email)

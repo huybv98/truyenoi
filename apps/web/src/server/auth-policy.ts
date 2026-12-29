@@ -14,8 +14,8 @@ export function canLinkAccount(user: { emailVerified: boolean } | null, provider
 // after an emoji, which it joins to the next one.
 const UNSEEN = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D|(?!\u200D)[\p{Cc}\p{Cf}\p{Cs}]/gu
 
-// A display name out of what Google or the app (for Apple) sent, within the rule of the profile form. Cut between whole
-// characters as a reader sees them, so no emoji or accent is split.
+// A display name out of what Google, the app (for Apple) or a sign-up by email sent, within the rule of the profile form.
+// Cut between whole characters as a reader sees them, so no emoji or accent is split.
 export function providerName(raw: string | undefined): string {
   let name = ''
   for (const { segment } of new Intl.Segmenter('vi').segment((raw ?? '').normalize('NFC').replace(UNSEEN, '').trim())) {
