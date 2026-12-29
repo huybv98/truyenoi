@@ -60,3 +60,23 @@ it('lỗi 400 hiện đúng thông báo của máy chủ', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
   expect(await screen.findByText('Nội dung có quá nhiều đường link (tối đa 2)')).toBeInTheDocument()
 })
+
+it('tải lỗi thì nói là không tải được, không nói chưa có bình luận; Thử lại tải lại', async () => {
+  let fails = 1
+  vi.stubGlobal('fetch', vi.fn(async () => (fails-- > 0 ? ok({ error: { code: 'INTERNAL', message: 'x' } }, 500) : ok({ items: [c('1', 'một')], page: 1, pageSize: 20, total: 1, hasMore: false }))))
+  render(<ChapterComments slug="kt" n={7} count={1} loggedIn />)
+  expect(await screen.findByText('Không tải được bình luận.')).toBeInTheDocument()
+  expect(screen.queryByText('Chưa có bình luận nào cho chương này.')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByText('một')).toBeInTheDocument()
+  expect(screen.queryByText('Không tải được bình luận.')).not.toBeInTheDocument()
+})
+it('tải lỗi rồi vẫn gửi được: bình luận mới hiện, lời báo lỗi còn', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (_u: string, init?: RequestInit) => (init?.method === 'POST' ? ok(c('new', 'hay quá'), 201) : ok({ error: { code: 'INTERNAL', message: 'x' } }, 500))))
+  render(<ChapterComments slug="kt" n={7} count={1} loggedIn />)
+  await screen.findByText('Không tải được bình luận.')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Viết bình luận' }), { target: { value: 'hay quá' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
+  expect(await screen.findByText('hay quá')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+})

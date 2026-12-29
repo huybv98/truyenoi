@@ -21,14 +21,18 @@ export function ChapterComments({ slug, n, count, loggedIn }: { slug: string; n:
   const [items, setItems] = useState<Comment[] | null>(null)
   const [total, setTotal] = useState(count)
   const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [now] = useState(() => new Date())
 
   useEffect(() => {
     const ac = new AbortController()
     apiFetch(`/api/v1/stories/${slug}/comments?chapter=${n}&sort=new`, pageSchema, { signal: ac.signal })
-      .then((p) => setItems(p.items.slice(0, SHOWN)), () => { if (!ac.signal.aborted) setItems([]) })
+      .then((p) => setItems(p.items.slice(0, SHOWN)), () => { if (!ac.signal.aborted) setFailed(true) })
     return () => ac.abort()
-  }, [slug, n])
+  }, [slug, n, attempt])
+
+  const retry = () => { setFailed(false); setAttempt((a) => a + 1) }
 
   const href = `/truyen/${slug}/binh-luan?chapter=${n}`
   const submit = async (body: string): Promise<boolean> => {
@@ -56,6 +60,9 @@ export function ChapterComments({ slug, n, count, loggedIn }: { slug: string; n:
           </div>
         </div>
       ))}
+      {failed && (
+        <p role="alert" className="py-2">Không tải được bình luận. <button type="button" onClick={retry} className="min-h-11 px-2 underline focus-visible:outline-2 focus-visible:outline-ac">Thử lại</button></p>
+      )}
       {items && items.length === 0 && <p className="py-2 opacity-70">Chưa có bình luận nào cho chương này.</p>}
       <CommentComposer inline replyTo={null} onCancelReply={() => {}} onSubmit={submit} error={error} />
       {total > SHOWN && (
