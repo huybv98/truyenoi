@@ -1,6 +1,6 @@
 import { noticeText } from '@/lib/notice-text'
 import { serverEnv } from '@/server/env'
-import { isRecipientRejected, sendMail } from '@/server/mail'
+import { isRecipientRejected, openMailRun, sendMail, type MailRun } from '@/server/mail'
 import { getRepo, isMockMode, type DigestRow } from '@/server/repo'
 import { unsubscribeToken } from '@/server/unsubscribe'
 
@@ -24,14 +24,12 @@ function digestMail({ userId, email, total, items }: DigestRow) {
   }
 }
 
-// A hung mail server must not hold the function until the platform kills it.
-async function sendInTime(row: DigestRow): Promise<void> {
+// A hung mail server must not hold the function until the platform kills it. false: no answer in time, so the mail may have gone out.
+async function sendInTime(row: DigestRow, run: MailRun): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { reject(Object.assign(new Error('mail timed out'), { code: 'ETIMEDOUT' })) }, MAIL_TIMEOUT_MS)
-  })
+  const late = new Promise<false>((resolve) => { timer = setTimeout(() => { resolve(false) }, MAIL_TIMEOUT_MS) })
   try {
-    await Promise.race([sendMail(digestMail(row)), late])
+    return await Promise.race([sendMail(digestMail(row), run).then(() => true), late])
   } finally {
     clearTimeout(timer)
   }
@@ -52,20 +50,33 @@ export async function sendDigests(now: string, deadline: number): Promise<void> 
   const repo = getRepo()
   const left = max - (await repo.hitRateLimit('digest', DAY_SEC, now, 0))
   if (left <= 0) return
-  for (const row of await repo.listDigests(left, now)) {
-    if (Date.now() >= deadline) return
-    // Counted before sending: a second cron run at the same time can neither repeat a person nor pass the daily limit,
-    // which protects the quota password-reset emails share.
-    if ((await repo.hitRateLimit(`digest:${row.userId}`, DAY_SEC, now)) > 1) continue
-    if ((await repo.hitRateLimit('digest', DAY_SEC, now)) > max) return
-    try {
-      await sendInTime(row)
-    } catch (e) {
-      logFailure('digest email failed', e)
-      // The server or the account is the problem, not this person: everyone keeps their place and tomorrow tries again.
-      if (!isRecipientRejected(e)) return
+  const rows = await repo.listDigests(left, now)
+  const run = openMailRun(smtp.url)
+  try {
+    for (const row of rows) {
+      if (Date.now() >= deadline) return
+      // Counted before sending: a second cron run at the same time can neither repeat a person nor pass the daily limit,
+      // which protects the quota password-reset emails share.
+      if ((await repo.hitRateLimit(`digest:${row.userId}`, DAY_SEC, now)) > 1) continue
+      if ((await repo.hitRateLimit('digest', DAY_SEC, now)) > max) return
+      let answered = true
+      try {
+        answered = await sendInTime(row, run)
+      } catch (e) {
+        logFailure('digest email failed', e)
+        // The server or the account is the problem, not this person: everyone keeps their place and tomorrow tries again.
+        if (!isRecipientRejected(e)) return
+      }
+      // Also after a refused address, or it would stay first in line and block the people behind it; and after no answer in time,
+      // because the same items twice are worse than one digest lost.
+      await repo.finishDigest(row.userId, now)
+      if (!answered) {
+        console.error('digest email: no answer from the mail server in time')
+        return
+      }
     }
-    // Also after a refused address, or it would stay first in line and block the people behind it.
-    await repo.finishDigest(row.userId, now)
+  } finally {
+    // A mail still on its way is finished first, then its connection closes too.
+    run.close()
   }
 }

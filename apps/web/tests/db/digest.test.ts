@@ -1,7 +1,10 @@
+import { once } from 'node:events'
+import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { eq } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { notifications, stories, user } from '@/server/db/schema'
 import type * as Env from '@/server/env'
+import type * as MailModule from '@/server/mail'
 import { getRepo } from '@/server/repo'
 import { sendDigests } from '@/server/services/digest'
 import { isUnsubscribeToken } from '@/server/unsubscribe'
@@ -137,4 +140,89 @@ it('người dùng tắt giữa lượt: không bị bật lại', async () => {
   h.sendMail.mockImplementation(async () => { await getRepo().saveNotifySettings('u1', { digestAt: null }) })
   await sendDigests(NOW, later())
   expect(await digestAt('u1')).toBeNull()
+})
+
+// Only setTimeout is faked: the database and the sockets below stay real.
+const passTime = async (run: Promise<void>, ready: () => void, ms: number) => {
+  try {
+    await vi.waitFor(ready)
+    await vi.advanceTimersByTimeAsync(ms)
+  } finally {
+    vi.useRealTimers()
+  }
+  await run
+}
+it('máy chủ thư trả lời quá 10 giây: thư có thể đã đi, nên không gửi lại người đó hôm sau; lượt vẫn dừng', async () => {
+  await on('u-khac', 72); await on('u1')
+  await notice('a', 'u-khac'); await notice('b', 'u1')
+  h.sendMail.mockReturnValueOnce(new Promise(() => {}))
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await passTime(sendDigests(NOW, later()), () => { expect(mails()).toHaveLength(1) }, 10_000)
+  expect(log).toHaveBeenCalledOnce()
+  log.mockRestore()
+  expect(mails()).toHaveLength(1)
+  expect(await digestAt('u-khac')).toBe(NOW)
+  expect(await digestAt('u1')).toBe(ago(24).toISOString())
+})
+
+describe('với máy chủ SMTP trên máy này', () => {
+  let sockets: Socket[] = []
+  let ended = 0
+  let greet = true
+  let refuse = ''
+  const got: string[] = []
+  // The least SMTP that nodemailer needs to hand over a mail.
+  const smtp = createServer((c) => {
+    sockets.push(c)
+    c.on('close', () => { ended++ }).on('error', () => {})
+    if (!greet) return
+    c.write('220 x\r\n')
+    let inData = false
+    c.on('data', (part) => {
+      for (const line of part.toString().split('\r\n')) {
+        if (inData) { if (line === '.') { inData = false; c.write('250 ok\r\n') } continue }
+        if (line === 'DATA') { inData = true; c.write('354 go\r\n') }
+        else if (line.startsWith('RCPT TO:')) { const to = /<(.+?)>/.exec(line)![1]; got.push(to); c.write(to === refuse ? '550 no\r\n' : '250 ok\r\n') }
+        else if (line) c.write('250 ok\r\n')
+      }
+    })
+  })
+  beforeAll(async () => { smtp.listen(0, '127.0.0.1'); await once(smtp, 'listening') })
+  afterAll(() => { smtp.close() })
+  beforeEach(async () => {
+    sockets = []; ended = 0; greet = true; refuse = ''; got.length = 0
+    h.smtp = { url: `smtp://127.0.0.1:${(smtp.address() as AddressInfo).port}`, from: 'a@x' }
+    const real = await vi.importActual<typeof MailModule>('@/server/mail')
+    h.sendMail.mockImplementation(real.sendMail as (m: unknown) => Promise<void>)
+    await on('u-khac', 72); await on('u-thu-ha', 48); await on('u1')
+    for (const u of ['u-khac', 'u-thu-ha', 'u1']) await notice(`n-${u}`, u)
+  })
+  afterEach(() => { for (const c of sockets) c.destroy() })
+
+  it('cả lượt dùng một kết nối, kể cả sau một địa chỉ bị từ chối, và đóng nó khi xong', async () => {
+    refuse = await emailOf('u-khac')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await sendDigests(NOW, later())
+    log.mockRestore()
+    expect(got).toEqual(await Promise.all(['u-khac', 'u-thu-ha', 'u1'].map(emailOf)))
+    expect(sockets).toHaveLength(1)
+    await vi.waitFor(() => { expect(ended).toBe(1) })
+  })
+  it('lượt bị ngắt vì cơ sở dữ liệu lỗi: kết nối vẫn được đóng', async () => {
+    const finish = vi.spyOn(getRepo(), 'finishDigest').mockRejectedValueOnce(new Error('mất DB'))
+    await expect(sendDigests(NOW, later())).rejects.toThrow('mất DB')
+    finish.mockRestore()
+    expect(sockets).toHaveLength(1)
+    await vi.waitFor(() => { expect(ended).toBe(1) })
+  })
+  it('máy chủ không chào: lỗi chắc chắn trước giới hạn 10 giây, không ai mất bản tóm tắt', async () => {
+    greet = false
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await passTime(sendDigests(NOW, later()), () => { expect(sockets).toHaveLength(1) }, 11_000)
+    log.mockRestore()
+    expect(mails()).toHaveLength(1)
+    expect(await digestAt('u-khac')).toBe(ago(72).toISOString())
+  })
 })
