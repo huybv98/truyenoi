@@ -11,7 +11,7 @@ import { comment, LIST, listOf } from '../comments/screen'
 import { depth } from '../depth'
 import { layOut, settle } from '../lists'
 import { button, chapter, CHAPTERS, open, PAGE, press, serve } from '../story/screen'
-import { modalOf } from '../ui/wrapper'
+import { expectAboveButton, modalOf } from '../ui/wrapper'
 import { at, GET, progress, publish, reads, refused, saved, text, TOTAL } from './screen'
 import { long, serveReader, read, go, back, page, tap, twice, tools, sizeOf } from './text-screen'
 
@@ -134,7 +134,7 @@ describe('công cụ', () => {
     await readTo(/^Chương 2: Tên 2$/)
     await tools('Báo lỗi')
     await press('Gửi báo lỗi')
-    expect(screen.getByText('Chọn một lý do')).toBeOnTheScreen()
+    expectAboveButton('Chọn một lý do')
     await fireEvent.press(screen.getAllByRole('radio')[0])
     await press('Gửi báo lỗi')
     expect(count(REPORT)).toBe(1)

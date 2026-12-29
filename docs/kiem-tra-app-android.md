@@ -196,8 +196,8 @@ Ghi chú:
 - [ ] Phần giới thiệu dài có "… Xem thêm". Bấm vào thì hiện đủ.
 - [ ] Tab **Chương** của Kiếm Tâm Vấn Đạo: tới trang khác bằng ô số, tìm theo số chương, đổi thứ tự. Danh sách mượt, bàn phím không che ô nhập.
 - [ ] Ở **Long Vương Thức Tỉnh**, bấm **Chấm điểm của bạn**, chọn số sao, viết vài chữ, gửi. Rồi bấm **Sửa**, sau đó **Xóa**: trước khi xóa app có hỏi lại. (Truyện của chính Minh An, như Kiếm Tâm Vấn Đạo và Hải Tặc Biển Sương, không có nút chấm điểm. Đó là đúng.)
-- [ ] Vẫn ở **Long Vương Thức Tỉnh**, cuối phần thông tin có **Báo cáo truyện** và **Báo vi phạm bản quyền** nằm cạnh nhau. Bấm **Báo cáo truyện**, rồi bấm **Gửi báo cáo** khi chưa chọn gì: có dòng "Chọn một lý do".
-- [ ] Chọn một lý do, viết ghi chú vài dòng. Bàn phím không che ô đang gõ và nút **Gửi báo cáo**. Bật chế độ máy bay rồi gửi: có dòng báo lỗi, chữ vừa viết còn nguyên. Tắt chế độ máy bay, gửi lại: có lời cảm ơn. Đóng tờ: nút ghi **Đã báo cáo truyện** và không bấm được.
+- [ ] Vẫn ở **Long Vương Thức Tỉnh**, cuối phần thông tin có **Báo cáo truyện** và **Báo vi phạm bản quyền** nằm cạnh nhau. Bấm **Báo cáo truyện**, rồi bấm **Gửi báo cáo** khi chưa chọn gì: dòng "Chọn một lý do" hiện ngay trên nút đó.
+- [ ] Chọn một lý do, viết ghi chú vài dòng. Bàn phím không che ô đang gõ và nút **Gửi báo cáo**. Bật chế độ máy bay rồi gửi: ngay trên nút có dòng báo lỗi, chữ vừa viết còn nguyên. Tắt chế độ máy bay, gửi lại: có lời cảm ơn. Đóng tờ: nút ghi **Đã báo cáo truyện** và không bấm được.
 - [ ] Mở **Kiếm Tâm Vấn Đạo** (truyện của chính Minh An): không có **Báo cáo truyện**, vẫn có **Báo vi phạm bản quyền**.
 - [ ] Bấm **Báo vi phạm bản quyền** và gửi khi còn trống. Mỗi ô báo thiếu gì. Bàn phím đang mở vẫn cuộn được tới ô cuối.
 

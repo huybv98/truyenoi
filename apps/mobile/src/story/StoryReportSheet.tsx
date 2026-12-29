@@ -32,8 +32,6 @@ function StoryReportSheet({ path, open, onClose }: { path: string; open: boolean
     promise: 'Tác giả không biết ai đã báo cáo.',
     question: 'Truyện này vi phạm điều gì?',
     reasons: STORY_REPORT_REASONS,
-    submit: 'Gửi báo cáo',
-    thanks: 'Đã gửi báo cáo. Cảm ơn bạn, quản trị viên sẽ xem xét.',
     onClose,
   })
   return <Sheet open={open} title={TITLE} onClose={close} footer={footer}>{content}</Sheet>

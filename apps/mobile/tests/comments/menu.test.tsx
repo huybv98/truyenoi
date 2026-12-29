@@ -5,7 +5,7 @@ import type { Comment, Review } from '@truyenoi/api/types'
 import { signOut } from '@/api/auth'
 import { leaveApp, settle } from '../lists'
 import { button, FAILED, open, PAGE, press, review, REVIEWS, serve, signInAs, texts } from '../story/screen'
-import { modalOf } from '../ui/wrapper'
+import { expectAboveButton, modalOf } from '../ui/wrapper'
 import { accept, ALL, back, BAD, bodies, comment, field, LIST, listOf, many, ME, refuse, SEND, sent, type, visit } from './screen'
 
 const HOME = 'GET /api/v1/home'
@@ -130,7 +130,7 @@ describe.each([
     USER_REPORT_REASONS.forEach(({ label }, i) => expect(screen.getAllByRole('radio')[i]).toHaveTextContent(label))
 
     await press('Gửi báo cáo')
-    expect(screen.getByText('Chọn một lý do')).toBeOnTheScreen()
+    expectAboveButton('Chọn một lý do')
     await fireEvent.press(screen.getByRole('radio', { name: 'Giả mạo người khác' }))
     const answer = hold(REPORT_USER)
     await press('Gửi báo cáo')
@@ -165,7 +165,7 @@ it('báo cáo người viết bị lỗi: lý do và chữ đã gõ còn nguyên
   await fireEvent.changeText(note(), ' đổi tên liên tục ')
   on(REPORT_USER, refuse(429, 'Bạn thao tác quá nhanh'))
   await press('Gửi báo cáo')
-  expect(screen.getByText('Bạn thao tác quá nhanh')).toBeOnTheScreen()
+  expectAboveButton('Bạn thao tác quá nhanh')
   expect(screen.getByRole('radio', { name: 'Khác' })).toBeChecked()
   expect(note().props.value).toBe(' đổi tên liên tục ')
   await press('Đóng')

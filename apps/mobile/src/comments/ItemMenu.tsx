@@ -29,7 +29,7 @@ export function ItemMenu({ target }: { target: Target }) {
       <Pressable accessibilityRole="button" accessibilityLabel="Tùy chọn" onPress={() => setSheet(({ key }) => ({ open: true, key: key + 1 }))} style={styles.button}>
         <DotsThreeIcon size={18} weight="bold" color={c.mu} />
       </Pressable>
-      {/* A new key for each opening: it starts at the choices, with an empty form. Not there before, as every row of a list has one. */}
+      {/* Mounted only at the first opening: every row of a list has this menu. */}
       {sheet.key > 0 && <MenuSheet key={sheet.key} target={target} open={sheet.open} onClose={() => setSheet((s) => ({ ...s, open: false }))} />}
     </>
   )
@@ -46,8 +46,6 @@ function MenuSheet({ target, open, onClose }: { target: Target; open: boolean; o
     promise: 'Người này không biết ai đã báo cáo.',
     question: 'Người này vi phạm điều gì?',
     reasons: USER_REPORT_REASONS,
-    submit: 'Gửi báo cáo',
-    thanks: 'Đã gửi báo cáo. Cảm ơn bạn, quản trị viên sẽ xem xét.',
     onClose,
   })
   const title = { choices: 'Tùy chọn', report: `Báo cáo ${user.name}`, block: `Chặn ${user.name}?` }[step]

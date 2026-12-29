@@ -17,9 +17,9 @@ type Form = {
   question: string
   reasons: { value: string; label: string }[]
   example?: string
-  submit: string
+  submit?: string
   /** Takes the place of the form once it is sent. */
-  thanks: string
+  thanks?: string
   onClose: () => void
 }
 
@@ -27,7 +27,10 @@ type Form = {
  * One reason and an optional note, POSTed to `path`. A hook and not a component, because the parts go to different places of
  * the owner's `Sheet`: its content, its footer and its `onClose`. Give the owner a new `key` for each opening, so that it starts empty.
  */
-export function useReportForm({ path, promise, question, reasons, example, submit, thanks, onClose }: Form) {
+export function useReportForm({
+  path, promise, question, reasons, example, onClose,
+  submit = 'Gửi báo cáo', thanks = 'Đã gửi báo cáo. Cảm ơn bạn, quản trị viên sẽ xem xét.',
+}: Form) {
   const { c } = useTheme()
   const [reason, setReason] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -43,7 +46,13 @@ export function useReportForm({ path, promise, question, reasons, example, submi
 
   return {
     close,
-    footer: isSuccess ? <Button variant="outline" onPress={close}>Đóng</Button> : <Button busy={isPending} onPress={() => (reason ? mutate() : setUnchosen(true))}>{submit}</Button>,
+    footer: isSuccess ? <Button variant="outline" onPress={close}>Đóng</Button> : (
+      <View style={styles.send}>
+        {/* Here and not under the note: the end of the form can be out of sight, behind the footer or the keyboard. */}
+        {problem && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{problem}</Text>}
+        <Button busy={isPending} onPress={() => (reason ? mutate() : setUnchosen(true))}>{submit}</Button>
+      </View>
+    ),
     content: (
       <View style={styles.form}>
         {promise && <Text style={[FONT_SIZE.sm, { color: c.mu }]}>{promise}</Text>}
@@ -61,7 +70,6 @@ export function useReportForm({ path, promise, question, reasons, example, submi
               </View>
             </View>
             <Input label="Ghi chú (không bắt buộc)" multiline maxLength={NOTE_MAX} value={note} onChangeText={setNote} placeholder={example} style={styles.note} />
-            {problem && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{problem}</Text>}
           </>
         )}
       </View>
@@ -74,6 +82,7 @@ export const useReported = (path: string): boolean => useMutationState({ filters
 
 const styles = StyleSheet.create({
   form: { gap: 14 },
+  send: { gap: 8 },
   reasons: { marginTop: 8 },
   reason: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
   ring: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderRadius: 9 },

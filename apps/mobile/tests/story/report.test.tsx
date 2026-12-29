@@ -5,7 +5,7 @@ import { STORY_REPORT_REASONS } from '@truyenoi/api/content-report'
 import { signOut } from '@/api/auth'
 import { back, refuse, visit } from '../comments/screen'
 import { settle } from '../lists'
-import { modalOf } from '../ui/wrapper'
+import { expectAboveButton, modalOf } from '../ui/wrapper'
 import { button, open, PAGE, press, serve, signInAs, texts } from './screen'
 
 const REPORT = 'POST /api/v1/stories/mua-ha/report'
@@ -28,7 +28,7 @@ it('đủ lý do như web, phải chọn một, gửi kèm ghi chú, xong thì c
   expect(note().props.maxLength).toBe(NOTE_MAX)
 
   await press('Gửi báo cáo')
-  expect(screen.getByText('Chọn một lý do')).toBeOnTheScreen()
+  expectAboveButton('Chọn một lý do')
   expect(count(REPORT)).toBe(0)
   await choose('Truyện 18+ không gắn nhãn')
   expect(screen.queryByText('Chọn một lý do')).toBeNull()
@@ -95,13 +95,13 @@ it('gửi lỗi: lời của máy chủ hiện trong tờ, lý do và chữ đã
   await fireEvent.changeText(note(), 'Chương 3')
   const failures: [() => Response, string][] = [
     [refuse(429, 'Bạn thao tác quá nhanh'), 'Bạn thao tác quá nhanh'],
-    [refuse(403, 'Bạn không báo cáo được truyện của mình'), 'Bạn không báo cáo được truyện của mình'],
+    [refuse(403, 'Bạn không thể báo cáo truyện của chính mình'), 'Bạn không thể báo cáo truyện của chính mình'],
     [() => { throw new TypeError('Network request failed') }, 'Không kết nối được máy chủ'],
   ]
   for (const [answer, message] of failures) {
     on(REPORT, answer)
     await press('Gửi báo cáo')
-    expect(screen.getByText(message)).toBeOnTheScreen()
+    expectAboveButton(message)
     expect(screen.getByRole('radio', { name: 'Vi phạm pháp luật' })).toBeChecked()
     expect(note().props.value).toBe('Chương 3')
   }
