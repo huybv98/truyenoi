@@ -25,9 +25,12 @@ Người duyệt của Google và Apple đọc tiếng Anh, nên phần để ch
 
 **Nội dung do người dùng đăng.** Truyện do tác giả đăng trên trang web, và quản trị viên duyệt trước khi hiện ra. Người đọc viết bình luận và nhận xét trong app. Khi đăng ký, người dùng đồng ý với điều khoản, trong đó có quy định nội dung.
 
-- Báo cáo: mở một truyện, bấm "Bình luận", bấm nút ba chấm ("Tùy chọn") dưới bình luận của người khác, chọn "Báo cáo". Nhận xét ở trang truyện (phần "Đánh giá") cũng có nút này. Báo cáo tới người kiểm duyệt; họ ẩn được nội dung và khóa quyền bình luận của người viết.
+- Báo cáo bình luận: mở một truyện, bấm "Bình luận", bấm nút ba chấm ("Tùy chọn") dưới bình luận của người khác, chọn "Báo cáo". Nhận xét ở trang truyện (phần "Đánh giá") cũng có nút này.
+- Báo cáo người viết: cũng ở nút ba chấm đó, chọn "Báo cáo người này", chọn một lý do, bấm "Gửi báo cáo".
+- Báo cáo truyện: ở trang truyện, cuối thẻ "Thông tin", bấm "Báo cáo truyện", chọn một lý do, bấm "Gửi báo cáo".
+- Báo cáo tới người kiểm duyệt; họ ẩn được bình luận và nhận xét, khóa được quyền bình luận của một người. Quản trị viên gỡ được truyện. Người bị báo cáo không biết ai đã báo.
 - Chặn người viết: cũng ở nút đó, chọn "Chặn" kèm tên người viết rồi xác nhận. Bình luận và nhận xét của người đó biến mất. Bỏ chặn: thẻ "Tôi", "Người đã chặn".
-- Báo vi phạm bản quyền: ở trang truyện, cuối thẻ "Thông tin", "Báo vi phạm bản quyền".
+- Báo vi phạm bản quyền: cạnh nút "Báo cáo truyện", "Báo vi phạm bản quyền".
 - Liên hệ: `[CONTACT EMAIL]`.
 
 **Xóa tài khoản.** Thẻ "Tôi", "Sửa hồ sơ", kéo xuống cuối, "Xóa tài khoản", gõ email của tài khoản, "Xóa vĩnh viễn". Tài khoản bị xóa ngay. Hướng dẫn trên web: `https://TÊN-MIỀN/thong-tin/xoa-tai-khoan`.
@@ -52,9 +55,12 @@ The place in each story, the library, the reading settings and the list of block
 
 USER-GENERATED CONTENT
 Authors publish stories on our website, and an administrator approves each new story before it is visible. Readers write comments and reviews in the app. By signing up, users accept the terms of use, which include the content rules.
-- Report: open a story, tap "Bình luận" (Comments), tap the three dots under another user's comment, then "Báo cáo" (Report). Reviews on the story page ("Đánh giá") have the same button. Moderators can hide the content and stop its writer from commenting.
+- Report a comment: open a story, tap "Bình luận" (Comments), tap the three dots under another user's comment, then "Báo cáo" (Report). Reviews on the story page ("Đánh giá") have the same button.
+- Report a user: same three dots, then "Báo cáo người này" (Report this person), pick a reason, "Gửi báo cáo" (Send).
+- Report a story: story page > "Thông tin" (Information) tab > "Báo cáo truyện" (Report the story) at the end, pick a reason, "Gửi báo cáo".
+- Moderators can hide comments and reviews and stop a user from commenting. Administrators can take a story down. The reported user is not told who reported.
 - Block the writer: same three dots, then "Chặn [name]" (Block), and confirm. That user's comments and reviews disappear. To unblock: "Tôi" (Me) tab > "Người đã chặn" (Blocked users).
-- Copyright claim: story page > "Thông tin" (Information) tab > "Báo vi phạm bản quyền" (Report a copyright violation) at the end.
+- Copyright claim: "Báo vi phạm bản quyền" (Report a copyright violation), beside "Báo cáo truyện".
 - Contact: [CONTACT EMAIL]
 
 DELETE THE ACCOUNT
@@ -73,5 +79,5 @@ Off by default. The app asks for permission only when the user turns on "Thông 
 ### Bản ngắn cho Google Play
 
 ```text
-The whole app needs an account. Use the demo account in the fields above, or tap "Đăng ký" to create one (no email verification). Report a comment or review, or block its writer: open a story > "Bình luận" (Comments) > three dots under a comment > "Báo cáo" (Report) or "Chặn" (Block). Delete the account: "Tôi" tab > "Sửa hồ sơ" > "Xóa tài khoản". 18+ stories are hidden and can only be turned on on our website.
+The whole app needs an account. Use the demo account in the fields above, or tap "Đăng ký" to create one (no email verification). Open a story > "Bình luận" (Comments) > three dots under a comment: "Báo cáo" (Report it), "Báo cáo người này" (Report its writer), "Chặn" (Block). Report a story: "Báo cáo truyện" at the end of its page. Delete the account: "Tôi" tab > "Sửa hồ sơ" > "Xóa tài khoản". 18+ stories are hidden and can only be turned on on our website.
 ```

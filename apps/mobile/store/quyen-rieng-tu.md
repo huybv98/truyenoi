@@ -42,7 +42,7 @@ Chọn đúng các loại trong bảng. Với mọi loại: **Thu thập: có. C
 | Photos and videos: Photos | Tùy chọn | App functionality; Account management | Ảnh đại diện, chỉ khi người dùng chọn một ảnh. App cắt vuông và thu nhỏ trước khi gửi, không đọc ảnh nào khác |
 | App activity: App interactions | Bắt buộc | App functionality; Analytics; Fraud prevention, security, and compliance | Chương và chỗ đang đọc, đang nghe. Mỗi lần mở chương còn được đếm vào lượt đọc của truyện (không kèm tên người đọc) và vào giới hạn chống sao chép hàng loạt |
 | App activity: In-app search history | Tùy chọn | App functionality | Chữ gõ vào ô tìm kiếm. Xem ghi chú ở dưới |
-| App activity: Other user-generated content | Tùy chọn | App functionality; Fraud prevention, security, and compliance | Bình luận, trả lời, nhận xét, ghi chú khi báo lỗi chương, nội dung đơn báo vi phạm bản quyền |
+| App activity: Other user-generated content | Tùy chọn | App functionality; Fraud prevention, security, and compliance | Bình luận, trả lời, nhận xét, ghi chú khi báo lỗi chương, báo cáo truyện hay báo cáo một người, nội dung đơn báo vi phạm bản quyền |
 | App activity: Other actions | Tùy chọn | App functionality | Thích, theo dõi, chấm sao, báo cáo, chặn người khác, cài đặt đọc và cài đặt thông báo |
 | Device or other IDs | Tùy chọn | App functionality | Chỉ khi người dùng bật "Thông báo trên thiết bị này": mã nhận thông báo, mã bản cài của Expo và của Firebase |
 
@@ -163,18 +163,22 @@ Muốn nhận cả người dưới 18 tuổi thì cần sửa code trước: ho
 
 ### Báo cáo một truyện, báo cáo một người
 
-**[CHƯA CHỐT]** Người đọc báo cáo được từng bình luận và từng nhận xét. Không báo cáo được người viết ra chúng, chỉ chặn được. Google đòi app có nội dung người dùng đăng công khai phải có cả hai: báo cáo nội dung và báo cáo người dùng, cùng với chặn.
+Đã có trong app, không còn gì phải quyết định. Google đòi app có nội dung người dùng đăng công khai phải có cả báo cáo nội dung, báo cáo người dùng và chặn:
 
-Với một truyện thì chỉ có "Báo vi phạm bản quyền", và "Báo lỗi" cho một chương. Chưa có nút báo cáo truyện vì nội dung không phù hợp, mà truyện cũng là nội dung người dùng đăng.
+- Từng bình luận và nhận xét: nút ba chấm, "Báo cáo".
+- Người viết ra chúng: cũng nút đó, "Báo cáo người này" hoặc "Chặn".
+- Một truyện: "Báo cáo truyện" ở cuối thẻ "Thông tin", cạnh "Báo vi phạm bản quyền".
 
-Người duyệt có thể đòi cả hai nút. Nên thêm trước khi nộp; đây là việc sửa code, chưa nằm trong kế hoạch.
+Người bị báo cáo và tác giả không biết ai đã báo. App không có trang riêng cho từng người, nên một người chỉ báo cáo được từ bình luận hoặc nhận xét của họ; tác giả thì báo cáo qua truyện.
+
+Báo cáo đi tới mục quản trị trên web. Phải có người xem mục đó thường xuyên: Google và Apple đòi xử lý báo cáo, không chỉ có nút.
 
 ### Xếp hạng nội dung
 
 Câu hỏi của bảng này chỉ hiện sau khi vào Play Console hoặc App Store Connect, và phải trả lời theo truyện thật trên site. Những điều chắc chắn đúng với app:
 
 - Có nội dung do người dùng đăng, và người dùng trao đổi với nhau qua bình luận công khai. Không có nhắn tin riêng.
-- Có thể báo cáo nội dung và chặn người khác. Quản trị viên duyệt truyện mới trước khi hiện, ẩn được bình luận và nhận xét.
+- Có thể báo cáo truyện, bình luận, nhận xét và người dùng, và chặn người khác. Quản trị viên duyệt truyện mới trước khi hiện, gỡ được truyện, ẩn được bình luận và nhận xét.
 - Không chia sẻ vị trí, không cờ bạc, không mua bán gì trong app, không có quảng cáo. App chỉ mở trang của chính site này, trong cửa sổ trình duyệt của máy.
 - Mức bạo lực, kinh dị, tình dục, chửi thề, rượu và ma túy: **[CHƯA CHỐT]** trả lời theo truyện nặng nhất đang có, kể cả truyện 18+.
 

@@ -14,6 +14,7 @@ import { Text } from '@/ui/Text'
 import { CopyrightClaim } from './CopyrightClaimSheet'
 import { ReadMore } from './ReadMore'
 import { ReviewSection } from './ReviewSection'
+import { StoryReport } from './StoryReportSheet'
 
 export function InfoTab({ story, now }: { story: StoryDetail; now: Date }) {
   const { c } = useTheme()
@@ -54,7 +55,10 @@ export function InfoTab({ story, now }: { story: StoryDetail; now: Date }) {
       </View>
       <ReadMore text={story.description} />
       <ReviewSection story={story} now={now} />
-      <View style={[styles.claim, { borderColor: c.line }]}><CopyrightClaim slug={story.slug} /></View>
+      <View style={[styles.reports, { borderColor: c.line }]}>
+        {!story.viewer?.isOwner && <StoryReport slug={story.slug} />}
+        <CopyrightClaim slug={story.slug} />
+      </View>
     </View>
   )
 }
@@ -95,5 +99,5 @@ const styles = StyleSheet.create({
   authorName: { fontWeight: 600 },
   chip: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 999 },
   genre: { fontWeight: 600 },
-  claim: { marginTop: 16, paddingTop: 8, borderTopWidth: 1 },
+  reports: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: 16, paddingTop: 8, borderTopWidth: 1 },
 })

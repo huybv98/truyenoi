@@ -1,12 +1,17 @@
-import { FEED, count, hold, json, on, requests, unauthenticated } from '../server'
+import { BINH, FEED, count, hold, json, on, requests, unauthenticated } from '../server'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { USER_REPORT_REASONS } from '@truyenoi/api/content-report'
 import type { Comment, Review } from '@truyenoi/api/types'
+import { signOut } from '@/api/auth'
 import { leaveApp, settle } from '../lists'
-import { button, FAILED, open, PAGE, press, review, REVIEWS, serve, texts } from '../story/screen'
+import { button, FAILED, open, PAGE, press, review, REVIEWS, serve, signInAs, texts } from '../story/screen'
+import { modalOf } from '../ui/wrapper'
 import { accept, ALL, back, BAD, bodies, comment, field, LIST, listOf, many, ME, refuse, SEND, sent, type, visit } from './screen'
 
 const HOME = 'GET /api/v1/home'
 const BLOCK = `PUT /api/v1/me/blocks/${BAD.id}`
+const REPORT_USER = `POST /api/v1/users/${BAD.id}/report`
+const THANKS = 'Đã gửi báo cáo. Cảm ơn bạn, quản trị viên sẽ xem xét.'
 const done = () => new Response(null, { status: 204 })
 const reviews = () => texts(/^Nhận xét \d+$/)
 const rowOf = (testID: string, body: string) => within(screen.getAllByTestId(testID).find((item) => within(item).queryByText(body))!)
@@ -103,6 +108,89 @@ it('báo cáo lỗi: nói trong bảng, gửi lại được; hết phiên thì 
   await screen.findByRole('header', { name: 'Đăng nhập' })
   await settle(100)
   expect(texts(/Không thực hiện|Đã gửi/)).toEqual([])
+})
+
+describe.each([
+  ['bình luận', ALL, 'comment', 'Lời 2'],
+  ['trả lời', ALL, 'comment', 'Lời 11'],
+  ['đánh giá ở trang truyện', PAGE, 'review', 'Nhận xét 2'],
+  ['đánh giá ở màn mọi đánh giá', `${PAGE}/danh-gia`, 'review', 'Nhận xét 2'],
+])('báo cáo người viết %s', (_, url, testID, body) => {
+  it('trong cùng một tờ: đủ lý do như web, gửi một lần; người đó ở mục nào cũng ghi đã báo cáo', async () => {
+    await start(url)
+    await menu(testID, body)
+    const before = modalOf(button('Báo cáo người này'))
+    await press('Báo cáo người này')
+    // The same window: iOS may not show a second one that opens while the first closes.
+    expect(modalOf(screen.getByRole('header', { name: 'Báo cáo Kiếm Khách' }))).toBe(before)
+    expect(screen.queryByRole('header', { name: 'Tùy chọn' })).toBeNull()
+    expect(screen.getByText('Người này không biết ai đã báo cáo.')).toBeOnTheScreen()
+    expect(screen.getByText('Người này vi phạm điều gì?')).toBeOnTheScreen()
+    expect(screen.getAllByRole('radio')).toHaveLength(USER_REPORT_REASONS.length)
+    USER_REPORT_REASONS.forEach(({ label }, i) => expect(screen.getAllByRole('radio')[i]).toHaveTextContent(label))
+
+    await press('Gửi báo cáo')
+    expect(screen.getByText('Chọn một lý do')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Giả mạo người khác' }))
+    const answer = hold(REPORT_USER)
+    await press('Gửi báo cáo')
+    await press('Đóng')
+    expect(button('Gửi báo cáo')).toBeDisabled()
+    await act(async () => answer(done()))
+    await settle(100)
+    expect(screen.getByText(THANKS)).toBeOnTheScreen()
+    expect(requests.filter((r) => r.route === REPORT_USER).map((r) => r.body)).toEqual([{ reason: 'impersonate', note: null }])
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Đóng' }).at(-1)!)
+
+    await settle(6 * 60_000)
+    await visit(ALL)
+    for (const item of ['Lời 2', 'Lời 11']) {
+      await menu('comment', item)
+      expect(button('Đã báo cáo người này')).toBeDisabled()
+      // What the person wrote is another matter.
+      expect(button('Báo cáo')).toBeEnabled()
+      await press('Đóng')
+    }
+    await menu('comment', 'Lời 1')
+    expect(button('Báo cáo người này')).toBeEnabled()
+  })
+})
+
+it('báo cáo người viết bị lỗi: lý do và chữ đã gõ còn nguyên; đóng rồi mở lại thì về menu, tờ trống', async () => {
+  await start(ALL)
+  await menu('comment', 'Lời 2')
+  await press('Báo cáo người này')
+  const note = () => screen.getByLabelText('Ghi chú (không bắt buộc)')
+  await fireEvent.press(screen.getByRole('radio', { name: 'Khác' }))
+  await fireEvent.changeText(note(), ' đổi tên liên tục ')
+  on(REPORT_USER, refuse(429, 'Bạn thao tác quá nhanh'))
+  await press('Gửi báo cáo')
+  expect(screen.getByText('Bạn thao tác quá nhanh')).toBeOnTheScreen()
+  expect(screen.getByRole('radio', { name: 'Khác' })).toBeChecked()
+  expect(note().props.value).toBe(' đổi tên liên tục ')
+  await press('Đóng')
+  await menu('comment', 'Lời 2')
+  expect(button('Báo cáo người này')).toBeEnabled()
+  await press('Báo cáo người này')
+  expect(note().props.value).toBe('')
+  expect(count(REPORT_USER)).toBe(1)
+})
+
+it('đăng xuất ngay sau khi báo cáo một người: không còn gì nhắc tới người đó, người sau báo cáo được', async () => {
+  await start(ALL)
+  await menu('comment', 'Lời 2')
+  await press('Báo cáo người này')
+  await fireEvent.press(screen.getByRole('radio', { name: 'Khác' }))
+  on(REPORT_USER, done)
+  await press('Gửi báo cáo')
+  expect(screen.getByText(THANKS)).toBeOnTheScreen()
+  await act(async () => { await signOut() })
+  await settle(100)
+  expect(texts(/Kiếm Khách|báo cáo/i)).toEqual([])
+  await signInAs(BINH)
+  await visit(ALL)
+  await menu('comment', 'Lời 2')
+  expect(button('Báo cáo người này')).toBeEnabled()
 })
 
 describe('chặn', () => {

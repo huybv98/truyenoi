@@ -291,14 +291,15 @@ So với giao diện điện thoại của web. Đây là những khác biệt �
 **Trang truyện**
 
 - Truyện chưa có chương thì nút chính bị khóa. Trên web nút đó dẫn tới trang 404.
-- Đánh giá và bình luận có nút "Tùy chọn", gồm "Báo cáo" và "Chặn". Hai kho ứng dụng đòi phải chặn được người khác.
-- Tờ đánh giá và tờ báo bản quyền không đóng được khi đang gửi, để không mất chữ đã gõ.
+- Đánh giá và bình luận có nút "Tùy chọn", gồm "Báo cáo", "Báo cáo người này" và "Chặn". Hai kho ứng dụng đòi phải chặn được người khác.
+- Tờ đánh giá, tờ báo cáo và tờ báo bản quyền không đóng được khi đang gửi, để không mất chữ đã gõ.
+- Truyện, người, bình luận và đánh giá đã báo cáo thì nút ghi "Đã báo cáo…" và bị khóa cho tới khi đăng xuất hoặc tắt hẳn app. Web cho gửi lại; server coi lần sau như lần đầu.
 
 **Bình luận**
 
 - Bình luận chỉ hiện sau khi server nhận, không hiện trước.
 - Đổi cách sắp xếp thì hiện khung chờ, không để danh sách cũ dưới tên mới.
-- Thích hay báo cáo không được thì chỉ có thông báo ngắn; web còn ghi một dòng trên danh sách. Gửi bình luận không được thì chỉ có dòng lỗi cạnh ô viết.
+- Thích hay báo cáo một bình luận không được thì chỉ có thông báo ngắn; web còn ghi một dòng trên danh sách. Gửi bình luận không được thì chỉ có dòng lỗi cạnh ô viết.
 - Ở cuối chương, ô viết mở thành một tờ trượt, vì bàn phím có thể che ô nằm trong trang đọc.
 
 **Đọc**

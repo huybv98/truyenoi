@@ -1,5 +1,6 @@
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { REPORT_REASON } from '@truyenoi/api/comment'
+import { USER_REPORT_REASONS } from '@truyenoi/api/content-report'
 import { noContentSchema } from '@truyenoi/api/schemas'
 import { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree'
 import { useState } from 'react'
@@ -12,33 +13,56 @@ import { Button } from '@/ui/Button'
 import { Sheet } from '@/ui/Sheet'
 import { Text } from '@/ui/Text'
 import { TOAST_FAILED, useToast } from '@/ui/Toast'
+import { useReported, useReportForm } from '@/ui/use-report-form'
 import { blocksChanged } from './blocks'
 
 type Target = { kind: 'comment' | 'review'; id: string; user: { id: string; name: string } }
 
-/** "Báo cáo" and "Chặn" for something that another person wrote; nothing on one's own. */
+/** "Báo cáo", "Báo cáo người này" and "Chặn" for something that another person wrote; nothing on one's own. */
 export function ItemMenu({ target }: { target: Target }) {
   const { c } = useTheme()
   const { me } = useSession()
-  const [open, setOpen] = useState(false)
-  const [asking, setAsking] = useState(false)
+  const [sheet, setSheet] = useState({ open: false, key: 0 })
   if (me?.id === target.user.id) return null
-  const close = () => setOpen(false)
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tùy chọn" onPress={() => { setAsking(false); setOpen(true) }} style={styles.button}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Tùy chọn" onPress={() => setSheet(({ key }) => ({ open: true, key: key + 1 }))} style={styles.button}>
         <DotsThreeIcon size={18} weight="bold" color={c.mu} />
       </Pressable>
-      {/* One sheet for both steps: iOS may not show a second one that opens while the first closes. */}
-      <Sheet open={open} title={asking ? `Chặn ${target.user.name}?` : 'Tùy chọn'} onClose={close}>
-        {asking ? <BlockQuestion userId={target.user.id} onClose={close} /> : (
-          <View style={styles.choices}>
-            <Report target={target} onDone={close} />
-            <Button variant="destructive" onPress={() => setAsking(true)}>{`Chặn ${target.user.name}`}</Button>
-          </View>
-        )}
-      </Sheet>
+      {/* A new key for each opening: it starts at the choices, with an empty form. Not there before, as every row of a list has one. */}
+      {sheet.key > 0 && <MenuSheet key={sheet.key} target={target} open={sheet.open} onClose={() => setSheet((s) => ({ ...s, open: false }))} />}
     </>
+  )
+}
+
+/** One sheet for all steps: iOS may not show a second one that opens while the first closes. */
+function MenuSheet({ target, open, onClose }: { target: Target; open: boolean; onClose: () => void }) {
+  const { user } = target
+  const [step, setStep] = useState<'choices' | 'report' | 'block'>('choices')
+  const path = `/api/v1/users/${encodeURIComponent(user.id)}/report`
+  const reported = useReported(path)
+  const form = useReportForm({
+    path,
+    promise: 'Người này không biết ai đã báo cáo.',
+    question: 'Người này vi phạm điều gì?',
+    reasons: USER_REPORT_REASONS,
+    submit: 'Gửi báo cáo',
+    thanks: 'Đã gửi báo cáo. Cảm ơn bạn, quản trị viên sẽ xem xét.',
+    onClose,
+  })
+  const title = { choices: 'Tùy chọn', report: `Báo cáo ${user.name}`, block: `Chặn ${user.name}?` }[step]
+  return (
+    <Sheet open={open} title={title} onClose={form.close} footer={step === 'report' && form.footer}>
+      {step === 'choices' && (
+        <View style={styles.choices}>
+          <Report target={target} onDone={onClose} />
+          <Button variant="outline" disabled={reported} onPress={() => setStep('report')}>{reported ? 'Đã báo cáo người này' : 'Báo cáo người này'}</Button>
+          <Button variant="destructive" onPress={() => setStep('block')}>{`Chặn ${user.name}`}</Button>
+        </View>
+      )}
+      {step === 'report' && form.content}
+      {step === 'block' && <BlockQuestion userId={user.id} onClose={onClose} />}
+    </Sheet>
   )
 }
 

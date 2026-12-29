@@ -61,3 +61,10 @@ export const button = (name: string | RegExp) => screen.getByRole('button', { na
 export const link = (name: string | RegExp) => screen.getByRole('link', { name })
 export const press = async (name: string | RegExp) => { await fireEvent.press(button(name)); await settle() }
 export const texts = (pattern: RegExp) => screen.queryAllByText(pattern).map((text) => text.children.join(''))
+/** Signs in on the sign-in screen, as the next person at this phone. */
+export async function signInAs({ email }: { email: string }): Promise<void> {
+  await fireEvent.changeText(screen.getByLabelText('Email'), email)
+  await fireEvent.changeText(screen.getByLabelText('Mật khẩu'), 'mat-khau')
+  await press('Đăng nhập')
+  await settle(100)
+}
