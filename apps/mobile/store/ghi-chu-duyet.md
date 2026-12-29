@@ -79,7 +79,7 @@ Off by default. The app asks for permission only when the user turns on "Thông 
 
 ### Thêm khi có đăng nhập Google, Apple
 
-Nội dung tiếng Việt: có thể đăng nhập bằng Google (iPhone: cả Apple) thay cho mật khẩu; tài khoản thử không cần tới. Người dùng Apple xóa tài khoản trên iPhone thì Apple hỏi xác nhận một lần nữa, để app gỡ luôn liên kết ở Apple; đóng khung đó thì tài khoản không bị xóa.
+Nội dung tiếng Việt: có thể đăng nhập bằng Google (iPhone: cả Apple) thay cho mật khẩu; tài khoản thử không cần tới. Người dùng Apple xóa tài khoản trên iPhone thì Apple hỏi xác nhận một lần nữa, để app gỡ luôn liên kết ở Apple; đóng khung đó thì tài khoản không bị xóa. Apple không xác nhận được vì lý do khác thì app báo, và bấm "Xóa vĩnh viễn" lần nữa sẽ xóa tài khoản mà không gỡ liên kết ở Apple.
 
 Android:
 
@@ -90,7 +90,7 @@ Android:
 iPhone:
 
 ```text
-Sign in with Apple and "Tiếp tục với Google" (Continue with Google) are optional ways to sign in. The demo account does not need them. When a user who signed in with Apple deletes the account, Apple's sheet appears once more: the app needs it to revoke the Apple token. Closing that sheet keeps the account.
+Sign in with Apple and "Tiếp tục với Google" (Continue with Google) are optional ways to sign in. The demo account does not need them. When a user who signed in with Apple deletes the account, Apple's sheet appears once more: the app needs it to revoke the Apple token. Closing that sheet keeps the account. If Apple cannot confirm for another reason, the app says so, and a second tap on "Xóa vĩnh viễn" (Delete permanently) deletes the account without revoking the token.
 ```
 
 ### Bản ngắn cho Google Play

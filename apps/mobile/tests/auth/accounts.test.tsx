@@ -2,8 +2,10 @@ import { AN, BINH, count, hold, json, offline, on, online, requests, session, st
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
 import * as SecureStore from 'expo-secure-store'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { THEME_KEY } from '@truyenoi/api/theme'
 import { currentSession, signOut } from '@/api/auth'
+import { kv } from '@/api/storage'
 import { leaveApp, settle } from '../lists'
 import { appleAccount, asked, build, failed, googleAccount, phone, resetAccounts } from './native-accounts'
 
@@ -103,6 +105,20 @@ describe('nút nào hiện', () => {
     expect(screen.getByLabelText('Email').props.value).toBe('dang-go')
   })
 
+  // https://developers.google.com/identity/branding-guidelines
+  it.each([
+    ['light', '#FFFFFF', '#747775', '#1F1F1F'],
+    ['dark', '#131314', '#8E918F', '#E3E3E3'],
+  ])('nút Google theo đúng màu của Google, giao diện %s', async (theme, backgroundColor, borderColor, color) => {
+    kv.set(THEME_KEY, theme)
+    try {
+      build('android')
+      await open()
+      expect(StyleSheet.flatten(button(GOOGLE)!.props.style as ViewStyle)).toMatchObject({ backgroundColor, borderColor, borderWidth: 1 })
+      expect(StyleSheet.flatten(screen.getByText(GOOGLE).props.style as TextStyle)).toMatchObject({ color, fontWeight: 500 })
+    } finally { kv.remove(THEME_KEY) }
+  })
+
   it('đăng nhập bằng email khi máy chủ còn chưa trả lời về nút', async () => {
     build('android')
     hold(PROVIDERS)
@@ -199,6 +215,11 @@ describe.each([[GOOGLE, 'google', 'Google'], [APPLE, 'apple', 'Apple']] as const
     await type('Email', AN.email)
     await type('Mật khẩu', 'mat-khau')
     await tap(name)
+    expect(button(name)).toBeBusy()
+    expect(button(name)).toBeDisabled()
+    const other = provider === 'google' ? APPLE : GOOGLE
+    expect(button(other)).toBeDisabled()
+    expect(button(other)).not.toBeBusy()
     expect(button('Đăng nhập')).toBeDisabled()
     await fireEvent(screen.getByLabelText('Mật khẩu'), 'submitEditing')
     await press(name)

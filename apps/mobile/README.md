@@ -188,9 +188,11 @@ export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Client ID loại Web>
 
 ### Khi người dùng Apple xóa tài khoản
 
-Trên iPhone, app hỏi Apple một mã mới rồi gửi kèm, để máy chủ gỡ liên kết ở phía Apple. Đóng khung của Apple thì tài khoản không bị xóa.
+Trên iPhone, app hỏi Apple một mã mới rồi gửi kèm, để máy chủ gỡ liên kết ở phía Apple. Màn xóa nói trước điều này. Đóng khung của Apple thì tài khoản không bị xóa.
 
-Trên Android, trên máy đang dùng một Tài khoản Apple khác, hoặc khi bản build hay máy chủ không có Apple, tài khoản vẫn bị xóa hết ở phía mình nhưng không gỡ được liên kết ở Apple. Ở Apple khi đó còn lại: tên app trong danh sách "Đăng nhập với Apple" của người đó, và địa chỉ email ẩn nếu họ đã chọn "Ẩn email". Người dùng tự gỡ trong **Cài đặt** của iPhone, bấm vào tên mình, **Đăng nhập với Apple**, hoặc ở `account.apple.com`.
+Apple không xác nhận được vì lý do khác (máy chưa đăng nhập Tài khoản Apple, Apple lỗi) thì tài khoản cũng chưa bị xóa, và màn hình nói bấm lần nữa sẽ xóa mà không gỡ liên kết ở Apple. Lần bấm sau không hỏi Apple nữa: người không xin được xác nhận của Apple vẫn phải xóa được tài khoản. Mở lại màn này thì app hỏi Apple từ đầu.
+
+Khi Apple không xác nhận như trên, trên Android, trên máy đang dùng một Tài khoản Apple khác, hoặc khi bản build hay máy chủ không có Apple, tài khoản vẫn bị xóa hết ở phía mình nhưng không gỡ được liên kết ở Apple. Ở Apple khi đó còn lại: tên app trong danh sách "Đăng nhập bằng Apple" của người đó, và địa chỉ email ẩn nếu họ đã chọn "Ẩn email". Người dùng tự gỡ trong **Cài đặt** của iPhone, chạm vào tên mình, **Đăng nhập bằng Apple**, chọn app rồi chạm **Xóa**.
 
 ### Thư viện
 
@@ -347,6 +349,7 @@ So với giao diện điện thoại của web. Đây là những khác biệt �
 - Đặt mật khẩu mới từ email mở trên web.
 - Bản build có mã Google, Apple: trong lúc hỏi máy chủ, chỗ của các nút được giữ trống sẵn, để ô đang gõ không bị đẩy xuống. Máy chủ không nhận thì chỗ trống còn đó.
 - iPhone có thêm nút Apple, do chính iOS vẽ, và một dòng nói trước rằng "Ẩn email" tạo tài khoản mới. Web chưa có nút Apple.
+- Nút Google mang đúng màu nền, viền, chữ mà Google quy định cho nút của họ, không theo màu của giao diện.
 
 **Trang chủ và Khám phá**
 

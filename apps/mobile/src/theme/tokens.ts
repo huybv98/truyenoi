@@ -78,6 +78,12 @@ export function shadows(theme: Theme, accent: Accent): Shadow {
   return (level) => ({ boxShadow: level === 'btn' ? `0 6px 14px -6px ${ACCENTS[accent].acb}b3` : SHADOWS[theme][level] })
 }
 
+/** Google allows only its own colours for its button (developers.google.com/identity/branding-guidelines). */
+export const GOOGLE = {
+  light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
+  dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
+}
+
 /** Behind an open sheet, the same in both themes (web: bg-black/10). */
 export const SCRIM = 'rgb(0 0 0 / .1)'
 

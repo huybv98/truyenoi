@@ -2,6 +2,7 @@ import { count, hold, json, on, requests } from '../server'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet, type TextStyle } from 'react-native'
 import { settle } from '../lists'
+import { expectAboveButton } from '../ui/wrapper'
 import { button, open, press, serve } from './screen'
 
 const CLAIM = 'POST /api/v1/stories/mua-ha/copyright-claims'
@@ -55,9 +56,11 @@ it('máy chủ từ chối một ô, rồi mất mạng: lý do hiện trong b�
   on(CLAIM, () => json({ error: { code: 'VALIDATION', message: 'Dữ liệu không hợp lệ', fields: { email: 'Email không nhận thư' } } }, 400))
   await press('Gửi khiếu nại')
   expect(screen.getByText('Email không nhận thư')).toBeOnTheScreen()
+  // The field says it; the general text would only repeat it.
+  expect(screen.queryByText('Dữ liệu không hợp lệ')).toBeNull()
   on(CLAIM, () => { throw new TypeError('Network request failed') })
   await press('Gửi khiếu nại')
-  expect(screen.getByText('Không kết nối được máy chủ')).toBeOnTheScreen()
+  expectAboveButton('Không kết nối được máy chủ')
   expect(screen.queryByText('Email không nhận thư')).toBeNull()
   expect(field('Mô tả vi phạm').props.value).toBe(FIELDS['Mô tả vi phạm'])
 })

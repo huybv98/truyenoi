@@ -62,6 +62,8 @@ function CopyrightClaimSheet({ slug, open, onClose }: { slug: string; open: bool
       onClose={close}
       footer={isSuccess ? <Button variant="outline" onPress={close}>Đóng</Button> : (
         <View style={styles.actions}>
+          {/* Here and not under the checkbox: the end of the form can be out of sight, behind the footer or the keyboard. */}
+          {error && !Object.keys(fields).length && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}</Text>}
           <Button busy={isPending} onPress={submit}>Gửi khiếu nại</Button>
           <Button variant="outline" disabled={isPending} onPress={close}>Hủy</Button>
         </View>
@@ -81,7 +83,6 @@ function CopyrightClaimSheet({ slug, open, onClose }: { slug: string; open: bool
             </Pressable>
             {fields.confirm && <Text style={[FONT_SIZE.body, styles.confirmError, { color: c.destructive }]}>{fields.confirm}</Text>}
           </View>
-          {error && !Object.keys(fields).length && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}</Text>}
         </View>
       )}
     </Sheet>

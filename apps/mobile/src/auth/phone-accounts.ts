@@ -81,18 +81,23 @@ export async function askPhone(provider: Provider): Promise<IdToken | string | n
 /** The person closed Apple's sheet. */
 export class Canceled extends Error {}
 
+/** Who this person is at Apple. null when there is no link, or none that this phone can end. */
+export async function appleLink(signal?: AbortSignal): Promise<string | null> {
+  if (!builtFor().includes('apple') || !(await loadProviders(signal)).apple) return null
+  return (await api('/api/auth/list-accounts', linkedAccountsSchema, { signal })).find(({ providerId }) => providerId === 'apple')?.accountId ?? null
+}
+
 /**
- * Before an account is deleted: a new code from Apple, with which the server ends the link there. undefined when there is no
- * link, or none that this phone can end; the account then goes without. Throws `Canceled`, or what stands in the form.
+ * Before an account is deleted: a new code from Apple, with which the server ends the link there. undefined when there is
+ * nothing to end; the account then goes without. Throws `Canceled`, or an error with the code APPLE when Apple did not confirm.
  */
 export async function newAppleCode(): Promise<string | undefined> {
-  if (!builtFor().includes('apple') || !(await loadProviders()).apple) return undefined
-  const link = (await api('/api/auth/list-accounts', linkedAccountsSchema)).find(({ providerId }) => providerId === 'apple')
-  if (!link) return undefined
+  const link = await appleLink()
+  if (link === null) return undefined
   const { user, authorizationCode } = await signInAsync().catch((e: unknown) => {
     if (codeOf(e) === 'ERR_REQUEST_CANCELED') throw new Canceled()
-    throw new ApiClientError(0, 'APPLE', 'Apple chưa xác nhận nên tài khoản chưa bị xóa. Kiểm tra máy đã đăng nhập Tài khoản Apple trong Cài đặt chưa rồi thử lại, hoặc xóa trên trang web.')
+    throw new ApiClientError(0, 'APPLE', 'Apple chưa xác nhận nên tài khoản chưa bị xóa.')
   })
   // The phone asks its own Apple account. If that is somebody else's, its code would end their link and not this one.
-  return user === link.accountId ? authorizationCode ?? undefined : undefined
+  return user === link ? authorizationCode ?? undefined : undefined
 }

@@ -38,6 +38,8 @@ export const qk = {
   me: ['me'],
   /** About the server, not about a person: whose sign-in it takes besides email. */
   authProviders: ['auth-providers'],
+  /** The Apple account that this person can sign in with, if there is one. */
+  appleLink: ['apple-link'],
   blocks: ['blocks'],
   notifySettings: ['notify-settings'],
   /** What goes with the account when it is deleted. */

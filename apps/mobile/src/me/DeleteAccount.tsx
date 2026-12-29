@@ -6,11 +6,11 @@ import type { Me } from '@truyenoi/api/types'
 import { useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Keyboard, StyleSheet, View } from 'react-native'
-import { currentSession, endSession } from '@/api/auth'
+import { currentSession, endSession, type AuthSession } from '@/api/auth'
 import { api } from '@/api/client'
 import { useRefetchOnFocus } from '@/api/focus'
 import { qk } from '@/api/queries'
-import { Canceled, newAppleCode } from '@/auth/phone-accounts'
+import { appleLink, builtFor, Canceled, newAppleCode } from '@/auth/phone-accounts'
 import { openHref } from '@/nav/href'
 import { useTheme } from '@/theme/ThemeProvider'
 import { FONT_SIZE } from '@/theme/tokens'
@@ -22,6 +22,9 @@ import { Panel } from './Panel'
 
 const TITLE = 'Xóa tài khoản'
 const DELETION = { mutationKey: ['delete-account'] }
+/** Sessions with a deletion that was sent and of which nobody knows whether it worked. */
+const inDoubt = new WeakSet<AuthSession>()
+const isCode = (e: unknown, code: string) => e instanceof ApiClientError && e.code === code
 
 function AdminNote() {
   const { c } = useTheme()
@@ -55,6 +58,8 @@ function Form({ email }: { email: string }) {
   const navigation = useNavigation()
   const queries = useQueryClient()
   const [typed, setTyped] = useState('')
+  // Apple did not confirm. Whoever cannot get its yes must still be able to leave, so it is not asked again on this screen.
+  const [withoutApple, setWithoutApple] = useState(false)
 
   const preview = useQuery({ queryKey: qk.deletePreview, queryFn: ({ signal }) => api('/api/v1/me/delete-preview', deletePreviewSchema, { signal }) })
   useRefetchOnFocus(qk.deletePreview, 0)
@@ -62,17 +67,23 @@ function Form({ email }: { email: string }) {
   const known = preview.isSuccess && !preview.isFetching
   const stories = preview.data?.stories ?? 0
 
+  // Only for the line below. Pressing asks again, since what is known here may be old or missing.
+  const atApple = useQuery({ queryKey: qk.appleLink, queryFn: ({ signal }) => appleLink(signal), enabled: builtFor().includes('apple') })
+
   const { mutateAsync, error, reset } = useMutation({
     ...DELETION,
     // Never held back to be sent when the network returns.
     networkMode: 'always',
     mutationFn: async (confirmEmail: string) => {
       const session = currentSession()
-      const appleCode = await newAppleCode().finally(() => {
+      const appleCode = withoutApple ? undefined : await newAppleCode().finally(() => {
         // Not `assertCurrent`: its code means below that the server had answered, and here nothing was sent.
         if (session !== currentSession()) throw new ApiClientError(401, 'NOT_SENT', 'Phiên đăng nhập đã kết thúc')
       })
-      return api('/api/v1/me', noContentSchema, { method: 'DELETE', body: JSON.stringify({ confirmEmail, appleCode }) })
+      return api('/api/v1/me', noContentSchema, { method: 'DELETE', body: JSON.stringify({ confirmEmail, appleCode }) }).catch((e: unknown) => {
+        if (!(e instanceof ApiClientError && e.status >= 400 && e.status < 500)) inDoubt.add(session)
+        throw e
+      })
     },
   })
   // Of the session, not of this screen: it may be left and opened again while the server works.
@@ -89,8 +100,10 @@ function Form({ email }: { email: string }) {
       await mutateAsync(typed)
     } catch (e) {
       if (e instanceof Canceled) return reset()
+      if (isCode(e, 'APPLE')) setWithoutApple(true)
       // `api` says this only after a good answer: it is done, but a 401 of another call had ended the session before.
-      if (e instanceof ApiClientError && e.code === 'SESSION_ENDED') toast('Tài khoản vừa đăng xuất đã được xóa.')
+      if (isCode(e, 'SESSION_ENDED')) toast('Tài khoản vừa đăng xuất đã được xóa.')
+      else if (isCode(e, 'NOT_SENT') && !inDoubt.has(session)) toast('Yêu cầu xóa tài khoản vừa đăng xuất chưa được gửi đi.', 'error')
       // The session ended, by this answer or while it was awaited, and nothing is known: this try or an earlier one may have
       // worked. The form is gone, though its `isFocused` still says true. Whoever is in now must not take it for their own account.
       else if (session !== currentSession()) toast(currentSession().used() ? 'Chưa rõ tài khoản vừa đăng xuất đã xóa chưa.' : 'Phiên đã hết. Đăng nhập lại để biết tài khoản đã xóa chưa.', 'error')
@@ -108,6 +121,7 @@ function Form({ email }: { email: string }) {
       <View style={styles.form}>
         <Text style={[FONT_SIZE.sm, { color: c.mu }]}>Hồ sơ, tiến độ đọc, truyện theo dõi, bình luận (kèm các trả lời bên dưới) và đánh giá của bạn bị xóa hẳn, không khôi phục được.</Text>
         {stories > 0 && <Text style={[FONT_SIZE.body, styles.stories, { color: c.destructive }]}>{stories} truyện của bạn cùng mọi chương sẽ bị xóa</Text>}
+        {atApple.data && !withoutApple && <Text style={[FONT_SIZE.sm, { color: c.mu }]}>Tài khoản này có đăng nhập bằng Apple: Apple sẽ hỏi bạn xác nhận trước khi xóa.</Text>}
         {preview.isError && !preview.isFetching && (
           <View style={styles.failed}>
             <Text accessibilityLiveRegion="polite" style={[FONT_SIZE.body, { color: c.mu }]}>Chưa kiểm tra được bạn có bao nhiêu truyện sẽ bị xóa.</Text>
@@ -118,7 +132,7 @@ function Form({ email }: { email: string }) {
           label={`Gõ email ${email} để xác nhận`} inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false}
           editable={!busy} value={typed} onChangeText={setTyped} error={fields.confirmEmail} returnKeyType="done" onSubmitEditing={() => void send()}
         />
-        {error && !fields.confirmEmail && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}</Text>}
+        {error && !fields.confirmEmail && <Text accessibilityLiveRegion="assertive" style={[FONT_SIZE.body, { color: c.destructive }]}>{error.message}{isCode(error, 'APPLE') && ' Bấm "Xóa vĩnh viễn" lần nữa thì tài khoản bị xóa mà không gỡ được liên kết ở Apple.'}</Text>}
         <Button variant="destructive" busy={busy} disabled={!ready} onPress={() => void send()}>Xóa vĩnh viễn</Button>
         <Button variant="outline" disabled={busy} onPress={() => (router.canGoBack() ? router.back() : openHref('/toi'))}>Hủy</Button>
       </View>
