@@ -131,6 +131,26 @@ describe('gửi', () => {
     expect(sent.map((s) => s.payload.id)).toEqual(['con-han'])
     expect(await waiting()).toEqual([])
   })
+  it('thông báo thuộc loại đã tắt được ghi giữa hai câu lệnh nhận lô: không gửi, lượt sau đánh dấu', async () => {
+    await device('e1')
+    await getRepo().saveNotifySettings('u1', { mutedKinds: ['reply'] })
+    await notice('thuong')
+    const outer = db()
+    const transaction = outer.transaction.bind(outer)
+    const spy = vi.spyOn(outer, 'transaction').mockImplementationOnce((run) => transaction((tx) => {
+      const execute = tx.execute.bind(tx)
+      // The first statement has run; the second has not.
+      vi.spyOn(tx, 'execute').mockImplementationOnce((async (q: Parameters<typeof execute>[0]) => { const r = await execute(q); await notice('tat', { kind: 'reply' }); return r }) as unknown as typeof tx.execute)
+      return run(tx)
+    }))
+    await deliverPushes({ send })
+    spy.mockRestore()
+    expect(sent.map((s) => s.payload.id)).toEqual(['thuong'])
+    expect(await waiting()).toEqual(['tat'])
+    await deliverPushes({ send })
+    expect(sent).toHaveLength(1)
+    expect(await waiting()).toEqual([])
+  })
   it('một máy gone, một máy lỗi, một máy tốt: chỉ xóa máy gone, máy tốt vẫn nhận', async () => {
     await device('gone'); await device('loi'); await device('nem'); await device('tot')
     await notice('a'); await notice('b')

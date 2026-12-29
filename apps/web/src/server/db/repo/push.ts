@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, lte, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lt, lte, notExists, notInArray, sql } from 'drizzle-orm'
 import { db, type Db } from '@/server/db/client'
 import { notifications, pushDevices, pushSubscriptions, pushTickets, session, stories, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -83,7 +83,9 @@ export const pushMethods: PushMethods = {
           or not exists (select 1 from ${pushSubscriptions} p where p.user_id = n.user_id)
             and not exists (select 1 from ${pushDevices} d where d.user_id = n.user_id))
         for update of n skip locked)`)
-      const waiting = tx.select({ id: notifications.id }).from(notifications).where(eq(notifications.pushed, false))
+      // Muted again here: a notice written since the statement above has not been checked. The next run marks it.
+      const muted = tx.select({ one: sql`1` }).from(user).where(and(eq(user.id, notifications.userId), sql`${notifications.kind} = any(${user.mutedKinds})`))
+      const waiting = tx.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.pushed, false), notExists(muted)))
         .orderBy(asc(notifications.createdAt), asc(notifications.id)).limit(limit).for('update', { skipLocked: true })
       const picked = (await waiting).map((r) => r.id)
       if (!picked.length) return []
