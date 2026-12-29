@@ -76,7 +76,7 @@ export const INFO_PAGES: InfoPage[] = [
     slug: 'bao-mat', title: 'Chính sách bảo mật', draft: true, contact: true,
     sections: [
       { heading: '1. Dữ liệu chúng tôi thu thập', paras: [
-        'Thông tin tài khoản: email, tên hiển thị, ảnh đại diện, mật khẩu (chỉ lưu dạng băm); khi đăng nhập bằng Google: tên, email và ảnh từ Google.',
+        'Thông tin tài khoản: email, tên hiển thị, ảnh đại diện, mật khẩu (chỉ lưu dạng băm); khi đăng nhập bằng Google: tên, email và ảnh từ Google; khi đăng nhập bằng Apple trong ứng dụng: tên và email mà bạn chọn chia sẻ.',
         'Dữ liệu sử dụng: tiến độ đọc và nghe, cài đặt đọc, truyện theo dõi, bình luận, đánh giá, báo cáo, thông báo; với tác giả: truyện, chương và tệp đã tải lên.',
         'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc với ứng dụng là địa chỉ nhận do dịch vụ Expo cấp và loại máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất; nếu bạn không làm vậy, nó bị xóa cùng phiên đăng nhập đã hết hạn. Riêng với ứng dụng, sau mỗi thông báo đã gửi, địa chỉ này còn được giữ tối đa 2 ngày để kiểm tra thông báo có tới nơi không.',
         'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ). Phiên đăng nhập bị xóa khi bạn đăng xuất, hoặc khoảng 30 ngày sau khi hết hạn.',
@@ -133,7 +133,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Tài khoản bị xóa ngay, mọi thiết bị bị đăng xuất và không khôi phục được. Tài khoản quản trị không tự xóa được: cần quản trị viên khác hạ vai trò trước.',
       ] },
       { heading: 'Dữ liệu bị xóa', paras: [
-        'Hồ sơ (tên, email, ảnh đại diện, mật khẩu, liên kết với Google), cài đặt, tiến độ đọc và nghe, truyện theo dõi, thông báo, danh sách chặn, đơn đăng ký tác giả, các báo cáo bạn đã gửi và các báo cáo về bạn.',
+        'Hồ sơ (tên, email, ảnh đại diện, mật khẩu, liên kết với Google hoặc Apple), cài đặt, tiến độ đọc và nghe, truyện theo dõi, thông báo, danh sách chặn, đơn đăng ký tác giả, các báo cáo bạn đã gửi và các báo cáo về bạn.',
         'Mọi bình luận của bạn, kèm các trả lời bên dưới, cùng lượt thích và đánh giá của bạn.',
         'Nếu bạn là tác giả: mọi truyện của bạn cùng các chương, bình luận, đánh giá và khiếu nại về truyện đó. Ảnh và audio đã tải lên được xóa khỏi kho lưu trữ trong lần dọn tự động hằng ngày.',
       ] },

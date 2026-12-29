@@ -35,6 +35,17 @@ it('tài khoản mất giữa lúc kiểm và lúc xóa: 401, không phải 500'
   await expect(deleteAccount(READER, { confirmEmail: READER.email })).rejects.toMatchObject({ status: 401 })
 })
 
+it('chế độ giả: mã Apple bị bỏ qua, không cần khóa nào', async () => {
+  const fetched = vi.spyOn(globalThis, 'fetch')
+  vi.stubEnv('MOCK', '1')
+  try {
+    await deleteAccount(READER, { confirmEmail: READER.email, appleCode: 'ma' })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  expect(fetched).not.toHaveBeenCalled()
+})
+
 it('khách: 401', async () => {
   await expect(deleteAccount(null, { confirmEmail: 'a@b.c' })).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
 })

@@ -92,6 +92,8 @@ export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'bl
 export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string }
 // showAdult: "Hiện truyện 18+", mặc định false; readerSettings: null until the user changes a reader setting while signed in
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null }
+// GET /auth-providers (thêm 2026-12-29), không cần đăng nhập: máy chủ nhận đăng nhập bằng idToken của bên nào
+export interface AuthProviders { google: boolean; apple: boolean }
 // PATCH /me (thêm 2026-12-19): name 2–50 ký tự; avatarKey từ presign kind avatar, null gỡ ảnh (tài khoản Google quay về ảnh Google). Trường không gửi giữ nguyên.
 export interface ProfileInput { name?: string; avatarKey?: string | null }
 export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)

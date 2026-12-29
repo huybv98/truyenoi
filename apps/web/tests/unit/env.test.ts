@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { parseServerEnv } from '@/server/env'
 
 const valid = {
@@ -30,6 +31,26 @@ it('nhóm tùy chọn thiếu một biến thì tắt cả nhóm', () => {
 })
 it('đủ nhóm Google thì bật', () => {
   expect(parseServerEnv({ ...valid, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 's' }).google).toEqual({ clientId: 'id', clientSecret: 's' })
+})
+describe('nhóm Apple', () => {
+  const pem = (type: 'P-256' | 'P-384') => generateKeyPairSync('ec', { namedCurve: type }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
+  const key = pem('P-256')
+  const apple = { APPLE_CLIENT_ID: 'com.truyenoi.web', APPLE_TEAM_ID: 'T', APPLE_KEY_ID: 'K', APPLE_BUNDLE_ID: 'com.truyenoi.app', APPLE_PRIVATE_KEY: key }
+  it('đủ năm biến thì bật; khóa dán một dòng với \\n đọc như khóa nhiều dòng', () => {
+    const want = { clientId: 'com.truyenoi.web', teamId: 'T', keyId: 'K', bundleId: 'com.truyenoi.app', privateKey: key }
+    expect(parseServerEnv({ ...valid, ...apple }).apple).toEqual(want)
+    expect(parseServerEnv({ ...valid, ...apple, APPLE_PRIVATE_KEY: key.replaceAll('\n', '\\n') }).apple).toEqual(want)
+  })
+  it('thiếu một biến bất kỳ thì tắt', () => {
+    expect(parseServerEnv(valid).apple).toBeUndefined()
+    for (const k of Object.keys(apple)) expect(parseServerEnv({ ...valid, ...apple, [k]: '' }).apple, k).toBeUndefined()
+  })
+  it('khóa hỏng hoặc sai loại: báo đúng tên lúc khởi động, không in khóa', () => {
+    const cut = key.slice(0, 80)
+    for (const bad of [cut, 'khong-phai-khoa', pem('P-384')]) {
+      expect(() => parseServerEnv({ ...valid, ...apple, APPLE_PRIVATE_KEY: bad })).toThrow(/^Missing or invalid env: APPLE_PRIVATE_KEY$/)
+    }
+  })
 })
 it('DIGEST_DAILY_MAX: mặc định 70, 0 là tắt, sai thì báo tên', () => {
   expect(parseServerEnv(valid).digestDailyMax).toBe(70)

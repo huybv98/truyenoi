@@ -1,7 +1,8 @@
 import { expo } from '@better-auth/expo'
+import { NAME_MAX } from '@truyenoi/api/account'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { and, eq, exists } from 'drizzle-orm'
 import { canLinkAccount, LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
 import { baseDb } from '@/server/db/client'
@@ -17,6 +18,8 @@ async function linkTarget(userId: string): Promise<{ emailVerified: boolean } | 
     .where(and(eq(user.id, userId), exists(baseDb().select({ id: account.id }).from(account).where(eq(account.userId, userId)))))
   return u ?? null
 }
+
+const linkBlocked = () => new APIError('FORBIDDEN', { code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL', message: LINK_BLOCKED_MESSAGE })
 
 function createAuth() {
   const env = serverEnv()
@@ -46,14 +49,26 @@ function createAuth() {
         })
       },
       // A squatter who signed up first is signed in; the owner's reset must end that session, or the
-      // squatter keeps the account the reset just verified (and that Google can now link into).
+      // squatter keeps the account the reset just verified (and that Google or Apple can now link into).
       revokeSessionsOnPasswordReset: true,
-      // Only the mailbox owner can open the reset link, which is the email proof Google linking waits for.
+      // Only the mailbox owner can open the reset link, which is the email proof linking waits for.
       onPasswordReset: async ({ user }) => {
         await baseDb().update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
       },
     },
-    ...(env.google && { socialProviders: { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret } } }),
+    socialProviders: {
+      // The app's idToken has the web client as its audience on both systems, so it needs no client id of its own here.
+      ...(env.google && { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret } }),
+      ...(env.apple && {
+        apple: {
+          // No clientSecret: only the app signs in with Apple, by idToken, and without it the browser flow cannot start.
+          clientId: env.apple.clientId,
+          appBundleIdentifier: env.apple.bundleId,
+          // Apple tells the app the name once, at the first sign-in ever, and the app passes on what it likes.
+          mapProfileToUser: (p) => ({ name: p.name.slice(0, NAME_MAX) || 'Bạn đọc' }),
+        },
+      }),
+    },
     user: {
       additionalFields: {
         // input: false — sign-up bodies cannot set these; role changes go through PATCH /admin/users/{id}.
@@ -64,6 +79,13 @@ function createAuth() {
     },
     rateLimit: { storage: 'database' },
     advanced: { database: { generateId: () => crypto.randomUUID() } },
+    hooks: {
+      // Better Auth refuses the implicit link before our account hook runs, and tells an idToken sign-in so in English.
+      // Only the body changes: the answer keeps the 401 of the refusal.
+      after: createAuthMiddleware(async ({ path, context: { returned } }) => {
+        if (path === '/sign-in/social' && isAPIError(returned) && returned.body?.code === 'OAUTH_LINK_ERROR' && returned.body.message === 'account not linked') throw linkBlocked()
+      }),
+    },
     databaseHooks: {
       account: {
         create: {
@@ -71,7 +93,7 @@ function createAuth() {
           // path that creates an account and carries the message the sign-in page shows.
           before: async (account) => {
             if (!canLinkAccount(await linkTarget(account.userId), account.providerId)) {
-              throw new APIError('FORBIDDEN', { code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL', message: LINK_BLOCKED_MESSAGE })
+              throw linkBlocked()
             }
           },
         },

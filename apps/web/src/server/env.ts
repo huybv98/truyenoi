@@ -1,3 +1,4 @@
+import { createPrivateKey } from 'node:crypto'
 import { z } from 'zod'
 
 export interface ServerEnv {
@@ -8,6 +9,7 @@ export interface ServerEnv {
   mediaBaseUrl: string
   cronSecret: string
   google?: { clientId: string; clientSecret: string }
+  apple?: { clientId: string; teamId: string; keyId: string; privateKey: string; bundleId: string }
   smtp?: { url: string; from: string }
   cloudflare?: { accountId: string; apiToken: string; workerName: string }
   sentryDsn?: string
@@ -32,16 +34,31 @@ const RULES: Partial<Record<(typeof REQUIRED)[number], z.ZodType>> = {
   MEDIA_BASE_URL: httpUrl,
 }
 
+// Apple's .p8 file: a P-256 key in PEM.
+function isAppleKey(pem: string): boolean {
+  try {
+    return createPrivateKey(pem).asymmetricKeyDetails?.namedCurve === 'prime256v1'
+  } catch {
+    return false
+  }
+}
+
 // Pure on purpose: callers pass a source, so tests never touch process.env.
 export function parseServerEnv(src: Record<string, string | undefined>): ServerEnv {
   const bad: string[] = REQUIRED.filter((k) => !(RULES[k] ?? nonEmpty).safeParse(src[k]).success)
   const digestMax = src.DIGEST_DAILY_MAX || '70' // leaves 30 for password resets on a service that allows 100 a day
   if (!/^\d+$/.test(digestMax)) bad.push('DIGEST_DAILY_MAX')
-  if (bad.length) throw new Error(`Missing or invalid env: ${bad.join(', ')}`)
   const v = (k: string) => src[k] as string
   // An optional group is on only when every variable in it is set.
   const group = <T>(keys: string[], make: () => T): T | undefined =>
     keys.every((k) => nonEmpty.safeParse(src[k]).success) ? make() : undefined
+  const apple = group(['APPLE_CLIENT_ID', 'APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY', 'APPLE_BUNDLE_ID'], () => ({
+    clientId: v('APPLE_CLIENT_ID'), teamId: v('APPLE_TEAM_ID'), keyId: v('APPLE_KEY_ID'), bundleId: v('APPLE_BUNDLE_ID'),
+    privateKey: v('APPLE_PRIVATE_KEY').replaceAll('\\n', '\n'), // a PEM pasted as one line
+  }))
+  // Checked here: sign-in never uses the key, so a bad one would show only when somebody deletes an account.
+  if (apple && !isAppleKey(apple.privateKey)) bad.push('APPLE_PRIVATE_KEY')
+  if (bad.length) throw new Error(`Missing or invalid env: ${bad.join(', ')}`)
   return {
     databaseUrl: v('DATABASE_URL'),
     betterAuthSecret: v('BETTER_AUTH_SECRET'),
@@ -51,6 +68,7 @@ export function parseServerEnv(src: Record<string, string | undefined>): ServerE
     mediaBaseUrl: v('MEDIA_BASE_URL').replace(/\/+$/, ''),
     cronSecret: v('CRON_SECRET'),
     google: group(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], () => ({ clientId: v('GOOGLE_CLIENT_ID'), clientSecret: v('GOOGLE_CLIENT_SECRET') })),
+    apple,
     smtp: group(['SMTP_URL', 'MAIL_FROM'], () => ({ url: v('SMTP_URL'), from: v('MAIL_FROM') })),
     cloudflare: group(['CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_WORKER_NAME'], () => ({ accountId: v('CF_ACCOUNT_ID'), apiToken: v('CF_API_TOKEN'), workerName: v('CF_WORKER_NAME') })),
     sentryDsn: group(['SENTRY_DSN'], () => v('SENTRY_DSN')),

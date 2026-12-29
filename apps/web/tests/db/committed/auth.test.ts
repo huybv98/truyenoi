@@ -107,6 +107,13 @@ it('nối Google: email chưa xác nhận thì bị chặn kèm lời nhắn, đ
   expect(await internalAdapter.linkAccount({ userId: id, providerId: 'google', accountId: `g-${id}` })).toMatchObject({ providerId: 'google', userId: id })
 })
 
+it('không có khóa Google, Apple: đăng nhập bằng idToken trả 404 PROVIDER_NOT_FOUND', async () => {
+  for (const provider of ['google', 'apple']) {
+    const r = await call('/sign-in/social', { provider, idToken: { token: 'a.b.c' } })
+    expect({ status: r.status, code: ((await r.json()) as { code: string }).code }).toEqual({ status: 404, code: 'PROVIDER_NOT_FOUND' })
+  }
+})
+
 it('getViewer bỏ qua cookie mock_role khi MOCK=0', async () => {
   cookieHeader = 'mock_role=admin'
   expect(await getViewer()).toBeNull()

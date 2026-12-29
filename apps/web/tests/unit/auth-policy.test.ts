@@ -7,6 +7,11 @@ it('tài khoản mới hoặc đã xác nhận thì nối được', () => {
 it('tài khoản mật khẩu chưa xác nhận thì không nối Google', () => {
   expect(canLinkAccount({ emailVerified: false }, 'google')).toBe(false)
 })
+it('Apple cùng luật với Google, và câu báo đúng cho cả hai', () => {
+  expect(canLinkAccount({ emailVerified: false }, 'apple')).toBe(false)
+  expect(canLinkAccount({ emailVerified: true }, 'apple')).toBe(true)
+  expect(LINK_BLOCKED_MESSAGE).not.toMatch(/Google|Apple/)
+})
 it('tạo tài khoản mật khẩu luôn được', () => {
   expect(canLinkAccount({ emailVerified: false }, 'credential')).toBe(true)
 })

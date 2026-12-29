@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { toComicSettings, toTextSettings } from './reader-settings'
-import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, CommentPage, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StoryReportInput, StorySummary, UserReportInput } from './types'
+import type { AdminAuthorApplication, CopyrightClaim, AdminStory, AdminUser, AuthorApplication, AuthorChapter, AuthorRef, AuthProviders, BlockedUser, Chapter, ChapterAudio, ChapterAudioWithNav, ChapterInput, ChapterListItem, Comment, CommentPage, Genre, HomeFeed, LibraryItem, Me, Notification, NotificationPage, NotifySettings, NotifySettingsInput, Paginated, PresignResponse, ProfileInput, ReaderSettings, RecentComment, Review, StoryDetail, StoryInput, StoryReportInput, StorySummary, UserReportInput } from './types'
 
 // Network JSON is validated here; these schemas are the only place response shapes are asserted.
 const storyType = z.enum(['text', 'comic'])
@@ -216,7 +216,11 @@ export const profileInputSchema = z.object({ name: z.string().optional(), avatar
 
 // Added 2026-12-23 (account deletion). stories: how many of the user's own stories go with the account.
 export const deletePreviewSchema = z.object({ stories: z.number() })
-export const deleteAccountInputSchema = z.object({ confirmEmail: z.string() })
+// appleCode (added 2026-12-29): a fresh authorization code from Apple, for an account that has Apple; the server revokes with it.
+export const deleteAccountInputSchema = z.object({ confirmEmail: z.string(), appleCode: z.string().optional() })
+
+// Added 2026-12-29 (GET /auth-providers).
+export const authProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean() }) satisfies z.ZodType<AuthProviders>
 
 // Added 2026-12-19 (chapter error reports).
 export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: z.string().max(2000).nullable().optional() })

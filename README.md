@@ -135,7 +135,7 @@ Học từ UniWork và Thi360 (hai repo có web và app dùng chung một backen
 - Đăng nhập trên app dùng cookie phiên như web, cả hai gọi chung `/api/v1`. `@better-auth/expo` cất cookie trong `expo-secure-store`, app gửi nó bằng header `Cookie`; không gửi `Authorization: Bearer`, không dùng plugin `bearer`. Lý do (spec `docs/superpowers/specs/2026-12-22-app-di-dong-design.md` mục 5): đăng nhập Google trả phiên dạng cookie, không có header `set-auth-token`; `limitGuestApi` nhận ra người đã đăng nhập nhờ cookie, gửi Bearer thì mọi người dùng app bị tính là khách.
   - Server (đã làm): `createAuth` (`apps/web/src/server/auth.ts`) có plugin `expo()` và tin scheme `truyenoi://`, không tin `exp://` (app dùng bản build riêng, không dùng Expo Go).
   - App: dùng `expoClient` của `@better-auth/expo/client` với scheme `truyenoi`; nó gửi `expo-origin` (app native không có `Origin`). Đăng xuất gọi `/api/auth/sign-out`.
-  - Đăng nhập Google qua trình duyệt trên app đang tắt ở server (`disabledPaths` chặn `/api/auth/expo-authorization-proxy`) cho tới khi chốt cách làm, vì endpoint đó cho phép dụ người dùng đăng nhập vào tài khoản của kẻ tấn công.
+  - Đăng nhập Google qua trình duyệt trên app đang tắt ở server (`disabledPaths` chặn `/api/auth/expo-authorization-proxy`) và vẫn tắt, vì endpoint đó cho phép dụ người dùng đăng nhập vào tài khoản của kẻ tấn công. Thay vào đó app lấy `idToken` từ thư viện của Google và Apple trên máy rồi gửi cho `/api/auth/sign-in/social`; `GET /api/v1/auth-providers` cho app biết máy chủ nhận bên nào.
   - Cookie là phiên Better Auth lưu trong DB, tự gia hạn khi còn dùng: không có cặp access/refresh, gặp 401 thì về màn đăng nhập.
   - App chỉ cất phiên, không cất mật khẩu (Reap app cất cả tên đăng nhập và mật khẩu trong SecureStore; không làm theo). Điền lại mật khẩu để trình quản lý mật khẩu của hệ điều hành lo.
 
@@ -149,7 +149,7 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 2. **Cloudflare R2**: tạo bucket; đặt CORS cho phép `PUT` từ `SITE_URL` với header `content-type` (chữ ký presign gồm Content-Type); tạo khóa API S3. Thêm lifecycle rule cho tiền tố `backups/` giữ 7 ngày.
 3. **Worker media**: điền `bucket_name` trong `apps/web/workers/media/wrangler.toml` rồi `wrangler deploy` trong `apps/web/workers/media`. Đặt `MEDIA_BASE_URL` là URL của Worker.
 4. **Cloudflare API token** có quyền đọc Analytics; đặt `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`. Trước khi mở cho người dùng, gọi tay một lần truy vấn GraphQL Workers (`apps/web/src/server/cloudflare.ts`) bằng token thật: kiểu biến `$start: Time!` chưa từng chạy với API thật, nếu sai thì khối đếm request Worker âm thầm không bật.
-5. **Google OAuth client**: đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+5. **Google OAuth client**: tạo client loại **Web application**, đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. App trên điện thoại dùng chung client này, xem bước 14.
 6. **SMTP**: Resend gói miễn phí chỉ gửi tới email chính chủ khi chưa xác minh tên miền, mà P0 đến P1 chưa có tên miền. Chọn dịch vụ SMTP gửi được không cần tên miền (Brevo với địa chỉ gửi đã xác minh, hoặc Gmail với mật khẩu ứng dụng), hoặc mua tên miền sớm. Đặt `SMTP_URL`, `MAIL_FROM`. Email tóm tắt hằng ngày dùng chung hạn mức: dịch vụ cho ít hơn 100 thư mỗi ngày thì hạ `DIGEST_DAILY_MAX`.
 7. **Sentry**: tạo project, đặt `SENTRY_DSN` và `NEXT_PUBLIC_SENTRY_DSN` (cùng giá trị) trước khi build.
 8. **Vercel**: đặt Root Directory của project thành `apps/web` và bật "Include source files outside of the Root Directory" (tắt thì bản build thiếu `packages/api` cùng lockfile và deploy lỗi). Đổi Root Directory cùng lúc với lần push đưa monorepo lên, vì bố cục cũ không build được với cài đặt này. Phần này chưa được kiểm chứng bằng một lần build thật trên Vercel. Sau đó đặt toàn bộ biến ở bảng dưới (nhất là `CRON_SECRET`, Vercel Cron gửi kèm khi gọi `/api/cron/cleanup`), rồi đặt `MOCK=0`.
@@ -169,6 +169,16 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 
     Bước 12 và 13 độc lập, có khóa bên nào thì bên đó gửi. Thông báo tạo ra khi mới có một khóa được tính là đã gửi, không gửi bù khi đặt khóa thứ hai.
 
+14. **Đăng nhập Google và Apple trong app** (tùy chọn). Thiếu khóa bên nào thì máy chủ không nhận đăng nhập bên đó và app không hiện nút. App iPhone hiện cả hai nút hoặc không nút nào.
+    1. **Google (miễn phí).** Mở `console.cloud.google.com`, chọn dự án `truyenoi` (dự án Firebase ở bước 13 cũng nằm ở đây). Vào **Google Auth Platform**, điền tên app và email liên hệ, chọn **External**, rồi chuyển trạng thái sang **In production** ở mục **Audience** (để ở **Testing** thì chỉ người trong danh sách thử đăng nhập được).
+    2. Ở mục **Clients**, tạo client loại **Web application**. Ở **Authorized redirect URIs** thêm `<SITE_URL>/api/auth/callback/google`. Chép **Client ID** và **Client secret** vào `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Secret là bí mật; Client ID thì không, app cũng cần nó.
+    3. App còn cần client loại **Android** và **iOS** trong cùng dự án. Máy chủ không cần biết hai client này.
+    4. **Apple (99 USD mỗi năm).** Đăng ký Apple Developer Program ở `developer.apple.com`. Trong **Certificates, Identifiers & Profiles**, mục **Identifiers**, mở hoặc tạo App ID `com.truyenoi.app` và bật **Sign In with Apple**. Đặt `APPLE_BUNDLE_ID` là `com.truyenoi.app`. Web chưa có nút Apple nên đặt `APPLE_CLIENT_ID` cùng giá trị; không cần tạo Services ID.
+    5. Mục **Keys**, tạo khóa mới, bật **Sign In with Apple**, chọn App ID ở trên. **Key ID** của khóa đặt vào `APPLE_KEY_ID`. Mã 10 ký tự ở góc phải trên cùng (**Team ID**) đặt vào `APPLE_TEAM_ID`.
+    6. Tải tệp `.p8` của khóa. Apple chỉ cho tải **một lần**, và đây là khóa bí mật: để ngoài thư mục của dự án, không đưa vào git, không gửi cho ai. Mở tệp bằng Notepad, chép toàn bộ, kể cả hai dòng `BEGIN` và `END`, dán vào `APPLE_PRIVATE_KEY`. Vercel nhận được nhiều dòng. Trong `.env.local` thì viết trên một dòng, đặt trong dấu ngoặc kép và thay mỗi chỗ xuống dòng bằng `\n`.
+    7. Người chọn "Ẩn email" có địa chỉ dạng `...@privaterelay.appleid.com`. Muốn thư tới được họ, vào **Services**, **Sign in with Apple for Email Communication**, thêm địa chỉ gửi đặt ở `MAIL_FROM`.
+    8. Đủ năm biến `APPLE_*` mới bật. Khóa dán hỏng thì máy chủ báo lỗi `APPLE_PRIVATE_KEY` thay vì chạy. Key ID hoặc Team ID gõ sai thì đăng nhập vẫn được nhưng Apple không nhận được tin xóa tài khoản: sau lần thử xóa đầu tiên, tìm dòng `apple revoke failed` trong log. Tài khoản vẫn được xóa khi có dòng này.
+
 Đưa app lên kho ứng dụng: `apps/mobile/README.md`, mục "Phát hành".
 
 | Biến | Đặt ở | Ghi chú |
@@ -185,7 +195,8 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 | `S3_SECRET_ACCESS_KEY` | Vercel, GitHub secret | khóa API S3 của R2 |
 | `MEDIA_BASE_URL` | Vercel | URL của Worker media |
 | `CRON_SECRET` | Vercel | bắt buộc khi `MOCK=0` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | tùy chọn, đủ cặp mới bật |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | tùy chọn, đủ cặp mới bật; dùng cho cả web và app |
+| `APPLE_CLIENT_ID`, `APPLE_BUNDLE_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Vercel | tùy chọn, đủ cả năm mới bật đăng nhập Apple trong app; `APPLE_PRIVATE_KEY` bí mật, chỉ tải được một lần |
 | `SMTP_URL`, `MAIL_FROM` | Vercel | tùy chọn, thiếu thì in email ra log và ẩn email tóm tắt |
 | `DIGEST_DAILY_MAX` | Vercel | tùy chọn, số email tóm tắt tối đa mỗi ngày, mặc định 70, `0` là tắt |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel | tùy chọn, đủ cặp mới bật thông báo đẩy tới trình duyệt |
