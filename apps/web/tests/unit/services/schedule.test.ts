@@ -109,6 +109,18 @@ describe('tự đăng khi tới giờ hẹn', () => {
     expect(spy).toHaveBeenCalledTimes(2)
     spy.mockRestore()
   })
+  it('chủ truyện bị khóa: chương ở lại trạng thái hẹn giờ, mở khóa thì lượt kiểm sau đăng', async () => {
+    const c = await draft()
+    const at = inMinutes(10)
+    await scheduleChapter(c.id, U1, at)
+    await getRepo().banUser('u1', new Date().toISOString())
+    const due = inMinutes(11)
+    expect(await getRepo().publishDueChapters(due)).toBe(0)
+    expect(await getRepo().findChapterById(c.id)).toMatchObject({ status: 'scheduled', scheduledAt: at })
+    await getRepo().updateUser('u1', { bannedAt: null })
+    expect(await getRepo().publishDueChapters(due)).toBe(1)
+    expect(await getRepo().findChapterById(c.id)).toMatchObject({ status: 'published', publishedAt: at })
+  })
   it('lỗi khi tự đăng không làm hỏng trang đang đọc', async () => {
     const spy = vi.spyOn(getRepo(), 'publishDueChapters').mockRejectedValue(new Error('db down'))
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})

@@ -122,7 +122,7 @@ it('khóa tài khoản: hỏi lại và nói rõ hậu quả, PUT, nhãn từ l�
   expect(row).not.toHaveTextContent('Đã khóa')
   fireEvent.click(screen.getByRole('button', { name: 'Khóa tài khoản của Người khác' }))
   const dialog = screen.getByRole('dialog', { name: 'Khóa tài khoản “Người khác”?' })
-  for (const w of ['đăng xuất khỏi mọi máy', 'không đăng nhập lại được', 'vẫn còn', 'mở khóa']) expect(dialog).toHaveTextContent(w)
+  for (const w of ['đăng xuất khỏi mọi máy', 'không đăng nhập lại được', 'vẫn còn', 'mở khóa', 'hẹn giờ không tự đăng']) expect(dialog).toHaveTextContent(w)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
   expect(apiFetch).not.toHaveBeenCalled()
 
@@ -132,11 +132,18 @@ it('khóa tài khoản: hỏi lại và nói rõ hậu quả, PUT, nhãn từ l�
   expect(apiFetch.mock.calls).toEqual([['/api/v1/admin/users/u2/ban', expect.anything(), { method: 'PUT' }]])
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('button', { name: /^Khóa tài khoản/ })).toBeNull()
+  // The report queue and the counts on the same page change with the ban.
+  expect(refresh).toHaveBeenCalledTimes(1)
 
   fireEvent.click(screen.getByRole('button', { name: 'Mở khóa tài khoản của Người khác' }))
   await waitFor(() => expect(row).not.toHaveTextContent('Đã khóa'))
   expect(apiFetch.mock.calls[1]).toEqual(['/api/v1/admin/users/u2/ban', expect.anything(), { method: 'DELETE' }])
   expect(screen.getByRole('button', { name: /^Khóa tài khoản/ })).toBeInTheDocument()
+})
+it('trang làm mới sau khi khóa: bảng lấy mốc khóa của máy chủ', () => {
+  const { rerender } = render(table([user({ bannedAt: '2026-12-29T03:05:00.000Z' })]))
+  rerender(table([user({ bannedAt: '2026-12-26T03:05:00.000Z' })]))
+  expect(screen.getByTestId('admin-user')).toHaveTextContent('Đã khóa từ 10:05 26/12/2026')
 })
 it('khóa tài khoản bị từ chối: báo trong hộp, không có nhãn', async () => {
   apiFetch.mockRejectedValue(new Error('Hãy hạ vai trò quản trị viên trước khi khóa'))
@@ -145,6 +152,7 @@ it('khóa tài khoản bị từ chối: báo trong hộp, không có nhãn', as
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Khóa tài khoản' }))
   expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Hãy hạ vai trò')
   expect(screen.getByTestId('admin-user')).not.toHaveTextContent('Đã khóa')
+  expect(refresh).not.toHaveBeenCalled()
 })
 it('khóa tài khoản: không có nút ở chính mình và ở admin; admin đang bị khóa vẫn mở được; mod chỉ thấy nhãn', () => {
   const banned = '2026-12-26T03:05:00.000Z'

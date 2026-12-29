@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, gt, inArray, lte, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, lte, notExists, sql, type SQL } from 'drizzle-orm'
 import { norm } from '@truyenoi/api/text'
 import { db, type Db } from '@/server/db/client'
-import { chapterAudio, chapterPages, chapters, notifications, readingProgress, stories } from '@/server/db/schema'
+import { chapterAudio, chapterPages, chapters, notifications, readingProgress, stories, user } from '@/server/db/schema'
 import { mediaUrl } from '@/server/media-url'
 import type { ChapterBody, ChapterRow, PageRef, Repo } from '@/server/repo'
 import { conflictOn, contains, selectChapterDetails, selectChapters, toChapterRow } from './map'
@@ -130,8 +130,11 @@ export const chapterMethods: ChapterMethods = {
     return db().transaction(async (tx) => {
       // skip locked: a concurrent call skips the rows this one holds, and once they commit as published they no longer match,
       // so each chapter is published and announced once. Ordered by story so story locks are taken in one order (no deadlock).
+      // The ban is a subquery, not a join, so only chapter rows are locked.
+      const ownerBanned = tx.select({ id: user.id }).from(stories).innerJoin(user, eq(user.id, stories.ownerId))
+        .where(and(eq(stories.id, chapters.storyId), isNotNull(user.bannedAt)))
       const due = await tx.select({ id: chapters.id, storyId: chapters.storyId, n: chapters.n, at: chapters.scheduledAt }).from(chapters)
-        .where(and(eq(chapters.status, 'scheduled'), lte(chapters.scheduledAt, new Date(now))))
+        .where(and(eq(chapters.status, 'scheduled'), lte(chapters.scheduledAt, new Date(now)), notExists(ownerBanned)))
         .orderBy(asc(chapters.storyId), asc(chapters.scheduledAt)).for('update', { skipLocked: true })
       const latest = new Map<string, Date>()
       for (const c of due) {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import type { AdminUser, Role } from '@truyenoi/api/types'
 import { z } from 'zod'
 import { apiFetch } from '@truyenoi/api/client'
@@ -50,11 +51,12 @@ function QuotaDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () 
 const setBan = (id: string, method: 'PUT' | 'DELETE') => apiFetch(`/api/v1/admin/users/${encodeURIComponent(id)}/ban`, z.undefined(), { method })
 
 function BanDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () => void; onSaved: (u: AdminUser) => void }) {
+  const router = useRouter()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function ban() {
     setBusy(true); setErr('')
-    try { await setBan(user.id, 'PUT'); onSaved({ ...user, bannedAt: new Date().toISOString() }); onClose() } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusy(false) }
+    try { await setBan(user.id, 'PUT'); onSaved({ ...user, bannedAt: new Date().toISOString() }); onClose(); router.refresh() } catch (e) { setErr(e instanceof Error ? e.message : 'Có lỗi xảy ra') } finally { setBusy(false) }
   }
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>

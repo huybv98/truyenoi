@@ -118,6 +118,7 @@ export interface Repo {
   scheduleChapter(id: string, at: string | null, now: string): Promise<ChapterRow>
   // Publishes every scheduled chapter due by now as publishChapter would, dated at its scheduled time (story updatedAt
   // never moves back). Concurrent calls publish and notify each chapter once. Returns how many were published.
+  // Chapters of a story whose owner is banned stay scheduled; after an unban the next call publishes the overdue ones.
   publishDueChapters(now: string): Promise<number>
   setChapterAudio(id: string, audio: AudioInput | null, now: string): Promise<ChapterRow> // story.hasAudio
   // Under the story lock: the chapter goes with its pages, audio and error reports; chapterCount and hasAudio are recomputed,

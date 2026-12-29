@@ -48,4 +48,4 @@ export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: n
 }
 
 // Both confirm dialogs that ban a person (users table, report queue) say what it does in these words.
-export const BAN_DESCRIPTION = 'Người này bị đăng xuất khỏi mọi máy và không đăng nhập lại được bằng bất kỳ cách nào, cho tới khi quản trị viên mở khóa ở bảng Người dùng. Bình luận, đánh giá và truyện của họ vẫn còn. Các báo cáo về người này được đóng.'
+export const BAN_DESCRIPTION = 'Người này bị đăng xuất khỏi mọi máy và không đăng nhập lại được bằng bất kỳ cách nào, cho tới khi quản trị viên mở khóa ở bảng Người dùng. Bình luận, đánh giá và truyện của họ vẫn còn. Chương đã hẹn giờ không tự đăng trong lúc bị khóa, mở khóa rồi mới đăng. Các báo cáo về người này được đóng.'

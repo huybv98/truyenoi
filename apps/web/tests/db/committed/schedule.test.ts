@@ -19,6 +19,7 @@ afterEach(async () => {
   await raw.query('delete from chapters where story_id = $1 and n >= 950', [STORY])
   await raw.query("delete from follows where story_id = $1 and user_id = 'u-khac'", [STORY])
   await raw.query('delete from stories where slug = $1', [TEMP_SLUG])
+  await raw.query("update \"user\" set banned_at = null where id = 'u1'")
   await raw.query('update stories set chapter_count = $2, updated_at = $3, has_audio = $4, followers = $5 where id = $1',
     [STORY, saved.chapter_count, saved.updated_at, saved.has_audio, saved.followers])
   await raw.end()
@@ -77,4 +78,29 @@ it('xóa chương trong lúc đăng hẹn giờ và đăng tay: không kẹt kh�
   expect((await repo.findStoryById(STORY))!.chapterCount).toBe(952)
   const { rows } = await raw.query<{ href: string }>("select href from notifications where user_id = 'u-khac' and href = $1", [`/truyen/${saved.slug}/chuong/953`])
   expect(rows).toEqual([])
+})
+
+it('chủ truyện bị khóa: chương hẹn giờ không đăng, không báo ai; mở khóa thì đăng một lần, báo một lần; truyện của người khác vẫn đăng', async () => {
+  const repo = getRepo()
+  const at = new Date(Date.now() - 60_000).toISOString()
+  const story = await repo.insertStory({
+    slug: TEMP_SLUG, title: 'Hẹn Giờ Bị Khóa', type: 'text', status: 'ongoing', translated: false, description: '', summary: '',
+    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: at, moderation: 'approved',
+  })
+  await repo.setFollowing('u-khac', story, true)
+  const stopped = await scheduledChapter(story, 1, at)
+  const other = await scheduledChapter(STORY, 951, at)
+  const notices = async () => (await raw.query<{ href: string }>("select href from notifications where user_id = 'u-khac' and href like $1", [`/truyen/${TEMP_SLUG}/%`])).rows
+  // Set directly: banUser would also end the seeded person's sessions, which nothing here puts back.
+  await raw.query("update \"user\" set banned_at = now() where id = 'u1'")
+  expect(await repo.publishDueChapters(new Date().toISOString())).toBe(1)
+  expect(await repo.findChapterById(other)).toMatchObject({ status: 'published' })
+  expect(await repo.findChapterById(stopped)).toMatchObject({ status: 'scheduled', scheduledAt: at, publishedAt: null })
+  expect(await notices()).toEqual([])
+
+  await raw.query("update \"user\" set banned_at = null where id = 'u1'")
+  const counts = await Promise.all(Array.from({ length: 3 }, () => repo.publishDueChapters(new Date().toISOString())))
+  expect(counts.reduce((a, b) => a + b, 0)).toBe(1)
+  expect(await repo.findChapterById(stopped)).toMatchObject({ status: 'published', publishedAt: at, scheduledAt: null })
+  expect(await notices()).toEqual([{ href: `/truyen/${TEMP_SLUG}/chuong/1` }])
 })

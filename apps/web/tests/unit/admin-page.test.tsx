@@ -68,9 +68,9 @@ it('mod vào được, chỉ tải các bảng mod dùng', async () => {
 
 it('báo cáo truyện và người dùng: admin gỡ được truyện, mod chỉ bỏ qua và mở truyện; cả hai khóa được bình luận', async () => {
   const report = (o: Partial<AdminReport>): AdminReport => ({ kind: 'story', id: 's 1', body: 'Mùa Hạ', stars: null, user: { id: 'a', name: 'Hạ Vy' }, story: { slug: 'mua-ha', title: 'Mùa Hạ' }, reportCount: 2, lastReportedAt: '2026-12-29T00:00:00.000Z', reasons: ['Khác: xem chương 2'], ...o })
-  h.reports.mockResolvedValue({ items: [report({}), report({ kind: 'user', id: 'u2', body: 'Bình', user: { id: 'u2', name: 'Bình' }, story: null })], page: 1, pageSize: 20, total: 2, hasMore: false })
+  h.reports.mockResolvedValue({ items: [report({}), report({ kind: 'user', id: 'u2', body: 'Bình', user: { id: 'u2', name: 'Bình' }, story: null }), report({ kind: 'user', id: 'u1', body: 'Tôi', user: { id: 'u1', name: 'Tôi' }, story: null })], page: 1, pageSize: 20, total: 3, hasMore: false })
   const rows = async (role: string) => { h.role = role; renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })); return h.rows }
-  const [story, person] = await rows('admin')
+  const [story, person, self] = await rows('admin')
   expect(story).toMatchObject({ path: 'story/s%201', name: 'Mùa Hạ', confirm: { action: 'hide', label: 'Gỡ truyện' } })
   expect(story.noConfirm).toBeFalsy()
   const html = renderToStaticMarkup(<>{story.cells}</>)
@@ -80,6 +80,9 @@ it('báo cáo truyện và người dùng: admin gỡ được truyện, mod ch�
   expect(person.confirm!.mute).toBeFalsy()
   expect(person.ban).toMatchObject({ url: '/api/v1/admin/users/u2/ban', label: 'Khóa tài khoản', description: expect.stringContaining('không đăng nhập lại được') })
   expect(story.ban).toBeUndefined()
+  // The server refuses a ban of yourself.
+  expect(self).toMatchObject({ path: 'user/u1', confirm: { label: 'Khóa bình luận' } })
+  expect(self.ban).toBeUndefined()
   const [modStory, modPerson] = await rows('mod')
   expect(modStory.noConfirm).toBe(true)
   expect(modPerson.noConfirm).toBeFalsy()

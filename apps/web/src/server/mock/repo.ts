@@ -252,7 +252,8 @@ export const mockRepo: Repo = {
     return cp(c)
   },
   async publishDueChapters(now) {
-    const due = [...st().chapters.values()].flat().filter((c) => c.status === 'scheduled' && Date.parse(c.scheduledAt!) <= Date.parse(now))
+    const due = [...st().chapters.values()].flat().filter((c) => c.status === 'scheduled' && Date.parse(c.scheduledAt!) <= Date.parse(now)
+      && !st().bans.has(storyRow(c.storyId)?.ownerId ?? ''))
     for (const c of due) {
       const at = c.scheduledAt!
       Object.assign(c, { status: 'published', publishedAt: at, updatedAt: at, scheduledAt: null })

@@ -195,3 +195,12 @@ it('grantAdmin đổi vai trò thành admin, email lạ thì NOT_FOUND', async (
   expect(await grantAdmin(email)).toEqual({ id: await userId(email), name: 'Người Thử', email, role: 'admin', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, bannedAt: null })
   await expect(grantAdmin(newEmail())).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 })
 })
+it('grantAdmin với tài khoản đang bị khóa: vẫn đổi vai trò, cảnh báo và không mở khóa', async () => {
+  const email = newEmail()
+  await signUp(email)
+  await getRepo().banUser(await userId(email), new Date().toISOString())
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  expect(await grantAdmin(email)).toMatchObject({ role: 'admin', bannedAt: expect.any(String) })
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('banned'))
+  warn.mockRestore()
+})

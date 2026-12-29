@@ -36,7 +36,7 @@ async function paged<T>(load: (o: { page: number; pageSize: number }) => Promise
 }
 
 // What the report queue shows of one kind: its name, what a dialog calls the item, where its story link goes, and its own actions.
-function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: string } & Pick<ActionRow, 'name' | 'quickLabel' | 'confirm' | 'noConfirm' | 'ban'> {
+function reportKind(r: AdminReport, isAdmin: boolean, viewerId: string): { label: string; path?: string } & Pick<ActionRow, 'name' | 'quickLabel' | 'confirm' | 'noConfirm' | 'ban'> {
   switch (r.kind) {
     case 'comment': return { label: 'Bình luận', name: `bình luận của ${r.user.name}`, path: '/binh-luan' }
     case 'review': return { label: 'Đánh giá', name: `đánh giá của ${r.user.name}`, path: '/danh-gia' }
@@ -50,13 +50,13 @@ function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: s
     case 'user': return {
       label: 'Người dùng', name: r.body,
       confirm: { action: 'hide', label: 'Khóa bình luận', description: `Người này không bình luận và đánh giá được trong ${MUTE_DAYS} ngày. Các báo cáo về người này được đóng.` },
-      ...(isAdmin && { ban: { url: `/api/v1/admin/users/${encodeURIComponent(r.id)}/ban`, label: 'Khóa tài khoản', description: BAN_DESCRIPTION } }),
+      ...(isAdmin && r.id !== viewerId && { ban: { url: `/api/v1/admin/users/${encodeURIComponent(r.id)}/ban`, label: 'Khóa tài khoản', description: BAN_DESCRIPTION } }),
     }
   }
 }
 
-function reportRow(r: AdminReport, isAdmin: boolean): ActionRow {
-  const { label, path = '', ...row } = reportKind(r, isAdmin)
+function reportRow(r: AdminReport, isAdmin: boolean, viewerId: string): ActionRow {
+  const { label, path = '', ...row } = reportKind(r, isAdmin, viewerId)
   return {
     id: `${r.kind}/${r.id}`, path: `${r.kind}/${encodeURIComponent(r.id)}`, ...row,
     cells: [
@@ -141,7 +141,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         quick={{ action: 'dismiss', label: 'Bỏ qua' }}
         confirm={{ action: 'hide', label: 'Ẩn', description: 'Nội dung bị xóa hẳn, không khôi phục được; bình luận gốc mất cả các trả lời.', mute: true }}
         pager={pager(reports, 'baocao', 'Phân trang báo cáo')}
-        rows={reports.items.map((r) => reportRow(r, isAdmin))}
+        rows={reports.items.map((r) => reportRow(r, isAdmin, viewer.id))}
       />
       {claims && <ActionQueue
         title="Khiếu nại bản quyền" empty="Không có khiếu nại nào đang mở." base="/api/v1/admin/copyright-claims" testId="claim-row"
