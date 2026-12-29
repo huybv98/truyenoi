@@ -2,7 +2,7 @@ import type * as Client from '@/lib/push-client'
 
 const KEY = Buffer.alloc(65, 7).toString('base64url')
 const json = { endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }
-let sub: { endpoint: string; toJSON: () => typeof json; unsubscribe: ReturnType<typeof vi.fn> } | null
+let sub: { endpoint: string; options?: { applicationServerKey: ArrayBuffer | null }; toJSON: () => typeof json; unsubscribe: ReturnType<typeof vi.fn> } | null
 let existing: typeof sub
 const subscribe = vi.fn()
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
@@ -40,27 +40,35 @@ describe('readPushState', () => {
   it('iPhone và iPad mở trong Safari: cần thêm vào màn hình chính', async () => {
     vi.stubGlobal('PushManager', undefined)
     device('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'iPhone', 5, false)
-    expect(await c.readPushState('u1')).toBe('ios-install')
+    expect(await c.readPushState(KEY, 'u1')).toBe('ios-install')
     device('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5, false)
-    expect(await c.readPushState('u1')).toBe('ios-install')
+    expect(await c.readPushState(KEY, 'u1')).toBe('ios-install')
   })
   it('iPhone đã mở từ màn hình chính: bật được', async () => {
     device('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'iPhone', 5, true)
-    expect(await c.readPushState('u1')).toBe('off')
+    expect(await c.readPushState(KEY, 'u1')).toBe('off')
   })
   it('trình duyệt không có Push API', async () => {
     vi.stubGlobal('PushManager', undefined)
     device('Mozilla/5.0 (X11; Linux)', 'Linux', 0, false)
-    expect(await c.readPushState('u1')).toBe('unsupported')
+    expect(await c.readPushState(KEY, 'u1')).toBe('unsupported')
   })
   it('đã chặn quyền, đang tắt, đang bật; đăng ký của tài khoản khác tính là tắt', async () => {
     permission.value = 'denied'
-    expect(await c.readPushState('u1')).toBe('denied')
+    expect(await c.readPushState(KEY, 'u1')).toBe('denied')
     permission.value = 'granted'
-    expect(await c.readPushState('u1')).toBe('off')
+    expect(await c.readPushState(KEY, 'u1')).toBe('off')
     await c.enablePush(KEY, 'u1')
-    expect(await c.readPushState('u1')).toBe('on')
-    expect(await c.readPushState('u2')).toBe('off')
+    expect(await c.readPushState(KEY, 'u1')).toBe('on')
+    expect(await c.readPushState(KEY, 'u2')).toBe('off')
+  })
+  it('khóa của server đã đổi: đăng ký cũ không nhận được gì nữa nên tính là tắt; trình duyệt không cho biết khóa thì vẫn là bật', async () => {
+    await c.enablePush(KEY, 'u1')
+    const madeWith = async (options: NonNullable<typeof sub>['options']) => { existing = { ...sub!, options }; return c.readPushState(KEY, 'u1') }
+    expect(await madeWith({ applicationServerKey: new Uint8Array(65).fill(8).buffer })).toBe('off')
+    expect(await madeWith({ applicationServerKey: new Uint8Array(65).fill(7).buffer })).toBe('on')
+    expect(await madeWith({ applicationServerKey: null })).toBe('on')
+    expect(await madeWith(undefined)).toBe('on')
   })
 })
 
@@ -83,7 +91,7 @@ describe('bật và tắt', () => {
     fetchMock.mockResolvedValue(Response.json({ error: { code: 'INTERNAL', message: 'Hỏng' } }, { status: 500 }))
     await expect(c.enablePush(KEY, 'u1')).rejects.toMatchObject({ message: 'Hỏng', status: 500, code: 'INTERNAL' })
     expect(sub!.unsubscribe).toHaveBeenCalledOnce()
-    expect(await c.readPushState('u1')).toBe('off')
+    expect(await c.readPushState(KEY, 'u1')).toBe('off')
   })
   it('đăng ký cũ dùng khóa khác: hủy rồi đăng ký lại', async () => {
     const old = { ...sub!, unsubscribe: vi.fn(async () => { existing = null; return true }) }
@@ -99,7 +107,7 @@ describe('bật và tắt', () => {
     await c.disablePush()
     expect(calls()).toEqual(['DELETE /api/v1/me/push'])
     expect(sub!.unsubscribe).toHaveBeenCalledOnce()
-    expect(await c.readPushState('u1')).toBe('off')
+    expect(await c.readPushState(KEY, 'u1')).toBe('off')
   })
 })
 

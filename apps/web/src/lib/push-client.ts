@@ -34,12 +34,20 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64url.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 }
 
-export async function readPushState(userId: string): Promise<PushState> {
+// Push services refuse messages signed with any other key, so after the server's key changes the old subscription is dead.
+// Browsers that do not tell the key get the benefit of the doubt.
+function madeWith(sub: PushSubscription, publicKey: string): boolean {
+  const key = sub.options?.applicationServerKey
+  return !key || new Uint8Array(key).join() === keyBytes(publicKey).join()
+}
+
+export async function readPushState(publicKey: string, userId: string): Promise<PushState> {
   if (isIos() && !matchMedia('(display-mode: standalone)').matches) return 'ios-install'
   if (!isSupported()) return 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
   if (Notification.permission !== 'granted' || owner.get() !== userId) return 'off'
-  return (await (await manager()).getSubscription()) ? 'on' : 'off'
+  const sub = await (await manager()).getSubscription()
+  return sub && madeWith(sub, publicKey) ? 'on' : 'off'
 }
 
 // Call from a click: browsers show the permission prompt only on a user gesture.

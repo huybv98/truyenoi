@@ -41,7 +41,7 @@ export function NotifySettings({ userId, email, initial, pushKey, emailAvailable
   useEffect(() => {
     if (!pushKey) return
     let gone = false
-    readPushState(userId).catch((): PushState => 'unsupported').then((s) => { if (!gone) setPush(s) })
+    readPushState(pushKey, userId).catch((): PushState => 'unsupported').then((s) => { if (!gone) setPush(s) })
     return () => { gone = true }
   }, [pushKey, userId])
 
