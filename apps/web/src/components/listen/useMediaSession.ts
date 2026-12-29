@@ -28,8 +28,9 @@ export function useMediaSession(s: Session): void {
       seekbackward: (d) => live.current.seek(live.current.time - (d.seekOffset ?? SKIP_SEC)),
       seekforward: (d) => live.current.seek(live.current.time + (d.seekOffset ?? SKIP_SEC)),
       seekto: (d) => { if (d.seekTime !== undefined) live.current.seek(d.seekTime) },
-      previoustrack: () => live.current.goChapter(live.current.nowPlaying?.prevN ?? null, true),
-      nexttrack: () => live.current.goChapter(live.current.nowPlaying?.nextN ?? null, true),
+      // The OS shows a button for every action that has a handler.
+      previoustrack: np.prevN === null ? undefined : () => live.current.goChapter(np.prevN, true),
+      nexttrack: np.nextN === null ? undefined : () => live.current.goChapter(np.nextN, true),
       stop: () => live.current.close(),
     }
     for (const a of ACTIONS) setHandler(ms, a, on[a] ?? null)

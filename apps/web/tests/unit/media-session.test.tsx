@@ -41,6 +41,15 @@ it('đăng ký đủ hành động và mỗi hành động gọi đúng việc',
   call('stop'); expect(s.close).toHaveBeenCalled()
 })
 
+it('không có chương trước hoặc sau thì màn hình khóa không có nút đó; sang chương có thì nút trở lại', () => {
+  const { rerender } = renderHook((p: Session) => useMediaSession(p), { initialProps: session({ nowPlaying: { ...np, prevN: null } }) })
+  expect(handlers.previoustrack).toBeNull()
+  expect(handlers.nexttrack).toBeTypeOf('function')
+  rerender(session({ nowPlaying: { ...np, n: 3, nextN: null } }))
+  expect(handlers.previoustrack).toBeTypeOf('function')
+  expect(handlers.nexttrack).toBeNull()
+})
+
 it('playbackState theo playing, setPositionState có thời lượng, vị trí, tốc độ', () => {
   const { rerender } = renderHook((p: Session) => useMediaSession(p), { initialProps: session() })
   expect(ms.playbackState).toBe('paused')

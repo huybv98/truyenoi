@@ -116,7 +116,7 @@ Cách đặt (quyết định của người viết spec): **một** phần tử
 Khi có `nowPlaying` và trình duyệt hỗ trợ `navigator.mediaSession`:
 - `metadata`: `title` = "Chương n: tên chương", `artist` = tên truyện, `album` = "Truyện Ơi", `artwork` = ảnh bìa.
 - `playbackState` theo play/pause.
-- Hành động: `play`, `pause`, `seekbackward` và `seekforward` (15 giây, hoặc `seekOffset` nếu hệ điều hành gửi), `seekto`, `previoustrack` và `nexttrack` (chuyển chương như nút trên màn nghe; khi không ở màn nghe thì dùng cách của 5.2), `stop` (như nút ✕).
+- Hành động: `play`, `pause`, `seekbackward` và `seekforward` (15 giây, hoặc `seekOffset` nếu hệ điều hành gửi), `seekto`, `previoustrack` và `nexttrack` (chuyển chương như nút trên màn nghe; khi không ở màn nghe thì dùng cách của 5.2; không có chương đó thì không đăng ký, để màn hình khóa không hiện nút), `stop` (như nút ✕).
 - `setPositionState` khi đổi chương, tua, đổi tốc độ.
 - Bỏ handler khi `nowPlaying` về null.
 
