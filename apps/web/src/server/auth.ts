@@ -3,7 +3,7 @@ import { NAME_MAX } from '@truyenoi/api/account'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
-import { and, eq, exists } from 'drizzle-orm'
+import { and, eq, exists, ne } from 'drizzle-orm'
 import { canLinkAccount, LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
 import { baseDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
@@ -17,6 +17,20 @@ async function linkTarget(userId: string): Promise<{ emailVerified: boolean } | 
   const [u] = await baseDb().select({ emailVerified: user.emailVerified }).from(user)
     .where(and(eq(user.id, userId), exists(baseDb().select({ id: account.id }).from(account).where(eq(account.userId, userId)))))
   return u ?? null
+}
+
+// Only the mailbox owner can open a reset link, so a reset confirms the email. Whoever was in the account before that may be
+// a squatter with a provider account that merely claims this email: everything but the new password goes. Sessions too,
+// because Better Auth ended them just before this and a provider sign-in may have slipped in between.
+// Any other way of confirming the email of an existing user (verification mail, email change; both off) must do the same.
+async function confirmEmail(userId: string): Promise<void> {
+  const { user, account, session } = schema
+  await baseDb().transaction(async (tx) => {
+    const confirmed = await tx.update(user).set({ emailVerified: true }).where(and(eq(user.id, userId), eq(user.emailVerified, false))).returning({ id: user.id })
+    if (!confirmed.length) return
+    await tx.delete(account).where(and(eq(account.userId, userId), ne(account.providerId, 'credential')))
+    await tx.delete(session).where(eq(session.userId, userId))
+  })
 }
 
 const linkBlocked = () => new APIError('FORBIDDEN', { code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL', message: LINK_BLOCKED_MESSAGE })
@@ -51,10 +65,7 @@ function createAuth() {
       // A squatter who signed up first is signed in; the owner's reset must end that session, or the
       // squatter keeps the account the reset just verified (and that Google or Apple can now link into).
       revokeSessionsOnPasswordReset: true,
-      // Only the mailbox owner can open the reset link, which is the email proof linking waits for.
-      onPasswordReset: async ({ user }) => {
-        await baseDb().update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
-      },
+      onPasswordReset: ({ user }) => confirmEmail(user.id),
     },
     socialProviders: {
       // The app's idToken has the web client as its audience on both systems, so it needs no client id of its own here.

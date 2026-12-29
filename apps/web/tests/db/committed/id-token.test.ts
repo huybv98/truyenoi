@@ -4,7 +4,8 @@ import { DELETE as deleteMe } from '@/app/api/v1/me/route'
 import { getAuth } from '@/server/auth'
 import { LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
 import { db } from '@/server/db/client'
-import { account, rateLimit, rateLimits, user, verification } from '@/server/db/schema'
+import { account, pushDevices, rateLimit, rateLimits, session, user, verification } from '@/server/db/schema'
+import * as mail from '@/server/mail'
 
 const WEB_ID = 'web-client-id'
 const BUNDLE_ID = 'com.truyenoi.app'
@@ -80,6 +81,16 @@ const signUp = async (email: string, emailVerified: boolean) => {
   return (await userOf(email)).id
 }
 
+// As the mailbox owner does it: only they can read the link.
+async function resetPassword(email: string) {
+  const sent = vi.spyOn(mail, 'sendMail').mockResolvedValue()
+  expect((await post('/request-password-reset', { email })).status).toBe(200)
+  const token = /\/reset-password\/([\w-]+)/.exec(sent.mock.calls[0][0].text)![1]
+  sent.mockRestore()
+  expect((await post('/reset-password', { newPassword: 'matkhau-chu-1', token })).status).toBe(200)
+}
+const sessionUser = async (r: Response) => (await getAuth().api.getSession({ headers: new Headers({ cookie: cookiesOf(r) }) }))?.user.id
+
 beforeEach(() => {
   toApple = []
   appleAnswers = () => Response.json({ access_token: 'at', refresh_token: 'rt-bi-mat' })
@@ -140,6 +151,67 @@ describe.each<Provider>(['apple', 'google'])('idToken %s', (p) => {
     expect((await signIn(p, idToken(p, { sub: email, email }))).status).toBe(200)
     expect(await providersOf(id)).toEqual([p, 'credential'].sort())
   })
+
+  it('kẻ chiếm trước bằng email chưa xác minh mất mọi đường vào khi chủ email đặt lại mật khẩu', async () => {
+    const email = newEmail()
+    const attacker = { sub: `ke-gian-${email}`, email, email_verified: false }
+    const first = await signIn(p, idToken(p, attacker))
+    expect(first.status).toBe(200)
+    const { id } = await userOf(email)
+    const [s] = await db().select().from(session).where(eq(session.userId, id))
+    await db().insert(pushDevices).values({ token: `ExponentPushToken[${email}]`, userId: id, sessionId: s.id, platform: 'ios' })
+    const owner = () => signIn(p, idToken(p, { sub: `chu-${email}`, email }))
+    expect(await answer(await owner())).toMatchObject({ code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL' })
+
+    await resetPassword(email)
+
+    expect(await userOf(email)).toMatchObject({ id, emailVerified: true })
+    expect(await providersOf(id)).toEqual(['credential'])
+    expect(await sessionUser(first)).toBeUndefined()
+    expect(await db().select().from(pushDevices).where(eq(pushDevices.userId, id))).toEqual([])
+    expect(await answer(await signIn(p, idToken(p, attacker)))).toMatchObject({ status: 401, code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL' })
+    expect(await sessionUser(await post('/sign-in/email', { email, password: 'matkhau-chu-1' }))).toBe(id)
+    expect(await sessionUser(await owner())).toBe(id)
+    // The owner's own link was made after the confirmation, so the next reset keeps it.
+    await resetPassword(email)
+    expect(await sessionUser(await owner())).toBe(id)
+  })
+
+  it('kẻ chiếm đăng nhập xen vào giữa lúc đặt lại mật khẩu: phiên đó cũng mất', async () => {
+    const email = newEmail()
+    const attacker = idToken(p, { sub: `ke-gian-${email}`, email, email_verified: false })
+    await signIn(p, attacker)
+    const { id } = await userOf(email)
+    // Better Auth has ended the sessions and stored the password by the time it calls our hook.
+    const { options } = await getAuth().$context
+    const hook = options.emailAndPassword!.onPasswordReset!
+    let late: Response | undefined
+    const spy = vi.spyOn(options.emailAndPassword!, 'onPasswordReset').mockImplementation(async (...args) => { late = await signIn(p, attacker); await hook(...args) })
+    await resetPassword(email)
+    spy.mockRestore()
+    expect(late?.status).toBe(200)
+    expect(await sessionUser(late!)).toBeUndefined()
+    expect(await db().select().from(session).where(eq(session.userId, id))).toEqual([])
+  })
+
+  it('tài khoản đã xác nhận: đặt lại mật khẩu giữ nguyên liên kết', async () => {
+    const email = newEmail()
+    await signIn(p, idToken(p, { sub: email, email }))
+    const { id } = await userOf(email)
+    await resetPassword(email)
+    expect(await providersOf(id)).toEqual([p, 'credential'].sort())
+    expect(await sessionUser(await signIn(p, idToken(p, { sub: email, email })))).toBe(id)
+  })
+})
+
+it('không tự đặt emailVerified được khi đăng ký hay sửa hồ sơ', async () => {
+  const email = newEmail()
+  await post('/sign-up/email', { name: 'Người Thử', email, password: PASSWORD, emailVerified: true })
+  const r = await post('/sign-in/email', { email, password: PASSWORD })
+  await getAuth().handler(new Request(`${SITE}/api/auth/update-user`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: SITE, cookie: cookiesOf(r), 'x-forwarded-for': `${IPS}${++requests}` }, body: JSON.stringify({ name: 'Tên Mới', emailVerified: true }),
+  }))
+  expect((await userOf(email)).emailVerified).toBe(false)
 })
 
 it('Apple: token mang sha256 của nonce, app gửi nonce gốc: được', async () => {
