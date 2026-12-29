@@ -139,6 +139,8 @@ export const INFO_PAGES: InfoPage[] = [
       ] },
       { heading: 'Dữ liệu được giữ lại', paras: [
         'Khiếu nại bản quyền bạn đã gửi về truyện của người khác (họ tên, email liên hệ, nội dung và link bằng chứng), vì đó là hồ sơ xử lý tranh chấp. Khiếu nại không còn gắn với tài khoản.',
+        // Menu names as in support.apple.com/vi-vn/102571.
+        'Nếu bạn từng đăng nhập bằng Apple và xóa tài khoản trên web, trong ứng dụng Android, hoặc trên iPhone khi Apple không xác nhận được: Truyện Ơi vẫn còn trong danh sách ứng dụng của Tài khoản Apple của bạn. Để gỡ, trên iPhone mở Cài đặt, chạm vào tên của bạn, chọn "Đăng nhập bằng Apple", chọn Truyện Ơi rồi chạm "Xóa".',
         'Bản sao lưu cơ sở dữ liệu còn chứa dữ liệu cũ tối đa 7 ngày rồi bị xóa.',
         'Thông báo đã gửi cho người khác khi bạn trả lời bình luận của họ có ghi tên hiển thị của bạn; thông báo tự xóa sau 90 ngày.',
         'Thông báo chương mới đã gửi cho người theo dõi truyện của bạn vẫn ghi tên truyện; các thông báo này cũng tự xóa sau 90 ngày.',

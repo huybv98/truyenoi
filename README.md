@@ -169,7 +169,7 @@ Bản Vercel dữ liệu giả chỉ cần Root Directory `apps/web`, bật "Inc
 
     Bước 12 và 13 độc lập, có khóa bên nào thì bên đó gửi. Thông báo tạo ra khi mới có một khóa được tính là đã gửi, không gửi bù khi đặt khóa thứ hai.
 
-14. **Đăng nhập Google và Apple trong app** (tùy chọn). Thiếu khóa bên nào thì máy chủ không nhận đăng nhập bên đó và app không hiện nút. App iPhone hiện cả hai nút hoặc không nút nào.
+14. **Đăng nhập Google và Apple trong app** (tùy chọn). Thiếu khóa bên nào thì máy chủ không nhận đăng nhập bên đó và app không hiện nút. App iPhone hiện cả hai nút hoặc không nút nào. **Làm bước 6 (SMTP) trước, và thử "Quên mật khẩu" thấy thư tới nơi.** Mọi tài khoản tạo bằng mật khẩu đều chưa xác nhận email cho tới lần đặt lại mật khẩu đầu tiên qua thư. Người có tài khoản như vậy bấm Google hoặc Apple sẽ được bảo dùng "Quên mật khẩu"; không có thư thì họ không vào được bằng cách đó.
     1. **Google (miễn phí).** Mở `console.cloud.google.com`, chọn dự án `truyenoi` (dự án Firebase ở bước 13 cũng nằm ở đây). Vào **Google Auth Platform**, điền tên app và email liên hệ, chọn **External**, rồi chuyển trạng thái sang **In production** ở mục **Audience** (để ở **Testing** thì chỉ người trong danh sách thử đăng nhập được).
     2. Ở mục **Clients**, tạo client loại **Web application**. Ở **Authorized redirect URIs** thêm `<SITE_URL>/api/auth/callback/google`. Chép **Client ID** và **Client secret** vào `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Secret là bí mật; Client ID thì không, app cũng cần nó.
     3. App còn cần client loại **Android** và **iOS** trong cùng dự án. Máy chủ không cần biết hai client này. Cách tạo, và biến nào đặt vào bản build: `apps/mobile/README.md`, mục "Đăng nhập Google và Apple".

@@ -39,7 +39,7 @@ Chọn đúng các loại trong bảng. Với mọi loại: **Thu thập: có. C
 | Personal info: Name | Bắt buộc | App functionality; Account management; Fraud prevention, security, and compliance | Tên hiển thị khi đăng ký, hiện công khai cạnh bình luận. Họ tên trong đơn báo vi phạm bản quyền |
 | Personal info: Email address | Bắt buộc | App functionality; Account management; Fraud prevention, security, and compliance | Email để đăng nhập, đặt lại mật khẩu và nhận email tóm tắt nếu bật. Email liên hệ trong đơn báo vi phạm bản quyền |
 | Personal info: User IDs | Bắt buộc | App functionality; Account management; Fraud prevention, security, and compliance | Mã tài khoản. Server còn dùng nó để đếm và chặn thao tác quá nhanh |
-| Photos and videos: Photos | Tùy chọn | App functionality; Account management | Ảnh đại diện, chỉ khi người dùng chọn một ảnh. App cắt vuông và thu nhỏ trước khi gửi, không đọc ảnh nào khác |
+| Photos and videos: Photos | Tùy chọn | App functionality; Account management | Ảnh đại diện, chỉ khi người dùng chọn một ảnh (bản build có mã Google thì khác, xem dưới bảng). App cắt vuông và thu nhỏ trước khi gửi, không đọc ảnh nào khác |
 | App activity: App interactions | Bắt buộc | App functionality; Analytics; Fraud prevention, security, and compliance | Chương và chỗ đang đọc, đang nghe. Mỗi lần mở chương còn được đếm vào lượt đọc của truyện (không kèm tên người đọc) và vào giới hạn chống sao chép hàng loạt |
 | App activity: In-app search history | Tùy chọn | App functionality | Chữ gõ vào ô tìm kiếm. Xem ghi chú ở dưới |
 | App activity: Other user-generated content | Tùy chọn | App functionality; Fraud prevention, security, and compliance | Bình luận, trả lời, nhận xét, ghi chú khi báo lỗi chương, báo cáo truyện hay báo cáo một người, nội dung đơn báo vi phạm bản quyền |
@@ -47,6 +47,11 @@ Chọn đúng các loại trong bảng. Với mọi loại: **Thu thập: có. C
 | Device or other IDs | Tùy chọn | App functionality | Chỉ khi người dùng bật "Thông báo trên thiết bị này": mã nhận thông báo, mã bản cài của Expo và của Firebase |
 
 **Đăng nhập Google và Apple** (chỉ khi bản build có mã): không thêm loại nào vào bảng. App gửi máy chủ một mã xác nhận của Google hoặc Apple, trong đó có email, tên và mã số của người đó ở bên ấy; Google còn kèm địa chỉ ảnh đại diện. Chúng thuộc Name, Email address, User IDs và Photos, đều đã khai. App không gửi gì về truyện đang đọc cho Google hay Apple.
+
+Riêng dòng **Photos** khác đi với bản build có mã. Người đăng ký bằng Google có sẵn ảnh đại diện lấy từ tài khoản Google: máy chủ lưu địa chỉ ảnh đó mà họ không chọn, và ảnh hiện công khai cạnh bình luận. Khi điền cho bản này:
+
+- Cột "Bắt buộc hay tùy chọn": chọn **Bắt buộc**, vì người đăng ký bằng Google không tắt được việc này lúc đăng ký. Bản không có mã thì vẫn là **Tùy chọn**.
+- Cột "App gửi gì": ảnh đại diện do người dùng chọn, và địa chỉ ảnh đại diện ở Google. Apple không gửi ảnh.
 
 Mật khẩu cũng được gửi khi đăng nhập, nhưng biểu mẫu không có loại nào cho mật khẩu. Server chỉ giữ dạng băm.
 
@@ -57,7 +62,7 @@ Mật khẩu cũng được gửi khi đăng nhập, nhưng biểu mẫu không 
 ### Vì sao "Chia sẻ" là không
 
 - **Expo và Google (Firebase)** nhận mã nhận thông báo, cùng chữ và đường dẫn của thông báo, để chuyển tới điện thoại. **Nơi đặt máy chủ, cơ sở dữ liệu, kho ảnh và dịch vụ gửi email** giữ dữ liệu thay bạn. Google gọi các bên này là nhà cung cấp dịch vụ (service provider) và không tính là chia sẻ, miễn là họ chỉ xử lý dữ liệu theo việc bạn giao.
-- Tên, ảnh đại diện, bình luận và nhận xét hiện cho người dùng khác vì chính người đó bấm gửi. Google cũng không tính trường hợp này.
+- Tên, ảnh đại diện, bình luận và nhận xét hiện cho người dùng khác vì chính người đó bấm gửi. Google cũng không tính trường hợp này. Ảnh đại diện lấy từ Google thì không ai bấm gửi; xem ghi chú về dòng Photos ở trên.
 - Firebase còn đọc kiểu máy và phiên bản Android khi máy đăng ký nhận thông báo. Theo Google, thông tin này không gắn với người dùng hay máy nào.
 
 ### Những loại để trống
@@ -66,7 +71,7 @@ Vị trí, số điện thoại, địa chỉ, thông tin tài chính, sức kh�
 
 ## 3. App Store: App Privacy
 
-Chỉ cần khi làm bản iPhone. Đăng nhập Google và Apple không thêm loại nào vào bảng dưới: tên, email và mã số tài khoản đã có. **[CHƯA CHỐT]** Bản có mã thì trước khi nộp, xem báo cáo quyền riêng tư mà Xcode tạo ra từ các thư viện (Generate Privacy Report): thư viện của Google tự khai phần của nó ở đó, và chưa ai xem vì chưa build bản iPhone.
+Chỉ cần khi làm bản iPhone. Đăng nhập Google và Apple không thêm loại nào vào bảng dưới: tên, email, ảnh đại diện (Google) và mã số tài khoản đã có. **[CHƯA CHỐT]** Bản có mã thì trước khi nộp, xem báo cáo quyền riêng tư mà Xcode tạo ra từ các thư viện (Generate Privacy Report): thư viện của Google tự khai phần của nó ở đó, và chưa ai xem vì chưa build bản iPhone.
 
 Câu đầu tiên, "app có thu thập dữ liệu không": **có**. Câu về theo dõi (tracking): **không** với mọi loại, vì không có quảng cáo và không đưa dữ liệu cho bên môi giới nào. Mọi loại đều **gắn với danh tính** (linked to the user), vì app luôn chạy dưới một tài khoản.
 
