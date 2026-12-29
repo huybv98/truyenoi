@@ -1,6 +1,6 @@
 # Các quyết định đã tự chọn khi làm app di động
 
-Ghi ngày 2026-12-28, sau khi code xong kế hoạch 2 (các màn hình) và kế hoạch 3 (thông báo đẩy, phát hành).
+Ghi ngày 2026-12-28, sau khi code xong kế hoạch 2 (các màn hình) và kế hoạch 3 (thông báo đẩy, phát hành). Bổ sung ngày 2026-12-29: kế hoạch 4 (báo cáo truyện và người dùng, đăng nhập Google và Apple).
 
 Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói tới hoặc nói trái nhau. Những chỗ đó đã được chọn một cách làm và làm tiếp, không dừng lại hỏi. Bảng dưới liệt kê tất cả. Dòng nào không đúng ý thì báo lại. Cột cuối cho biết đổi lại tốn gì.
 
@@ -15,7 +15,8 @@ Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói 
 | Chữ trong chương không chọn, không chép được, cả app và web | Bạn yêu cầu | |
 | Phiên đăng nhập hết hạn quá 30 ngày thì server xóa, kèm đăng ký nhận thông báo của máy đó | Nếu không, máy đã đăng xuất lúc mất mạng sẽ nhận thông báo của người cũ mãi | Đổi một con số |
 | Sentry không nhận địa chỉ IP, chữ gõ trong địa chỉ trang, nội dung ghi ra console. Vẫn nhận mã số tài khoản trong đường dẫn trang quản trị | Trang chính sách hứa đã bỏ thông tin cá nhân. Mã số không cho người ngoài biết đó là ai | Cắt thêm một chỗ, hoặc thêm một chữ vào trang chính sách |
-| Đăng nhập Google chưa có trong app | Chờ bạn chọn | Một nút và một thư viện |
+| Chưa có cách khóa hẳn một tài khoản. Quản trị viên chỉ khóa bình luận 7 ngày | Đây là tính năng mới trên web, chờ bạn quyết. Apple (mục 1.2) đòi loại được người dùng vi phạm, và hai trang chính sách bản nháp đang nói tới "khóa tài khoản" | Apple có thể từ chối app. Cần làm thêm tính năng, hoặc sửa hai trang |
+| Đăng nhập Google và Apple đã code xong nhưng tắt, tới khi có khóa | Chưa có tài khoản Google, Apple của bạn. Riêng Apple còn chờ bạn quyết 99 USD mỗi năm | Không: thiếu khóa thì không có nút |
 | `docker-compose.yml` chỉ mở Postgres và kho S3 trên máy này | Mật khẩu nằm sẵn trong repo, mà cổng đang mở cho cả mạng Wi-Fi | Máy khác trong nhà không vào được cơ sở dữ liệu |
 
 ## Đăng nhập và nhiều người dùng chung máy
@@ -102,6 +103,24 @@ Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói 
 | Ghim phiên bản một số thư viện trong `pnpm-workspace.yaml` | React Native và bản React thứ hai lọt vào web | Thư viện mới cần thêm một dòng |
 | `lint` và hook commit kiểm cả app | Bắt lỗi sớm | Commit chậm hơn |
 
+## Báo cáo, đăng nhập Google và Apple
+
+| Quyết định | Vì sao | Nếu sai thì mất gì |
+| --- | --- | --- |
+| Google trên Android dùng hộp chọn tài khoản của máy, không mở trình duyệt như spec ghi | Cách qua trình duyệt để người khác lừa bạn đăng nhập vào tài khoản của họ | Đổi một thư viện |
+| Thư viện Google là bản miễn phí, dùng cách đăng nhập kiểu cũ của Google | Google gọi cách này là lỗi thời nhưng chưa công bố ngày ngừng | Viết lại một tệp |
+| Không gửi mã chống dùng lại (nonce) cho Google | Bản miễn phí không gửi được. Mã đăng nhập chỉ dùng cho app này và sống nhiều nhất một giờ | Đổi thư viện |
+| Báo cáo một người từ menu bình luận hoặc đánh giá của họ. Truyện của một tác giả thì báo cáo truyện | App và web không có trang hồ sơ công khai | Thêm một chỗ bấm |
+| Điều hành viên khóa bình luận được cả quản trị viên và điều hành viên khác | Quyền này có từ trước, và ai trong họ cũng gỡ được | Một điều kiện |
+| Điều hành viên xem và bỏ qua được báo cáo về chính mình | Như trên, chưa chặn | Một điều kiện |
+| Hai bảng báo cáo chưa có chỉ mục cho lúc xóa tài khoản | Bảng còn nhỏ, giống bảng báo lỗi chương | Xóa tài khoản chậm nếu có rất nhiều báo cáo; thêm một migration |
+| `APPLE_CLIENT_ID` điền giống mã app, không cần tạo Services ID | Web không có nút Apple | Tạo thêm một mã ở Apple |
+| Đặt lại mật khẩu thì mọi máy đang đăng nhập đều bị thoát. Tài khoản chưa xác nhận còn bị gỡ mọi liên kết Google, Apple có từ trước | Người chiếm email của người khác từ trước không giữ được đường vào | Đăng nhập lại trên các máy |
+| Đăng nhập bằng mật khẩu chậm thêm khoảng 0,1 giây | Server kiểm mật khẩu lần nữa, để mật khẩu cũ không lọt qua đúng lúc đang đặt lại | Vài dòng code |
+| Tên không hợp lệ lúc đăng ký được sửa cho hợp lệ, không bị từ chối. Tên một chữ cái thành "Bạn đọc" | Form không có câu báo cho lỗi này | Một câu báo ở hai form |
+| Apple không xác nhận được thì bấm lần nữa vẫn xóa được tài khoản | Nếu không, Apple hỏng là không xóa được. App có thể còn nằm trong danh sách ở tài khoản Apple của người đó | Vài dòng code |
+| Bản cài có mã Google mà server chưa có khóa thì trên form còn một khoảng trống | Thu lại sẽ đẩy ô đang gõ. Chỉ xảy ra khi cài đặt lệch nhau | Một điều kiện |
+
 ## Phát hành
 
 | Quyết định | Vì sao | Nếu sai thì mất gì |
@@ -119,6 +138,11 @@ Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói 
 - Vị trí đọc gửi lỗi thì không gửi lại, giống web. Chữ đang gõ mất khi phiên hết hạn, theo spec.
 - Nhãn nút có tên tác giả hoặc thẻ truyện vẫn vào nhật ký của Sentry. Đó là tên công khai.
 - Expo ngừng chạy đúng lúc gửi thì thông báo đó mất, không gửi lại. Spec chọn "nhiều nhất một lần".
+- Lý do tự gõ khi báo cáo bình luận hoặc đánh giá mà có ký tự NUL thì server báo lỗi 500. Bàn phím thường không gõ được ký tự này.
+- `/get-access-token` và `/refresh-token` của thư viện đăng nhập còn mở dù không ai dùng. Chúng chỉ chạm tới tài khoản của chính người gọi.
+- Trang hướng dẫn xóa tài khoản còn thiếu hai trường hợp app vẫn nằm trong tài khoản Apple: iPhone đang dùng tài khoản Apple khác, và Apple từ chối gỡ.
+- `apps/mobile/store/quyen-rieng-tu.md` chưa nói phải trả lời mục "Chia sẻ" thế nào cho ảnh lấy từ Google. Cần điền trước khi gửi lên kho một bản có đăng nhập Google.
+- Hai câu ghi chú trong `apps/web/src/server/auth.ts`, chỗ xử lý tên lúc đăng ký, chưa đúng hẳn với code.
 
 ## Cách làm
 
