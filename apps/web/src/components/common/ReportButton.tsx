@@ -6,16 +6,17 @@ import { STORY_REPORT_REASONS, USER_REPORT_REASONS } from '@truyenoi/api/content
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ReportForm } from './ReportForm'
 
-interface Look { signedIn: boolean; className: string }
+// login: where the list around it sends a guest, when coming back takes more than the path (a chapter, an order).
+interface Look { signedIn: boolean; className: string; login?: () => void }
 
 // Reports need an account (the API answers 401), so a guest is sent to sign in before choosing a reason.
-function ReportButton({ label, title, promise, url, question, reasons, signedIn, className }: Look & {
+function ReportButton({ label, title, promise, url, question, reasons, signedIn, className, login: listLogin }: Look & {
   label: string; title: string; promise: string; url: string; question: string; reasons: { value: string; label: string }[]
 }) {
   const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const login = () => router.push(`/dang-nhap?next=${encodeURIComponent(pathname)}`)
+  const login = listLogin ?? (() => router.push(`/dang-nhap?next=${encodeURIComponent(pathname)}`))
   return (
     <>
       <button type="button" className={className} onClick={() => (signedIn ? setOpen(true) : login())}>{label}</button>

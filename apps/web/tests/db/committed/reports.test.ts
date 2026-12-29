@@ -1,7 +1,11 @@
 import { eq, inArray } from 'drizzle-orm'
+import { POST as reportStory } from '@/app/api/v1/stories/[slug]/report/route'
+import { POST as reportUser } from '@/app/api/v1/users/[id]/report/route'
 import { db } from '@/server/db/client'
 import { comments, notifications, stories, storyReports, user, userReports } from '@/server/db/schema'
 import { getRepo } from '@/server/repo'
+
+vi.mock('@/server/session', async (orig) => ({ ...(await orig<typeof import('@/server/session')>()), getViewer: async () => ({ id: 'u-lam-nhi', name: 'x', email: 'x@x', avatarUrl: null, role: 'reader', showAdult: false, readerSettings: null }) }))
 
 // Real connections (no rollback): the story lock must keep two admins hiding at once from taking the count down twice.
 const STORY = 'mua-ha-id'
@@ -58,4 +62,12 @@ it('cùng một người gửi hai báo cáo một lúc: một dòng, không l�
   expect(await db().select().from(userReports)).toHaveLength(1)
   await expect(repo.insertStoryReport({ ...row, storyId: 'khong-co' })).rejects.toMatchObject({ status: 404 })
   await expect(repo.insertUserReport({ ...row, reportedId: 'khong-co' })).rejects.toMatchObject({ status: 404 })
+})
+
+it('ghi chú có ký tự NUL: vẫn gửi được, ký tự đó bị bỏ', async () => {
+  const req = () => new Request('http://x', { method: 'POST', body: JSON.stringify({ reason: 'spam', note: 'Chương\u0000 3' }) })
+  expect((await reportStory(req(), { params: Promise.resolve({ slug: 'mua-ha-nam-ay' }) })).status).toBe(204)
+  expect((await reportUser(req(), { params: Promise.resolve({ id: WRITER }) })).status).toBe(204)
+  expect(await db().select({ note: storyReports.note }).from(storyReports)).toEqual([{ note: 'Chương 3' }])
+  expect(await db().select({ note: userReports.note }).from(userReports)).toEqual([{ note: 'Chương 3' }])
 })

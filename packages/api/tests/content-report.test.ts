@@ -1,5 +1,5 @@
 import { STORY_REPORT_REASONS, USER_REPORT_REASONS } from '../src/content-report'
-import { reportKindSchema, storyReportInputSchema, userReportInputSchema } from '../src/schemas'
+import { chapterReportInputSchema, reportKindSchema, storyReportInputSchema, userReportInputSchema } from '../src/schemas'
 
 it('lý do báo cáo truyện và người dùng: đủ, đúng thứ tự, đúng nhãn', () => {
   expect(STORY_REPORT_REASONS.map((r) => `${r.value}: ${r.label}`)).toEqual([
@@ -15,6 +15,10 @@ it('schema nhận đúng những lý do có trong danh sách, ghi chú không b�
   expect(storyReportInputSchema.safeParse({ reason: 'harass' }).success).toBe(false)
   expect(userReportInputSchema.safeParse({ reason: 'sexual' }).success).toBe(false)
   for (const note of [undefined, null, 'x']) expect(userReportInputSchema.safeParse({ reason: 'spam', note }).success).toBe(true)
+  // Postgres refuses a NUL character.
+  expect(storyReportInputSchema.parse({ reason: 'spam', note: 'a\u0000b' }).note).toBe('ab')
+  expect(userReportInputSchema.parse({ reason: 'spam', note: 'a\u0000b' }).note).toBe('ab')
+  expect(chapterReportInputSchema.parse({ reason: 'typo', note: 'a\u0000b' }).note).toBe('ab')
 })
 it('hàng đợi có thêm hai loại', () => {
   expect(reportKindSchema.options).toEqual(['comment', 'review', 'chapter', 'story', 'user'])

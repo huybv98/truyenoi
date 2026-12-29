@@ -79,6 +79,11 @@ it('bình luận và trả lời của người khác có "Báo cáo người n�
   expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/users/binh/report')
   expect(apiFetch.mock.calls[0][2]).toEqual({ method: 'POST', body: JSON.stringify({ reason: 'impersonate', note: null }) })
 })
+it('khách báo cáo người viết bình luận: đăng nhập xong về đúng chương và kiểu sắp xếp', () => {
+  render(<CommentList slug="x" title="T" initial={{ items: [comment('c1', 'an')], page: 1, pageSize: 20, total: 1, hasMore: false }} total={1} sort="top" viewerId={null} now={NOW} chapter={7} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Báo cáo người này' }))
+  expect(nav.push).toHaveBeenCalledWith(`/dang-nhap?next=${encodeURIComponent('/truyen/x?sort=top&chapter=7')}`)
+})
 it('đánh giá của người khác có "Báo cáo người này", của mình thì không', () => {
   const review = (id: string, by: string): Review => ({ id, user: user(by, by), stars: 4, body: '', createdAt: NOW, updatedAt: NOW })
   render(<ReviewList slug="x" title="T" rating={4} total={2} initial={{ items: [review('a', 'an'), review('b', 'me')], page: 1, pageSize: 20, total: 2, hasMore: false }} viewerId="me" now={NOW} />)

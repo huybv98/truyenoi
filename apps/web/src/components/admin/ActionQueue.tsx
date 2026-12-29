@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 export interface ActionRow { id: string; path: string; name: string; cells: ReactNode[]; quickLabel?: string; confirm?: ConfirmAction; noConfirm?: boolean }
 interface QuickAction { action: string; label: string }
 // mute adds the "lock the writer's comments" box and sends { mute } as the body. The endpoint then wants a body for every row,
-// so a row whose own action has no box sends { mute: false }.
+// so a row whose own action has no box sends {}.
 interface ConfirmAction extends QuickAction { description: string; mute?: boolean }
 
 const HEAD = 'bg-sf2 px-3 py-2.5 font-semibold first:rounded-tl-xl'
@@ -87,7 +87,7 @@ export function ActionQueue({ title, empty, base, columns, rows, testId, quick, 
           <DialogFooter>
             <Button variant="outline" onClick={() => setAsking(null)}>Hủy</Button>
             <Button variant="destructive" disabled={busy}
-              onClick={() => { if (asking) void run(asking, asked.action, confirm.mute ? JSON.stringify({ mute }) : undefined, setAskErr) }}>
+              onClick={() => { if (asking) void run(asking, asked.action, confirm.mute ? JSON.stringify(asked.mute ? { mute } : {}) : undefined, setAskErr) }}>
               {asked.label}
             </Button>
           </DialogFooter>

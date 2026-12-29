@@ -150,7 +150,7 @@ export function CommentList({ slug, title, initial, total, sort, viewerId, now, 
           </button>
           <button type="button" onClick={() => reply(c)} className={act}>Trả lời</button>
           <button type="button" onClick={() => void report(c)} className={act}>Báo cáo</button>
-          {c.user.id !== viewerId && <ReportUser user={c.user} signedIn={loggedIn} className={act} />}
+          {c.user.id !== viewerId && <ReportUser user={c.user} signedIn={loggedIn} login={login} className={act} />}
         </div>
       </div>
     </div>

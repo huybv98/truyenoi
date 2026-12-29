@@ -226,7 +226,9 @@ export const authProvidersSchema = z.object({ google: z.boolean(), apple: z.bool
 export const linkedAccountsSchema = z.array(z.object({ providerId: z.string(), accountId: z.string() }))
 
 // Added 2026-12-19 (chapter error reports).
-export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: z.string().max(2000).nullable().optional() })
+// Postgres refuses a NUL character, and nobody types one on purpose.
+const reportNoteSchema = z.string().max(2000).transform((s) => s.replaceAll('\0', '')).nullable().optional()
+export const chapterReportInputSchema = z.object({ reason: chapterReportReasonSchema, note: reportNoteSchema })
 export const authorChapterReportSchema = z.object({
   chapterId: z.string(), n: z.number(), title: z.string(), reportCount: z.number(), lastReportedAt: z.string(),
   items: z.array(z.object({ reason: chapterReportReasonSchema, note: z.string().nullable(), createdAt: z.string() })),
@@ -234,8 +236,8 @@ export const authorChapterReportSchema = z.object({
 
 // Added 2026-12-29 (reports of a story and of a person).
 export const storyReportInputSchema = z.object({
-  reason: z.enum(['sexual', 'rating', 'violence', 'illegal', 'spam', 'other']), note: z.string().max(2000).nullable().optional(),
+  reason: z.enum(['sexual', 'rating', 'violence', 'illegal', 'spam', 'other']), note: reportNoteSchema,
 }) satisfies z.ZodType<StoryReportInput>
 export const userReportInputSchema = z.object({
-  reason: z.enum(['harass', 'spam', 'profile', 'impersonate', 'other']), note: z.string().max(2000).nullable().optional(),
+  reason: z.enum(['harass', 'spam', 'profile', 'impersonate', 'other']), note: reportNoteSchema,
 }) satisfies z.ZodType<UserReportInput>

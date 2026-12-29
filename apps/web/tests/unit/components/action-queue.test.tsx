@@ -86,8 +86,8 @@ it('dòng có việc riêng: nhãn, lời hỏi và ô khóa theo dòng, không 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Gỡ truyện' }))
   await waitFor(() => expect(refresh).toHaveBeenCalled())
   expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/reports/story/s1/hide')
-  // The table's own action sends JSON to this endpoint, so it refuses a POST without a body.
-  expect(apiFetch.mock.calls[0][2]).toEqual({ method: 'POST', body: JSON.stringify({ mute: false }) })
+  // The table's own action sends JSON to this endpoint, so it refuses a POST without a body. This row has no choice to send.
+  expect(apiFetch.mock.calls[0][2]).toEqual({ method: 'POST', body: '{}' })
 })
 it('dòng báo lỗi chương: nút "Đã sửa" chạy dismiss, không có nút Ẩn', async () => {
   render(reports([{ id: 'chapter/k:3', path: 'chapter/k%3A3', name: 'Chương 3: A', cells: ['Chương', 'Chương 3: A'], quickLabel: 'Đã sửa', noConfirm: true }]))
