@@ -32,11 +32,11 @@ Nếu dưới đó có dòng **CHÚ Ý** nói cơ sở dữ liệu đang mở ch
 Trên điện thoại, mở trình duyệt và vào đúng địa chỉ vừa hiện. Thấy trang đăng nhập là được.
 
 - **Không mở được:** xem lại Wi-Fi của hai máy. Vẫn không được thì có thể tường lửa của Windows đang chặn. Hãy báo lại, đừng tự tắt tường lửa.
-- **Địa chỉ đã khác lúc làm bản cài:** app nhớ sẵn một địa chỉ. Lúc viết tài liệu này, địa chỉ là `http://192.168.0.104:3200`. Nếu cửa sổ lệnh hiện số khác với địa chỉ được báo kèm bản cài, app sẽ không vào được dù trình duyệt vào được. Hãy báo số mới để làm lại bản cài.
+- **Địa chỉ đã khác lúc làm bản cài:** app nhớ sẵn một địa chỉ, là dãy số ở cuối tên tệp cài, ví dụ `…-192.168.0.104.apk`. Nếu cửa sổ lệnh hiện số khác, app sẽ không vào được dù trình duyệt vào được. Hãy cài tệp có đúng số đó; không có thì báo số mới để làm lại bản cài.
 
 ### 3. Cài app
 
-1. Bản cài là tệp có đuôi `.apk` trong thư mục `apps\mobile\apk` của dự án.
+1. Bản cài là tệp có đuôi `.apk` trong thư mục `apps\mobile\apk` của dự án. Có nhiều tệp thì chọn tệp có số cuối tên trùng với địa chỉ trong cửa sổ lệnh. Cài tệp khác đè lên được, không cần gỡ app.
 2. Nối điện thoại với máy tính bằng cáp USB, trên điện thoại chọn **Truyền tệp**, rồi chép tệp đó vào thư mục **Download** của điện thoại.
 3. Trên điện thoại, mở app quản lý tệp, vào **Download**, bấm vào tệp vừa chép.
 4. Điện thoại hỏi có cho cài app từ nguồn này không: cho phép. Nếu Google Play Protect cảnh báo app lạ thì chọn **Vẫn cài đặt**. Bản này chưa qua kho ứng dụng nên có cảnh báo là bình thường.
@@ -127,6 +127,7 @@ Ghi chú:
 
 - [ ] Đang nghe bằng tai nghe, rút dây hoặc tắt Bluetooth. Tiếng dừng, không phát ra loa ngoài.
 - [ ] Bấm nút trên tai nghe: dừng, phát, sang chương sau đều đúng.
+- [ ] Bấm lùi về chương trước rồi bấm dừng ngay. App hiện chương trước với nút **Phát**, không đứng ở "Đang tải…".
 
 Ghi chú:
 
@@ -168,6 +169,7 @@ Mở web trên trình duyệt để so khi thấy nghi ngờ. Hai bên nên gi�
 
 ### B1. Trang chủ
 
+- [ ] Biểu tượng app trên màn hình chính của điện thoại hiện trọn quyển sách, không bị cắt ở mép.
 - [ ] Cuộn lên xuống, đặt ngón tay lên hàng ảnh bìa hoặc ảnh lớn. Trang vẫn cuộn, không bị kẹt.
 - [ ] Vuốt ngang một hàng truyện. Hàng dừng với một ảnh bìa sát mép trái, và tới được ảnh cuối.
 - [ ] Không chạm gì khoảng 5 giây: ảnh lớn tự đổi. Chạm vào thì nó đứng yên một lúc.
@@ -231,6 +233,7 @@ Ghi chú:
 - [ ] Ra khỏi màn nghe: trình phát nhỏ nằm trên thanh tab, không che dòng cuối của danh sách nào. Chạm vào nó thì về lại màn nghe.
 - [ ] Bấm **Hẹn giờ** đến khi ghi **15'**, khóa máy: sau 15 phút thì im.
 - [ ] Chọn hẹn giờ **Hết chương**: dừng khi hết chương, và hẹn giờ tự về "Tắt".
+- [ ] Chọn lại **Hết chương**, khóa máy và đợi hết chương. Bấm Phát trên màn hình khóa, nghe nửa phút, bấm dừng rồi mở app: đúng chỗ vừa nghe.
 - [ ] Đang nghe, mở app nhạc khác và phát nhạc: Truyện Ơi dừng. Không bao giờ có hai tiếng cùng lúc.
 - [ ] Làm ngược lại: đang phát nhạc ở app khác thì mở Truyện Ơi, chưa bấm phát. Ghi lại nhạc kia có bị dừng không.
 - [ ] Đang nghe thì đăng xuất: im ngay, màn khóa không còn gì.
