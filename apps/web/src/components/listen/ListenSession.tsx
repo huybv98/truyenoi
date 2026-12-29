@@ -156,15 +156,24 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
   const goChapter = useCallback((to: number | null, auto = false) => {
     const np = npRef.current
     if (to === null || !np) return
-    autoplayRef.current = auto ? to : null
+    const intent = auto ? to : null
+    autoplayRef.current = intent
     // On this story's listen screen the page follows the chapter; anywhere else the player moves on in place.
-    if (pathRef.current.startsWith(`/truyen/${np.slug}/nghe/`)) { router.replace(`/truyen/${np.slug}/nghe/${to}`); return }
+    const follow = () => {
+      if (!pathRef.current.startsWith(`/truyen/${np.slug}/nghe/`)) return false
+      router.replace(`/truyen/${np.slug}/nghe/${to}`)
+      return true
+    }
+    if (follow()) return
+    // Opening the listen screen hands over the same chapter in a new object, so identity says nothing. Closing, or asking for
+    // another chapter, changes the intent.
+    const wanted = () => npRef.current?.slug === np.slug && npRef.current.n === np.n && autoplayRef.current === intent
     apiFetch(`/api/v1/stories/${np.slug}/chapters/${to}/audio`, chapterAudioWithNavSchema)
       .then(({ title, prevN, nextN, ...audio }) => {
-        if (npRef.current !== np) return // closed or replaced meanwhile
+        if (!wanted() || follow()) return
         start({ ...np, n: to, chapterTitle: title, audio, prevN, nextN }, { startSec: 0 })
       })
-      .catch(() => { if (npRef.current === np) { autoplayRef.current = null; setNextError(true) } })
+      .catch(() => { if (wanted()) { autoplayRef.current = null; setNextError(true) } })
   }, [router, start])
 
   // Listeners are re-attached each render so they always see the current chapter and timer.

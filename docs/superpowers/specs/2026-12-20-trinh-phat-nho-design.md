@@ -74,7 +74,7 @@ Quy tắc:
 Logic `ended` chuyển từ `AudioPlayer` vào provider, vẫn dùng `afterEnded(n, total, timer)`:
 - `stop`: dừng, tắt hẹn giờ "Hết chương" như hiện nay.
 - `next` khi màn nghe của truyện đó đang mở: giữ hành vi hiện nay (`router.replace` sang `/truyen/[slug]/nghe/[nextN]`, tự phát).
-- `next` khi đang ở trang khác: không chuyển trang. Provider gọi `GET /api/v1/stories/[slug]/chapters/[nextN]/audio`, cập nhật `nowPlaying` và phát tiếp ngay tại chỗ.
+- `next` khi đang ở trang khác: không chuyển trang. Provider gọi `GET /api/v1/stories/[slug]/chapters/[nextN]/audio`, cập nhật `nowPlaying` và phát tiếp ngay tại chỗ. Nếu lúc có câu trả lời thì màn nghe của truyện đó đã mở, trang chuyển sang chương sau như trường hợp trên (thêm 2026-12-29).
 - Gọi API lỗi (429 đọc quá nhanh, 404 chương đã bị xoá hoặc ẩn, 401/403, mạng): dừng, thanh nhỏ hiện lỗi ngắn ("Không tải được chương sau"), không thử lại tự động.
 
 ### 5.3 Thay đổi API (kiểu thêm)

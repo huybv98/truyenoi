@@ -194,6 +194,55 @@ it('đóng khi đang tải chương sau thì ý định tự phát không lọt 
   fetchMock.mockReset(); fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
 })
 
+// Chapter 2 ends away from the listen screen; the answer about chapter 3 waits until the test gives it.
+async function endAway() {
+  pathname = '/'
+  let answer: (r: Response) => void = () => {}
+  fetchMock.mockImplementation(async (u) => (String(u).endsWith('/audio') ? new Promise<Response>((r) => { answer = r }) : new Response(null, { status: 204 })))
+  const session = setup()
+  act(() => session.s().start(np('A', 2), { startSec: 0 }))
+  await act(async () => { session.audio().dispatchEvent(new Event('ended')) })
+  fetchMock.mockReset(); fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
+  return { ...session, answer: (r: Response) => act(async () => { answer(r) }) }
+}
+// What the listen screen does when it opens: the same chapter, in an object of its own.
+const openScreen = (s: () => Session, n: number) => { pathname = `/truyen/A/nghe/${n}`; act(() => s().start(np('A', n), { startSec: 0 })) }
+
+it('mở màn nghe của chương vừa hết trước khi có chương sau: trang đi theo và chương sau tự phát', async () => {
+  const { s, answer } = await endAway()
+  openScreen(s, 2)
+  await answer(json(next3))
+  expect(replace).toHaveBeenCalledExactlyOnceWith('/truyen/A/nghe/3')
+  expect(s().nowPlaying?.n).toBe(2)
+  expect(play).not.toHaveBeenCalled()
+  openScreen(s, 3)
+  expect(play).toHaveBeenCalledOnce()
+})
+it('mở màn nghe rồi lại rời đi trước khi có chương sau: phát tại chỗ', async () => {
+  const { s, audio, answer } = await endAway()
+  openScreen(s, 2)
+  pathname = '/'; act(() => s().setRate(1.25))
+  await answer(json(next3))
+  expect(replace).not.toHaveBeenCalled()
+  expect(audio().getAttribute('src')).toBe('/a3.mp3')
+  expect(play).toHaveBeenCalledOnce()
+})
+it('mở màn nghe của chương vừa hết mà chương sau lỗi: báo lỗi, bỏ ý định tự phát', async () => {
+  const { s, answer } = await endAway()
+  openScreen(s, 2)
+  await answer(json({ error: { code: 'RATE_LIMITED', message: 'x' } }, 429))
+  expect(s().nextError).toBe(true)
+  expect(s().autoplayRef.current).toBeNull()
+})
+it('đóng rồi mở lại đúng chương đó trước khi có chương sau: không bị đẩy sang chương sau', async () => {
+  const { s, answer } = await endAway()
+  act(() => s().close())
+  openScreen(s, 2)
+  await answer(json(next3))
+  expect(replace).not.toHaveBeenCalled()
+  expect(s().nowPlaying?.n).toBe(2)
+})
+
 it('đóng trình phát thì tắt hẹn giờ, không dừng truyện nghe sau đó', () => {
   const { s } = setup()
   act(() => s().start(np('A', 2), { startSec: 0 }))
