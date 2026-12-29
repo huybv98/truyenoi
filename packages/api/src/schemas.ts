@@ -177,6 +177,7 @@ export const adminUserSchema: z.ZodType<AdminUser> = z.object({
   id: z.string(), name: z.string(), email: z.string(), role, imageQuotaBytes: z.number().nullable(), audioQuotaBytes: z.number().nullable(),
   // Added later: a server without the field has no mutes to show.
   mutedUntil: z.string().nullable().default(null),
+  bannedAt: z.string().nullable().default(null), // likewise
 })
 
 export const authorChapterSchema: z.ZodType<AuthorChapter> = z.object({

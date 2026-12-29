@@ -8,7 +8,7 @@ Hợp đồng giữa giao diện và backend. Giai đoạn giao diện web dùng
 
 ## 2. Quy ước chung
 
-- Gốc: `/api/v1`. Đăng nhập/đăng xuất do Better Auth lo ở `/api/auth/*`, không nằm trong tài liệu này.
+- Gốc: `/api/v1`. Đăng nhập/đăng xuất do Better Auth lo ở `/api/auth/*`, không nằm trong tài liệu này. Riêng tài khoản bị khóa (thêm 2026-12-29): mọi cách đăng nhập trả 403 mã `ACCOUNT_BANNED`, và chỉ sau khi mật khẩu, Google hoặc Apple đã đúng; Google qua trình duyệt về trang đăng nhập với `?error=ACCOUNT_BANNED`. Phiên đang có mất hết, nên `/api/v1` trả 401 như khi hết phiên.
 - Tương thích ngược: app di động bản cũ còn gọi `/api/v1` nhiều tháng sau khi server đổi, vì người dùng không cập nhật ngay. Vì vậy `/api/v1` chỉ đổi theo kiểu thêm: thêm trường vào phản hồi, thêm endpoint, thêm tham số không bắt buộc. Đổi tên, xóa hay đổi kiểu một trường thì làm ở `/api/v2` chạy song song với `/api/v1`.
 - JSON, tên trường kiểu `camelCase`. Thời gian là chuỗi ISO 8601 UTC (`2026-12-10T07:30:00Z`).
 - `id` là chuỗi (backend tự chọn uuid/cuid). Truyện có `slug` không dấu, duy nhất, dùng trên URL công khai (`/truyen/kiem-tam-van-dao`). Chương xác định bằng `slug` truyện + số chương `n`.
@@ -142,7 +142,7 @@ export interface PresignResponse { uploadUrl: string; key: string; expiresAt: st
 
 export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; backupBytes: number; limitBytes: number }; db: { usedBytes: number; limitBytes: number }; workerRequestsToday: { used: number; limit: number }; blocked: UploadKind[] } // backupBytes: bản sao lưu DB dưới backups/, tính vào tổng R2 và ngưỡng chặn, không tính hạn mức tác giả
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; storage: StorageUsage }
-export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null; mutedUntil: string | null } // mutedUntil (thêm 2026-12-19): khóa bình luận còn hiệu lực tới lúc này; null khi không khóa hoặc đã hết hạn
+export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null; mutedUntil: string | null; bannedAt: string | null } // mutedUntil (thêm 2026-12-19): khóa bình luận còn hiệu lực tới lúc này; null khi không khóa hoặc đã hết hạn. bannedAt (thêm 2026-12-29): tài khoản bị khóa hẳn từ lúc này; null khi không khóa
 export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // thêm 2026-12-13
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối (thêm 2026-12-13)
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } } // thêm 2026-12-13
@@ -296,6 +296,8 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | POST | `/admin/copyright-claims/{id}/dismiss` | admin | → 204; truyện giữ nguyên. Không còn `open` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/reports/{kind}/{id}/dismiss` | mod (2026-12-19; trước là admin) | → 204; xóa các báo cáo, nội dung giữ nguyên. `kind` = `chapter` (thêm 2026-12-19): đóng báo lỗi của chương như nút "Đã sửa" của tác giả; `hide` với `chapter` → 400. Không còn báo cáo → 409, không có nội dung → 404 (thêm 2026-12-13) | Có |
 | DELETE | `/admin/users/{id}/mute` | mod | → 204; gỡ khóa bình luận và review. Người dùng không tồn tại → 404 (thêm 2026-12-19) | Có |
+| PUT | `/admin/users/{id}/ban` | admin | → 204; khóa tài khoản tới khi mở lại: mất mọi phiên và đăng ký thông báo đẩy, không đăng nhập được, không nhận email tóm tắt; các báo cáo đang mở về người đó được đóng. Nội dung đã đăng giữ nguyên. Khóa lại → 204, giữ mốc cũ. Chính mình → 403; đang là admin → 409 `CONFLICT` "Hãy hạ vai trò quản trị viên trước khi khóa"; không có người dùng → 404 (thêm 2026-12-29) | Có |
+| DELETE | `/admin/users/{id}/ban` | admin | → 204, cả khi không bị khóa; người dùng không tồn tại → 404 (thêm 2026-12-29) | Có |
 | PATCH | `/admin/stories/{id}` | admin | body `{ editorPick?: boolean; bannerKey?: string \| null }` → `AdminStory`. `bannerKey` là khóa `banner` vừa tải lên; `null` gỡ banner và giải phóng tệp cũ. Ảnh không đúng 3:1 (lệch quá 2%) → 400 `fields.bannerKey`. Không có truyện → 404 (thêm 2026-12-19) | Có |
 | POST | `/admin/stories/{id}/restore` | admin | → 204; chỉ truyện bị gỡ (`rejected` với lý do `Gỡ do khiếu nại bản quyền`, hoặc `Gỡ do vi phạm quy định nội dung` từ 2026-12-29): thành `approved`, xóa lý do, chủ truyện nhận thông báo `system`. Truyện khác trạng thái đó → 409 `CONFLICT`; không có truyện → 404 (thêm 2026-12-19) | Có |
 | POST | `/admin/genres` | admin | body `{ name }` (2–40 ký tự sau trim) → `Genre` 201; slug sinh từ tên lúc tạo và không đổi về sau. Tên sai độ dài hoặc không có chữ/số → 400 `fields.name`; slug hay tên đã có → 409 (thêm 2026-12-19) | Có |

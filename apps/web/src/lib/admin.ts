@@ -46,3 +46,6 @@ export const r2UsedBytes = (r2: Omit<StorageUsage['r2'], 'limitBytes'>): number 
 export function blockedKinds(r2UsedBytes: number, r2Limit: number, workerUsed: number, workerLimit: number): UploadKind[] {
   return atBlockLevel(r2UsedBytes, r2Limit) || atBlockLevel(workerUsed, workerLimit) ? ['cover', 'page', 'audio', 'banner', 'avatar'] : []
 }
+
+// Both confirm dialogs that ban a person (users table, report queue) say what it does in these words.
+export const BAN_DESCRIPTION = 'Người này bị đăng xuất khỏi mọi máy và không đăng nhập lại được bằng bất kỳ cách nào, cho tới khi quản trị viên mở khóa ở bảng Người dùng. Bình luận, đánh giá và truyện của họ vẫn còn. Các báo cáo về người này được đóng.'

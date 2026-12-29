@@ -1,7 +1,7 @@
-import type { AdminUser, Genre, Notification, ReaderSettings, Tag } from '@truyenoi/api/types'
+import type { Genre, Notification, ReaderSettings, Tag } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import type { ApplicationRow, ChapterReportRow, ChapterRow, ClaimRow, CommentRow, NewNotice, PageArgs, ProgressRow, ReportRow, ReviewReportRow, ReviewRow, Rows, StoryReportRow, StoryRow, UserReportRow } from '@/server/repo'
-import { mockDb, type MockComment, MOCK_USER_ID } from './data'
+import { mockDb, type MockComment, MOCK_USER_ID, type SeedUser } from './data'
 
 // In-memory store behind the mock Repo, shared by its method modules.
 
@@ -17,13 +17,14 @@ export interface State {
   storyReports: StoryReportRow[]
   userReports: UserReportRow[]
   dailyViews: Map<string, number> // `${storyId}|${day}`
-  users: Omit<AdminUser, 'mutedUntil'>[] // mutedUntil comes from mutes
+  users: SeedUser[] // mutedUntil comes from mutes, bannedAt from bans
   applications: ApplicationRow[]
   blocks: { userId: string; blockedId: string; createdAt: string }[]
   follows: Map<string, Set<string>>
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   mutes: Map<string, string> // userId -> muted until (ISO)
+  bans: Map<string, string> // userId -> banned since (ISO)
   avatars: Map<string, string> // userId -> picture URL set through updateProfile
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
   readerSettings: Map<string, ReaderSettings>
@@ -69,6 +70,7 @@ function initState(): State {
     progress,
     notificationReads: new Map(),
     mutes: new Map(),
+    bans: new Map(),
     avatars: new Map(),
     showAdult: new Set(),
     readerSettings: new Map(),

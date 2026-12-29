@@ -52,6 +52,9 @@ it('trang xóa tài khoản: không phải bản nháp, đủ các bước, dữ
   const t = textOf('xoa-tai-khoan')
   for (const w of ['Sửa hồ sơ', 'ứng dụng', 'tiến độ', 'bình luận', 'đánh giá', 'chương', 'Khiếu nại bản quyền', 'tối đa 7 ngày', 'gửi email', 'quản trị']) expect(t).toContain(w)
 })
+it('trang xóa tài khoản: người bị khóa không tự xóa được thì liên hệ quản trị viên', () => {
+  expect(textOf('xoa-tai-khoan')).toMatch(/bị khóa.*liên hệ quản trị viên/)
+})
 it('mục 5 của chính sách bảo mật trỏ tới trang xóa tài khoản và nói khiếu nại được giữ lại', () => {
   const s = infoPage('bao-mat')!.sections.find((x) => x.heading.startsWith('5.'))!.paras.join('\n')
   expect(s).toContain('trang "Xóa tài khoản"')

@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { and, eq, exists, ne } from 'drizzle-orm'
+import { BANNED_MESSAGE } from '@truyenoi/api/auth-errors'
 import { canLinkAccount, LINK_BLOCKED_MESSAGE, providerName } from '@/server/auth-policy'
 import { baseDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
@@ -32,6 +33,13 @@ async function confirmEmail(userId: string): Promise<void> {
 }
 
 const linkBlocked = () => new APIError('FORBIDDEN', { code: 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL', message: LINK_BLOCKED_MESSAGE })
+
+// `for share` waits for a ban that is being written, so whoever asks after the ban has ended the sessions gets its outcome.
+async function refuseBanned(userId: string): Promise<void> {
+  const { user } = schema
+  const [u] = await baseDb().select({ bannedAt: user.bannedAt }).from(user).where(eq(user.id, userId)).for('share')
+  if (u?.bannedAt) throw new APIError('FORBIDDEN', { code: 'ACCOUNT_BANNED', message: BANNED_MESSAGE })
+}
 
 function createAuth() {
   const env = serverEnv()
@@ -112,6 +120,21 @@ function createAuth() {
       }),
     },
     databaseHooks: {
+      // Every way to sign in stores its session through here, after it has checked who it is, and gives the cookie out later.
+      session: {
+        create: {
+          before: ({ userId }) => refuseBanned(userId),
+          // Again once stored: a ban that ended the sessions in between did not see this one.
+          after: async ({ id, userId }) => {
+            try {
+              await refuseBanned(userId)
+            } catch (e) {
+              await baseDb().delete(schema.session).where(eq(schema.session.id, id))
+              throw e
+            }
+          },
+        },
+      },
       user: {
         create: {
           // The sign-up forms keep to the rule for names and send no picture; other callers may not. The name is cleaned, not
@@ -124,6 +147,8 @@ function createAuth() {
           // Better Auth already refuses implicit linking into an unverified user; this also covers every other
           // path that creates an account and carries the message the sign-in page shows.
           before: async (account) => {
+            // Before the session is refused, or the refused sign-in would leave its provider linked. A reset may still store a password.
+            if (account.providerId !== 'credential') await refuseBanned(account.userId)
             if (!canLinkAccount(await linkTarget(account.userId), account.providerId)) {
               throw linkBlocked()
             }

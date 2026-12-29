@@ -8,6 +8,7 @@ it.each([
   ['PASSWORD_TOO_LONG', 'Mật khẩu tối đa 128 ký tự.'],
   ['INVALID_EMAIL', 'Email không hợp lệ.'],
   ['INVALID_TOKEN', 'Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.'],
+  ['ACCOUNT_BANNED', 'Tài khoản này đã bị khóa do vi phạm quy định. Nếu cho là nhầm lẫn, hãy liên hệ quản trị viên.'],
   ['SOMETHING_ELSE', 'Có lỗi xảy ra, vui lòng thử lại'],
 ])('mã %s', (code, text) => expect(authErrorText({ status: 400, code })).toBe(text))
 

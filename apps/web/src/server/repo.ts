@@ -50,7 +50,7 @@ export interface ClaimRow {
 export interface NewNotice { userId: string; text: string; href: string; now: string }
 // avatarUrl: the uploaded picture (avatarKey) if any, else the Google picture, else null.
 export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null; avatarKey: string | null; avatarUrl: string | null }
-export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null } // mutedUntil: null lifts a mute
+export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null; bannedAt?: null } // mutedUntil: null lifts a mute, bannedAt: null a ban
 // ownerId is who the file is billed to (the story owner, else the uploader).
 // One Vietnam calendar day of activity (stats page). users: accounts created; chapters: chapters first published that day.
 export interface DayCounts { day: string; users: number; stories: number; chapters: number; comments: number; reviews: number; views: number }
@@ -239,6 +239,9 @@ export interface Repo {
   findUserByEmail(email: string): Promise<AdminUser | null> // exact match; emails are stored lowercased
   queryUsers(o: { nq?: string; role?: Role } & PageArgs): Promise<Rows<AdminUser>>
   updateUser(id: string, patch: UserPatch): Promise<AdminUser | null>
+  // One transaction: the ban (one already there keeps its time), the end of their sessions with the push devices on them, and
+  // of the open reports about them. false when there is no such user. An admin is refused with a 409, by the role stored then.
+  banUser(id: string, at: string): Promise<boolean>
   // One transaction: a new avatar key is attached and the old one released; avatarKey null removes the picture.
   updateProfile(userId: string, p: { name?: string; avatarKey?: string | null }): Promise<void>
   // One transaction: the user and everything of theirs, their stories as deleteStory does, and the replies under their comments.

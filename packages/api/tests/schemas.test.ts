@@ -1,4 +1,4 @@
-import { commentPageSchema, deleteAccountInputSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, notifySettingsSchema, storySummarySchema } from '../src/schemas'
+import { adminUserSchema, commentPageSchema, deleteAccountInputSchema, homeFeedSchema, lenientArray, lenientPage, libraryItemSchema, notificationPageSchema, notificationSchema, notifySettingsSchema, storySummarySchema } from '../src/schemas'
 
 const notice = (id: string, kind = 'reply') => ({ id, kind, text: 'bí mật', href: '/thong-bao', read: false, createdAt: '2026-12-22T00:00:00.000Z' })
 const story = (id: string) => ({
@@ -64,6 +64,11 @@ it('trang chủ: một truyện sai không làm mất khối; thiếu khối là
 it('trang chủ: phản hồi không có mục đang đọc thì đọc thành danh sách rỗng', () => {
   const feed = { hero: [], editorPicks: [], updated: [], recentComments: [], newNovels: [], newComics: [], newAudio: [] }
   expect(homeFeedSchema.parse(feed)).toEqual({ ...feed, continueReading: [] })
+})
+it('người dùng ở trang quản trị: máy chủ chưa có bannedAt thì đọc thành không khóa', () => {
+  const old = { id: 'u', name: 'A', email: 'a@b.c', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null }
+  expect(adminUserSchema.parse(old).bannedAt).toBeNull()
+  expect(adminUserSchema.parse({ ...old, bannedAt: '2026-12-29T00:00:00.000Z' }).bannedAt).toBe('2026-12-29T00:00:00.000Z')
 })
 it('mục tủ truyện', () => {
   const item = { story: story('s'), readChapter: null, lastReadAt: null, newChapters: 2 }

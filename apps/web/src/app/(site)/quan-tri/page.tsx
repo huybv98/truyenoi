@@ -10,6 +10,7 @@ import { QueuePager } from '@/components/admin/QueuePager'
 import { SearchForm } from '@/components/admin/SearchForm'
 import type { AdminReport, Paginated } from '@truyenoi/api/types'
 import { formatCount } from '@truyenoi/api/format'
+import { BAN_DESCRIPTION } from '@/lib/admin'
 import { pageParam } from '@/lib/params'
 import { getAdminOverview, listDuplicates, listModerationStories, listUsers } from '@/server/services/admin'
 import { listAuthorApplications } from '@/server/services/applications'
@@ -35,7 +36,7 @@ async function paged<T>(load: (o: { page: number; pageSize: number }) => Promise
 }
 
 // What the report queue shows of one kind: its name, what a dialog calls the item, where its story link goes, and its own actions.
-function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: string } & Pick<ActionRow, 'name' | 'quickLabel' | 'confirm' | 'noConfirm'> {
+function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: string } & Pick<ActionRow, 'name' | 'quickLabel' | 'confirm' | 'noConfirm' | 'ban'> {
   switch (r.kind) {
     case 'comment': return { label: 'Bình luận', name: `bình luận của ${r.user.name}`, path: '/binh-luan' }
     case 'review': return { label: 'Đánh giá', name: `đánh giá của ${r.user.name}`, path: '/danh-gia' }
@@ -49,6 +50,7 @@ function reportKind(r: AdminReport, isAdmin: boolean): { label: string; path?: s
     case 'user': return {
       label: 'Người dùng', name: r.body,
       confirm: { action: 'hide', label: 'Khóa bình luận', description: `Người này không bình luận và đánh giá được trong ${MUTE_DAYS} ngày. Các báo cáo về người này được đóng.` },
+      ...(isAdmin && { ban: { url: `/api/v1/admin/users/${encodeURIComponent(r.id)}/ban`, label: 'Khóa tài khoản', description: BAN_DESCRIPTION } }),
     }
   }
 }

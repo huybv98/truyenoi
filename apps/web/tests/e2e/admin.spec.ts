@@ -52,6 +52,7 @@ test.describe('quản trị', () => {
   test.afterEach(async ({ page }, info) => {
     const res = await page.request.patch(`/api/v1/admin/users/${me(info.project.name).id}`, { data: { role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null } })
     expect(res.ok(), 'cleanup PATCH must succeed').toBe(true)
+    expect((await page.request.delete(`/api/v1/admin/users/${me(info.project.name).id}/ban`)).ok(), 'cleanup unban must succeed').toBe(true)
   })
   test('cấp rồi thu quyền tác giả', async ({ page }, info) => {
     const row = await pickReader(page, info.project.name)
@@ -70,6 +71,20 @@ test.describe('quản trị', () => {
     await row.getByRole('button', { name: /Sửa hạn mức/ }).click()
     await page.getByLabel('Ảnh (GB)').fill(''); await page.getByRole('button', { name: 'Lưu' }).click()
     await expect(row.getByRole('button', { name: /Sửa hạn mức/ })).toContainText('Ảnh mặc định · Audio mặc định')
+  })
+  test('khóa tài khoản sau khi xác nhận, rồi mở khóa', async ({ page }, info) => {
+    await page.goto('/quan-tri')
+    const row = page.getByTestId('admin-user').filter({ hasText: me(info.project.name).name })
+    await row.getByRole('button', { name: /^Khóa tài khoản/ }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('không đăng nhập lại được')
+    await dialog.getByRole('button', { name: 'Khóa tài khoản' }).click()
+    await expect(row).toContainText('Đã khóa từ')
+    await page.reload()
+    await expect(row).toContainText('Đã khóa từ')
+    await row.getByRole('button', { name: /^Mở khóa/ }).click()
+    await expect(row).not.toContainText('Đã khóa từ')
+    await expect(row.getByRole('button', { name: /^Khóa tài khoản/ })).toBeVisible()
   })
   test('hạn mức không hợp lệ báo lỗi, không gửi', async ({ page }, info) => {
     const row = await pickReader(page, info.project.name)

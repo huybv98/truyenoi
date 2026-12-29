@@ -33,6 +33,17 @@ export async function unmuteUser(id: string, viewer: Me | null): Promise<void> {
   if (!(await getRepo().updateUser(id, { mutedUntil: null }))) throw notFound('Không tìm thấy người dùng')
 }
 
+// Out on every device and by every way of signing in, until unbanned. What they wrote stays.
+export async function banUser(id: string, viewer: Me | null): Promise<void> {
+  if (requireAdmin(viewer).id === id) throw new AppError('FORBIDDEN', 403, 'Không thể khóa tài khoản của chính bạn')
+  if (!(await getRepo().banUser(id, nowIso()))) throw notFound('Không tìm thấy người dùng')
+}
+
+export async function unbanUser(id: string, viewer: Me | null): Promise<void> {
+  requireAdmin(viewer)
+  if (!(await getRepo().updateUser(id, { bannedAt: null }))) throw notFound('Không tìm thấy người dùng')
+}
+
 export async function listDuplicates(): Promise<DuplicateCandidate[]> {
   const repo = getRepo()
   const out: DuplicateCandidate[] = []

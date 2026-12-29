@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, inArray, isNotNull, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { notifications, user } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
@@ -15,7 +15,7 @@ const due = (now: string) => and(
 export const digestMethods: Pick<Repo, 'listDigests' | 'finishDigest'> = {
   async listDigests(limit, now) {
     const people = await db().select({ userId: user.id, email: user.email }).from(user)
-      .where(and(isNotNull(user.digestAt), user.emailVerified, exists(db().select({ one: sql`1` }).from(notifications).where(due(now)))))
+      .where(and(isNotNull(user.digestAt), user.emailVerified, isNull(user.bannedAt), exists(db().select({ one: sql`1` }).from(notifications).where(due(now)))))
       .orderBy(asc(user.digestAt), asc(user.id)).limit(limit)
     if (!people.length) return []
     const ranked = db().select({

@@ -20,6 +20,8 @@ export const user = pgTable('user', {
   audioQuotaBytes: bigint({ mode: 'number' }),
   // Set when an admin hides reported content with a mute: no new comments or reviews until then.
   mutedUntil: timestamp({ withTimezone: true }),
+  // Set while an admin keeps the person out for good: no session, no sign-in, until it is cleared.
+  bannedAt: timestamp({ withTimezone: true }),
   // "Hiện truyện 18+" on the Tôi screen (spec 2026-12-13-pwa-18); off until the user confirms they are 18.
   showAdult: boolean().notNull().default(false),
   // Reader settings synced across devices (spec 2026-12-13-dong-bo-cai-dat-doc). Only written through readerSettingsSchema.

@@ -17,6 +17,7 @@ import { DELETE as unscheduleRoute, POST as scheduleRoute } from '@/app/api/v1/a
 import { POST as presign } from '@/app/api/v1/uploads/presign/route'
 import { POST as postReport } from '@/app/api/v1/comments/[id]/report/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
+import { DELETE as unbanRoute, PUT as banRoute } from '@/app/api/v1/admin/users/[id]/ban/route'
 import { GET as listReportsRoute } from '@/app/api/v1/admin/reports/route'
 import { POST as hideRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/hide/route'
 import { POST as dismissRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/dismiss/route'
@@ -54,6 +55,19 @@ it('cookie admin gộp được truyện trùng', async () => {
 it('cookie reader không gọi được API tác giả', async () => {
   cookie = 'reader'
   expect((await createStoryRoute(req('POST', storyBody))).status).toBe(403)
+})
+it('khóa và mở khóa tài khoản: 204 cả khi gọi lại; chính mình 403, admin khác 409, không có 404', async () => {
+  const status = async (id: string, route = banRoute, method = 'PUT') => (await route(req(method), idCtx(id))).status
+  expect(await status('u-duc-huy')).toBe(401)
+  cookie = 'admin'
+  expect([await status('u-duc-huy'), await status('u-duc-huy')]).toEqual([204, 204])
+  expect((await getRepo().findUser('u-duc-huy'))!.bannedAt).not.toBeNull()
+  expect([await status('u-duc-huy', unbanRoute, 'DELETE'), await status('u-duc-huy', unbanRoute, 'DELETE')]).toEqual([204, 204])
+  expect((await getRepo().findUser('u-duc-huy'))!.bannedAt).toBeNull()
+  expect(await status('u1')).toBe(403)
+  await updateUser('u-duc-huy', { role: 'admin' }, viewerAdmin)
+  expect(await status('u-duc-huy')).toBe(409)
+  expect(await status('khong-co')).toBe(404)
 })
 it('cookie admin không đổi được vai trò của chính mình', async () => {
   cookie = 'admin'

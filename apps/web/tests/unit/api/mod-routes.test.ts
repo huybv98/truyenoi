@@ -9,6 +9,7 @@ import { GET as listApplicationsRoute } from '@/app/api/v1/admin/author-applicat
 import { POST as approveApplicationRoute } from '@/app/api/v1/admin/author-applications/[id]/approve/route'
 import { GET as listUsersRoute } from '@/app/api/v1/admin/users/route'
 import { PATCH as patchUser } from '@/app/api/v1/admin/users/[id]/route'
+import { DELETE as unbanRoute, PUT as banRoute } from '@/app/api/v1/admin/users/[id]/ban/route'
 import { DELETE as unmuteRoute } from '@/app/api/v1/admin/users/[id]/mute/route'
 import { GET as listReportsRoute } from '@/app/api/v1/admin/reports/route'
 import { POST as hideRoute } from '@/app/api/v1/admin/reports/[kind]/[id]/hide/route'
@@ -61,6 +62,8 @@ it('mod duyệt và từ chối truyện', async () => {
 it('mod không được các việc của admin', async () => {
   const forbidden = [
     await patchUser(req('PATCH', { role: 'author' }), idCtx('u-duc-huy')),
+    await banRoute(req('PUT'), idCtx('u-duc-huy')),
+    await unbanRoute(req('DELETE'), idCtx('u-duc-huy')),
     await listApplicationsRoute(new Request('http://x/')),
     await approveApplicationRoute(req('POST'), idCtx((await getRepo().queryApplications({ status: 'pending', page: 1, pageSize: 1 })).rows[0].id)),
     await listClaimsRoute(new Request('http://x/')),

@@ -122,7 +122,8 @@ export interface StorageUsage { r2: { imageBytes: number; audioBytes: number; ba
 // pending: việc chờ admin = đơn tác giả + truyện chờ duyệt + nội dung bị báo cáo + khiếu nại mở
 export interface AdminOverview { users: number; stories: number; chapters: number; authors: number; pending: number; storage: StorageUsage }
 // mutedUntil: khóa bình luận còn hiệu lực tới lúc này (thêm 2026-12-19); null khi không khóa hoặc đã hết hạn.
-export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null; mutedUntil: string | null }
+// bannedAt: tài khoản bị khóa hẳn từ lúc này (thêm 2026-12-29); null khi không khóa.
+export interface AdminUser { id: string; name: string; email: string; role: Role; imageQuotaBytes: number | null; audioQuotaBytes: number | null; mutedUntil: string | null; bannedAt: string | null }
 export interface AuthorApplicationInput { penName: string; intro: string; sampleUrl?: string | null } // bút danh 2–50, giới thiệu 10–1000 ký tự, link http(s) không bắt buộc
 export interface AuthorApplication { id: string; penName: string; intro: string; sampleUrl: string | null; status: Moderation; note: string | null; createdAt: string; decidedAt: string | null } // note: lý do từ chối
 export interface AdminAuthorApplication extends AuthorApplication { user: { id: string; name: string; email: string } }

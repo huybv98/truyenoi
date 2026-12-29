@@ -148,6 +148,7 @@ export const INFO_PAGES: InfoPage[] = [
       ] },
       { heading: 'Khi không đăng nhập được', paras: [
         'Hãy thử "Quên mật khẩu" ở trang đăng nhập trước. Nếu vẫn không vào được, gửi email từ địa chỉ của tài khoản tới địa chỉ liên hệ dưới đây và ghi rõ bạn muốn xóa tài khoản.',
+        'Tài khoản đang bị khóa thì không đăng nhập được nên không tự xóa được: hãy liên hệ quản trị viên theo cách trên để được xóa.',
       ] },
     ],
   },

@@ -46,6 +46,15 @@ it('chỉ người đã bật, đã xác minh, có thông báo chưa đọc, đ�
   expect(await digestAt('u1')).toBe(NOW)
   expect(await digestAt('u-thu-ha')).toBe(ago(24).toISOString())
 })
+it('người bị khóa không nhận thư; mở khóa rồi thì nhận', async () => {
+  for (const u of ['u1', 'u-duc-huy']) { await on(u); await notice(u, u) }
+  await getRepo().banUser('u-duc-huy', NOW)
+  await sendDigests(NOW, later())
+  expect(mails().map((m) => m.to)).toEqual([await emailOf('u1')])
+  await getRepo().updateUser('u-duc-huy', { bannedAt: null })
+  await sendDigests(TOMORROW, later())
+  expect(mails().slice(1).map((m) => m.to)).toEqual([await emailOf('u-duc-huy')])
+})
 it('thư: tiêu đề có số, 20 dòng mới nhất kèm link, phần còn lại, link hủy và header', async () => {
   await on('u1')
   for (let i = 1; i <= 23; i++) await notice(`n${i}`, 'u1', { text: `Tin số ${i}.`, createdAt: new Date(ago(2).getTime() + i * 1000) })

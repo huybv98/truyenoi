@@ -1,11 +1,13 @@
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { eq, like } from 'drizzle-orm'
+import { BANNED_MESSAGE } from '@truyenoi/api/auth-errors'
 import { DELETE as deleteMe } from '@/app/api/v1/me/route'
 import { getAuth } from '@/server/auth'
-import { LINK_BLOCKED_MESSAGE } from '@/server/auth-policy'
+import { LINK_BLOCKED_MESSAGE, oauthErrorText } from '@/server/auth-policy'
 import { db } from '@/server/db/client'
 import { account, pushDevices, rateLimit, rateLimits, session, user, verification } from '@/server/db/schema'
 import * as mail from '@/server/mail'
+import { getRepo } from '@/server/repo'
 
 const WEB_ID = 'web-client-id'
 const BUNDLE_ID = 'com.truyenoi.app'
@@ -55,10 +57,12 @@ const APPLE_REVOKE = 'https://appleid.apple.com/auth/revoke'
 const KEYS = ['https://appleid.apple.com/auth/keys', 'https://www.googleapis.com/oauth2/v3/certs']
 let toApple: { url: string; body: URLSearchParams }[] = []
 let appleAnswers: () => Response | Promise<Response>
+let fromGoogle = '' // the id token Google gives for a code
 // Nothing real is called: any address not listed here fails the request.
 vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input)
   if (KEYS.includes(url)) return Response.json({ keys: [{ ...provider.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' }] })
+  if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'at', id_token: fromGoogle, token_type: 'Bearer', expires_in: 3600 })
   if (url !== APPLE_TOKEN && url !== APPLE_REVOKE) throw new Error(`unexpected request to ${url}`)
   toApple.push({ url, body: new URLSearchParams(String(init?.body)) })
   return appleAnswers()
@@ -203,6 +207,27 @@ describe.each<Provider>(['apple', 'google'])('idToken %s', (p) => {
     expect(await sessionUser(await signIn(p, idToken(p, { sub: email, email })))).toBe(id)
   })
 
+  it('tài khoản bị khóa: 403 kèm câu báo, không cookie, không phiên; mở khóa thì vào lại đúng tài khoản', async () => {
+    const email = newEmail()
+    await signIn(p, idToken(p, { sub: email, email }))
+    const { id } = await userOf(email)
+    await getRepo().banUser(id, new Date().toISOString())
+    const r = await signIn(p, idToken(p, { sub: email, email }))
+    expect(r.headers.getSetCookie()).toEqual([])
+    expect(await answer(r)).toEqual({ status: 403, code: 'ACCOUNT_BANNED', message: BANNED_MESSAGE })
+    expect(await db().select().from(session).where(eq(session.userId, id))).toEqual([])
+    await getRepo().updateUser(id, { bannedAt: null })
+    expect(await sessionUser(await signIn(p, idToken(p, { sub: email, email })))).toBe(id)
+  })
+
+  it('tài khoản bị khóa có email trùng: cùng câu báo, và không nối thêm đường đăng nhập', async () => {
+    const email = newEmail()
+    const id = await signUp(email, true)
+    await getRepo().banUser(id, new Date().toISOString())
+    expect(await answer(await signIn(p, idToken(p, { sub: email, email })))).toEqual({ status: 403, code: 'ACCOUNT_BANNED', message: BANNED_MESSAGE })
+    expect(await providersOf(id)).toEqual(['credential'])
+  })
+
   it('tên có ký tự NUL: vẫn đăng nhập được, ký tự đó bị bỏ', async () => {
     const email = newEmail()
     const name = 'Lê\u0000 Hoa'
@@ -210,6 +235,29 @@ describe.each<Provider>(['apple', 'google'])('idToken %s', (p) => {
     expect(r.status).toBe(200)
     expect((await userOf(email)).name).toBe('Lê Hoa')
   })
+})
+
+it('Google bằng trình duyệt vào tài khoản bị khóa: về trang đăng nhập kèm mã lỗi, không có phiên', async () => {
+  const email = newEmail()
+  await signIn('google', idToken('google', { sub: email, email }))
+  const { id } = await userOf(email)
+  // What the browser does: ask for Google's page, come back with a code and the cookie of the state.
+  const viaBrowser = async () => {
+    const start = await post('/sign-in/social', { provider: 'google', callbackURL: '/tu-truyen', errorCallbackURL: '/dang-nhap?next=%2Ftu-truyen' })
+    const google = new URL(((await start.json()) as { url: string }).url)
+    fromGoogle = idToken('google', { sub: email, email, nonce: google.searchParams.get('nonce') ?? undefined })
+    const back = await getAuth().handler(new Request(`${SITE}/api/auth/callback/google?${new URLSearchParams({ code: 'ma-google', state: google.searchParams.get('state')! })}`, {
+      headers: { cookie: cookiesOf(start), 'x-forwarded-for': `${IPS}${++requests}` },
+    }))
+    return { status: back.status, to: new URL(back.headers.get('location')!, SITE), signedIn: back.headers.getSetCookie().some((c) => c.includes('session_token=') && !/session_token=;/.test(c)) }
+  }
+  expect(await viaBrowser()).toMatchObject({ status: 302, to: { pathname: '/tu-truyen', search: '' }, signedIn: true })
+  await getRepo().banUser(id, new Date().toISOString())
+
+  const { status, to, signedIn } = await viaBrowser()
+  expect({ status, signedIn, path: to.pathname, next: to.searchParams.get('next'), error: to.searchParams.get('error') }).toEqual({ status: 302, signedIn: false, path: '/dang-nhap', next: '/tu-truyen', error: 'ACCOUNT_BANNED' })
+  expect(oauthErrorText(to.searchParams.get('error')!)).toBe(BANNED_MESSAGE)
+  expect(await db().select().from(session).where(eq(session.userId, id))).toEqual([])
 })
 
 it('Google: ảnh đại diện vẫn được lưu', async () => {

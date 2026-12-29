@@ -59,7 +59,7 @@ it('lỗi thì hiện thông báo và không làm mới', async () => {
 function within_dialog(name: string) { const all = screen.getAllByRole('button', { name }); return all[all.length - 1] }
 
 it('bảng người dùng không có nút đổi vai trò ở dòng của chính mình', () => {
-  const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null })
+  const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, bannedAt: null })
   render(<UsersTable viewerId="u1" initial={[u('u1', 'Tôi'), u('u2', 'Người khác')]} />)
   const rows = screen.getAllByTestId('admin-user')
   expect(rows[0].textContent).not.toContain('Thu quyền tác giả')
@@ -67,7 +67,7 @@ it('bảng người dùng không có nút đổi vai trò ở dòng của chính
 })
 
 const GB = 1024 ** 3
-const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, ...o })
+const user = (o: Partial<AdminUser> = {}): AdminUser => ({ id: 'u2', name: 'Người khác', email: 'u2@x', role: 'reader', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, bannedAt: null, ...o })
 const table = (users: AdminUser[]) => <UsersTable viewerId="u1" initial={users} />
 
 it('nút hạn mức có tên truy cập bắt đầu bằng chữ nhìn thấy', () => {
@@ -114,7 +114,47 @@ it('khóa bình luận: hiện hạn giờ Việt Nam, gỡ khóa gọi DELETE r
 })
 it('nút có tên người dùng trong nhãn mang tên riêng cho Sentry, để lịch sử bấm của một lỗi không chứa tên ai', () => {
   render(table([user({ mutedUntil: '2026-12-26T03:05:00.000Z' })]))
-  expect(screen.getAllByRole('button', { name: /Người khác/ }).map((b) => b.dataset.sentryComponent)).toEqual(['UserQuota', 'UserUnmute'])
+  expect(screen.getAllByRole('button', { name: /Người khác/ }).map((b) => b.dataset.sentryComponent)).toEqual(['UserQuota', 'UserUnmute', 'UserBan'])
+})
+it('khóa tài khoản: hỏi lại và nói rõ hậu quả, PUT, nhãn từ lúc nào; mở khóa thì DELETE và hết nhãn', async () => {
+  render(table([user()]))
+  const row = screen.getByTestId('admin-user')
+  expect(row).not.toHaveTextContent('Đã khóa')
+  fireEvent.click(screen.getByRole('button', { name: 'Khóa tài khoản của Người khác' }))
+  const dialog = screen.getByRole('dialog', { name: 'Khóa tài khoản “Người khác”?' })
+  for (const w of ['đăng xuất khỏi mọi máy', 'không đăng nhập lại được', 'vẫn còn', 'mở khóa']) expect(dialog).toHaveTextContent(w)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+  expect(apiFetch).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Khóa tài khoản của Người khác' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Khóa tài khoản' }))
+  await waitFor(() => expect(row).toHaveTextContent(/Đã khóa từ \d\d:\d\d \d\d\/\d\d\/\d{4}/))
+  expect(apiFetch.mock.calls).toEqual([['/api/v1/admin/users/u2/ban', expect.anything(), { method: 'PUT' }]])
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Khóa tài khoản/ })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở khóa tài khoản của Người khác' }))
+  await waitFor(() => expect(row).not.toHaveTextContent('Đã khóa'))
+  expect(apiFetch.mock.calls[1]).toEqual(['/api/v1/admin/users/u2/ban', expect.anything(), { method: 'DELETE' }])
+  expect(screen.getByRole('button', { name: /^Khóa tài khoản/ })).toBeInTheDocument()
+})
+it('khóa tài khoản bị từ chối: báo trong hộp, không có nhãn', async () => {
+  apiFetch.mockRejectedValue(new Error('Hãy hạ vai trò quản trị viên trước khi khóa'))
+  render(table([user()]))
+  fireEvent.click(screen.getByRole('button', { name: /^Khóa tài khoản/ }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Khóa tài khoản' }))
+  expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Hãy hạ vai trò')
+  expect(screen.getByTestId('admin-user')).not.toHaveTextContent('Đã khóa')
+})
+it('khóa tài khoản: không có nút ở chính mình và ở admin; admin đang bị khóa vẫn mở được; mod chỉ thấy nhãn', () => {
+  const banned = '2026-12-26T03:05:00.000Z'
+  const { unmount } = render(table([user({ id: 'u1', role: 'admin' }), user({ id: 'u3', role: 'admin' }), user({ id: 'u4', role: 'mod' }), user({ id: 'u5', role: 'admin', bannedAt: banned })]))
+  const buttons = screen.getAllByTestId('admin-user').map((r) => within(r).queryAllByRole('button', { name: /hóa tài khoản/ }).map((b) => b.textContent))
+  expect(buttons).toEqual([[], [], ['Khóa tài khoản'], ['Mở khóa']])
+  unmount()
+  render(<UsersTable viewerId="u1" manage={false} initial={[user({ bannedAt: banned }), user({ id: 'u3' })]} />)
+  expect(screen.getAllByTestId('admin-user')[0]).toHaveTextContent('Đã khóa từ 10:05 26/12/2026')
+  expect(screen.queryByRole('button')).toBeNull()
 })
 it('mô tả mặc định lấy từ hằng số dùng chung', () => {
   render(table([user()]))

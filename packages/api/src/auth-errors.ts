@@ -1,3 +1,5 @@
+export const BANNED_MESSAGE = 'Tài khoản này đã bị khóa do vi phạm quy định. Nếu cho là nhầm lẫn, hãy liên hệ quản trị viên.'
+
 const TEXT: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: 'Email hoặc mật khẩu không đúng.',
   USER_ALREADY_EXISTS: 'Email này đã có tài khoản. Hãy đăng nhập hoặc dùng "Quên mật khẩu".',
@@ -6,6 +8,7 @@ const TEXT: Record<string, string> = {
   PASSWORD_TOO_LONG: 'Mật khẩu tối đa 128 ký tự.',
   INVALID_EMAIL: 'Email không hợp lệ.',
   INVALID_TOKEN: 'Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.',
+  ACCOUNT_BANNED: BANNED_MESSAGE, // ours, not Better Auth's
 }
 
 // Better Auth error codes (1.7) as Vietnamese text. Its own messages are English, so they are never shown.

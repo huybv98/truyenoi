@@ -1,7 +1,9 @@
-import { and, asc, count, eq, or, sql, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, ne, or, sql, type SQLWrapper } from 'drizzle-orm'
+import { AppError } from '@truyenoi/api/errors'
+import { ADMIN_NOT_BANNED_MESSAGE } from '@/server/auth-policy'
 import { db } from '@/server/db/client'
 import { mediaUrl } from '@/server/media-url'
-import { user } from '@/server/db/schema'
+import { session, user, userReports } from '@/server/db/schema'
 import type { Repo } from '@/server/repo'
 import { mergeReaderSettings } from '@truyenoi/api/reader-settings'
 import type { AdminUser } from '@truyenoi/api/types'
@@ -14,13 +16,15 @@ const normSql = (col: SQLWrapper) =>
   sql`btrim(regexp_replace(lower(translate(regexp_replace(normalize(${col}, NFD), ${'[̀-ͯ]'}, '', 'g'), 'đĐ', 'dD')), '\\s+', ' ', 'g'))`
 const matches = (col: SQLWrapper, nq: string) => sql`${normSql(col)} like ${`%${escapeLike(nq)}%`} escape '\\'`
 
-const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes, mutedUntil: user.mutedUntil }
-const toAdminUser = <T extends { mutedUntil: Date | null }>({ mutedUntil, ...r }: T): Omit<T, 'mutedUntil'> & Pick<AdminUser, 'mutedUntil'> => ({ ...r, mutedUntil: mutedUntil && iso(mutedUntil) })
+const userCols = { id: user.id, name: user.name, email: user.email, role: user.role, imageQuotaBytes: user.imageQuotaBytes, audioQuotaBytes: user.audioQuotaBytes, mutedUntil: user.mutedUntil, bannedAt: user.bannedAt }
+type Times = 'mutedUntil' | 'bannedAt'
+const toAdminUser = <T extends Record<Times, Date | null>>({ mutedUntil, bannedAt, ...r }: T): Omit<T, Times> & Pick<AdminUser, Times> =>
+  ({ ...r, mutedUntil: mutedUntil && iso(mutedUntil), bannedAt: bannedAt && iso(bannedAt) })
 
 // The uploaded picture wins over the Google one; comments and reviews pick it the same way (map.ts).
 export const avatarOf = (avatarKey: string | null, image: string | null): string | null => (avatarKey ? mediaUrl(avatarKey) : image)
 
-export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'updateProfile' | 'setShowAdult' | 'saveReaderSettings'> = {
+export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'banUser' | 'updateProfile' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
     const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings, avatarKey: user.avatarKey, image: user.image }).from(user).where(eq(user.id, id))
     if (!r) return null
@@ -43,6 +47,19 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
   async updateUser(id, patch) {
     const [r] = await db().update(user).set({ ...patch, updatedAt: new Date() }).where(eq(user.id, id)).returning(userCols)
     return r ? toAdminUser(r) : null
+  },
+  // The person is locked first, as in muteReported and deleteAccount. A sign-in that stores its session after the delete below
+  // waits for this lock and then ends that session itself (session hook in auth.ts).
+  async banUser(id, at) {
+    return db().transaction(async (tx) => {
+      if (!(await tx.select({ id: user.id }).from(user).where(eq(user.id, id)).for('no key update')).length) return false
+      const banned = await tx.update(user).set({ bannedAt: sql`coalesce(${user.bannedAt}, ${at}::timestamptz)`, updatedAt: new Date() })
+        .where(and(eq(user.id, id), ne(user.role, 'admin'))).returning({ id: user.id })
+      if (!banned.length) throw new AppError('CONFLICT', 409, ADMIN_NOT_BANNED_MESSAGE)
+      await tx.delete(session).where(eq(session.userId, id))
+      await tx.delete(userReports).where(eq(userReports.reportedId, id))
+      return true
+    })
   },
   // The row lock orders two saves of one user, so each releases exactly the key it replaced.
   async updateProfile(id, p) {

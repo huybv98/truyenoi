@@ -20,6 +20,9 @@ it('tạo tài khoản mật khẩu luôn được', () => {
 it.each(['account_not_linked', 'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL'])('lỗi Google %s hiện câu hướng dẫn lấy lại tài khoản', (code) => {
   expect(oauthErrorText(code)).toBe(LINK_BLOCKED_MESSAGE)
 })
+it('Google vào tài khoản bị khóa: trang đăng nhập hiện câu báo khóa', () => {
+  expect(oauthErrorText('ACCOUNT_BANNED')).toBe('Tài khoản này đã bị khóa do vi phạm quy định. Nếu cho là nhầm lẫn, hãy liên hệ quản trị viên.')
+})
 it('lỗi Google khác hiện câu chung', () => {
   expect(oauthErrorText('state_not_found')).toBe('Đăng nhập Google không thành công, vui lòng thử lại.')
 })

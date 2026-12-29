@@ -15,7 +15,6 @@ Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói 
 | Chữ trong chương không chọn, không chép được, cả app và web | Bạn yêu cầu | |
 | Phiên đăng nhập hết hạn quá 30 ngày thì server xóa, kèm đăng ký nhận thông báo của máy đó | Nếu không, máy đã đăng xuất lúc mất mạng sẽ nhận thông báo của người cũ mãi | Đổi một con số |
 | Sentry không nhận địa chỉ IP, chữ gõ trong địa chỉ trang, nội dung ghi ra console. Vẫn nhận mã số tài khoản trong đường dẫn trang quản trị | Trang chính sách hứa đã bỏ thông tin cá nhân. Mã số không cho người ngoài biết đó là ai | Cắt thêm một chỗ, hoặc thêm một chữ vào trang chính sách |
-| Chưa có cách khóa hẳn một tài khoản. Quản trị viên chỉ khóa bình luận 7 ngày | Đây là tính năng mới trên web, chờ bạn quyết. Apple (mục 1.2) đòi loại được người dùng vi phạm, và hai trang chính sách bản nháp đang nói tới "khóa tài khoản" | Apple có thể từ chối app. Cần làm thêm tính năng, hoặc sửa hai trang |
 | Đăng nhập Google và Apple đã code xong nhưng tắt, tới khi có khóa | Chưa có tài khoản Google, Apple của bạn. Riêng Apple còn chờ bạn quyết 99 USD mỗi năm | Không: thiếu khóa thì không có nút |
 | `docker-compose.yml` chỉ mở Postgres và kho S3 trên máy này | Mật khẩu nằm sẵn trong repo, mà cổng đang mở cho cả mạng Wi-Fi | Máy khác trong nhà không vào được cơ sở dữ liệu |
 
@@ -23,7 +22,6 @@ Khi làm theo kế hoạch, có những chỗ spec và kế hoạch không nói 
 
 | Quyết định | Vì sao | Nếu sai thì mất gì |
 | --- | --- | --- |
-| Không có thông báo "tài khoản bị khóa" lúc đăng nhập | Server không chặn đăng nhập vì lý do này, "khóa" chỉ là cấm bình luận | Một dòng chữ |
 | Mở app thì gia hạn phiên, nhiều nhất mỗi giờ một lần | Nếu không, người chỉ dùng app bị đăng xuất sau 7 ngày | Một lượt gọi |
 | Lỗi còn sót ở phần gọi server được sửa trong app, không sửa gói dùng chung | Ít chỗ bị ảnh hưởng hơn | Một sửa nhỏ ở gói chung |
 | Câu trả lời đến muộn của phiên cũ không được đụng vào phiên mới | Tránh lẫn dữ liệu khi đổi tài khoản | Không |

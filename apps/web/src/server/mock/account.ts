@@ -53,7 +53,7 @@ export const accountMethods: Pick<Repo, 'deleteStory' | 'deleteAccount'> = {
     s.applications = s.applications.filter((a) => a.userId !== userId).map(undecide)
     s.claims = s.claims.map((c) => undecide(c.userId === userId ? { ...c, userId: null } : c))
     for (const k of [...s.progress.keys()]) if (k.startsWith(`${userId}|`)) s.progress.delete(k)
-    for (const byUser of [s.notificationReads, s.mutes, s.avatars, s.showAdult, s.readerSettings, s.notify]) byUser.delete(userId)
+    for (const byUser of [s.notificationReads, s.mutes, s.bans, s.avatars, s.showAdult, s.readerSettings, s.notify]) byUser.delete(userId)
     s.users = s.users.filter((u) => u.id !== userId)
     return true
   },

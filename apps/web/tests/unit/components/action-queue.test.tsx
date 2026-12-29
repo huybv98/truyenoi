@@ -97,3 +97,23 @@ it('dòng báo lỗi chương: nút "Đã sửa" chạy dismiss, không có nút
   await waitFor(() => expect(refresh).toHaveBeenCalled())
   expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/reports/chapter/k%3A3/dismiss')
 })
+it('dòng khóa được tài khoản: hỏi bằng lời riêng, PUT tới địa chỉ riêng, dòng biến mất; việc thứ nhất vẫn như cũ', async () => {
+  const person: ActionRow = {
+    id: 'user/u2', path: 'user/u2', name: 'Bình', cells: ['Người dùng', 'Bình'], confirm: { action: 'hide', label: 'Khóa bình luận', description: 'Bảy ngày.' },
+    ban: { url: '/api/v1/admin/users/u2/ban', label: 'Khóa tài khoản', description: 'Ra khỏi mọi máy.' },
+  }
+  render(reports([person, ...rows]))
+  expect(screen.getAllByRole('button', { name: 'Khóa tài khoản' })).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Khóa bình luận' }))
+  expect(screen.getByRole('dialog')).toHaveTextContent('Bảy ngày.')
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy' }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Khóa tài khoản' }))
+  const dialog = screen.getByRole('dialog', { name: 'Khóa tài khoản “Bình”?' })
+  expect(dialog).toHaveTextContent('Ra khỏi mọi máy.')
+  expect(within(dialog).queryByRole('checkbox')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Khóa tài khoản' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(apiFetch.mock.calls).toEqual([['/api/v1/admin/users/u2/ban', expect.anything(), { method: 'PUT' }]])
+  expect(screen.getAllByTestId('report-row')).toHaveLength(2)
+})

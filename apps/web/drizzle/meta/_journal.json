@@ -176,6 +176,13 @@
       "when": 1798510740018,
       "tag": "0024_slim_mephistopheles",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798527441314,
+      "tag": "0025_living_lightspeed",
+      "breakpoints": true
     }
   ]
 }

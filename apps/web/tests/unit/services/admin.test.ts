@@ -2,8 +2,8 @@ import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@truyenoi/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
-import { approveStory, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, unmuteUser, updateUser } from '@/server/services/admin'
-import { hideReported } from '@/server/services/reports'
+import { approveStory, banUser, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, unbanUser, unmuteUser, updateUser } from '@/server/services/admin'
+import { hideReported, reportUser } from '@/server/services/reports'
 import { createChapter, createStory, publishChapter } from '@/server/services/author'
 import { listNotifications } from '@/server/services/notifications'
 
@@ -38,6 +38,46 @@ it('khóa bình luận: hiện trong danh sách người dùng, gỡ khóa thì 
   // A mute that already ran out is not a mute: the column stays empty.
   await getRepo().hideReported('review', (await getRepo().queryReports({ page: 1, pageSize: 10 })).rows.find((r) => r.kind === 'review')!.id, '2020-01-01T00:00:00.000Z')
   expect((await listUsers({})).items.every((u) => u.mutedUntil === null)).toBe(true)
+})
+it('khóa tài khoản: hiện từ lúc nào, khóa lại giữ mốc cũ, báo cáo về người đó đóng; mở khóa hai lần đều được', async () => {
+  const row = async () => (await listUsers({ q: 'hoang long' })).items[0]
+  const { id, bannedAt } = await row()
+  expect(bannedAt).toBeNull()
+  const reports = async () => (await getRepo().queryReports({ page: 1, pageSize: 50, kinds: ['user'] })).rows.map((r) => r.id)
+  await reportUser(id, viewerOf('u-thu-ha', 'reader'), { reason: 'spam' })
+  await reportUser('u-duc-huy', viewerOf('u-thu-ha', 'reader'), { reason: 'spam' })
+  await banUser(id, ADMIN)
+  const since = (await row()).bannedAt!
+  expect(Math.abs(Date.parse(since) - Date.now())).toBeLessThan(5000)
+  expect(await getRepo().findUser(id)).toMatchObject({ bannedAt: since })
+  expect(await reports()).toEqual(['u-duc-huy'])
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  await banUser(id, ADMIN)
+  expect((await row()).bannedAt).toBe(since)
+  for (let i = 0; i < 2; i++) {
+    await unbanUser(id, ADMIN)
+    expect((await row()).bannedAt).toBeNull()
+  }
+})
+it('khóa tài khoản: chỉ admin, không khóa chính mình hay admin khác, người không có là 404', async () => {
+  const target = 'u-duc-huy'
+  for (const act of [banUser, unbanUser]) {
+    await expect(act(target, null)).rejects.toMatchObject({ status: 401 })
+    for (const role of ['reader', 'author', 'mod'] as const) await expect(act(target, viewerOf('u-mai-chi', role))).rejects.toMatchObject({ status: 403 })
+    await expect(act('khong-co', ADMIN)).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' })
+  }
+  await expect(banUser(ADMIN.id, ADMIN)).rejects.toMatchObject({ status: 403 })
+  expect((await getRepo().findUser(ADMIN.id))!.bannedAt).toBeNull()
+  // Stored as an admin: the role is looked at where the ban is written.
+  await updateUser(target, { role: 'admin' }, ADMIN)
+  await expect(banUser(target, ADMIN)).rejects.toMatchObject({ status: 409, message: 'Hãy hạ vai trò quản trị viên trước khi khóa' })
+  expect((await getRepo().findUser(target))!.bannedAt).toBeNull()
+  // Someone who was made an admin while banned can still be let back in.
+  await updateUser(target, { role: 'reader' }, ADMIN)
+  await banUser(target, ADMIN)
+  await updateUser(target, { role: 'admin' }, ADMIN)
+  await unbanUser(target, ADMIN)
+  expect((await getRepo().findUser(target))!.bannedAt).toBeNull()
 })
 it('đổi vai trò và hạn mức', async () => {
   expect(await updateUser('u1', { role: 'admin', audioQuotaBytes: 5 }, ADMIN)).toMatchObject({ role: 'admin', audioQuotaBytes: 5, imageQuotaBytes: null })

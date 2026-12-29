@@ -128,6 +128,17 @@ it('khóa bình luận hiện ở danh sách người dùng, gỡ khóa giống 
   expect(await rows(pgRepo)).toEqual(await rows(mockRepo))
   expect(await pgRepo.updateUser('khong-co', { mutedUntil: null })).toBeNull()
 })
+it('khóa tài khoản hiện ở danh sách người dùng giống nhau', async () => {
+  const at = '2026-12-29T01:02:03.000Z'
+  const rows = async (r: typeof pgRepo) => (await r.queryUsers({ page: 1, pageSize: 50 })).rows
+  for (const r of [mockRepo, pgRepo]) {
+    expect(await r.banUser('u-duc-huy', at)).toBe(true)
+    expect(await r.banUser('khong-co', at)).toBe(false)
+  }
+  expect((await rows(pgRepo)).filter((u) => u.bannedAt).map((u) => [u.id, u.bannedAt])).toEqual([['u-duc-huy', at]])
+  expect(await rows(pgRepo)).toEqual(await rows(mockRepo))
+  for (const r of [mockRepo, pgRepo]) expect(await r.updateUser('u-duc-huy', { bannedAt: null })).toMatchObject({ bannedAt: null })
+})
 it('đánh giá theo trang và đánh giá của một người giống nhau', async () => {
   for (const p of [{ page: 1, pageSize: 3, viewerId: null }, { page: 2, pageSize: 3, viewerId: 'u1' }]) {
     expect(await pgRepo.listReviewPage('kiem-tam-id', p)).toEqual(await mockRepo.listReviewPage('kiem-tam-id', p))
