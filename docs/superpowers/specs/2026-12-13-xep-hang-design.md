@@ -40,7 +40,7 @@ Spec nền tảng 7.E: "P1: bảng xếp hạng ngày/tuần/tháng". Hiện dan
 - Bảng `story_daily_views`: khóa chính `(story_id, day)`, cascade theo truyện. `day` tính bằng giờ Việt Nam ở server.
 - `cron/cleanup` xóa dòng cũ hơn 35 ngày.
 - `GET /stories?sort=views&period=week` → các truyện có tổng lượt trong khoảng; truyện 0 lượt trong khoảng vẫn có trong danh sách, xếp sau (tổng 0) theo `views` tổng. `period` đi với sort khác `views` thì bị bỏ qua.
-- Giao diện: một `Segmented` "Ngày · Tuần · Tháng · Tất cả" ở đầu danh sách khi `sort=views`. Khi gộp truyện (admin merge), lượt theo ngày của truyện nguồn cộng vào truyện đích.
+- Giao diện: một `Segmented` "Ngày · Tuần · Tháng · Tất cả" ở đầu danh sách khi `sort=views`.
 - Seed sinh lượt đọc theo ngày cho 30 ngày gần nhất, sao cho thứ tự Ngày, Tuần, Tháng, Tất cả khác nhau (e2e kiểm được).
 
 ## Để builder tự quyết

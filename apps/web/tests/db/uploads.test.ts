@@ -7,7 +7,7 @@ import { POST as presignRoute } from '@/app/api/v1/uploads/presign/route'
 import { db } from '@/server/db/client'
 import { uploads } from '@/server/db/schema'
 import { getRepo, type UploadRow } from '@/server/repo'
-import { deleteStory, mergeStory } from '@/server/services/admin'
+import { deleteStory } from '@/server/services/admin'
 import { setStoryFlags } from '@/server/services/admin-stories'
 import { createChapter, createStory, deleteAuthorChapter, deleteAuthorStory, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { updateProfile } from '@/server/services/profile'
@@ -200,11 +200,11 @@ it('audio lưu cỡ đo được, không phải cỡ khai', async () => {
   expect((await setChapterAudio('kiem-tam-id:1', U1, { key, durationSec: 31, sizeBytes: 5000 })).sizeBytes).toBe(3000)
 })
 
-it('xóa truyện hoặc gộp truyện: tệp riêng của truyện thành orphaned', async () => {
+it('xóa truyện: tệp riêng của truyện thành orphaned', async () => {
   const input = { type: 'comic' as const, translated: false, genres: ['tien-hiep'], status: 'ongoing' as const, description: '' }
   const ids: string[] = []
   const keys: string[] = []
-  for (const title of ['Xóa Đi', 'Gộp Đi']) {
+  for (const title of ['Xóa Đi', 'Giữ Lại']) {
     const cover = await upload(U1, 'cover', await webp())
     const s = await createStory(U1, { ...input, title, coverKey: cover })
     const pageKey = await upload(U1, 'page', await webp(), s.id)
@@ -214,8 +214,8 @@ it('xóa truyện hoặc gộp truyện: tệp riêng của truyện thành orph
   }
   expect(Object.values(await statusOf(keys))).toEqual(['attached', 'attached', 'attached', 'attached'])
   await deleteStory(ids[0], ADMIN)
-  await mergeStory(ids[1], 'hai-tac-id', ADMIN)
-  expect(Object.values(await statusOf(keys))).toEqual(['orphaned', 'orphaned', 'orphaned', 'orphaned'])
+  const after = await statusOf(keys)
+  expect(keys.map((k) => after[k])).toEqual(['orphaned', 'orphaned', 'attached', 'attached'])
 })
 
 it('cron kiểm lại lúc xóa: khóa được gắn sau khi đã liệt kê thì giữ cả dòng lẫn object', async () => {

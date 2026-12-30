@@ -161,14 +161,6 @@ export const mockRepo: Repo = {
       ...(p.bannerKey !== undefined && { bannerUrl: p.bannerKey === null ? null : resolveUploadKey('banner', p.bannerKey) }),
     })
   },
-  // shortcut: merge only moves daily reads and removes the duplicate; moving its followers and comments waits for the real backend.
-  async mergeStory(id, intoId) {
-    for (const [k, n] of st().dailyViews) {
-      const { storyId, day } = splitDayKey(k)
-      if (storyId === id) st().dailyViews.set(dayKey(intoId, day), (st().dailyViews.get(dayKey(intoId, day)) ?? 0) + n)
-    }
-    await mockRepo.deleteStory(id)
-  },
   async queryModeration(o) {
     return pageOf(st().stories.filter((s) => s.moderation === o.moderation).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)), o)
   },

@@ -18,7 +18,6 @@ afterEach(async () => {
   await blocker.query('rollback')
   await blocker.query('delete from chapters where story_id = $1 and n >= 900', [STORY])
   await blocker.query("delete from follows where story_id = $1 and user_id in ('u1', 'u-khac')", [STORY])
-  await blocker.query("delete from stories where slug = 'nguon-gop-dua'")
   await blocker.query('update stories set chapter_count = $2, updated_at = $3, has_audio = $4, followers = $5 where id = $1',
     [STORY, saved.chapter_count, saved.updated_at, saved.has_audio, saved.followers])
   await blocker.end()
@@ -44,23 +43,4 @@ it('hai lần đăng chương cùng lúc trên hai kết nối: chapterCount là
   await blocker.query('rollback')
   await Promise.all([first, second])
   expect((await repo.findStoryById(STORY))!.chapterCount).toBe(902)
-})
-
-it('gộp truyện cùng lúc với một lượt theo dõi truyện đích: followers bằng số người theo dõi thật', async () => {
-  const repo = getRepo()
-  const src = await repo.insertStory({
-    slug: 'nguon-gop-dua', title: 'Nguồn Gộp Đua', type: 'text', status: 'ongoing', translated: false, description: '', summary: '',
-    genres: ['tien-hiep'], coverKey: null, ownerId: 'u1', author: { id: 'a-minh-an', name: 'Minh An' }, now: new Date().toISOString(), moderation: 'approved',
-  })
-  await repo.setFollowing('u-khac', src, true)
-  await holdStory()
-  // The follow queues first; without a row lock the merge recounts from a snapshot that misses it.
-  const follow = repo.setFollowing('u1', STORY, true)
-  await waitForLockWaiters(1)
-  const merge = repo.mergeStory(src, STORY)
-  await waitForLockWaiters(2)
-  await blocker.query('rollback')
-  await Promise.all([follow, merge])
-  const { rows } = await blocker.query<{ n: number }>('select count(*)::int as n from follows where story_id = $1', [STORY])
-  expect((await repo.findStoryById(STORY))!.followers).toBe(rows[0].n)
 })

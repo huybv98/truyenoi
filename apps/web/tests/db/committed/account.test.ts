@@ -175,27 +175,6 @@ it('ai đó giữ dòng user rồi mới cần dòng truyện (đăng chương h
   await expectCounts()
 })
 
-it('gộp truyện cùng lúc: không khóa chéo, không sót số đếm', async () => {
-  const repo = getRepo()
-  await say(A, ME)
-  await say(B, ME)
-  await say(A, FRIEND)
-  for (const id of [ME, FRIEND]) await repo.setFollowing(id, A, true)
-  // The merge stops while copying FRIEND's follow, after it has locked its stories.
-  await blocker.query('begin')
-  await blocker.query('select 1 from "user" where id = $1 for update', [FRIEND])
-  const merged = repo.mergeStory(A, B)
-  await waitForLockWaiters(1)
-  const done = repo.deleteAccount(ME)
-  await waitForLockWaiters(2)
-  // Longer than deadlock_timeout, so in a lock cycle the merge would be the one Postgres stops.
-  await new Promise((resolve) => setTimeout(resolve, 1200))
-  await blocker.query('commit')
-  expect(await Promise.allSettled([merged, done])).toEqual([{ status: 'fulfilled', value: undefined }, { status: 'fulfilled', value: true }])
-  const [s] = await db().select().from(stories).where(eq(stories.id, B))
-  expect([s.commentCount, s.followers]).toEqual([1, 1])
-})
-
 it('deadlock với một thao tác quản trị: tự thử lại và xóa xong', async () => {
   // decideClaim locks the claim, then its story; the deletion holds the story and clears the claim's sender.
   await say(A, ME)

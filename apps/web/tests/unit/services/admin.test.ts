@@ -2,7 +2,7 @@ import { getRepo } from '@/server/repo'
 import type { Me, Role } from '@truyenoi/api/types'
 import { getStory, queryStories } from '@/server/services/stories'
 import { resetMockState } from '@/server/mock/repo'
-import { approveStory, banUser, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, mergeStory, rejectStory, unbanUser, unmuteUser, updateUser } from '@/server/services/admin'
+import { approveStory, banUser, deleteStory, getAdminOverview, listDuplicates, listModerationStories, listUsers, rejectStory, unbanUser, unmuteUser, updateUser } from '@/server/services/admin'
 import { hideReported, reportUser } from '@/server/services/reports'
 import { createChapter, createStory, publishChapter } from '@/server/services/author'
 import { listNotifications } from '@/server/services/notifications'
@@ -104,26 +104,17 @@ it('không đổi vai trò của chính mình, đổi hạn mức thì được'
   expect(await updateUser('u1', { audioQuotaBytes: 3 }, me)).toMatchObject({ audioQuotaBytes: 3, role: 'author' })
 })
 
-it('gộp và xóa truyện chỉ dành cho admin theo vai trò trong phiên', async () => {
+it('xóa truyện chỉ dành cho admin theo vai trò trong phiên', async () => {
   const [a, b] = (await queryStories({ pageSize: 2 })).items
   // u1 is stored as author and u-khac as author too: only the session role decides.
-  await expect(mergeStory(a.id, b.id, viewerOf('u1', 'author'))).rejects.toMatchObject({ status: 403 })
+  await expect(deleteStory(a.id, viewerOf('u1', 'author'))).rejects.toMatchObject({ status: 403 })
   await expect(deleteStory(a.id, viewerOf('u-thu-ha', 'reader'))).rejects.toMatchObject({ status: 403 })
   await expect(deleteStory(a.id, null)).rejects.toMatchObject({ status: 401 })
-  await expect(mergeStory(a.id, a.id, ADMIN)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
-  await mergeStory(a.id, b.id, ADMIN)
+  await deleteStory(a.id, ADMIN)
   expect(await getStory(a.slug, null)).toBeNull()
   await deleteStory(b.id, viewerOf('u1', 'admin'))
   expect(await getStory(b.slug, null)).toBeNull()
   await expect(deleteStory(b.id, ADMIN)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-})
-
-it('gộp truyện cộng lượt đọc theo ngày của truyện nguồn vào truyện đích', async () => {
-  const month = async (q: string) => (await queryStories({ q, sort: 'views', period: 'month' })).items[0]
-  // Both have reads on every one of the last 30 days, so same-day rows must add up, not collide.
-  const [a, b] = [await month('Kiếm Tâm Vấn Đạo'), await month('Long Vương Thức Tỉnh')]
-  await mergeStory(a.id, b.id, ADMIN)
-  expect((await month('Long Vương Thức Tỉnh')).periodViews).toBe(a.periodViews! + b.periodViews!)
 })
 
 it('xóa truyện dọn theo dõi, tiến độ và báo cáo mồ côi', async () => {
@@ -189,12 +180,11 @@ it('tổng quan: chờ xử lý gộp đơn tác giả, truyện chờ duyệt, 
   await createStory(viewerOf('u1', 'author'), { title: 'Zyx Chờ', type: 'text', translated: false, genres: ['kinh-di'], status: 'ongoing', description: 'mô tả', coverKey: null })
   expect((await getAdminOverview()).pending).toBe(5)
 })
-it('mod duyệt được truyện nhưng không xóa, gộp được truyện', async () => {
+it('mod duyệt được truyện nhưng không xóa được truyện', async () => {
   const MOD = viewerOf('u-mai-chi', 'mod')
   const s = await createStory(viewerOf('u1', 'author'), { title: 'Truyện Cho Mod', type: 'text', translated: false, genres: ['tien-hiep'], status: 'ongoing', description: 'x', coverKey: null })
   await approveStory(s.id, MOD)
   expect((await getRepo().findStoryById(s.id))!.moderation).toBe('approved')
   await expect(deleteStory(s.id, MOD)).rejects.toMatchObject({ status: 403 })
-  await expect(mergeStory(s.id, 'kiem-tam-id', MOD)).rejects.toMatchObject({ status: 403 })
   await expect(approveStory(s.id, viewerOf('u-kiem-khach', 'reader'))).rejects.toMatchObject({ status: 403 })
 })

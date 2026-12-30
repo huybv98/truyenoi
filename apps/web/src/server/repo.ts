@@ -80,7 +80,6 @@ export interface Repo {
   insertStory(s: NewStory): Promise<string> // returns id
   updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
   deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows, progress and daily reads
-  mergeStory(id: string, intoId: string): Promise<void> // the source's daily reads are added to the target's
   queryModeration(o: { moderation: Moderation } & PageArgs): Promise<Rows<StoryRow>> // oldest first, ties in insertion order
   // Only a pending story changes; the notice goes out in the same transaction. false when the story was not pending.
   decideStory(id: string, d: { moderation: 'approved' | 'rejected'; note: string | null; notice: NewNotice | null }): Promise<boolean>

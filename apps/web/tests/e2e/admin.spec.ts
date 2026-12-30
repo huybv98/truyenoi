@@ -18,14 +18,12 @@ test.describe('quản trị', () => {
     await expect(page.getByRole('heading', { name: 'Người dùng' })).toBeVisible()
     await expect(page.getByRole('button', { name: /(Cấp|Thu) quyền tác giả/ }).first()).toBeVisible()
   })
-  test('gộp truyện trùng hỏi xác nhận, hủy thì không đổi', async ({ page }) => {
+  test('truyện trùng tên chỉ để xem, không có nút', async ({ page }) => {
     await page.goto('/quan-tri')
     await expect(page.getByRole('heading', { name: 'Truyện có thể bị trùng' })).toBeVisible()
-    await page.getByRole('button', { name: 'Gộp' }).first().click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByRole('button', { name: 'Hủy' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Gộp' }).first()).toBeVisible()
+    const row = page.getByTestId('admin-duplicate').first()
+    await expect(row.getByRole('link')).toHaveCount(2)
+    await expect(row.getByRole('button')).toHaveCount(0)
   })
   test('web: chữ cột hạn mức thẳng hàng với tiêu đề cột', async ({ page }, info) => {
     test.skip(info.project.name !== 'web')

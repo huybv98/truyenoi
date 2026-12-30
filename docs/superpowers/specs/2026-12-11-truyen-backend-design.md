@@ -83,7 +83,7 @@ workers/media/  ─> Cloudflare Worker đọc R2, phục vụ ảnh/audio (deplo
   - tổng dung lượng theo tác giả và toàn hệ thống.
 - Service giữ phần kiểm quyền, kiểm dữ liệu vào, và ghép kết quả sang kiểu của hợp đồng. Phần lọc/sắp/phân trang hiện nằm trong service chuyển xuống `mockRepo`, viết lại bằng mảng như bây giờ, để kết quả chế độ giả không đổi.
 - Số đếm (`likes`, `followers`, `commentCount`, `views`) cập nhật nguyên tử trong repo (`UPDATE … SET x = x + 1`), không đọc lên rồi ghi lại như service đang làm.
-- Thao tác ghi nhiều bảng (đăng chương rồi cập nhật truyện và tạo thông báo, xóa truyện, gộp truyện, gắn/bỏ audio) là một hàm repo chạy trong một transaction.
+- Thao tác ghi nhiều bảng (đăng chương rồi cập nhật truyện và tạo thông báo, xóa truyện, gắn/bỏ audio) là một hàm repo chạy trong một transaction.
 - `pgRepo` tách theo miền (`src/server/db/repo/{stories,chapters,comments,library,users,usage,notifications}.ts`) để mỗi file dưới khoảng 500 dòng.
 - Bước đổi interface là một commit `refactor` riêng, chỉ chạm chế độ giả, và mọi test hiện có (unit + e2e) phải xanh mà không sửa test.
 
@@ -157,12 +157,12 @@ Hợp đồng có 12 endpoint đánh dấu "Chỉ hàm", tức giao diện gọi
 
 Các route này chạy được cả ở `MOCK=1` (cùng service), nên test bằng route như các route hiện có.
 
-### 6.8. Bình luận, thông báo, lượt xem, giới hạn tốc độ, gộp truyện
+### 6.8. Bình luận, thông báo, lượt xem, giới hạn tốc độ
 
 - **Thông báo:** đăng chương tạo `new_chapter` cho mọi người theo dõi truyện, bằng một câu `INSERT … SELECT` trong transaction đăng chương. Trả lời bình luận tạo `reply` cho tác giả bình luận gốc, trừ khi tự trả lời mình. Chữ thông báo là tiếng Việt, `href` trỏ tới chương hoặc trang bình luận. `GET /me/notifications` trả `Paginated<Notification>` theo hợp đồng.
 - **Lượt xem:** mỗi lần service trả nội dung một chương, `views` của truyện tăng 1. Chấp nhận đếm cả bot và lần tải trước; lọc trùng để P1. Từ 2026-12-13 cùng câu SQL đó cộng 1 vào dòng `story_daily_views` của hôm nay (giờ Việt Nam) cho bảng xếp hạng ngày/tuần/tháng; `cron/cleanup` xóa dòng cũ hơn 35 ngày.
 - **Giới hạn tốc độ (429 `RATE_LIMITED`):** cửa sổ cố định lưu trong bảng `rate_limits`, theo người dùng. Áp cho gửi bình luận, báo cáo, presign. Ngưỡng là lựa chọn của builder, ghi thành hằng số. Endpoint đăng nhập dùng giới hạn có sẵn của Better Auth, lưu trong DB (instance serverless không chia sẻ bộ nhớ).
-- **Gộp truyện** (`POST /admin/stories/{id}/merge`), thay `shortcut:` hiện có: chuyển người theo dõi sang truyện đích (bỏ trùng, cập nhật `followers`), chuyển bình luận sang truyện đích (bình luận gắn chương lớn hơn số chương của truyện đích thì bỏ gắn chương), bỏ tiến độ đọc của truyện nguồn, rồi xóa truyện nguồn. Tất cả trong một transaction.
+- **Gộp truyện:** đã gỡ 2026-12-30 (spec `2026-12-30-ten-nhom-dich-design.md`).
 - **Xóa truyện:** xóa dòng (cascade) và chuyển mọi tệp của truyện sang `orphaned`.
 
 ### 6.9. Worker phục vụ media
@@ -196,7 +196,7 @@ Mỗi mục là một nhiệm vụ, ít nhất một commit. Kế hoạch chi ti
 1. Hạ tầng: Docker Compose, `env.ts`, Drizzle, schema, migration đầu (kèm `pg_trgm`, thể loại), `pnpm test:db`, job CI.
 2. Đổi interface `Repo` sang dạng truy vấn, chỉ chạm chế độ giả (`refactor`), kèm bộ test hợp đồng repo cho `mockRepo`.
 3. `pgRepo` phần đọc, seed, bộ test hợp đồng chạy trên Postgres.
-4. `pgRepo` phần ghi: transaction, số đếm nguyên tử, xóa/gộp truyện thật.
+4. `pgRepo` phần ghi: transaction, số đếm nguyên tử, xóa truyện thật.
 5. Better Auth, `getViewer` khi `MOCK=0`, `pnpm admin:grant`, `sendMail`, kiểm `Origin`.
 6. Lưu trữ: presign S3, bảng `uploads`, kiểm và gắn tệp, đọc kích thước WebP, dọn dẹp.
 7. Hạn mức và bộ đếm thật, chặn ở 90% (R2, Worker, DB), thông báo admin.
@@ -234,7 +234,7 @@ Tên hàm và chữ ký chi tiết của `Repo` mới, kiểu cột và index, n
 - Chưa bắt xác nhận email khi đăng ký.
 - DB chạm 90% thì chặn tạo và sửa nội dung chương.
 - Mỗi lần đọc chương tăng `views` 1, chưa lọc trùng.
-- Gộp truyện: chuyển người theo dõi và bình luận, bỏ tiến độ đọc của truyện nguồn.
+- Gộp truyện: đã gỡ 2026-12-30.
 - Dọn tệp mồ côi bằng cron hằng ngày, không xóa ngay lúc ghi.
 - Driver `pg` (node-postgres), dùng được với Neon pooled, Docker và VPS.
 - Endpoint sửa của tác giả trả khóa, không trả URL (theo hợp đồng); giao diện tự ghép URL xem trước lúc tích hợp.

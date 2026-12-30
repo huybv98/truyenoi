@@ -67,15 +67,6 @@ export function requireModerator(viewer: Me | null): Me {
   return me
 }
 
-export async function mergeStory(id: string, intoId: string, viewer: Me | null): Promise<void> {
-  requireAdmin(viewer)
-  const repo = getRepo()
-  if (id === intoId) throw invalid({ intoId: 'Không thể gộp truyện vào chính nó' })
-  if (!(await repo.findStoryById(id))) throw notFound('Không tìm thấy truyện')
-  if (!(await repo.findStoryById(intoId))) throw notFound('Không tìm thấy truyện đích')
-  await repo.mergeStory(id, intoId)
-}
-
 export async function deleteStory(id: string, viewer: Me | null): Promise<void> {
   requireAdmin(viewer)
   const repo = getRepo()

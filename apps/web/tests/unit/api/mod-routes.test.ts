@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { DELETE as deleteStoryRoute, PATCH as patchStoryFlags } from '@/app/api/v1/admin/stories/[id]/route'
 import { POST as restoreRoute } from '@/app/api/v1/admin/stories/[id]/restore/route'
-import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
 import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
 import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
 import { POST as rejectStoryRoute } from '@/app/api/v1/admin/stories/[id]/reject/route'
@@ -69,7 +68,6 @@ it('mod không được các việc của admin', async () => {
     await listClaimsRoute(new Request('http://x/')),
     await removeClaimRoute(req('POST'), idCtx((await getRepo().queryClaims({ status: 'open', page: 1, pageSize: 1 })).rows[0].id)),
     await deleteStoryRoute(req('DELETE'), idCtx('kiem-tam-id')),
-    await mergeRoute(req('POST', { intoId: 'hai-tac-id' }), idCtx('kiem-tam-id')),
     await overviewRoute(),
     await patchAuthorStory(req('PATCH', { adult: true }), idCtx('kiem-tam-id')),
     await createGenreRoute(req('POST', { name: 'Mới Toanh' })),

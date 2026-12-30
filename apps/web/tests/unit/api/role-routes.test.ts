@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { POST as createStoryRoute } from '@/app/api/v1/author/stories/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
-import { POST as mergeRoute } from '@/app/api/v1/admin/stories/[id]/merge/route'
 import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
 import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
 import { POST as rejectStoryRoute } from '@/app/api/v1/admin/stories/[id]/reject/route'
@@ -46,11 +45,6 @@ it('cookie admin xóa được truyện trùng', async () => {
   cookie = 'admin'
   const dup = (await listDuplicates())[0]
   expect((await deleteStoryRoute(req('DELETE'), idCtx(dup.story.id))).status).toBe(204)
-})
-it('cookie admin gộp được truyện trùng', async () => {
-  cookie = 'admin'
-  const dup = (await listDuplicates())[0]
-  expect((await mergeRoute(req('POST', { intoId: dup.duplicateOf.id }), idCtx(dup.story.id))).status).toBe(204)
 })
 it('cookie reader không gọi được API tác giả', async () => {
   cookie = 'reader'

@@ -31,7 +31,7 @@ Chủ dự án muốn có danh sách chức năng đầy đủ ngay từ đầu,
 - P0–P1 chạy hoàn toàn trên gói miễn phí. Đây là **quy tắc cứng** do chủ dự án quyết định: khi dung lượng sắp chạm giới hạn miễn phí thì chặn upload chứ không trả tiền sớm. Xem mục 5a.
 - P0–P1 không mua tên miền mà dùng `*.vercel.app` (chủ dự án quyết định). Mua tên miền ở P2.
 - Ở P0 chỉ người được admin cấp quyền tác giả mới đăng được truyện. Đăng ký tác giả công khai mở từ P1, cùng lúc với duyệt truyện và kiểm duyệt.
-- Mỗi truyện chỉ có một chủ sở hữu (một người hoặc một nhóm). Nếu có truyện đăng trùng thì admin gộp hoặc xóa. Không làm kiểu nhiều bản dịch trên cùng một truyện.
+- Mỗi truyện do một tài khoản đăng. Nhiều truyện trùng tên hoặc trùng nội dung được phép cùng tồn tại; hệ thống chỉ cảnh báo (đổi 2026-12-30, spec `2026-12-30-ten-nhom-dich-design.md`).
 - Vercel Hobby cấm dùng thương mại. Khi bật quảng cáo hoặc thanh toán (P2) phải chuyển sang VPS hoặc Vercel Pro.
 - Cổng VNPay, MoMo, ZaloPay cần hộ kinh doanh hoặc công ty. Nạp qua VietQR chuyển khoản thì cá nhân dùng được.
 - Apple và Google thu 15–30% khi bán nội dung số trong app. Đây là lý do app mobile và in-app purchase để P3.
@@ -244,7 +244,7 @@ Thứ tự các phần:
 - Bảng "Khiếu nại bản quyền" (thêm 2026-12-13): truyện, người gửi (tên trên email), nội dung kèm link bằng chứng, ngày gửi; nút Bác bỏ / Gỡ truyện (hộp xác nhận; truyện thành bị từ chối, tác giả nhận thông báo). Hai bảng này nằm sau hai bảng duyệt.
 - Phân trang (thêm 2026-12-19): bốn hàng đợi (truyện chờ duyệt, đơn tác giả, báo cáo, khiếu nại) mỗi trang 20 dòng, nút Trước/Sau; mỗi bảng một tham số riêng (`duyet`, `don`, `baocao`, `khieunai`), các tham số khác giữ nguyên. Trang quá cuối hiện trang cuối.
 - Bảng Người dùng: ô tìm theo tên hoặc email (thêm 2026-12-19), tên, email, vai trò, hạn mức (Ảnh · Audio), cột "Khóa bình luận đến" (giờ Việt Nam, kèm nút Gỡ khóa; không khóa hoặc đã hết hạn thì "—", thêm 2026-12-19), nút Cấp / Thu quyền tác giả. 10 dòng mỗi trang (`trang`).
-- Bảng "Truyện có thể bị trùng": truyện, người đăng, trùng với, nút Gộp / Xóa.
+- Bảng "Truyện có thể bị trùng": truyện, người đăng, tác giả, trùng với (kèm tác giả); chỉ để xem, không có nút (gỡ gộp truyện 2026-12-30).
 - Điều hành viên (`mod`, thêm 2026-12-19): vào `/quan-tri` với tiêu đề "Kiểm duyệt", chỉ thấy Truyện chờ duyệt (không có ô 18+), Báo cáo và bảng Người dùng (chỉ ô tìm và nút Gỡ khóa). Không thấy ô số liệu, dung lượng, đơn tác giả, khiếu nại, truyện trùng, thanh điều hướng quản trị. Màn Tôi có mục "Kiểm duyệt". Các trang Truyện, Thể loại, Thống kê chỉ admin.
 - Trang Truyện `/quan-tri/truyen` (thêm 2026-12-19): mọi truyện, mới tạo trước, 30 dòng mỗi trang; lọc theo tên hoặc tác giả (`q`), trạng thái duyệt (`duyet` = `cho|duyet|tu-choi|go`, `go` là bị gỡ do khiếu nại bản quyền) và 18+ (`tuoi` = `18|thuong`). Cột trạng thái: Đã duyệt, Chờ duyệt, Bị từ chối, Bị gỡ (bản quyền). Mỗi dòng: link Sửa, Chương (khu tác giả), ô 18+, ô BTV đề cử, Banner (hộp đặt/đổi/gỡ ảnh 3:1), Khôi phục (chỉ truyện bị gỡ; truyện công khai lại, tác giả nhận thông báo), Xóa (hộp xác nhận phải gõ đúng tên truyện).
 - Banner trang chủ (thêm 2026-12-19): băng chuyền trang chủ (5 ô) lấy trước các truyện BTV đề cử có banner, theo thứ tự danh sách đề cử, rồi tới truyện hot, bỏ trùng.
@@ -303,7 +303,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 - P3: chia doanh thu, rút tiền cho tác giả, in-app purchase.
 
 **J. Quản trị**
-- P0: quản lý người dùng, truyện, chương, thể loại. Cấp và thu quyền tác giả. Gộp hoặc xóa truyện trùng. Theo dõi dung lượng đã dùng so với giới hạn miễn phí, chỉnh hạn mức cho từng tác giả.
+- P0: quản lý người dùng, truyện, chương, thể loại. Cấp và thu quyền tác giả. Xóa truyện, xem truyện trùng tên (gỡ gộp truyện 2026-12-30). Theo dõi dung lượng đã dùng so với giới hạn miễn phí, chỉnh hạn mức cho từng tác giả.
 - P1: trang thống kê tổng quan, duyệt truyện, kiểm duyệt bình luận, xử lý báo cáo, khiếu nại bản quyền, banner trang chủ.
 - P2: quản lý giao dịch, hoàn tiền, nhật ký thao tác của admin.
 

@@ -281,7 +281,7 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | GET | `/admin/users?q=&role=&page=` | mod (2026-12-19; trước là admin) | `Paginated<AdminUser>` | Chỉ hàm |
 | PATCH | `/admin/users/{id}` | admin | body `{ role?, imageQuotaBytes?, audioQuotaBytes? }` → `AdminUser` | Có |
 | GET | `/admin/duplicates` | mod | `DuplicateCandidate[]` | Chỉ hàm |
-| POST | `/admin/stories/{id}/merge` | admin | body `{ intoId }` → 204 | Có |
+| POST | `/admin/stories/{id}/merge` | admin | Đã gỡ 2026-12-30: không còn gộp truyện; app chưa bao giờ gọi | Không |
 | DELETE | `/admin/stories/{id}` | admin | → 204 | Có |
 | GET | `/admin/author-applications?status=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminAuthorApplication>`, cũ trước; mặc định `pending` (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/author-applications/{id}/approve` | admin | → 204; người gửi thành `author` (tên hiển thị không đổi) và nhận thông báo `system`. Đơn không còn `pending` → 409 (thêm 2026-12-13) | Có |

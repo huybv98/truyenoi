@@ -4,7 +4,7 @@ import type { SortKey } from '@truyenoi/api/types'
 import { MIN_RATINGS } from '@truyenoi/api/story-query'
 import { norm } from '@truyenoi/api/text'
 import { db, type Db } from '@/server/db/client'
-import { comments, follows, genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
+import { genres, stories, storyDailyViews, storyGenres } from '@/server/db/schema'
 import type { Repo, StoryFilter, StoryRow, StoryViewer } from '@/server/repo'
 import { conflictOn, contains, genreGone, selectStories, storyCols, toStoryRow } from './map'
 import { insertNotice } from './notifications'
@@ -18,10 +18,9 @@ const SORTS: Record<SortKey, SQL[]> = {
   rating: [desc(sql`${stories.ratingCount} >= ${MIN_RATINGS}`), desc(stories.rating), desc(stories.views), asc(stories.seq)],
 }
 
-// Serializes writers that recompute a story's derived fields; held until the caller's transaction ends. Several stories are
-// locked in id order, so that two writers never wait for each other.
-export async function lockStory(tx: Db, ...storyIds: string[]): Promise<void> {
-  await tx.select({ id: stories.id }).from(stories).where(inArray(stories.id, storyIds)).orderBy(asc(stories.id)).for('update')
+// Serializes writers that recompute a story's derived fields; held until the caller's transaction ends.
+export async function lockStory(tx: Db, storyId: string): Promise<void> {
+  await tx.select({ id: stories.id }).from(stories).where(eq(stories.id, storyId)).for('update')
 }
 
 // Stories with nothing published yet, or not approved, stay visible only in the author area.
@@ -78,7 +77,7 @@ async function setGenres(tx: Db, storyId: string, slugs: string[]) {
 }
 
 type StoryMethods = Pick<Repo, 'queryStories' | 'relatedStories' | 'searchAuthors' | 'findStoryBySlug' | 'findStoryById' | 'findStoriesByIds'
-  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'mergeStory' | 'queryModeration' | 'decideStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
+  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'queryModeration' | 'decideStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
 
 export const storyMethods: StoryMethods = {
   async queryStories(f, sort, p, since) {
@@ -170,27 +169,6 @@ export const storyMethods: StoryMethods = {
   },
   async deleteStory(id) {
     await db().transaction((tx) => removeStory(tx, id))
-  },
-  async mergeStory(id, intoId) {
-    await db().transaction(async (tx) => {
-      // The follower recount below must see follows committed by concurrent writers, so wait for them first.
-      await lockStory(tx, id, intoId)
-      await tx.execute(sql`insert into ${follows} (user_id, story_id, created_at)
-        select user_id, ${intoId}, created_at from ${follows} where story_id = ${id} on conflict do nothing`)
-      await tx.update(stories)
-        .set({ followers: sql`(select count(*) from ${follows} where story_id = ${intoId})` })
-        .where(eq(stories.id, intoId))
-      // A comment on a chapter the target does not have becomes a whole-story comment.
-      const moved = await tx.update(comments)
-        .set({ storyId: intoId, chapterN: sql`case when ${comments.chapterN} > (select chapter_count from ${stories} where id = ${intoId}) then null else ${comments.chapterN} end` })
-        .where(eq(comments.storyId, id))
-        .returning({ id: comments.id })
-      await tx.update(stories).set({ commentCount: sql`${stories.commentCount} + ${moved.length}` }).where(eq(stories.id, intoId))
-      await tx.execute(sql`insert into ${storyDailyViews} (story_id, day, views)
-        select ${intoId}, day, views from ${storyDailyViews} where story_id = ${id}
-        on conflict (story_id, day) do update set views = ${storyDailyViews}.views + excluded.views`)
-      await removeStory(tx, id)
-    })
   },
   async queryModeration(o) {
     const where = eq(stories.moderation, o.moderation)

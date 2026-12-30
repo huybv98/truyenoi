@@ -123,7 +123,7 @@ Các việc ở spec backend (`docs/superpowers/specs/2026-12-11-truyen-backend-
 
 Ghi thêm từ review cuối giai đoạn backend:
 
-- Thông báo của truyện đã xóa hoặc đã gộp dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
+- Thông báo của truyện đã xóa dẫn tới trang 404; xử lý cùng endpoint đánh dấu đã đọc (hợp đồng còn thiếu).
 
 ## Việc khi bắt đầu app di động (P3)
 

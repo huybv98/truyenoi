@@ -21,7 +21,7 @@ const touchedStories = (userId: string) => sql`select story_id as id from commen
   union select id from stories where owner_id = ${userId}`
 
 // Locks chapters, then stories in id order, then the user: the order the other writers take them in (publishing locks a chapter
-// before its story; comments, follows, reviews, merges and new-chapter notices lock the story before a user). The user row is
+// before its story; comments, follows, reviews and new-chapter notices lock the story before a user). The user row is
 // never waited for: some writers hold it while they wait for a story. null: try again, every lock is released first.
 async function deleteOnce(tx: Db, userId: string): Promise<boolean | null> {
   await tx.execute(sql`select 1 from chapters where story_id in (select id from stories where owner_id = ${userId}) order by id for update`)

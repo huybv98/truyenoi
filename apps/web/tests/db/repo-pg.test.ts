@@ -1,9 +1,8 @@
 import type { Me } from '@truyenoi/api/types'
 import { vnDay } from '@/lib/vn-day'
 import { getRepo } from '@/server/repo'
-import { deleteStory, listUsers, mergeStory } from '@/server/services/admin'
+import { deleteStory, listUsers } from '@/server/services/admin'
 import { listChapters } from '@/server/services/chapters'
-import { listComments } from '@/server/services/comments'
 import { setFollow } from '@/server/services/library'
 import { queryStories } from '@/server/services/stories'
 import { mediaUrl } from '@/server/media-url'
@@ -25,37 +24,6 @@ it('bỏ theo dõi khi chưa theo dõi không giảm followers', async () => {
   const s = (await getRepo().findStoryBySlug('hai-tac-bien-suong'))!
   await setFollow('hai-tac-bien-suong', 'u-khac', false)
   expect((await getRepo().findStoryById(s.id))!.followers).toBe(s.followers)
-})
-it('gộp truyện chuyển người theo dõi và bình luận rồi xóa nguồn', async () => {
-  const src = (await getRepo().findStoryBySlug('quan-tro-cuoi-duong'))!; const dst = (await getRepo().findStoryBySlug('mua-ha-nam-ay'))!
-  await getRepo().setFollowing('u-khac', src.id, true)
-  await mergeStory(src.id, dst.id, ADMIN)
-  expect(await getRepo().findStoryById(src.id)).toBeNull()
-  expect(await getRepo().isFollowing('u-khac', dst.id)).toBe(true)
-  expect((await listComments('mua-ha-nam-ay', { page: 1 }))!.total).toBeGreaterThan(0)
-})
-it('gộp truyện: bỏ theo dõi trùng, followers bằng số người theo dõi, cộng số bình luận đã chuyển', async () => {
-  const repo = getRepo()
-  const src = (await repo.findStoryBySlug('quan-tro-cuoi-duong'))!; const dst = (await repo.findStoryBySlug('mua-ha-nam-ay'))!
-  // u1 already follows the target; following the source too must not leave a duplicate.
-  await repo.setFollowing('u1', src.id, true)
-  await repo.setFollowing('u-khac', src.id, true)
-  const moved = (await repo.listCommentPage(src.id, { sort: 'new', viewerId: null, page: 1, pageSize: 50 })).total
-  await mergeStory(src.id, dst.id, ADMIN)
-  const after = (await repo.findStoryById(dst.id))!
-  expect(after.followers).toBe(2)
-  expect(after.commentCount).toBe(dst.commentCount + moved)
-  expect(await repo.listFollowing('u1')).toContain(dst.id)
-})
-it('gộp truyện: bình luận ở chương mà truyện đích không có thì thành bình luận cả truyện', async () => {
-  const repo = getRepo()
-  const src = (await repo.findStoryBySlug('kiem-tam-van-dao'))!; const dst = (await repo.findStoryBySlug('robot-va-meo'))!
-  await mergeStory(src.id, dst.id, ADMIN)
-  const page = await repo.listCommentPage(dst.id, { chapterN: 312, sort: 'new', viewerId: null, page: 1, pageSize: 50 })
-  expect(page.total).toBe(0)
-  const all = await repo.listCommentPage(dst.id, { sort: 'new', viewerId: null, page: 1, pageSize: 50 })
-  expect(all.roots.every((c) => c.chapterN === null || c.chapterN <= dst.chapterCount)).toBe(true)
-  expect(all.replies.length).toBeGreaterThan(0)
 })
 it('xóa truyện xóa chương, bình luận, theo dõi, tiến độ', async () => {
   const s = (await getRepo().findStoryBySlug('kiem-tam-van-dao'))!

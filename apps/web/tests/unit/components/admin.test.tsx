@@ -14,7 +14,7 @@ const apiFetch = vi.fn()
 vi.mock('@truyenoi/api/client', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 beforeEach(() => { refresh.mockClear(); apiFetch.mockReset(); apiFetch.mockResolvedValue(undefined) })
 
-const sum = (id: string, title: string) => ({ id, slug: id, title }) as unknown as StorySummary
+const sum = (id: string, title: string) => ({ id, slug: id, title, author: { id: `a-${id}`, name: `Người viết ${id}` } }) as unknown as StorySummary
 const dup: DuplicateCandidate = { story: sum('s2', 'Bản hai'), uploader: 'reup', duplicateOf: sum('s1', 'Bản một') }
 const usage = (blocked: Usage['blocked']): Usage => ({ r2: { imageBytes: 1, audioBytes: 1, backupBytes: 0, limitBytes: 10 }, db: { usedBytes: 1, limitBytes: 10 }, workerRequestsToday: { used: 1, limit: 10 }, blocked })
 
@@ -33,30 +33,13 @@ it('không có dòng chặn khi không chặn gì', () => {
   render(<StorageUsage usage={usage([])} />)
   expect(screen.queryByRole('status')).toBeNull()
 })
-it('gộp: gọi route merge với intoId rồi làm mới danh sách', async () => {
+it('truyện trùng tên: chỉ để xem, có tên tác giả hai bên, không có nút', () => {
   render(<DuplicatesTable items={[dup]} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Gộp' }))
-  fireEvent.click(within_dialog('Gộp'))
-  await waitFor(() => expect(refresh).toHaveBeenCalled())
-  const [path, , init] = apiFetch.mock.calls[0]
-  expect(path).toBe('/api/v1/admin/stories/s2/merge'); expect(init).toMatchObject({ method: 'POST', body: JSON.stringify({ intoId: 's1' }) })
+  const row = screen.getByTestId('admin-duplicate')
+  expect(within(row).getByRole('cell', { name: 'Người viết s2' })).toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Bản một · Người viết s1' })).toHaveAttribute('href', '/truyen/s1')
+  expect(within(row).queryAllByRole('button')).toHaveLength(0)
 })
-it('xóa: gọi DELETE rồi làm mới danh sách', async () => {
-  render(<DuplicatesTable items={[dup]} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Xóa' }))
-  fireEvent.click(within_dialog('Xóa'))
-  await waitFor(() => expect(refresh).toHaveBeenCalled())
-  expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/admin/stories/s2'); expect(apiFetch.mock.calls[0][2]).toMatchObject({ method: 'DELETE' })
-})
-it('lỗi thì hiện thông báo và không làm mới', async () => {
-  apiFetch.mockRejectedValue(new Error('Không tìm thấy truyện'))
-  render(<DuplicatesTable items={[dup]} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Xóa' })); fireEvent.click(within_dialog('Xóa'))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy truyện'); expect(refresh).not.toHaveBeenCalled()
-})
-
-// The confirm button shares its label with the row button; the dialog one is the last match.
-function within_dialog(name: string) { const all = screen.getAllByRole('button', { name }); return all[all.length - 1] }
 
 it('bảng người dùng không có nút đổi vai trò ở dòng của chính mình', () => {
   const u = (id: string, name: string): AdminUser => ({ id, name, email: `${id}@x`, role: 'author', imageQuotaBytes: null, audioQuotaBytes: null, mutedUntil: null, bannedAt: null })
