@@ -150,6 +150,57 @@ it('vào trang đăng nhập thì dừng và xoá phiên', () => {
   expect(pause).toHaveBeenCalled()
 })
 
+// Android Chrome keeps its media notification while the element holds a file.
+it('đóng trình phát thì nhả file sau khi lưu vị trí; mở lại đúng chương đó vẫn nạp, và vị trí không bị ghi về 0', () => {
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  audio().currentTime = 12
+  act(() => { audio().dispatchEvent(new Event('timeupdate')) })
+  act(() => s().close())
+  expect(audio().hasAttribute('src')).toBe(false)
+  expect(load).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(String(puts()[0][1]?.body))).toMatchObject({ n: 2, positionSec: 12 })
+  expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(load.mock.invocationCallOrder[1])
+  // Letting go of a file puts the position back to 0, and the browser may say so.
+  audio().currentTime = 0
+  act(() => { audio().dispatchEvent(new Event('timeupdate')) })
+  act(() => s().start(np('A', 2), { startSec: 12 }))
+  expect(audio().getAttribute('src')).toBe('/A2.mp3')
+  expect(load).toHaveBeenCalledTimes(3)
+  expect(s().failed).toBe(false)
+  act(() => { window.dispatchEvent(new Event('pagehide')) })
+  expect(puts()).toHaveLength(1)
+})
+// The listen screen stays open when the lock screen's stop button closes the session.
+it('dừng hẳn từ màn hình khóa khi màn nghe đang mở: nút Phát nạp lại và phát tiếp từ chỗ đó', () => {
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  audio().currentTime = 12
+  act(() => s().close())
+  audio().currentTime = 0
+  play.mockClear()
+  act(() => s().toggle())
+  expect(s().nowPlaying?.n).toBe(2)
+  expect(audio().getAttribute('src')).toBe('/A2.mp3')
+  expect(play).toHaveBeenCalledOnce()
+  act(() => { audio().dispatchEvent(new Event('loadedmetadata')) })
+  expect(audio().currentTime).toBe(12)
+})
+it('vào trang đăng nhập thì cũng lưu vị trí rồi nhả file', () => {
+  pathname = '/'
+  const { s, audio } = setup()
+  act(() => s().start(np('A', 2), { startSec: 0 }))
+  audio().currentTime = 12
+  act(() => { audio().dispatchEvent(new Event('play')); audio().dispatchEvent(new Event('timeupdate')) })
+  pathname = '/dang-nhap'
+  act(() => s().setRate(1.25))
+  expect(s().nowPlaying).toBeNull()
+  expect(s().playing).toBe(false)
+  expect(audio().hasAttribute('src')).toBe(false)
+  expect(JSON.parse(String(puts()[0][1]?.body))).toMatchObject({ n: 2, positionSec: 12 })
+  expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(load.mock.invocationCallOrder[1])
+})
+
 it('rời màn nghe sang trang khác vẫn phát (provider sống ở root)', () => {
   const { s, rerender } = setup()
   act(() => s().start(np('A', 2), { startSec: 0 }))

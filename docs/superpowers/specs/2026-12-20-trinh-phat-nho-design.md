@@ -102,7 +102,7 @@ Cách đặt (quyết định của người viết spec): **một** phần tử
 
 - Bìa, tên truyện, "Chương n: tên chương" (cắt bằng dấu …). Bấm vào phần chữ hoặc bìa: mở màn nghe `/truyen/[slug]/nghe/[n]` (tiếp tục, không nạp lại).
 - Nút: Lùi 15 giây, Phát/Tạm dừng, Đóng (✕). Mỗi nút ≥ 44px, có `aria-label`.
-- Đóng: tạm dừng, lưu vị trí, xoá `nowPlaying` (thanh biến mất). Vị trí đã lưu nên vào lại màn nghe vẫn tiếp tục.
+- Đóng: tạm dừng, lưu vị trí, nhả file audio (để Android gỡ thông báo phát nhạc), xoá `nowPlaying` (thanh biến mất). Vị trí đã lưu nên vào lại màn nghe vẫn tiếp tục.
 - Thanh tiến độ mỏng chỉ để nhìn, không kéo được (tua ở màn nghe).
 - Hiện "Đang tải…" khi buffering, dòng lỗi khi không phát được hoặc không tải được chương sau.
 - Vị trí:

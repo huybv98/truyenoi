@@ -49,6 +49,13 @@ export const useListenSession = (): Session => {
 // Drops a stale autoplay intent after this long, whether or not the audio ever started.
 const AUTOPLAY_GIVE_UP_MS = 15_000
 
+// Android Chrome keeps its media notification for as long as the element holds a file.
+function release(a: HTMLAudioElement | null) {
+  a?.pause()
+  a?.removeAttribute('src')
+  a?.load()
+}
+
 export function ListenSessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -131,16 +138,25 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
     a.currentTime = t; setTime(t); report(t)
   }, [report])
 
+  // What close() let go of. The lock screen can close the session under an open listen screen, whose play button then resumes it.
+  const closedRef = useRef<{ np: NowPlaying; startSec: number } | null>(null)
   const toggle = useCallback(() => {
     const a = audioRef.current
     if (!a) return
+    if (!npRef.current && closedRef.current) {
+      const { np, startSec } = closedRef.current
+      start(np, { startSec })
+      autoplayRef.current = np.n
+      return
+    }
     if (a.paused) a.play().catch(() => {}); else a.pause()
-  }, [])
+  }, [start])
 
   const close = useCallback(() => {
-    audioRef.current?.pause()
     save(true)
+    if (npRef.current) closedRef.current = { np: npRef.current, startSec: audioRef.current?.currentTime ?? 0 }
     npRef.current = null
+    release(audioRef.current)
     // Neither may outlive the session: they would start, or stop, whatever is played next.
     autoplayRef.current = null
     setTimer('off')
@@ -148,10 +164,10 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
   }, [save])
 
   // Signing out reloads the page; this also covers the mock sign-out and any other way onto a sign-in page.
-  // The session is dropped during render (React's "adjust state on a prop change"); the effect only stops the sound.
+  // The session is dropped during render (React's "adjust state on a prop change"); the effect only lets go of the audio.
   const onAuth = isAuthPath(pathname)
-  if (onAuth && nowPlaying) { setNowPlaying(null); setNextError(false); setFailedUrl(null) }
-  useEffect(() => { if (onAuth) audioRef.current?.pause() }, [onAuth])
+  if (onAuth && nowPlaying) { setNowPlaying(null); setPlaying(false); setNextError(false); setFailedUrl(null) }
+  useEffect(() => { if (onAuth) release(audioRef.current) }, [onAuth])
 
   const goChapter = useCallback((to: number | null, auto = false) => {
     const np = npRef.current
@@ -180,7 +196,8 @@ export function ListenSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const a = audioRef.current
     if (!a) return
-    const tu = () => { setTime(a.currentTime); report(a.currentTime) }
+    // Letting go of a file also moves the position to 0; that is not a place to save.
+    const tu = () => { if (!npRef.current) return; setTime(a.currentTime); report(a.currentTime) }
     const pl = () => setPlaying(true)
     const wait = () => setBuffering(true)
     const ready = () => setBuffering(false)
