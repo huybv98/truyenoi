@@ -85,6 +85,16 @@ it('truyện liên quan, gợi ý tác giả, truyện trùng giống nhau', asy
   const pairs = async (r: typeof pgRepo) => (await r.duplicatePairs()).map((p) => [p.story.slug, p.original.slug])
   expect(await pairs(pgRepo)).toEqual(await pairs(mockRepo))
 })
+it('đổi tên tác giả: lọc, tìm và gợi ý theo tên mới giống nhau', async () => {
+  const run = async (r: typeof pgRepo) => {
+    await r.updateStory('kiem-tam-id', { author: { id: 'a-nhom-thu-ten', name: 'Nhóm Thử Tên' } })
+    const list = async (f: { q?: string; author?: string }) => (await r.queryStories(f, 'updated', { page: 1, pageSize: 20 })).rows.map((s) => [s.slug, s.author])
+    return [await list({ author: 'Nhóm Thử Tên' }), await list({ q: 'thu ten' }), await list({ author: 'a-nhom-thu-ten' }), await r.searchAuthors('nhom thu', 10)]
+  }
+  const pg = await run(pgRepo)
+  expect(pg).toEqual(await run(mockRepo))
+  expect(pg[3]).toEqual([{ id: 'a-nhom-thu-ten', name: 'Nhóm Thử Tên' }])
+})
 it('chương: danh sách tác giả, mới nhất, kề, audio', async () => {
   const pick = (c: { n: number; title: string; status: string; audio: { durationSec: number; sizeBytes: number; narrator: string } | null }) =>
     [c.n, c.title, c.status, c.audio && [c.audio.durationSec, c.audio.sizeBytes, c.audio.narrator]]

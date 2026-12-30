@@ -18,5 +18,6 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-// Author ids derive from the pen name; seed data and new stories share this rule.
-export const authorRefOf = (name: string): AuthorRef => ({ id: 'a-' + slugify(name), name })
+// Author ids derive from the pen name; seed data and new stories share this rule. A name with no Latin letter has no slug, so it
+// stands for itself: two such authors must not share one id.
+export const authorRefOf = (name: string): AuthorRef => ({ id: 'a-' + (slugify(name) || norm(name)), name })

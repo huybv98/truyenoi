@@ -15,6 +15,8 @@ export const profileMethods: Pick<Repo, 'updateProfile'> = {
     const u = st().users.find((x) => x.id === userId)
     if (!u) return
     if (p.name !== undefined) u.name = p.name
+    if (p.authorName === null) st().authorNames.delete(userId)
+    else if (p.authorName !== undefined) st().authorNames.set(userId, p.authorName)
     if (p.avatarKey === null) st().avatars.delete(userId)
     else if (p.avatarKey !== undefined) st().avatars.set(userId, resolveUploadKey('avatar', p.avatarKey))
   },

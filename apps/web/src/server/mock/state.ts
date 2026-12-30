@@ -26,6 +26,7 @@ export interface State {
   mutes: Map<string, string> // userId -> muted until (ISO)
   bans: Map<string, string> // userId -> banned since (ISO)
   avatars: Map<string, string> // userId -> picture URL set through updateProfile
+  authorNames: Map<string, string> // userId -> default author name
   showAdult: Set<string> // userIds that turned on "Hiện truyện 18+"
   readerSettings: Map<string, ReaderSettings>
   notify: Map<string, { mutedKinds: Notification['kind'][]; digestAt: string | null }>
@@ -72,6 +73,7 @@ function initState(): State {
     mutes: new Map(),
     bans: new Map(),
     avatars: new Map(),
+    authorNames: new Map(),
     showAdult: new Set(),
     readerSettings: new Map(),
     notify: new Map(),

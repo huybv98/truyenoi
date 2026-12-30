@@ -150,10 +150,10 @@ export const storyMethods: StoryMethods = {
     }).catch(conflictOn('stories_slug_unique', 'Tên truyện vừa trùng với một truyện khác, vui lòng thử lại')).catch(genreGone)
     return id
   },
-  async updateStory(id, { genres: slugs, title, ...patch }) {
+  async updateStory(id, { genres: slugs, title, author, ...patch }) {
     await db().transaction(async (tx) => {
       const [old] = patch.coverKey === undefined && patch.bannerKey === undefined ? [] : await tx.select({ coverKey: stories.coverKey, bannerKey: stories.bannerKey }).from(stories).where(eq(stories.id, id))
-      const set = { ...patch, ...(title !== undefined && { title, titleNorm: norm(title) }) }
+      const set = { ...patch, ...(title !== undefined && { title, titleNorm: norm(title) }), ...(author && { authorId: author.id, authorName: author.name, authorNorm: norm(author.name) }) }
       // Undefined fields are skipped by drizzle; an all-undefined patch must not issue an empty UPDATE.
       if (Object.values(set).some((v) => v !== undefined)) await tx.update(stories).set(set).where(eq(stories.id, id))
       if (slugs) await setGenres(tx, id, slugs)

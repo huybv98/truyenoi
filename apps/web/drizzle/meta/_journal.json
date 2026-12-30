@@ -183,6 +183,13 @@
       "when": 1798527441314,
       "tag": "0025_living_lightspeed",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798608944829,
+      "tag": "0026_adorable_spot",
+      "breakpoints": true
     }
   ]
 }

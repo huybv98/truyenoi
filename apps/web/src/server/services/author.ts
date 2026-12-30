@@ -1,10 +1,12 @@
 import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@truyenoi/api/types'
 import { scheduleError } from '@/lib/schedule'
 import { normalizeTags } from '@truyenoi/api/tags'
+import { authorLabel, authorNameError, parseAuthorLabel } from '@truyenoi/api/author-name'
 import { authorRefOf, slugify } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
 import { deliverSoon } from './push'
+import { getSavedAuthor } from './profile'
 import { forbidden, invalid, notFound, nowIso, pageArgs, requireSession, requireStoryAccess, requireUser, toDetail, toPaginated, toSummary } from './shared'
 import { isTakenDown } from './claims'
 import { payerFor, verifyNewKeys } from './uploads'
@@ -48,6 +50,8 @@ function validateStory(input: Partial<StoryInput>, genreSlugs: string[], full: b
   const f: Record<string, string> = {}
   const tags = input.tags && normalizeTags(input.tags)
   if (tags && !tags.ok) f.tags = tags.message
+  const authorErr = input.author && authorNameError(input.author)
+  if (authorErr) f.author = authorErr
   if ((full || input.title !== undefined) && !input.title?.trim()) f.title = 'Nhập tên truyện'
   if ((full || input.genres !== undefined) && (!input.genres || input.genres.length < 1 || input.genres.length > 4 || input.genres.some((g) => !genreSlugs.includes(g)))) f.genres = 'Chọn 1–4 thể loại'
   if (Object.keys(f).length) throw invalid(f)
@@ -67,10 +71,11 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   validateStory(input, genres.map((g) => g.slug), true)
   // The new story belongs to its creator, so the creator pays for its cover.
   if (input.coverKey) await verifyNewKeys('cover', [input.coverKey], user.id, 'coverKey')
+  const author = input.author ?? (await getSavedAuthor(viewer)) ?? { kind: 'person', name: user.name }
   const id = await repo.insertStory({
     slug: await uniqueSlug(input.title), title: input.title.trim(), type: input.type, status: input.status, translated: input.translated,
     description: input.description, summary: input.description, genres: input.genres, coverKey: input.coverKey,
-    ownerId: user.id, author: authorRefOf(user.name), now: nowIso(), adult: input.adult ?? false,
+    ownerId: user.id, author: authorRefOf(authorLabel(author)), now: nowIso(), adult: input.adult ?? false,
     // Admins publish directly; anyone else's new story waits for an admin (spec 2026-12-13-dang-ky-tac-gia-duyet-truyen).
     moderation: requireSession(viewer).role === 'admin' ? 'approved' : 'pending',
   })
@@ -88,7 +93,7 @@ export async function getStoryQuotas(storyId: string, viewer: Me | null): Promis
 export async function getAuthorStory(storyId: string, viewer: Me | null): Promise<StoryInput> {
   const s = await requireStoryAccess(storyId, viewer)
   const tags = (await getRepo().storyTags(s.id)).map((t) => t.name)
-  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult, tags }
+  return { title: s.title, type: s.type, translated: s.translated, genres: s.genres.map((g) => g.slug), status: s.status, description: s.description, coverKey: s.coverKey, adult: s.adult, tags, author: parseAuthorLabel(s.author.name) }
 }
 
 // Only called after validateStory accepted the list.
@@ -109,6 +114,7 @@ export async function updateStory(storyId: string, viewer: Me | null, patch: Par
   await repo.updateStory(s.id, {
     title: patch.title?.trim(), type: patch.type, status: patch.status, translated: patch.translated,
     description: patch.description, summary: patch.description, genres: patch.genres, adult: patch.adult,
+    author: patch.author && authorRefOf(authorLabel(patch.author)),
     // A null cover from the form means "unchanged", not "remove".
     coverKey: patch.coverKey ?? undefined,
     // The owner fixing a rejected story sends it back to the queue; an admin's own edit does not.

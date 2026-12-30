@@ -33,7 +33,7 @@ export type StoryFilter = Omit<StoryQuery, 'sort' | 'period' | 'page' | 'pageSiz
 export interface PageArgs { page: number; pageSize: number } // already clamped by the service
 export interface Rows<T> { rows: T[]; total: number }
 export interface NewStory { slug: string; title: string; type: StoryType; status: StoryStatus; translated: boolean; description: string; summary: string; genres: string[]; coverKey: string | null; ownerId: string; author: AuthorRef; now: string; moderation: Moderation; adult?: boolean } // adult defaults to false
-export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult' | 'editorPick'>> & { genres?: string[]; bannerKey?: string | null } // bannerKey null removes the banner
+export type StoryPatch = Partial<Pick<StoryRow, 'title' | 'type' | 'status' | 'translated' | 'description' | 'summary' | 'coverKey' | 'moderation' | 'moderationNote' | 'adult' | 'editorPick' | 'author'>> & { genres?: string[]; bannerKey?: string | null } // bannerKey null removes the banner
 export interface NewChapter { storyId: string; n: number; title: string; paragraphs?: string[]; pages?: PageRef[]; now: string }
 export type ChapterPatch = Partial<Pick<ChapterRow, 'n' | 'title' | 'paragraphs' | 'pages'>> & { now: string }
 export interface AudioInput { key: string; durationSec: number; sizeBytes: number; narrator: string }
@@ -48,8 +48,8 @@ export interface ClaimRow {
 }
 // A system notification written in the same transaction as the decision it reports.
 export interface NewNotice { userId: string; text: string; href: string; now: string }
-// avatarUrl: the uploaded picture (avatarKey) if any, else the Google picture, else null.
-export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null; avatarKey: string | null; avatarUrl: string | null }
+// avatarUrl: the uploaded picture (avatarKey) if any, else the Google picture, else null. authorName: the default author of new stories, null when not set.
+export type UserRow = AdminUser & { showAdult: boolean; readerSettings: ReaderSettings | null; avatarKey: string | null; avatarUrl: string | null; authorName: string | null }
 export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audioQuotaBytes?: number | null; mutedUntil?: null; bannedAt?: null } // mutedUntil: null lifts a mute, bannedAt: null a ban
 // ownerId is who the file is billed to (the story owner, else the uploader).
 // One Vietnam calendar day of activity (stats page). users: accounts created; chapters: chapters first published that day.
@@ -244,7 +244,7 @@ export interface Repo {
   // of the open reports about them. false when there is no such user. An admin is refused with a 409, by the role stored then.
   banUser(id: string, at: string): Promise<boolean>
   // One transaction: a new avatar key is attached and the old one released; avatarKey null removes the picture.
-  updateProfile(userId: string, p: { name?: string; avatarKey?: string | null }): Promise<void>
+  updateProfile(userId: string, p: { name?: string; avatarKey?: string | null; authorName?: string | null }): Promise<void>
   // One transaction: the user and everything of theirs, their stories as deleteStory does, and the replies under their comments.
   // Counters of other people's stories and comments are recounted from the rows left; copyright claims they sent stay with
   // userId null; their files are released. false when there is no such user (any more).

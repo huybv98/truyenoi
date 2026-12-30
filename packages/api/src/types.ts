@@ -11,6 +11,8 @@ export interface Paginated<T> { items: T[]; page: number; pageSize: number; tota
 export interface Genre { slug: string; name: string }
 export interface Tag { slug: string; name: string } // tag tự do của tác giả: name chữ thường, slug không dấu (thêm 2026-12-19)
 export interface AuthorRef { id: string; name: string }
+// Tên tác giả như người đăng nhập (thêm 2026-12-30): nhóm thì name không có chữ "Nhóm", người đọc thấy "Nhóm " + name; name 2–50 ký tự
+export interface StoryAuthor { kind: 'person' | 'group'; name: string }
 
 export interface StorySummary {
   id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
@@ -95,7 +97,8 @@ export interface Me { id: string; name: string; email: string; avatarUrl: string
 // GET /auth-providers (thêm 2026-12-29), không cần đăng nhập: máy chủ nhận đăng nhập bằng idToken của bên nào
 export interface AuthProviders { google: boolean; apple: boolean }
 // PATCH /me (thêm 2026-12-19): name 2–50 ký tự; avatarKey từ presign kind avatar, null gỡ ảnh (tài khoản Google quay về ảnh Google). Trường không gửi giữ nguyên.
-export interface ProfileInput { name?: string; avatarKey?: string | null }
+// author (thêm 2026-12-30): tên tác giả mặc định cho truyện tạo sau này, null gỡ; không có trong Me trả về.
+export interface ProfileInput { name?: string; avatarKey?: string | null; author?: StoryAuthor | null }
 export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
@@ -110,7 +113,8 @@ export interface AuthorDashboard { storyCount: number; publishedChapters: number
 // scheduled and scheduledAt added 2026-12-13: scheduledAt is set only while status is scheduled.
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null }
 // genres 1–4; adult không gửi = giữ nguyên khi sửa, false khi tạo; tags (thêm 2026-12-19): tối đa 10 tên tag 1–30 ký tự, không gửi = giữ nguyên khi sửa, rỗng khi tạo
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[] }
+// author (thêm 2026-12-30): không gửi = giữ nguyên khi sửa; khi tạo thì dùng tên mặc định của tài khoản, chưa đặt thì tên hiển thị
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[]; author?: StoryAuthor }
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự
 
 // banner: ảnh băng chuyền trang chủ 3:1; avatar: ảnh đại diện 256×256, không tính hạn mức tác giả (cả hai thêm 2026-12-19)

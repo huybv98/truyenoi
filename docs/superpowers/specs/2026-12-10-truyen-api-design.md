@@ -47,6 +47,7 @@ export interface Paginated<T> { items: T[]; page: number; pageSize: number; tota
 export interface Genre { slug: string; name: string }
 export interface Tag { slug: string; name: string } // tag tự do của tác giả: name chữ thường, slug không dấu (thêm 2026-12-19)
 export interface AuthorRef { id: string; name: string }
+export interface StoryAuthor { kind: 'person' | 'group'; name: string } // thêm 2026-12-30: tên như người đăng nhập, 2–50 ký tự; group thì AuthorRef.name là "Nhóm " + name
 
 export interface StorySummary {
   id: string; slug: string; title: string; type: StoryType; status: StoryStatus;
@@ -119,8 +120,8 @@ export interface TextSettings { fontSize: number; font: 'serif' | 'sans'; lineHe
 export interface ComicSettings { gap: boolean; quality: 'auto' | 'save'; bg: 'black' | 'gray' | 'white'; width: 'sm' | 'md' | 'lg'; mode: 'scroll' | 'page'; direction: 'ltr' | 'rtl' }
 export interface ReaderSettings { text?: TextSettings; comic?: ComicSettings; updatedAt: string; textUpdatedAt?: string; comicUpdatedAt?: string } // updatedAt: ISO 8601, thời điểm sửa trên máy; textUpdatedAt/comicUpdatedAt (thêm 2026-12-19): giờ sửa của từng phần, khi gửi thiếu thì lấy updatedAt, khi trả updatedAt là giờ mới nhất của các phần
 export interface Me { id: string; name: string; email: string; avatarUrl: string | null; role: Role; showAdult: boolean; readerSettings: ReaderSettings | null } // showAdult: "Hiện truyện 18+", mặc định false (thêm 2026-12-13); readerSettings: null khi chưa lưu lần nào (thêm 2026-12-13); avatarUrl (từ 2026-12-19): ảnh đại diện tự tải lên, không có thì ảnh Google, không có nữa thì null
-// PATCH /me (thêm 2026-12-19): name 2–50 ký tự sau trim; avatarKey là khóa presign kind avatar, null gỡ ảnh. Trường không gửi giữ nguyên.
-export interface ProfileInput { name?: string; avatarKey?: string | null }
+// PATCH /me (thêm 2026-12-19): name 2–50 ký tự sau trim; avatarKey là khóa presign kind avatar, null gỡ ảnh. Trường không gửi giữ nguyên. author (thêm 2026-12-30): tên tác giả mặc định cho truyện tạo sau này, null gỡ; `Me` trả về không có trường này.
+export interface ProfileInput { name?: string; avatarKey?: string | null; author?: StoryAuthor | null }
 export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
 export interface Notification { id: string; kind: 'new_chapter' | 'reply' | 'system'; text: string; href: string; read: boolean; createdAt: string }
@@ -133,7 +134,7 @@ export interface Quota { usedBytes: number; limitBytes: number }
 export interface AuthorStory extends StorySummary { draftCount: number; moderation: Moderation; moderationNote: string | null } // moderation, moderationNote (lý do từ chối) thêm 2026-12-13
 export interface AuthorDashboard { storyCount: number; publishedChapters: number; totalViews: number; image: Quota; audio: Quota; stories: AuthorStory[] }
 export interface AuthorChapter { id: string; n: number; title: string; status: 'draft' | 'published' | 'scheduled'; updatedAt: string; publishedAt: string | null; scheduledAt: string | null; audio: ChapterAudio | null } // scheduled, scheduledAt (chỉ có khi đang hẹn) thêm 2026-12-13
-export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[] } // genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo; tags (thêm 2026-12-19) tối đa 10, mỗi tag 1–30 ký tự có chữ hoặc số, chuẩn hóa chữ thường, trùng slug gộp một; không gửi = giữ nguyên, [] = xóa hết
+export interface StoryInput { title: string; type: StoryType; translated: boolean; genres: string[]; status: StoryStatus; description: string; coverKey: string | null; adult?: boolean; tags?: string[]; author?: StoryAuthor } // author (thêm 2026-12-30) không gửi = giữ nguyên khi PATCH, tên mặc định của tài khoản khi tạo (chưa đặt thì tên hiển thị), lỗi độ dài ở trường `author`; genres 1–4; adult (thêm 2026-12-13) không gửi = giữ nguyên khi PATCH, false khi tạo; tags (thêm 2026-12-19) tối đa 10, mỗi tag 1–30 ký tự có chữ hoặc số, chuẩn hóa chữ thường, trùng slug gộp một; không gửi = giữ nguyên, [] = xóa hết
 export interface ChapterInput { n: number; title: string; paragraphs?: string[]; pageKeys?: string[] } // text: paragraphs; comic: pageKeys theo thứ tự, tối đa 300 trang; gửi thân của loại kia → 400
 
 export type UploadKind = 'cover' | 'page' | 'audio' | 'banner' | 'avatar'; // banner: thêm 2026-12-19, chỉ admin; avatar: thêm 2026-12-19, mọi người đã đăng nhập

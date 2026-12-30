@@ -28,6 +28,8 @@ export const user = pgTable('user', {
   readerSettings: jsonb().$type<ReaderSettings>(),
   // A picture the user uploaded (upload kind avatar). Better Auth's image keeps the Google picture, shown when this is null.
   avatarKey: text(),
+  // The name new stories are credited to, as readers see it ("Nhóm ..." for a group); null uses the display name.
+  authorName: text(),
   // Notification kinds the user turned off for push and email; storing the off ones means a kind added later starts on.
   mutedKinds: text({ enum: ['new_chapter', 'reply', 'system'] }).array().notNull().default([]),
   // Daily email digest: null is off, otherwise every notification up to this time has been covered.

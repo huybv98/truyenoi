@@ -26,7 +26,7 @@ export const avatarOf = (avatarKey: string | null, image: string | null): string
 
 export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUsers' | 'updateUser' | 'banUser' | 'updateProfile' | 'setShowAdult' | 'saveReaderSettings'> = {
   async findUser(id) {
-    const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings, avatarKey: user.avatarKey, image: user.image }).from(user).where(eq(user.id, id))
+    const [r] = await db().select({ ...userCols, showAdult: user.showAdult, readerSettings: user.readerSettings, avatarKey: user.avatarKey, authorName: user.authorName, image: user.image }).from(user).where(eq(user.id, id))
     if (!r) return null
     const { image, ...rest } = toAdminUser(r)
     return { ...rest, avatarUrl: avatarOf(r.avatarKey, image) }
@@ -66,7 +66,7 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
     await db().transaction(async (tx) => {
       const [old] = await tx.select({ avatarKey: user.avatarKey }).from(user).where(eq(user.id, id)).for('update')
       if (!old) return
-      await tx.update(user).set({ name: p.name, avatarKey: p.avatarKey, updatedAt: new Date() }).where(eq(user.id, id))
+      await tx.update(user).set({ name: p.name, avatarKey: p.avatarKey, authorName: p.authorName, updatedAt: new Date() }).where(eq(user.id, id))
       if (p.avatarKey !== undefined && p.avatarKey !== old.avatarKey) {
         await attachKeys(tx, [p.avatarKey])
         await releaseKeys(tx, [old.avatarKey])

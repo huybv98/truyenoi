@@ -5,6 +5,7 @@ import { resetMockState } from '@/server/mock/repo'
 import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
+import { updateProfile } from '@/server/services/profile'
 import { TAKEDOWN_NOTE } from '@/server/services/claims'
 import { getHomeFeed } from '@/server/services/home'
 import { getRelated, getStory, queryStories, searchAuthors } from '@/server/services/stories'
@@ -290,4 +291,41 @@ it('hạn mức trên form của một truyện là của chủ truyện, kể c
   expect([q.image.limitBytes, q.audio.limitBytes]).toEqual([123_456_789, 98_765_432])
   expect(q).toEqual(await getStoryQuotas('kiem-tam-id', U1))
   await expect(getStoryQuotas('kiem-tam-id', KHAC)).rejects.toMatchObject({ status: 403 })
+})
+
+describe('tên tác giả', () => {
+  const group = (name: string) => ({ kind: 'group' as const, name })
+  it('tạo truyện: ghi tên nhóm; không gửi thì dùng tên mặc định, rồi tới tên hiển thị', async () => {
+    expect((await createStory(U1, { ...storyInput, author: group('Mây Trắng') })).author).toEqual({ id: 'a-nhom-may-trang', name: 'Nhóm Mây Trắng' })
+    expect((await createStory(U1, storyInput)).author.name).toBe('Minh An')
+    await updateProfile(U1, { author: group('Gió Bắc') })
+    expect((await createStory(U1, storyInput)).author.name).toBe('Nhóm Gió Bắc')
+  })
+  it('sửa truyện: không gửi thì giữ nguyên, gửi thì đổi cả mã', async () => {
+    const s = await createStory(U1, { ...storyInput, author: group('Mây Trắng') })
+    expect((await updateStory(s.id, U1, { description: 'mới' })).author.name).toBe('Nhóm Mây Trắng')
+    expect((await getAuthorStory(s.id, U1)).author).toEqual(group('Mây Trắng'))
+    expect((await updateStory(s.id, U1, { author: { kind: 'person', name: 'Hạ Vy' } })).author).toEqual({ id: 'a-ha-vy', name: 'Hạ Vy' })
+  })
+  it('đổi tên thì tìm và lọc được theo tên mới', async () => {
+    await updateStory('kiem-tam-id', U1, { author: group('Thử Tên') })
+    expect((await queryStories({ q: 'nhom thu ten' })).items.map((s) => s.id)).toEqual(['kiem-tam-id'])
+    expect((await queryStories({ author: 'Nhóm Thử Tên' })).items.map((s) => s.id)).toEqual(['kiem-tam-id'])
+    expect((await searchAuthors('thử tên')).map((a) => a.name)).toEqual(['Nhóm Thử Tên'])
+  })
+  it('admin mở form rồi lưu lại truyện của người khác: tên không đổi', async () => {
+    const before = (await getRepo().findStoryById('hai-tac-id'))!.author
+    expect((await updateStory('hai-tac-id', ADMIN, await getAuthorStory('hai-tac-id', ADMIN))).author).toEqual(before)
+  })
+  it('tên sai độ dài: lỗi ở trường author, truyện không đổi', async () => {
+    const bad = { author: group('a') }, err = { status: 400, fields: { author: 'Tên tác giả dài 2–50 ký tự' } }
+    await expect(createStory(U1, { ...storyInput, ...bad })).rejects.toMatchObject(err)
+    await expect(updateStory('kiem-tam-id', U1, { title: 'Khác', ...bad })).rejects.toMatchObject(err)
+    expect((await getRepo().findStoryById('kiem-tam-id'))!.title).not.toBe('Khác')
+  })
+  it('đổi tên mặc định không đổi truyện đã tạo', async () => {
+    const s = await createStory(U1, storyInput)
+    await updateProfile(U1, { author: group('Gió Bắc') })
+    expect((await getRepo().findStoryById(s.id))!.author.name).toBe('Minh An')
+  })
 })

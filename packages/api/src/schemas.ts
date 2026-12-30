@@ -199,11 +199,14 @@ export const presignResponseSchema: z.ZodType<PresignResponse> = z.object({ uplo
 export const UPLOAD_KEY = { cover: /^cover\/[\w-]+\.webp$/, page: /^page\/[\w-]+\.webp$/, audio: /^audio\/[\w-]+\.mp3$/, banner: /^banner\/[\w-]+\.webp$/, avatar: /^avatar\/[\w-]+\.webp$/ }
 export const MOCK_ASSET = /^\/mock\/(img|audio)\/[\w.-]+$/
 export const uploadKeySchema = (kind: keyof typeof UPLOAD_KEY) => z.string().refine((k) => UPLOAD_KEY[kind].test(k) || MOCK_ASSET.test(k), 'Khóa tệp không hợp lệ')
+// The length limit people see is the service's; this one only bounds the request.
+const storyAuthorSchema = z.object({ kind: z.enum(['person', 'group']), name: z.string().max(200) })
 export const storyInputSchema = z.object({
   title: z.string(), type: storyType, translated: z.boolean(), genres: z.array(z.string()).min(1).max(4), status: storyStatus,
   description: z.string(), coverKey: uploadKeySchema('cover').nullable(), adult: z.boolean().optional(),
   // The service checks count and length, with the form's messages.
   tags: z.array(z.string()).max(100).optional(),
+  author: storyAuthorSchema.optional(),
 }) satisfies z.ZodType<StoryInput>
 // Each new page costs two storage calls at save time, so one chapter's page list is bounded.
 export const MAX_CHAPTER_PAGES = 300
@@ -213,7 +216,9 @@ export const chapterInputSchema = z.object({
   n: z.number().int().min(1).max(MAX_CHAPTER_N, `Số chương tối đa ${MAX_CHAPTER_N}`), title: z.string(), paragraphs: z.array(z.string()).optional(),
   pageKeys: z.array(uploadKeySchema('page')).max(MAX_CHAPTER_PAGES, `Tối đa ${MAX_CHAPTER_PAGES} trang mỗi chương`).optional(),
 }) satisfies z.ZodType<ChapterInput>
-export const profileInputSchema = z.object({ name: z.string().optional(), avatarKey: uploadKeySchema('avatar').nullable().optional() }) satisfies z.ZodType<ProfileInput>
+export const profileInputSchema = z.object({
+  name: z.string().optional(), avatarKey: uploadKeySchema('avatar').nullable().optional(), author: storyAuthorSchema.nullable().optional(),
+}) satisfies z.ZodType<ProfileInput>
 
 // Added 2026-12-23 (account deletion). stories: how many of the user's own stories go with the account.
 export const deletePreviewSchema = z.object({ stories: z.number() })

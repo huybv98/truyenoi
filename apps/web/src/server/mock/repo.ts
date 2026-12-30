@@ -154,7 +154,7 @@ export const mockRepo: Repo = {
     const s = must(storyRow(id), `story ${id}`)
     const p = cp(patch)
     replaceById(st().stories, {
-      ...s, title: p.title ?? s.title, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
+      ...s, title: p.title ?? s.title, author: p.author ?? s.author, type: p.type ?? s.type, status: p.status ?? s.status, translated: p.translated ?? s.translated,
       description: p.description ?? s.description, summary: p.summary ?? s.summary,
       moderation: p.moderation ?? s.moderation, adult: p.adult ?? s.adult, editorPick: p.editorPick ?? s.editorPick, moderationNote: p.moderationNote === undefined ? s.moderationNote : p.moderationNote,
       ...(p.genres && { genres: genresOf(p.genres) }), ...(p.coverKey !== undefined && coverOf(p.coverKey)),

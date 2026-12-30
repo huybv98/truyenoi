@@ -2,7 +2,7 @@ import type { Me, Role } from '@truyenoi/api/types'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo, isMockMode } from '@/server/repo'
 import { addComment, listComments } from '@/server/services/comments'
-import { updateProfile } from '@/server/services/profile'
+import { getSavedAuthor, updateProfile } from '@/server/services/profile'
 import { listReviews } from '@/server/services/reviews'
 
 beforeEach(resetMockState)
@@ -43,4 +43,18 @@ it.runIf(isMockMode())('mock: đặt ảnh đại diện hiện ở hồ sơ, b�
   expect((await listComments(KIEM_TAM))!.items.find((x) => x.id === c.id)?.user.avatarUrl).toBe(me.avatarUrl)
   expect((await updateProfile(READER, { avatarKey: null })).avatarUrl).toBeNull()
   expect((await listComments(KIEM_TAM))!.items.find((x) => x.id === c.id)?.user.avatarUrl).toBeNull()
+})
+
+it('tên tác giả mặc định: đặt, giữ khi chỉ đổi tên hiển thị, gỡ bằng null, sai độ dài thì không lưu gì', async () => {
+  const GROUP = { kind: 'group' as const, name: 'Gió Bắc' }
+  expect(await getSavedAuthor(READER)).toBeNull()
+  const me = await updateProfile(READER, { author: GROUP })
+  expect(me).not.toHaveProperty('author')
+  expect(await getSavedAuthor(READER)).toEqual(GROUP)
+  await updateProfile(READER, { name: 'Tên Mới' })
+  expect(await getSavedAuthor(READER)).toEqual(GROUP)
+  await expect(updateProfile(READER, { name: 'Tên Khác', author: { kind: 'person', name: 'a' } })).rejects.toMatchObject({ status: 400, fields: { author: 'Tên tác giả dài 2–50 ký tự' } })
+  expect((await getRepo().findUser(READER.id))!.name).toBe('Tên Mới')
+  await updateProfile(READER, { author: null })
+  expect(await getSavedAuthor(READER)).toBeNull()
 })

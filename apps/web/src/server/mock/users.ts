@@ -15,7 +15,7 @@ export const userMethods: Pick<Repo, 'findUser' | 'findUserByEmail' | 'queryUser
     const u = st().users.find((x) => x.id === id)
     if (!u) return null
     const avatarUrl = st().avatars.get(id) ?? null
-    return { ...out(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null), avatarKey: avatarUrl, avatarUrl }
+    return { ...out(u), showAdult: st().showAdult.has(id), readerSettings: cp(st().readerSettings.get(id) ?? null), avatarKey: avatarUrl, avatarUrl, authorName: st().authorNames.get(id) ?? null }
   },
   async findUserByEmail(email) { const u = st().users.find((x) => x.email === email); return u ? out(u) : null },
   async queryUsers(o) {

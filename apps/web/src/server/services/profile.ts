@@ -1,5 +1,6 @@
 import { nameError } from '@truyenoi/api/account'
-import type { Me, ProfileInput } from '@truyenoi/api/types'
+import { authorLabel, authorNameError, parseAuthorLabel } from '@truyenoi/api/author-name'
+import type { Me, ProfileInput, StoryAuthor } from '@truyenoi/api/types'
 import { AVATAR_SIZE } from '@truyenoi/api/upload'
 import { getRepo } from '@/server/repo'
 import { invalid, requireSession, requireUser } from './shared'
@@ -12,7 +13,8 @@ export async function updateProfile(viewer: Me | null, input: ProfileInput): Pro
   const user = await requireUser(me.id)
   const name = input.name?.trim()
   const nameErr = name !== undefined && nameError(name)
-  if (nameErr) throw invalid({ name: nameErr })
+  const authorErr = input.author && authorNameError(input.author)
+  if (nameErr || authorErr) throw invalid({ ...(nameErr && { name: nameErr }), ...(authorErr && { author: authorErr }) })
   const key = input.avatarKey
   const stored = await getRepo().findUser(user.id)
   if (key && key !== stored?.avatarKey) {
@@ -23,8 +25,14 @@ export async function updateProfile(viewer: Me | null, input: ProfileInput): Pro
       throw invalid({ avatarKey: `Ảnh đại diện phải là ảnh vuông ${AVATAR_SIZE}×${AVATAR_SIZE}` })
     }
   }
-  await getRepo().updateProfile(user.id, { name, avatarKey: key === stored?.avatarKey ? undefined : key })
+  await getRepo().updateProfile(user.id, { name, avatarKey: key === stored?.avatarKey ? undefined : key, authorName: input.author && authorLabel(input.author) })
   const after = (await getRepo().findUser(user.id))!
   // The role stays the session's, as everywhere else (getViewer).
   return { ...me, name: after.name, avatarUrl: after.avatarUrl, showAdult: after.showAdult, readerSettings: after.readerSettings }
+}
+
+// The author new stories start from; null until the account sets one.
+export async function getSavedAuthor(viewer: Me | null): Promise<StoryAuthor | null> {
+  const name = (await getRepo().findUser(requireSession(viewer).id))?.authorName
+  return name ? parseAuthorLabel(name) : null
 }
