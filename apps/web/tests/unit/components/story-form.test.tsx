@@ -43,6 +43,19 @@ describe('StoryForm tên tác giả', () => {
     expect(screen.getByRole('button', { name: 'Nhóm' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText('Tên tác giả')).toHaveValue('Mây Trắng')
   })
+  // Names copied from accounts before the length rule can break it; fixing the description must not force a rename.
+  it('sửa truyện không đụng ô tác giả: không kiểm, không gửi tên; đổi thì kiểm', async () => {
+    h.apiFetch.mockResolvedValue({ id: 's' })
+    render(<StoryForm genres={genres} imageRemaining={1e9} storyId="s" initial={{ title: 'T', type: 'text', translated: false, genres: ['ngon-tinh'], status: 'ongoing', description: '', coverKey: null, author: { kind: 'person', name: 'A' } }} />)
+    fireEvent.change(screen.getByLabelText('Tên tác giả'), { target: { value: 'B' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    expect(screen.getByLabelText('Tên tác giả')).toHaveAccessibleDescription(/Tên tác giả dài 2–50 ký tự/)
+    expect(h.apiFetch).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Tên tác giả'), { target: { value: 'A' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/tac-gia/truyen/s'))
+    expect(JSON.parse(h.apiFetch.mock.calls[0][2].body)).not.toHaveProperty('author')
+  })
 })
 
 describe('StoryForm trùng tên', () => {

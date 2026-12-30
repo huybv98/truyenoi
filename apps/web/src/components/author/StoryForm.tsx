@@ -76,7 +76,10 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
     if (uploading) return
     const f: Record<string, string> = {}
     if (!v.title.trim()) f.title = 'Nhập tên truyện'
-    const authorErr = v.author && authorNameError(v.author)
+    // An untouched author is neither checked nor sent: a name older than the length rule must not block other edits or be rewritten.
+    const was = storyId ? initial?.author : undefined
+    const author = was && v.author?.kind === was.kind && v.author.name === was.name ? undefined : v.author
+    const authorErr = author && authorNameError(author)
     if (authorErr) f.author = authorErr
     if (v.genres.length < 1) f.genres = 'Chọn 1–4 thể loại'
     setErrors(f)
@@ -87,7 +90,7 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
       if (same.length) { setFound({ key: titleKey(v), stories: same }); setBusy(false); return }
     }
     try {
-      const d = await apiFetch(storyId ? `/api/v1/author/stories/${storyId}` : '/api/v1/author/stories', storyDetailSchema, { method: storyId ? 'PATCH' : 'POST', body: JSON.stringify(v) })
+      const d = await apiFetch(storyId ? `/api/v1/author/stories/${storyId}` : '/api/v1/author/stories', storyDetailSchema, { method: storyId ? 'PATCH' : 'POST', body: JSON.stringify({ ...v, author }) })
       toast('Đã lưu truyện')
       router.push(`/tac-gia/truyen/${d.id}`)
       router.refresh()
