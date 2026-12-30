@@ -81,7 +81,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Khi bạn bật thông báo đẩy: địa chỉ nhận do trình duyệt của bạn cấp, hoặc với ứng dụng là địa chỉ nhận do dịch vụ Expo cấp và loại máy (Android hay iOS), gắn với phiên đăng nhập trên thiết bị đó. Địa chỉ này bị xóa khi bạn tắt thông báo hoặc đăng xuất; nếu bạn không làm vậy, nó bị xóa cùng phiên đăng nhập đã hết hạn. Riêng với ứng dụng, sau mỗi thông báo đã gửi, địa chỉ này còn được giữ tối đa 2 ngày để kiểm tra thông báo có tới nơi không.',
         'Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt trong phiên đăng nhập và nhật ký máy chủ, dùng để bảo mật và chống lạm dụng (giới hạn tốc độ). Phiên đăng nhập bị xóa khi bạn đăng xuất, hoặc khoảng 30 ngày sau khi hết hạn.',
       ] },
-      { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site, thông báo đẩy và email tóm tắt nếu bạn bật, email cần thiết (đặt lại mật khẩu), chống spam và sao chép hàng loạt, sửa lỗi.'] },
+      { heading: '2. Mục đích sử dụng', paras: ['Vận hành tài khoản và các tính năng đọc, đồng bộ giữa thiết bị, gửi thông báo trên site, thông báo đẩy và email tóm tắt nếu bạn bật, email cần thiết (đặt lại mật khẩu), cho tác giả biết số lượt đọc và số người đọc truyện của họ, chống spam và sao chép hàng loạt, sửa lỗi.'] },
       { heading: '3. Cookie và thống kê', paras: [
         'Site dùng cookie phiên để giữ bạn đăng nhập, và bộ nhớ trình duyệt để lưu giao diện sáng/tối và vài cài đặt nhỏ.',
         'Nếu được bật, Cloudflare Web Analytics đếm lượt truy cập mà không dùng cookie và không theo dõi bạn giữa các site. Lỗi kỹ thuật có thể được gửi tới dịch vụ báo lỗi (Sentry) sau khi đã lược bỏ thông tin cá nhân.',

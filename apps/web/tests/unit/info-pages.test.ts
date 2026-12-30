@@ -63,4 +63,5 @@ it('mục 5 của chính sách bảo mật trỏ tới trang xóa tài khoản v
 
 it('chính sách bảo mật nói rõ tác giả thấy số đếm nào về người đọc', () => {
   expect(textOf('bao-mat')).toContain('Tác giả xem được số lượt đọc, số người theo dõi và số người đọc tới từng chương của truyện họ đăng. Đó chỉ là số đếm: tác giả không thấy ai đọc tới đâu.')
+  expect(textOf('bao-mat')).toContain('cho tác giả biết số lượt đọc và số người đọc truyện của họ')
 })

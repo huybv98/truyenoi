@@ -101,9 +101,11 @@ describe('getStoryStats', () => {
     await go('u-kiem-khach', s.id, 'listen', 3, old)
     await go('u-bao-ngoc', s.id, 'read', 2, daysAgo(0))
     await go('u-tuan-kiet', s.id, 'read', 4, daysAgo(0))
+    // One day short of the two weeks.
+    await go('u-phuong-linh', s.id, 'read', 1, daysAgo(13))
     const stats = await getStoryStats(s.id, U1)
     expect(stats).toMatchObject({ id: s.id, title: 'Zyx Thống Kê' })
-    expect(stats.readers).toEqual({ readers: 7, caughtUp: 1, stopped: 4, stops: [{ n: 1, readers: 2 }, { n: 2, readers: 2 }] })
+    expect(stats.readers).toEqual({ readers: 8, caughtUp: 1, stopped: 4, stops: [{ n: 1, readers: 2 }, { n: 2, readers: 2 }] })
   })
 
   it('chỉ liệt kê 10 chương; bằng nhau thì chương nhỏ trước', async () => {

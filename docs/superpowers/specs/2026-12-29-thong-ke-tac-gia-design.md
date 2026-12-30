@@ -48,7 +48,8 @@ Trang phải nói rõ hai điều đầu cho tác giả.
 
 - Lượt đọc giữ cách đếm hiện có: mỗi lần mở chương là một lượt, kể cả mở lại và chương sau được tải sẵn. Nhờ vậy số ở đây khớp với số ở trang truyện và bảng xếp hạng.
 - "Theo dõi mới" chỉ gồm người còn theo dõi. Ai bỏ theo dõi thì biến mất khỏi ngày họ bấm.
-- Người đọc lại từ đầu được tính ở chương họ đang đọc lại.
+- Vị trí là chương xa nhất một người từng mở. Đọc lại chương cũ không đổi vị trí và không tính là đọc tiếp, vì hệ thống chỉ lưu tiến độ đi tới. Người lỡ mở một chương xa cũng được tính ở chương đó.
+- Khung "Dừng đọc giữa chừng" chỉ tính người đã đăng nhập. Web và app đều bắt đăng nhập mới đọc được; lượt gọi API không đăng nhập vẫn vào lượt đọc nhưng không vào khung này.
 - Chính tác giả đọc truyện của mình cũng được tính.
 
 ## 6. Quyền riêng tư
