@@ -44,6 +44,28 @@ test.describe('khu tác giả', () => {
     })
     expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(2)
   })
+  test('tạo truyện dưới tên nhóm: trang truyện và form sửa hiện đúng', async ({ page }, info) => {
+    const title = `Truyện Nhóm ${info.project.name} ${Date.now()}`
+    await page.goto('/tac-gia/truyen/moi')
+    await expect(page.getByLabel('Tên tác giả')).not.toHaveValue('')
+    await page.getByLabel('Tên truyện').fill(title)
+    await page.getByRole('button', { name: 'Nhóm', exact: true }).click()
+    await page.getByLabel('Tên tác giả').fill('Mây Thử')
+    await expect(page.getByText('Người đọc thấy: Nhóm Mây Thử')).toBeVisible()
+    await page.getByTestId('genre-chip').first().click()
+    await page.getByRole('button', { name: 'Tạo truyện' }).click()
+    await expect(page).toHaveURL(/\/tac-gia\/truyen\/(?!moi)[^/]+$/)
+    const id = page.url().split('/').pop()!
+    try {
+      await page.getByRole('link', { name: 'Xem trang truyện' }).click()
+      await expect(page.getByRole('link', { name: 'Nhóm Mây Thử' })).toBeVisible()
+      await page.goto(`/tac-gia/truyen/${id}/sua`)
+      await expect(page.getByRole('button', { name: 'Nhóm', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByLabel('Tên tác giả')).toHaveValue('Mây Thử')
+    } finally {
+      expect((await page.request.delete(`/api/v1/author/stories/${id}`)).status()).toBe(204)
+    }
+  })
   test('thể loại tối đa 4', async ({ page }) => {
     await page.goto('/tac-gia/truyen/moi'); const chips = page.getByTestId('genre-chip')
     for (let i = 0; i < 5; i++) await chips.nth(i).click()

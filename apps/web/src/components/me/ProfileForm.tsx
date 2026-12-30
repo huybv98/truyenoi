@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { NAME_MAX, nameError } from '@truyenoi/api/account'
+import { authorNameError } from '@truyenoi/api/author-name'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { meSchema } from '@truyenoi/api/schemas'
-import type { ProfileInput } from '@truyenoi/api/types'
+import type { ProfileInput, StoryAuthor } from '@truyenoi/api/types'
+import { AuthorField } from '@/components/author/AuthorField'
 import { compressImage } from '@/components/author/compress'
 import { errText, uploadFile } from '@/components/author/uploadFile'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -15,9 +17,11 @@ import { Label } from '@/components/ui/label'
 
 // Display name and avatar. A new picture is cut to its centre square and made 256px WebP here, uploaded, then saved with the
 // name in one PATCH; the server checks type, size and dimensions again. Avatars are on no quota, so no room check is needed.
-export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name: string; avatarUrl: string | null }) {
+// savedAuthor: the default author of new stories; undefined for an account that cannot post, which gets no such field.
+export function ProfileForm({ name: initialName, avatarUrl: initialUrl, author: savedAuthor }: { name: string; avatarUrl: string | null; author?: StoryAuthor | null }) {
   const router = useRouter()
   const [name, setName] = useState(initialName)
+  const [author, setAuthor] = useState<StoryAuthor>(savedAuthor ?? { kind: 'person', name: '' })
   const [url, setUrl] = useState(initialUrl)
   const [file, setFile] = useState<File | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
@@ -41,13 +45,15 @@ export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name
     e.preventDefault()
     const trimmed = name.trim()
     const nameErr = nameError(trimmed)
-    if (nameErr) { setFields({ name: nameErr }); return }
+    const newAuthor = savedAuthor === undefined ? undefined : author.name.trim() ? author : null
+    const authorErr = newAuthor && authorNameError(newAuthor)
+    if (nameErr || authorErr) { setFields({ ...(nameErr && { name: nameErr }), ...(authorErr && { author: authorErr }) }); return }
     let avatarKey: string | undefined
     if (file) {
       setBusy(true)
       try { avatarKey = await uploadFile('avatar', await compressImage(file, 'avatar'), Number.POSITIVE_INFINITY) } catch (x) { setErr(errText(x)); setBusy(false); return }
     }
-    await save({ name: trimmed, ...(avatarKey && { avatarKey }) }, 'Đã lưu hồ sơ.')
+    await save({ name: trimmed, ...(avatarKey && { avatarKey }), author: newAuthor }, 'Đã lưu hồ sơ.')
   }
 
   return (
@@ -66,6 +72,10 @@ export function ProfileForm({ name: initialName, avatarUrl: initialUrl }: { name
         <Input id="profile-name" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} aria-invalid={!!fields.name} aria-describedby={fields.name ? 'profile-name-err' : undefined} />
         {fields.name && <p id="profile-name-err" className="text-body text-destructive">{fields.name}</p>}
       </div>
+      {savedAuthor !== undefined && (
+        <AuthorField label="Tên tác giả mặc định" value={author} onChange={setAuthor} error={fields.author}
+          hint="Tự điền khi bạn tạo truyện mới. Để trống thì dùng tên hiển thị. Truyện đã tạo không đổi theo." />
+      )}
       {err && <p role="alert" className="text-body text-destructive">{err}</p>}
       {saved && <p role="status" className="text-body text-ac">{saved}</p>}
       <div className="flex flex-wrap gap-2">

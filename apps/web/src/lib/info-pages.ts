@@ -30,7 +30,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Bạn bình luận cho cả truyện hoặc cho từng chương (ô viết ở cuối chương). Sau khi đọc hoặc nghe ít nhất một chương, bạn chấm điểm 1 đến 5 sao và viết nhận xét. Hãy đọc Quy định nội dung trước khi viết.',
       ] },
       { heading: 'Trở thành tác giả', paras: [
-        'Ở màn Tôi, chọn "Đăng ký làm tác giả". Quản trị viên duyệt đơn; được duyệt thì bạn có Khu tác giả để tạo truyện, đăng chương (chữ, ảnh truyện tranh, audio) và hẹn giờ đăng. Truyện mới được quản trị viên duyệt trước khi hiện công khai. Trang Thống kê trong Khu tác giả cho biết lượt đọc 30 ngày gần nhất và những chương người đọc hay dừng lại.',
+        'Ở màn Tôi, chọn "Đăng ký làm tác giả". Quản trị viên duyệt đơn; được duyệt thì bạn có Khu tác giả để tạo truyện, đăng chương (chữ, ảnh truyện tranh, audio) và hẹn giờ đăng. Khi tạo truyện, bạn chọn đăng dưới tên cá nhân hay tên nhóm. Truyện mới được quản trị viên duyệt trước khi hiện công khai. Trang Thống kê trong Khu tác giả cho biết lượt đọc 30 ngày gần nhất và những chương người đọc hay dừng lại.',
       ] },
     ],
   },

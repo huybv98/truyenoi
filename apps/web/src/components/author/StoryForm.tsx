@@ -4,9 +4,10 @@ import { UploadSimple } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { authorNameError } from '@truyenoi/api/author-name'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
 import { storyDetailSchema } from '@truyenoi/api/schemas'
-import type { Genre, StoryInput } from '@truyenoi/api/types'
+import type { Genre, StoryAuthor, StoryInput } from '@truyenoi/api/types'
 import { Chip } from '@/components/common/Chip'
 import { Segmented } from '@/components/common/Segmented'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
@@ -16,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { AuthorField } from './AuthorField'
 import { compressImage } from './compress'
 import { TagField } from './TagField'
 import { errText, uploadFile } from './uploadFile'
@@ -24,10 +26,11 @@ const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: 
 
 // coverUrl is the stored cover's URL; the form keeps only its key.
 // typeLocked: the story has chapters, whose bodies only fit the current type, so the server refuses a type change.
-export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, typeLocked = false }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number; typeLocked?: boolean }) {
+// author: what a new story starts from; an existing one carries its own in `initial`.
+export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, typeLocked = false, author }: { genres: Genre[]; storyId?: string; initial?: StoryInput; coverUrl?: string | null; imageRemaining: number; typeLocked?: boolean; author?: StoryAuthor }) {
   const router = useRouter()
   const toast = useToast()
-  const [v, setV] = useState<StoryInput>(initial ?? EMPTY)
+  const [v, setV] = useState<StoryInput>(initial ?? { ...EMPTY, author })
   const [preview, setPreview] = useState<string | null>(coverUrl ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -62,6 +65,8 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
     if (uploading) return
     const f: Record<string, string> = {}
     if (!v.title.trim()) f.title = 'Nhập tên truyện'
+    const authorErr = v.author && authorNameError(v.author)
+    if (authorErr) f.author = authorErr
     if (v.genres.length < 1) f.genres = 'Chọn 1–4 thể loại'
     setErrors(f)
     if (Object.keys(f).length) return
@@ -97,6 +102,8 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
         <Label htmlFor="sf-t" className="mt-2 md:mt-0">Tên truyện</Label>
         <Input id="sf-t" value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Nhập tên truyện" aria-invalid={!!errors.title} />
         {errors.title && <p role="alert" className="text-body text-destructive">{errors.title}</p>}
+
+        <div className="mt-2"><AuthorField label="Tác giả" value={v.author ?? { kind: 'person', name: '' }} onChange={(x) => set('author', x)} error={errors.author} /></div>
 
         <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
           <div className="grid gap-2">
