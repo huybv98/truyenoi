@@ -30,7 +30,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Bạn bình luận cho cả truyện hoặc cho từng chương (ô viết ở cuối chương). Sau khi đọc hoặc nghe ít nhất một chương, bạn chấm điểm 1 đến 5 sao và viết nhận xét. Hãy đọc Quy định nội dung trước khi viết.',
       ] },
       { heading: 'Trở thành tác giả', paras: [
-        'Ở màn Tôi, chọn "Đăng ký làm tác giả". Quản trị viên duyệt đơn; được duyệt thì bạn có Khu tác giả để tạo truyện, đăng chương (chữ, ảnh truyện tranh, audio) và hẹn giờ đăng. Truyện mới được quản trị viên duyệt trước khi hiện công khai.',
+        'Ở màn Tôi, chọn "Đăng ký làm tác giả". Quản trị viên duyệt đơn; được duyệt thì bạn có Khu tác giả để tạo truyện, đăng chương (chữ, ảnh truyện tranh, audio) và hẹn giờ đăng. Truyện mới được quản trị viên duyệt trước khi hiện công khai. Trang Thống kê trong Khu tác giả cho biết lượt đọc 30 ngày gần nhất và những chương người đọc hay dừng lại.',
       ] },
     ],
   },
@@ -87,7 +87,7 @@ export const INFO_PAGES: InfoPage[] = [
         'Nếu được bật, Cloudflare Web Analytics đếm lượt truy cập mà không dùng cookie và không theo dõi bạn giữa các site. Lỗi kỹ thuật có thể được gửi tới dịch vụ báo lỗi (Sentry) sau khi đã lược bỏ thông tin cá nhân.',
       ] },
       { heading: '4. Chia sẻ dữ liệu', paras: [
-        'Chúng tôi không bán dữ liệu cá nhân. Dữ liệu được lưu tại nhà cung cấp hạ tầng của site (máy chủ, cơ sở dữ liệu, lưu trữ tệp, gửi email) chỉ để vận hành dịch vụ. Tên hiển thị, ảnh đại diện, bình luận và đánh giá của bạn hiện công khai cho người dùng khác.',
+        'Chúng tôi không bán dữ liệu cá nhân. Dữ liệu được lưu tại nhà cung cấp hạ tầng của site (máy chủ, cơ sở dữ liệu, lưu trữ tệp, gửi email) chỉ để vận hành dịch vụ. Tên hiển thị, ảnh đại diện, bình luận và đánh giá của bạn hiện công khai cho người dùng khác. Tác giả xem được số lượt đọc, số người theo dõi và số người đọc tới từng chương của truyện họ đăng. Đó chỉ là số đếm: tác giả không thấy ai đọc tới đâu.',
         'Thông báo đẩy tới trình duyệt đi qua dịch vụ của hãng làm trình duyệt: Google (Chrome), Mozilla (Firefox), Apple (Safari) hoặc Microsoft (Edge). Nội dung được mã hóa, chỉ thiết bị của bạn đọc được. Với truyện 18+, thông báo đẩy và email tóm tắt không ghi tên truyện.',
         'Thông báo đẩy tới ứng dụng đi qua dịch vụ Expo, rồi tới Google (điện thoại Android) hoặc Apple (iPhone). Nội dung được bảo vệ trên đường truyền, nhưng khác với trình duyệt, các dịch vụ này đọc được nội dung đó. Vì vậy với truyện 18+, thông báo gửi đi không có tên truyện và cũng không có đường dẫn tới truyện.',
       ] },
