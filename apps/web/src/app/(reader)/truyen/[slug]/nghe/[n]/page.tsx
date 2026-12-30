@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { AudioPlayer } from '@/components/listen/AudioPlayer'
+import { MiniPlayer } from '@/components/listen/MiniPlayer'
 import { ReadTooFast } from '@/components/reader/ReadTooFast'
 import { clientIp } from '@/server/rate-limit'
 import { readTooFast } from '@/server/services/read-limit'
@@ -28,7 +29,7 @@ export default async function ListenPage({ params }: { params: Promise<{ slug: s
   if (!/^[1-9]\d*$/.test(n)) notFound()
   const num = Number(n)
   const viewer = await getViewer()
-  if (await readTooFast(viewer?.id ?? `ip:${clientIp(await headers())}`, slug, num)) return <ReadTooFast slug={slug} />
+  if (await readTooFast(viewer?.id ?? `ip:${clientIp(await headers())}`, slug, num)) return <><ReadTooFast slug={slug} /><MiniPlayer onListenPath /></>
   const audio = await getChapterAudio(slug, num)
   if (!audio) notFound() // unknown story, unpublished chapter or no narration
   const [story, chapter, nb] = await Promise.all([getStory(slug, viewer?.id ?? null), getChapter(slug, num), getAudioNeighbours(slug, num)])

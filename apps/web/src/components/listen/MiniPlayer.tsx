@@ -12,10 +12,12 @@ import { isAuthPath, isListenPath, useListenSession, type NowPlaying, type Sessi
 const btn = 'flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ac'
 
 // The app-wide player's small bar (spec 2026-12-20-trinh-phat-nho 5.4): everywhere but the listen screen and sign-in pages.
-export function MiniPlayer() {
+// onListenPath: the one a page renders itself when it stands at the listen screen's address without that screen, so the sound
+// can still be stopped. It comes with that page, so it never flashes while a real listen screen is on its way.
+export function MiniPlayer({ onListenPath = false }: { onListenPath?: boolean }) {
   const s = useListenSession()
   const pathname = usePathname()
-  if (!s.nowPlaying || isListenPath(pathname) || isAuthPath(pathname)) return null
+  if (!s.nowPlaying || isListenPath(pathname) !== onListenPath || isAuthPath(pathname)) return null
   return <Bar s={s} np={s.nowPlaying} />
 }
 

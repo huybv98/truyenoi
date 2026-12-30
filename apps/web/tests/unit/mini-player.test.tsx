@@ -60,6 +60,23 @@ it('ẩn trên trang đăng nhập', () => {
   expect(bar()).toBeNull()
 })
 
+// The refused listen page has no player of its own, so it renders this one (read-too-fast-page.test.tsx).
+it('trang nghe bị chặn vì đọc quá nhanh: có đúng một thanh nhỏ, và rời trang đó cũng vậy', () => {
+  const ref: { s: Session | null } = { s: null }
+  const sink = (s: Session) => { ref.s = s }
+  const tree = <ListenSessionProvider><Probe sink={sink} /><MiniPlayer onListenPath /><MiniPlayer /></ListenSessionProvider>
+  const { rerender } = render(tree)
+  act(() => ref.s!.start(np('A', 2), { startSec: 0 }))
+  for (const p of ['/truyen/A/nghe/5', '/truyen/A', '/truyen/A/nghe/5']) {
+    pathname = p
+    rerender(<ListenSessionProvider><Probe sink={sink} /><MiniPlayer onListenPath /><MiniPlayer /></ListenSessionProvider>)
+    expect(screen.getAllByRole('region', { name: 'Trình phát nhỏ' }), p).toHaveLength(1)
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng trình phát' }))
+  expect(pause).toHaveBeenCalled()
+  expect(bar()).toBeNull()
+})
+
 it('hiện tên truyện, chương, nút và link mở màn nghe', () => {
   const { s } = setup()
   act(() => s().start(np('A', 2), { startSec: 0 }))

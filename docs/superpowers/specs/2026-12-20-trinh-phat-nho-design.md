@@ -88,7 +88,7 @@ Kiểu dùng chung `ChapterAudio` (cũng nằm trong `AuthorChapter`) không đ�
 
 ### 5.4 Thanh trình phát nhỏ
 
-Hiện khi `nowPlaying` khác null, trừ trên màn nghe (`/truyen/*/nghe/*`) và các trang nhóm `(auth)` (ở đó phiên đã bị xoá, xem 5.1). Có hiện ở khu tác giả, quản trị và `/thong-tin/*`. Ẩn hẳn khi người dùng bấm ✕.
+Hiện khi `nowPlaying` khác null, trừ trên màn nghe (`/truyen/*/nghe/*`) và các trang nhóm `(auth)` (ở đó phiên đã bị xoá, xem 5.1). Có hiện ở khu tác giả, quản trị và `/thong-tin/*`. Ẩn hẳn khi người dùng bấm ✕. Ngoại lệ (thêm 2026-12-30): màn nghe bị chặn vì đọc quá nhanh thì trang báo đó tự đặt thanh nhỏ, để còn chỗ dừng audio đang phát.
 
 Cách đặt (quyết định của người viết spec): **một** phần tử duy nhất ở cấp root, `position: fixed`, đáy màn hình. Thanh nào nằm ở đáy trang (`BottomNav` trên mobile, thanh công cụ đáy của trình đọc) tự khai báo chiều cao của nó qua một biến CSS trên `document.documentElement` (ví dụ `--bottom-chrome`) khi đang hiện và gỡ khi ẩn; thanh nhỏ đặt `bottom: var(--bottom-chrome, 0)`. Khi thanh nhỏ hiện, nó khai báo chiều cao của mình (ví dụ `--mini-player-h`) để layout thêm khoảng đệm dưới cho nội dung. Không render thanh nhỏ trong từng shell, để chỉ có một bản UI.
 
