@@ -19,6 +19,7 @@ Chủ dự án chốt: mỗi truyện vẫn do một tài khoản đăng và qu�
 **Bút danh theo tài khoản (tên mặc định)**
 - Màn Sửa hồ sơ (`/toi/ho-so`) của tác giả và quản trị viên có thêm mục "Bút danh", cũng gồm Cá nhân / Nhóm và ô tên.
 - Tạo truyện mới thì form điền sẵn tên này. Chưa đặt thì điền tên hiển thị của tài khoản, như hiện nay.
+- Duyệt đơn "Đăng ký làm tác giả" thì bút danh trong đơn được chép sang hồ sơ, nếu hồ sơ chưa có. Người được duyệt trước 2026-12-30 không được chép.
 - Đổi bút danh không đổi truyện đã tạo. Muốn đổi thì sửa ở từng truyện.
 
 **Cảnh báo trùng tên khi tạo truyện**

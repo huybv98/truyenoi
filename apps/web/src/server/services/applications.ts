@@ -1,4 +1,5 @@
 import type { AdminAuthorApplication, AuthorApplication, AuthorApplicationInput, Me, Moderation, Paginated } from '@truyenoi/api/types'
+import { authorLabel } from '@truyenoi/api/author-name'
 import { applicationErrors, normalizeApplication, reapplyAt, vnDateTime } from '@truyenoi/api/author-application'
 import { AppError } from '@/server/http'
 import { getRepo, type ApplicationRow } from '@/server/repo'
@@ -47,7 +48,9 @@ async function decide(id: string, viewer: Me, status: 'approved' | 'rejected', n
   const notice = status === 'approved'
     ? { userId: a.userId, text: 'Đơn đăng ký tác giả của bạn đã được duyệt. Bạn có thể đăng truyện ngay.', href: '/tac-gia', now: nowIso() }
     : { userId: a.userId, text: `Đơn đăng ký tác giả của bạn bị từ chối: ${note}`, href: '/toi/dang-ky-tac-gia', now: nowIso() }
-  if (!(await repo.decideApplication(a.id, { status, note, by: viewer.id, now: notice.now, notice }))) throw notPending('Đơn đăng ký')
+  // The pen name they applied with is what new stories start from; one the account already chose stays.
+  const authorName = status === 'approved' ? authorLabel({ kind: 'person', name: a.penName }) : undefined
+  if (!(await repo.decideApplication(a.id, { status, authorName, note, by: viewer.id, now: notice.now, notice }))) throw notPending('Đơn đăng ký')
   deliverSoon()
 }
 

@@ -436,6 +436,7 @@ export const mockRepo: Repo = {
     const u = st().users.find((x) => x.id === a.userId)
     // Only a reader is promoted, as in the Postgres repo.
     if (d.status === 'approved' && u?.role === 'reader') u.role = 'author'
+    if (d.authorName && !st().authorNames.has(a.userId)) st().authorNames.set(a.userId, d.authorName)
     pushNotice(d.notice)
     return true
   },

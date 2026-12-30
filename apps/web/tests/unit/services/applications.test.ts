@@ -3,6 +3,7 @@ import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { approveApplication, getMyApplication, listAuthorApplications, rejectApplication, submitApplication } from '@/server/services/applications'
 import { listNotifications } from '@/server/services/notifications'
+import { getSavedAuthor, updateProfile } from '@/server/services/profile'
 
 beforeEach(resetMockState)
 afterEach(() => { vi.useRealTimers() })
@@ -53,6 +54,27 @@ it('duyệt: thành tác giả, có thông báo, quyết định lại là 409',
   await expect(approveApplication(a.id, ADMIN)).rejects.toMatchObject({ status: 409 })
   await expect(rejectApplication(a.id, 'x', ADMIN)).rejects.toMatchObject({ status: 409 })
   expect((await listAuthorApplications()).items.map((x) => x.id)).not.toContain(a.id)
+})
+it('duyệt: bút danh trong đơn thành bút danh ở hồ sơ, tên hiển thị không đổi', async () => {
+  const a = await submitApplication(READER, { ...input, penName: 'Kiếm  Khách Bút' })
+  expect(await getSavedAuthor(READER)).toBeNull()
+  await approveApplication(a.id, ADMIN)
+  expect(await getSavedAuthor(READER)).toEqual({ kind: 'person', name: 'Kiếm Khách Bút' })
+  expect((await getRepo().findUser(READER.id))!.name).toBe('Kiếm Khách')
+})
+it('duyệt: bút danh ghi sẵn chữ Nhóm thì hồ sơ hiện là nhóm', async () => {
+  const a = await submitApplication(READER, { ...input, penName: 'Nhóm Mây Trắng' })
+  await approveApplication(a.id, ADMIN)
+  expect(await getSavedAuthor(READER)).toEqual({ kind: 'group', name: 'Mây Trắng' })
+})
+it('duyệt: hồ sơ đã có bút danh thì giữ; từ chối thì không chép', async () => {
+  const [seeded] = (await listAuthorApplications()).items
+  await rejectApplication(seeded.id, 'x', ADMIN)
+  expect(await getSavedAuthor(viewerOf('u-bao-ngoc', 'reader'))).toBeNull()
+  const a = await submitApplication(READER, input)
+  await updateProfile(READER, { author: { kind: 'person', name: 'Tên Đã Đặt' } })
+  await approveApplication(a.id, ADMIN)
+  expect(await getSavedAuthor(READER)).toEqual({ kind: 'person', name: 'Tên Đã Đặt' })
 })
 it('từ chối: bắt buộc lý do, vẫn là độc giả, gửi lại sau 7 ngày', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })

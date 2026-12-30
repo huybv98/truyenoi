@@ -11,7 +11,7 @@ Spec nền tảng mục 2 và 7.H, 7.J: "Ở P0 chỉ người được admin c�
 **Đăng ký tác giả**
 - Ở màn Tôi, người đọc (role `reader`) thấy mục "Đăng ký làm tác giả". Form: bút danh (2–50 ký tự), giới thiệu ngắn (10–1000 ký tự), link tác phẩm mẫu (không bắt buộc, phải là URL http/https). Gửi xong thấy trạng thái "Đang chờ duyệt".
 - Mỗi người chỉ có một đơn đang chờ. Bị từ chối thì thấy lý do và được gửi lại sau 7 ngày.
-- Admin có bảng "Đơn đăng ký tác giả" ở `/quan-tri`: tên, email, bút danh, giới thiệu, link, ngày gửi; nút **Duyệt** (đổi role thành `author`, tên hiển thị không đổi) và **Từ chối** (bắt buộc nhập lý do).
+- Admin có bảng "Đơn đăng ký tác giả" ở `/quan-tri`: tên, email, bút danh, giới thiệu, link, ngày gửi; nút **Duyệt** (đổi role thành `author`, tên hiển thị không đổi; từ 2026-12-30 bút danh được chép sang hồ sơ nếu hồ sơ chưa có) và **Từ chối** (bắt buộc nhập lý do).
 - Kết quả gửi thông báo cho người xin (thêm loại thông báo `system`, link tới `/toi` hoặc `/tac-gia`).
 
 **Duyệt truyện**

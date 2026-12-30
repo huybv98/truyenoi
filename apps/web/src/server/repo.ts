@@ -228,8 +228,9 @@ export interface Repo {
   insertApplication(a: { userId: string; penName: string; intro: string; sampleUrl: string | null; now: string }): Promise<ApplicationRow>
   queryApplications(o: { status?: Moderation } & PageArgs): Promise<Rows<ApplicationWithUser>> // oldest first
   // Only a pending application changes. Approval also makes the user an author (an admin keeps admin); the notice goes out
-  // in the same transaction. false when it was not pending.
-  decideApplication(id: string, d: { status: 'approved' | 'rejected'; note: string | null; by: string; now: string; notice: NewNotice }): Promise<boolean>
+  // in the same transaction. authorName, sent with an approval, becomes the default author of an account that has none.
+  // false when it was not pending.
+  decideApplication(id: string, d: { status: 'approved' | 'rejected'; authorName?: string; note: string | null; by: string; now: string; notice: NewNotice }): Promise<boolean>
 
   insertClaim(c: { storyId: string; userId: string; name: string; email: string; description: string; evidenceUrl: string | null; now: string }): Promise<ClaimRow> // open
   findClaim(id: string): Promise<ClaimRow | null>

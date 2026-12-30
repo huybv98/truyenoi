@@ -286,7 +286,7 @@ Quy tắc upload (backend kiểm, giao diện kiểm trước để báo sớm):
 | POST | `/admin/stories/{id}/merge` | admin | Đã gỡ 2026-12-30: không còn gộp truyện; app chưa bao giờ gọi | Không |
 | DELETE | `/admin/stories/{id}` | admin | → 204 | Có |
 | GET | `/admin/author-applications?status=pending|approved|rejected&page=&pageSize=` | admin | `Paginated<AdminAuthorApplication>`, cũ trước; mặc định `pending` (thêm 2026-12-13) | Chỉ hàm |
-| POST | `/admin/author-applications/{id}/approve` | admin | → 204; người gửi thành `author` (tên hiển thị không đổi) và nhận thông báo `system`. Đơn không còn `pending` → 409 (thêm 2026-12-13) | Có |
+| POST | `/admin/author-applications/{id}/approve` | admin | → 204; người gửi thành `author` (tên hiển thị không đổi; `penName` thành bút danh ở hồ sơ nếu chưa có, thêm 2026-12-30) và nhận thông báo `system`. Đơn không còn `pending` → 409 (thêm 2026-12-13) | Có |
 | POST | `/admin/author-applications/{id}/reject` | admin | body `{ note: string }` (1–500 ký tự sau trim) → 204; người gửi nhận thông báo `system` kèm lý do, gửi lại được sau 7 ngày. Không còn `pending` → 409 (thêm 2026-12-13) | Có |
 | GET | `/admin/stories?moderation=pending|approved|rejected&page=&pageSize=` | mod (2026-12-19; trước là admin) | `Paginated<AdminStory>`, cũ trước; mặc định `pending`, `pageSize` mặc định 20, tối đa 50 (thêm 2026-12-13) | Chỉ hàm |
 | POST | `/admin/stories/{id}/approve` | mod (2026-12-19; trước là admin) | → 204; chủ truyện nhận thông báo `system`. Truyện không còn `pending` → 409 `CONFLICT` (thêm 2026-12-13) | Có |
