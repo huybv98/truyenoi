@@ -1,4 +1,4 @@
-import { Eye, Files, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
+import { ChartBar, Eye, Files, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import { pageParam } from '@/lib/params'
 import { vnShort } from '@/lib/schedule'
@@ -36,6 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <Button asChild><Link href={`/tac-gia/truyen/${id}/chuong/moi`}><Plus size={16} aria-hidden />Chương mới</Link></Button>
             {story.type === 'text' && <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/nhap`}><Files size={16} aria-hidden />Nhập nhiều chương</Link></Button>}
             <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/sua`}><PencilSimple size={16} aria-hidden />Sửa thông tin</Link></Button>
+            <Button asChild variant="outline"><Link href={`/tac-gia/truyen/${id}/thong-ke`}><ChartBar size={16} aria-hidden />Thống kê</Link></Button>
             {summary && <Button asChild variant="outline"><Link href={`/truyen/${summary.slug}`}><Eye size={16} aria-hidden />Xem trang truyện</Link></Button>}
             <DeleteStoryButton storyId={id} title={story.title} />
           </div>

@@ -219,6 +219,7 @@ Thứ tự các phần:
 ### 6.12. Khu tác giả
 
 - **Tổng quan:** nút "Tạo truyện mới"; 4 ô số liệu: Truyện, Chương đã đăng, Lượt đọc, Dung lượng đã dùng (2 thanh riêng: Ảnh và Audio, dạng "đã dùng / hạn mức"). Danh sách "Truyện của tôi": bìa, tên, loại · số chương · trạng thái, lượt đọc · sao · số nháp; nút Chương mới, Sửa truyện, Các chương.
+- **Thống kê (P2, làm 2026-12-30, spec `2026-12-29-thong-ke-tac-gia-design.md`):** nút "Thống kê" ở Tổng quan mở `/tac-gia/thong-ke`: bảng 30 ngày theo giờ Việt Nam (lượt đọc, theo dõi mới, chương đăng, bình luận, đánh giá) và bảng từng truyện (lượt đọc 7 ngày, 30 ngày, tổng, theo dõi, đánh giá). Nút "Thống kê" ở trang quản lý truyện mở `/tac-gia/truyen/{id}/thong-ke`: cùng bảng cho một truyện, và khung "Dừng đọc giữa chừng" với tối đa 10 chương có nhiều người bỏ dở nhất (14 ngày không đọc tiếp dù đã có chương sau). Chỉ hiện số đếm, không hiện người đọc nào.
 - **Quản lý một truyện:** đường dẫn (Khu tác giả / tên truyện), bìa, tên, nút Chương mới, Nhập nhiều chương (truyện chữ), Sửa thông tin, Xem trang truyện, Xóa truyện (thêm 2026-12-19: hộp xác nhận phải gõ đúng tên truyện; xóa hẳn và giải phóng tệp); khung "Báo lỗi chương (N)" khi có báo lỗi đang mở (thêm 2026-12-19): mỗi chương một dòng với số lượt, lần gần nhất, lý do và ghi chú, nút Sửa chương và Đã sửa (đóng mọi báo lỗi của chương); chương được thông báo trỏ tới (`?baoloi=`) được tô nền; danh sách chương (chưa đăng trước, rồi số chương giảm dần) với nhãn Nháp / Hẹn đăng lúc HH:mm dd/MM / Đã đăng, nút Sửa, Xem trước và Xóa (hộp xác nhận; thêm 2026-12-19); chương đang hẹn có thêm nút Hủy hẹn (về nháp). Báo lỗi chương: chủ truyện nhận tối đa một thông báo mỗi chương mỗi ngày.
 - **Nhập nhiều chương (truyện chữ, P1):** chọn một hoặc nhiều tệp .txt/.docx (mỗi tệp tối đa 20MB); mỗi dòng "Chương N: Tên" mở một chương, tệp không có tiêu đề thành một chương. Bảng xem trước: số, tên, số chữ, cảnh báo trùng chương có sẵn / trùng trong tệp / không có nội dung / phần trước chương đầu tiên (các dòng này bỏ chọn sẵn). Nút "Tạo N chương nháp" tạo lần lượt có thanh tiến độ, dòng lỗi giữ lại để bấm lại; tối đa 500 chương mỗi lần.
 - **Tạo / sửa truyện:** ảnh bìa (3:4, tối đa 2MB), tên, Loại (Tiểu thuyết / Truyện tranh), Nguồn (Sáng tác / Truyện dịch), Thể loại (tối đa 4), Trạng thái (Đang ra / Hoàn thành), ô "Truyện có nội dung 18+" (thêm 2026-12-13), Tag (thêm 2026-12-19: tối đa 10 tag tự do, Enter hoặc dấu phẩy để thêm, gợi ý tag đang dùng khi gõ, chuẩn hóa chữ thường), Giới thiệu. Nút Hủy và Lưu.
@@ -295,7 +296,7 @@ P0 = MVP để ra mắt · P1 = giữ chân người dùng · P2 = kiếm tiền
 **H. Khu vực tác giả / nhóm dịch**
 - P0: tạo truyện, đăng chương chữ (trình soạn thảo), đăng chương tranh (kéo thả nhiều ảnh, sắp xếp). Chỉ tài khoản được admin cấp quyền tác giả mới dùng được. Có hạn mức dung lượng cho mỗi tác giả.
 - P1: mở đăng ký tác giả công khai (có duyệt), nháp, hẹn giờ đăng, nhập hàng loạt (zip ảnh, txt/docx), tải tệp audio cho chương chữ (đổi tệp, xóa tệp).
-- P2: thống kê lượt xem và doanh thu, nhóm nhiều thành viên, đặt giá chương VIP.
+- P2: thống kê lượt xem (đã làm 2026-12-30, xem 6.12) và doanh thu (chờ ví xu), nhóm nhiều thành viên, đặt giá chương VIP.
 
 **I. Thanh toán**
 - P2: ví xu (VietQR/SePay, MoMo, ZaloPay, VNPay), mở khóa chương VIP, gói VIP tháng, donate, quảng cáo, lịch sử giao dịch.

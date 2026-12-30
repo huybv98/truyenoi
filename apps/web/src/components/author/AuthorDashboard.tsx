@@ -1,4 +1,4 @@
-import { ListBullets, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
+import { ChartBar, ListBullets, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { AuthorDashboard as Data } from '@truyenoi/api/types'
 import { formatCount } from '@truyenoi/api/format'
@@ -15,9 +15,12 @@ export function AuthorDashboard({ data }: { data: Data }) {
   return (
     <div className="container-page pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5">
-        {/* The app header already says "Khu tác giả"; the button then takes the row. */}
+        {/* The app header already says "Khu tác giả"; the buttons then take the row. */}
         <h1 className="text-xl font-extrabold tracking-tight max-md:sr-only md:text-2xl">Khu tác giả</h1>
-        <Button asChild className="max-md:w-full"><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
+        <div className="flex gap-2 max-md:w-full">
+          <Button asChild variant="outline" className="max-md:flex-1"><Link href="/tac-gia/thong-ke"><ChartBar size={16} aria-hidden />Thống kê</Link></Button>
+          <Button asChild className="max-md:flex-1"><Link href="/tac-gia/truyen/moi"><Plus size={16} aria-hidden />Tạo truyện mới</Link></Button>
+        </div>
       </div>
       {/* On web the quota card sets the row height; the stat cards centre their number instead of leaving a gap below it.
           Web only: on the app the quota card has its own row, and a label wrapping to two lines would break the shared top line. */}
