@@ -190,6 +190,13 @@
       "when": 1798608944829,
       "tag": "0026_adorable_spot",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798615446416,
+      "tag": "0027_pen_name_backfill",
+      "breakpoints": true
     }
   ]
 }

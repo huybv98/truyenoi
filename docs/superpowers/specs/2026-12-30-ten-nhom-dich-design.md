@@ -19,7 +19,7 @@ Chủ dự án chốt: mỗi truyện vẫn do một tài khoản đăng và qu�
 **Bút danh theo tài khoản (tên mặc định)**
 - Màn Sửa hồ sơ (`/toi/ho-so`) của tác giả và quản trị viên có thêm mục "Bút danh", cũng gồm Cá nhân / Nhóm và ô tên.
 - Tạo truyện mới thì form điền sẵn tên này. Chưa đặt thì điền tên hiển thị của tài khoản, như hiện nay.
-- Duyệt đơn "Đăng ký làm tác giả" thì bút danh trong đơn được chép sang hồ sơ, nếu hồ sơ chưa có. Người được duyệt trước 2026-12-30 không được chép.
+- Duyệt đơn "Đăng ký làm tác giả" thì bút danh trong đơn được chép sang hồ sơ, nếu hồ sơ chưa có. Người được duyệt từ trước thì migration `0027` chép một lần, lấy từ đơn được duyệt gần nhất, cũng chỉ khi hồ sơ chưa có.
 - Đổi bút danh không đổi truyện đã tạo. Muốn đổi thì sửa ở từng truyện.
 
 **Cảnh báo trùng tên khi tạo truyện**
@@ -57,7 +57,7 @@ Nếu sau này cần lọc theo nhóm thì vẫn thêm được cột và điề
 
 - `/api/v1` chỉ thêm: `StoryInput.author` và `ProfileInput.author` không bắt buộc; `GET /author/same-title` là endpoint mới. Không gửi `author` khi tạo thì dùng tên mặc định, khi sửa thì giữ nguyên.
 - Ngoại lệ duy nhất: gỡ `POST /admin/stories/{id}/merge`. App di động chưa bao giờ gọi endpoint này, nên không có bản cũ nào hỏng.
-- Một migration, chỉ thêm cột `user.author_name` cho phép trống. Phải chạy trước khi deploy.
+- Hai migration: `0026` thêm cột `user.author_name` cho phép trống, `0027` chép bút danh của tác giả đã duyệt. Phải chạy trước khi deploy.
 
 ## 6. Điều cần biết
 
