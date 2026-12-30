@@ -236,4 +236,5 @@ export const mockDb = {
   users,
   // story ids followed by the mock user u1
   followed: new Set(FOLLOWED.map((id) => byProto(id).id)),
+  followedAt: at(3 * 1440),
 }

@@ -13,7 +13,7 @@ import { authorQuotas, isDbBlocked } from './usage'
 const toAuthorChapter = (c: ChapterRow): AuthorChapter => ({ id: c.id, n: c.n, title: c.title, status: c.status, updatedAt: c.updatedAt, publishedAt: c.publishedAt, scheduledAt: c.scheduledAt, audio: c.audio })
 
 // Role comes from the session; the stored user is only the source of name and quota limits.
-async function requireAuthor(viewer: Me | null) {
+export async function requireAuthor(viewer: Me | null) {
   const me = requireSession(viewer)
   // Allowlist: any role added later (mod included) is denied until it is listed here.
   if (me.role !== 'author' && me.role !== 'admin') throw forbidden()

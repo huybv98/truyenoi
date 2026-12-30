@@ -20,7 +20,7 @@ export interface State {
   users: SeedUser[] // mutedUntil comes from mutes, bannedAt from bans
   applications: ApplicationRow[]
   blocks: { userId: string; blockedId: string; createdAt: string }[]
-  follows: Map<string, Set<string>>
+  follows: Map<string, Map<string, string>> // userId -> storyId -> followed at (ISO)
   progress: Map<string, ProgressRow> // `${userId}|${storyId}`
   notificationReads: Map<string, Set<string>> // userId -> ids read; the seed rows themselves are shared and never mutated
   mutes: Map<string, string> // userId -> muted until (ISO)
@@ -66,7 +66,7 @@ function initState(): State {
     users: mockDb.users.map((u) => ({ ...u })),
     applications: mockDb.authorApplications.map((a) => ({ ...a })),
     blocks: [],
-    follows: new Map([[MOCK_USER_ID, new Set(mockDb.followed)]]),
+    follows: new Map([[MOCK_USER_ID, new Map([...mockDb.followed].map((id) => [id, mockDb.followedAt]))]]),
     progress,
     notificationReads: new Map(),
     mutes: new Map(),

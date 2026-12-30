@@ -9,6 +9,7 @@ import { moderationMethods } from './moderation'
 import { userMethods } from './users'
 import { accountMethods } from './account'
 import { adminStoryMethods } from './admin'
+import { authorStatsMethods } from './author-stats'
 import { blockMethods, commentsSeenBy, hasBlocked } from './blocks'
 import { genreMethods } from './genres'
 import { profileMethods, withProfile } from './profile'
@@ -78,6 +79,7 @@ export const mockRepo: Repo = {
   ...userMethods,
   ...genreMethods,
   ...adminStoryMethods,
+  ...authorStatsMethods,
   ...profileMethods,
   ...tagMethods,
   ...spamMethods,
@@ -368,14 +370,14 @@ export const mockRepo: Repo = {
 
   async isFollowing(u, s) { return st().follows.get(u)?.has(s) ?? false },
   async setFollowing(u, storyId, on) {
-    const set = st().follows.get(u) ?? new Set<string>()
+    const set = st().follows.get(u) ?? new Map<string, string>()
     if (set.has(storyId) === on) return
-    if (on) set.add(storyId); else set.delete(storyId)
+    if (on) set.set(storyId, new Date().toISOString()); else set.delete(storyId)
     st().follows.set(u, set)
     const s = storyRow(storyId)
     if (s) s.followers = Math.max(0, s.followers + (on ? 1 : -1))
   },
-  async listFollowing(u) { return [...(st().follows.get(u) ?? [])] },
+  async listFollowing(u) { return [...(st().follows.get(u)?.keys() ?? [])] },
   async getProgress(u, s) { return cp(st().progress.get(`${u}|${s}`) ?? null) },
   async setProgress(u, s, row) { st().progress.set(`${u}|${s}`, cp(row)) },
   async advanceProgress(u, s, p) {

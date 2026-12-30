@@ -54,6 +54,7 @@ export interface UserPatch { role?: Role; imageQuotaBytes?: number | null; audio
 // ownerId is who the file is billed to (the story owner, else the uploader).
 // One Vietnam calendar day of activity (stats page). users: accounts created; chapters: chapters first published that day.
 export interface DayCounts { day: string; users: number; stories: number; chapters: number; comments: number; reviews: number; views: number }
+export interface StoryDayCounts { storyId: string; day: string; views: number; follows: number; chapters: number; comments: number; reviews: number }
 export interface UploadRow { key: string; ownerId: string | null; kind: UploadKind; sizeBytes: number; status: 'pending' | 'attached' | 'orphaned'; createdAt: string }
 
 export interface PushDevice { endpoint: string; userId: string; sessionId: string; p256dh: string; auth: string; now: string }
@@ -258,6 +259,9 @@ export interface Repo {
   adminCounts(): Promise<{ users: number; stories: number; chapters: number; authors: number; pending: number }>
   // Days from `since` (YYYY-MM-DD, Vietnam time) to today that have any activity, in any order; empty days are left out.
   dailyStats(since: string): Promise<DayCounts[]>
+  // Days from `since` (Vietnam day) that have any activity of these stories, in any order; empty days are left out.
+  // follows counts the people still following, on the day they started.
+  storyDailyStats(storyIds: string[], since: string): Promise<StoryDayCounts[]>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system, orphaned included; an owner excludes orphaned
   dbSizeBytes(): Promise<number>
   // Usage alerts currently raised ('r2' | 'db' | 'worker'), so a crossing is reported once.

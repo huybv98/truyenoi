@@ -337,6 +337,15 @@ it('số liệu theo ngày giống nhau trong cửa sổ 30 ngày', async () => 
   const byDay = async (r: typeof pgRepo) => (await r.dailyStats(since)).sort((a, b) => a.day.localeCompare(b.day))
   expect(await byDay(pgRepo)).toEqual(await byDay(mockRepo))
 })
+it('số liệu theo ngày của từng truyện giống nhau', async () => {
+  // A fixed day: the mock clock stands at 2026-12-10, so a window counted from today would empty out.
+  const run = async (r: typeof pgRepo) => (await r.storyDailyStats(['kiem-tam-id', 'hai-tac-id'], '2026-11-20'))
+    .sort((a, b) => a.day.localeCompare(b.day) || a.storyId.localeCompare(b.storyId))
+  const pg = await run(pgRepo)
+  expect(pg).toEqual(await run(mockRepo))
+  expect(pg.reduce((n, d) => n + d.follows, 0)).toBe(2)
+  expect(await pgRepo.storyDailyStats([], '2026-11-20')).toEqual([])
+})
 it('xóa chương: số chương, audio và danh sách tác giả giống nhau', async () => {
   const pick = (s: { chapterCount: number; hasAudio: boolean } | null) => s && [s.chapterCount, s.hasAudio]
   for (const r of [mockRepo, pgRepo]) {

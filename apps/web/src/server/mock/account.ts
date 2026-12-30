@@ -40,7 +40,7 @@ export const accountMethods: Pick<Repo, 'deleteStory' | 'deleteAccount'> = {
     s.reviewReports = s.reviewReports.filter((r) => r.userId !== userId && !goneReviewIds.has(r.reviewId))
     for (const r of goneReviews) recount(r.storyId)
 
-    const followed = s.follows.get(userId) ?? []
+    const followed = s.follows.get(userId)?.keys() ?? []
     s.follows.delete(userId)
     for (const id of followed) storyRow(id)!.followers = [...s.follows.values()].filter((set) => set.has(id)).length
 
