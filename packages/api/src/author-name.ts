@@ -14,7 +14,7 @@ export const authorLabel = (a: StoryAuthor): string => (a.kind === 'group' ? PRE
 /** What is wrong with the name, as a message for its field; null when nothing is. The added "Nhóm" does not count. */
 export function authorNameError(a: StoryAuthor): string | null {
   const { length } = bare(a)
-  return length < NAME_MIN || length > AUTHOR_NAME_MAX ? `Tên tác giả dài ${NAME_MIN}–${AUTHOR_NAME_MAX} ký tự` : null
+  return length < NAME_MIN || length > AUTHOR_NAME_MAX ? `Tên dài ${NAME_MIN}–${AUTHOR_NAME_MAX} ký tự` : null
 }
 
 /** A stored name as the form edits it. For a name that passes authorNameError and has no stray spaces, authorLabel gives the same one back. */

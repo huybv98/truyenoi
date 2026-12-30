@@ -35,7 +35,7 @@ describe('StoryForm tên tác giả', () => {
     render(<StoryForm genres={genres} imageRemaining={1e9} author={{ kind: 'person', name: '' }} />)
     fill()
     fireEvent.click(screen.getByRole('button', { name: 'Tạo truyện' }))
-    expect(screen.getByLabelText('Tên tác giả')).toHaveAccessibleDescription(/Tên tác giả dài 2–50 ký tự/)
+    expect(screen.getByLabelText('Tên tác giả')).toHaveAccessibleDescription(/Tên dài 2–50 ký tự/)
     expect(h.apiFetch).not.toHaveBeenCalled()
   })
   it('sửa truyện: hiện tác giả của truyện', () => {
@@ -49,7 +49,7 @@ describe('StoryForm tên tác giả', () => {
     render(<StoryForm genres={genres} imageRemaining={1e9} storyId="s" initial={{ title: 'T', type: 'text', translated: false, genres: ['ngon-tinh'], status: 'ongoing', description: '', coverKey: null, author: { kind: 'person', name: 'A' } }} />)
     fireEvent.change(screen.getByLabelText('Tên tác giả'), { target: { value: 'B' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(screen.getByLabelText('Tên tác giả')).toHaveAccessibleDescription(/Tên tác giả dài 2–50 ký tự/)
+    expect(screen.getByLabelText('Tên tác giả')).toHaveAccessibleDescription(/Tên dài 2–50 ký tự/)
     expect(h.apiFetch).not.toHaveBeenCalled()
     fireEvent.change(screen.getByLabelText('Tên tác giả'), { target: { value: 'A' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))

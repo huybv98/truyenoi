@@ -53,7 +53,7 @@ it('tên tác giả mặc định: đặt, giữ khi chỉ đổi tên hiển th
   expect(await getSavedAuthor(READER)).toEqual(GROUP)
   await updateProfile(READER, { name: 'Tên Mới' })
   expect(await getSavedAuthor(READER)).toEqual(GROUP)
-  await expect(updateProfile(READER, { name: 'Tên Khác', author: { kind: 'person', name: 'a' } })).rejects.toMatchObject({ status: 400, fields: { author: 'Tên tác giả dài 2–50 ký tự' } })
+  await expect(updateProfile(READER, { name: 'Tên Khác', author: { kind: 'person', name: 'a' } })).rejects.toMatchObject({ status: 400, fields: { author: 'Tên dài 2–50 ký tự' } })
   expect((await getRepo().findUser(READER.id))!.name).toBe('Tên Mới')
   await updateProfile(READER, { author: null })
   expect(await getSavedAuthor(READER)).toBeNull()

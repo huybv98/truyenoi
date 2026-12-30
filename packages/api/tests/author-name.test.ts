@@ -22,6 +22,6 @@ it('tách rồi ghép lại ra đúng tên cũ', () => {
   }
 })
 it('dài 2–50 ký tự, không tính chữ Nhóm', () => {
-  for (const a of [person(''), person('a'), person('x'.repeat(51)), group('Nhóm A'), group('Nhóm'), group(' nhóm '), group('x'.repeat(51))]) expect(authorNameError(a)).toBe('Tên tác giả dài 2–50 ký tự')
+  for (const a of [person(''), person('a'), person('x'.repeat(51)), group('Nhóm A'), group('Nhóm'), group(' nhóm '), group('x'.repeat(51))]) expect(authorNameError(a)).toBe('Tên dài 2–50 ký tự')
   for (const a of [person('ab'), group('x'.repeat(50)), group('Nhóm ab')]) expect(authorNameError(a)).toBeNull()
 })

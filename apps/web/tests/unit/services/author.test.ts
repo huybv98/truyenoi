@@ -318,7 +318,7 @@ describe('tên tác giả', () => {
     expect((await updateStory('hai-tac-id', ADMIN, await getAuthorStory('hai-tac-id', ADMIN))).author).toEqual(before)
   })
   it('tên sai độ dài: lỗi ở trường author, truyện không đổi', async () => {
-    const bad = { author: group('a') }, err = { status: 400, fields: { author: 'Tên tác giả dài 2–50 ký tự' } }
+    const bad = { author: group('a') }, err = { status: 400, fields: { author: 'Tên dài 2–50 ký tự' } }
     await expect(createStory(U1, { ...storyInput, ...bad })).rejects.toMatchObject(err)
     await expect(updateStory('kiem-tam-id', U1, { title: 'Khác', ...bad })).rejects.toMatchObject(err)
     expect((await getRepo().findStoryById('kiem-tam-id'))!.title).not.toBe('Khác')

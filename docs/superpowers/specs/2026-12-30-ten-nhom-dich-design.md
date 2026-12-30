@@ -16,10 +16,10 @@ Chủ dự án chốt: mỗi truyện vẫn do một tài khoản đăng và qu�
 - Người dùng lỡ gõ sẵn "Nhóm Mây Trắng" khi đã chọn Nhóm thì không bị thành "Nhóm Nhóm Mây Trắng".
 - Tên này hiện ở mọi chỗ đang hiện tác giả, trên web và app: trang truyện, danh sách, tìm kiếm, khu quản trị.
 
-**Tên mặc định theo tài khoản**
-- Màn Sửa hồ sơ (`/toi/ho-so`) của tác giả và quản trị viên có thêm mục "Tên tác giả mặc định", cũng gồm Cá nhân / Nhóm và ô tên.
+**Bút danh theo tài khoản (tên mặc định)**
+- Màn Sửa hồ sơ (`/toi/ho-so`) của tác giả và quản trị viên có thêm mục "Bút danh", cũng gồm Cá nhân / Nhóm và ô tên.
 - Tạo truyện mới thì form điền sẵn tên này. Chưa đặt thì điền tên hiển thị của tài khoản, như hiện nay.
-- Đổi tên mặc định không đổi truyện đã tạo. Muốn đổi thì sửa ở từng truyện.
+- Đổi bút danh không đổi truyện đã tạo. Muốn đổi thì sửa ở từng truyện.
 
 **Cảnh báo trùng tên khi tạo truyện**
 - Bấm "Tạo truyện" mà đã có truyện cùng tên và cùng loại (chữ hoặc tranh) thì form hiện cảnh báo, liệt kê tối đa 5 truyện kèm tên tác giả và link mở ở tab mới. Nút đổi thành "Vẫn tạo"; bấm lần nữa thì tạo.

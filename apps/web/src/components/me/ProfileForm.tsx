@@ -73,8 +73,8 @@ export function ProfileForm({ name: initialName, avatarUrl: initialUrl, author: 
         {fields.name && <p id="profile-name-err" className="text-body text-destructive">{fields.name}</p>}
       </div>
       {savedAuthor !== undefined && (
-        <AuthorField label="Tên tác giả mặc định" value={author} onChange={setAuthor} error={fields.author}
-          hint="Tự điền khi bạn tạo truyện mới. Để trống thì dùng tên hiển thị. Truyện đã tạo không đổi theo." />
+        <AuthorField label="Loại bút danh" nameLabel="Bút danh" value={author} onChange={setAuthor} error={fields.author}
+          hint="Tự điền vào ô Tác giả khi bạn tạo truyện mới. Để trống thì dùng tên hiển thị. Truyện đã tạo không đổi theo." />
       )}
       {err && <p role="alert" className="text-body text-destructive">{err}</p>}
       {saved && <p role="status" className="text-body text-ac">{saved}</p>}

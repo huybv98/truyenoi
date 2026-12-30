@@ -97,7 +97,7 @@ export interface Me { id: string; name: string; email: string; avatarUrl: string
 // GET /auth-providers (thêm 2026-12-29), không cần đăng nhập: máy chủ nhận đăng nhập bằng idToken của bên nào
 export interface AuthProviders { google: boolean; apple: boolean }
 // PATCH /me (thêm 2026-12-19): name 2–50 ký tự; avatarKey từ presign kind avatar, null gỡ ảnh (tài khoản Google quay về ảnh Google). Trường không gửi giữ nguyên.
-// author (thêm 2026-12-30): tên tác giả mặc định cho truyện tạo sau này, null gỡ; không có trong Me trả về.
+// author (thêm 2026-12-30): bút danh, tức tên tác giả mặc định, cho truyện tạo sau này, null gỡ; không có trong Me trả về.
 export interface ProfileInput { name?: string; avatarKey?: string | null; author?: StoryAuthor | null }
 export interface BlockedUser { id: string; name: string; avatarUrl: string | null; blockedAt: string } // người mình đã chặn (thêm 2026-12-23)
 export interface LibraryItem { story: StorySummary; readChapter: number | null; lastReadAt: string | null; newChapters: number }
