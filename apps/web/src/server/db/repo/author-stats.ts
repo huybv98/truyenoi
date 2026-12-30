@@ -1,10 +1,10 @@
-import { and, count, gte, inArray, sql, type AnyColumn } from 'drizzle-orm'
+import { and, count, eq, gte, inArray, isNotNull, lt, max, sql, type AnyColumn } from 'drizzle-orm'
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
 import { db } from '@/server/db/client'
-import { chapters, comments, follows, reviews, storyDailyViews } from '@/server/db/schema'
+import { chapters, comments, follows, readingProgress, reviews, storyDailyViews } from '@/server/db/schema'
 import type { Repo, StoryDayCounts } from '@/server/repo'
 
-export const authorStatsMethods: Pick<Repo, 'storyDailyStats'> = {
+export const authorStatsMethods: Pick<Repo, 'storyDailyStats' | 'readerPlaces'> = {
   async storyDailyStats(storyIds, since) {
     if (!storyIds.length) return []
     // since is a Vietnam day; its first instant bounds the timestamp columns.
@@ -30,5 +30,15 @@ export const authorStatsMethods: Pick<Repo, 'storyDailyStats'> = {
     }
     fill(views, 'views'); fill(newFollows, 'follows'); fill(published, 'chapters'); fill(newComments, 'comments'); fill(newReviews, 'reviews')
     return [...out.values()]
+  },
+  // shortcut: scans reading_progress, add an index on story_id once the table passes a few hundred thousand rows
+  async readerPlaces(storyId, before) {
+    const n = sql<number>`greatest(${readingProgress.readN}, ${readingProgress.listenN})`
+    const at = new Date(before)
+    const lastOld = db().select({ n: max(chapters.n) }).from(chapters)
+      .where(and(eq(chapters.storyId, storyId), eq(chapters.status, 'published'), lt(chapters.publishedAt, at)))
+    const quiet = and(lt(readingProgress.lastReadAt, at), sql`${n} < (${lastOld})`)
+    return db().select({ n, readers: count(), stopped: sql<number>`(count(*) filter (where ${quiet}))::int` })
+      .from(readingProgress).where(and(eq(readingProgress.storyId, storyId), isNotNull(n))).groupBy(n)
   },
 }

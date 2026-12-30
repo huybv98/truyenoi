@@ -3,7 +3,7 @@ import { vnDay } from '@/lib/vn-day'
 import { resetMockState } from '@/server/mock/repo'
 import { getRepo } from '@/server/repo'
 import { createStory } from '@/server/services/author'
-import { getAuthorStats } from '@/server/services/author-stats'
+import { getAuthorStats, getStoryStats } from '@/server/services/author-stats'
 
 beforeEach(resetMockState)
 
@@ -78,5 +78,61 @@ describe('getAuthorStats', () => {
     for (const role of ['reader', 'mod'] as const) await expect(getAuthorStats(viewerOf('u1', role))).rejects.toMatchObject({ status: 403 })
     await expect(getAuthorStats(null)).rejects.toMatchObject({ status: 401 })
     expect((await getAuthorStats(viewerOf('u-thu-ha', 'admin'))).days).toHaveLength(30)
+  })
+})
+
+describe('getStoryStats', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+  const go = (userId: string, storyId: string, mode: 'read' | 'listen', n: number, at: string) =>
+    getRepo().advanceProgress(userId, storyId, { mode, n, positionSec: 0, offset: null, page: null, force: false, at })
+
+  it('đếm người đọc, người ở chương mới nhất và chỗ dừng', async () => {
+    const s = await newStory()
+    for (const n of [1, 2, 3]) await publishAt(s.id, n, daysAgo(20))
+    await publishAt(s.id, 4, daysAgo(1))
+    const old = daysAgo(15)
+    await go('u-khac', s.id, 'read', 1, old)
+    await go('u-lam-nhi', s.id, 'read', 1, old)
+    await go('u-mai-chi', s.id, 'read', 2, old)
+    // Only listens.
+    await go('u-duc-huy', s.id, 'listen', 2, old)
+    // Reads 1 but listens to 3: caught up until chapter 4 came out yesterday, so not someone who gave up.
+    await go('u-kiem-khach', s.id, 'read', 1, old)
+    await go('u-kiem-khach', s.id, 'listen', 3, old)
+    await go('u-bao-ngoc', s.id, 'read', 2, daysAgo(0))
+    await go('u-tuan-kiet', s.id, 'read', 4, daysAgo(0))
+    const stats = await getStoryStats(s.id, U1)
+    expect(stats).toMatchObject({ id: s.id, title: 'Zyx Thống Kê' })
+    expect(stats.readers).toEqual({ readers: 7, caughtUp: 1, stopped: 4, stops: [{ n: 1, readers: 2 }, { n: 2, readers: 2 }] })
+  })
+
+  it('chỉ liệt kê 10 chương; bằng nhau thì chương nhỏ trước', async () => {
+    const s = await newStory()
+    for (let n = 1; n <= 12; n++) await publishAt(s.id, n, daysAgo(20))
+    const readers = ['u1', 'u-khac', 'u-thu-ha', 'u-kiem-khach', 'u-lam-nhi', 'u-hoang-long', 'u-bao-ngoc', 'u-tuan-kiet', 'u-mai-chi', 'u-duc-huy', 'u-phuong-linh']
+    for (const [i, id] of readers.entries()) await go(id, s.id, 'read', i + 1, daysAgo(15))
+    const r = (await getStoryStats(s.id, U1)).readers
+    expect(r.stopped).toBe(11)
+    expect(r.stops).toEqual(Array.from({ length: 10 }, (_, i) => ({ n: i + 1, readers: 1 })))
+  })
+
+  it('chưa ai đọc: mọi số là 0', async () => {
+    const s = await newStory()
+    expect((await getStoryStats(s.id, U1)).readers).toEqual({ readers: 0, caughtUp: 0, stopped: 0, stops: [] })
+  })
+
+  it('bảng ngày chỉ gồm truyện này', async () => {
+    const s = await newStory()
+    await getRepo().incrementViews('hai-tac-id', vnDay(new Date()))
+    await getRepo().incrementViews(s.id, vnDay(new Date()))
+    const { days } = await getStoryStats(s.id, U1)
+    expect(days).toHaveLength(30)
+    expect(days.reduce((n, d) => n + d.views, 0)).toBe(1)
+  })
+
+  it('tác giả khác bị chặn, quản trị viên xem được', async () => {
+    await expect(getStoryStats('kiem-tam-id', KHAC)).rejects.toMatchObject({ status: 403 })
+    await expect(getStoryStats('khong-co', U1)).rejects.toMatchObject({ status: 404 })
+    expect((await getStoryStats('kiem-tam-id', viewerOf('u-thu-ha', 'admin'))).days).toHaveLength(30)
   })
 })

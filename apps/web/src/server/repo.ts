@@ -262,6 +262,9 @@ export interface Repo {
   // Days from `since` (Vietnam day) that have any activity of these stories, in any order; empty days are left out.
   // follows counts the people still following, on the day they started.
   storyDailyStats(storyIds: string[], since: string): Promise<StoryDayCounts[]>
+  // One row per chapter n that is some reader's place (the higher of the chapter they read and the one they listen to), in any order.
+  // stopped: of those, the ones quiet since before `before` (ISO) although a later chapter was already published by then.
+  readerPlaces(storyId: string, before: string): Promise<{ n: number; readers: number; stopped: number }[]>
   storageUsed(ownerId?: string): Promise<{ image: number; audio: number }> // undefined = whole system, orphaned included; an owner excludes orphaned
   dbSizeBytes(): Promise<number>
   // Usage alerts currently raised ('r2' | 'db' | 'worker'), so a crossing is reported once.

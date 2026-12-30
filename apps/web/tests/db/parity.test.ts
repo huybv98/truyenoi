@@ -346,6 +346,13 @@ it('số liệu theo ngày của từng truyện giống nhau', async () => {
   expect(pg.reduce((n, d) => n + d.follows, 0)).toBe(2)
   expect(await pgRepo.storyDailyStats([], '2026-11-20')).toEqual([])
 })
+it('chỗ người đọc dừng giống nhau', async () => {
+  // The seed has u1 at chapter 312 (reading) and 305 (listening), last seen on 2026-12-10.
+  const before = '2026-12-15T00:00:00.000Z'
+  expect(await pgRepo.readerPlaces('kiem-tam-id', before)).toEqual([{ n: 312, readers: 1, stopped: 1 }])
+  expect(await mockRepo.readerPlaces('kiem-tam-id', before)).toEqual([{ n: 312, readers: 1, stopped: 1 }])
+  expect(await pgRepo.readerPlaces('kiem-tam-id', '2026-12-01T00:00:00.000Z')).toEqual(await mockRepo.readerPlaces('kiem-tam-id', '2026-12-01T00:00:00.000Z'))
+})
 it('xóa chương: số chương, audio và danh sách tác giả giống nhau', async () => {
   const pick = (s: { chapterCount: number; hasAudio: boolean } | null) => s && [s.chapterCount, s.hasAudio]
   for (const r of [mockRepo, pgRepo]) {
