@@ -85,6 +85,12 @@ it('truyện liên quan, gợi ý tác giả, truyện trùng giống nhau', asy
   const pairs = async (r: typeof pgRepo) => (await r.duplicatePairs()).map((p) => [p.story.slug, p.original.slug])
   expect(await pairs(pgRepo)).toEqual(await pairs(mockRepo))
 })
+it('truyện cùng tên giống nhau', async () => {
+  for (const [titleNorm, type] of [['mua ha nam ay', 'text'], ['mua ha nam ay', 'comic'], ['mua ha', 'text']] as const) {
+    const run = async (r: typeof pgRepo) => (await r.sameTitleStories({ titleNorm, type, viewer: { id: 'u-khac', role: 'author' }, limit: 5 })).map((s) => s.slug)
+    expect(await run(pgRepo)).toEqual(await run(mockRepo))
+  }
+})
 it('đổi tên tác giả: lọc, tìm và gợi ý theo tên mới giống nhau', async () => {
   const run = async (r: typeof pgRepo) => {
     await r.updateStory('kiem-tam-id', { author: { id: 'a-nhom-thu-ten', name: 'Nhóm Thử Tên' } })

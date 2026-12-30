@@ -141,6 +141,10 @@ export const mockRepo: Repo = {
     }
     return out
   },
+  async sameTitleStories(o) {
+    return st().stories.filter((s) => norm(s.title) === o.titleNorm && s.type === o.type && canSee(s, o.viewer))
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)).slice(0, o.limit).map(cp)
+  },
   async insertStory(input) {
     const { now, genres, coverKey, ...rest } = cp(input)
     const id = `s${++st().seq}`

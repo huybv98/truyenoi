@@ -77,6 +77,8 @@ export interface Repo {
   findStoriesByIds(ids: string[]): Promise<StoryRow[]>
   listStoriesByOwner(ownerId: string): Promise<StoryRow[]> // includes unpublished
   duplicatePairs(): Promise<{ story: StoryRow; original: StoryRow }[]>
+  // The whole normalized title and the type match; oldest first, ties in insertion order; only what the viewer may see (as in findStoryBySlug).
+  sameTitleStories(o: { titleNorm: string; type: StoryType; viewer: StoryViewer; limit: number }): Promise<StoryRow[]>
   insertStory(s: NewStory): Promise<string> // returns id
   updateStory(id: string, patch: StoryPatch): Promise<void> // never touches counters
   deleteStory(id: string): Promise<void> // also drops its chapters, comments, likes, reports, reviews, follows, progress and daily reads

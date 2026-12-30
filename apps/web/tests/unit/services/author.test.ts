@@ -2,7 +2,7 @@ import { getRepo, isMockMode } from '@/server/repo'
 import type { Me, Role } from '@truyenoi/api/types'
 import { describe } from 'vitest'
 import { resetMockState } from '@/server/mock/repo'
-import { createChapter, createStory, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
+import { createChapter, createStory, findSameTitle, getAuthorChapter, getAuthorChapterContext, getAuthorDashboard, getAuthorStory, getStoryQuotas, listAuthorChapters, publishChapter, removeChapterAudio, setChapterAudio, updateChapter, updateStory } from '@/server/services/author'
 import { getChapter, getChapterAudio, listChapters } from '@/server/services/chapters'
 import { updateUser } from '@/server/services/admin'
 import { updateProfile } from '@/server/services/profile'
@@ -327,5 +327,27 @@ describe('tên tác giả', () => {
     const s = await createStory(U1, storyInput)
     await updateProfile(U1, { author: group('Gió Bắc') })
     expect((await getRepo().findStoryById(s.id))!.author.name).toBe('Minh An')
+  })
+})
+
+describe('truyện trùng tên', () => {
+  const slugs = async (title: string, type: 'text' | 'comic' = 'text', viewer: Me = U1) => (await findSameTitle(viewer, { title, type })).map((s) => s.slug)
+  it('không phân biệt dấu, hoa thường, khoảng trắng; phải trùng cả tên và cùng loại; truyện cũ trước', async () => {
+    const same = await slugs('  mua HA  nam ay ')
+    expect(same).toHaveLength(2)
+    expect(same[0]).toBe('mua-ha-nam-ay')
+    expect(await slugs('mua ha nam ay', 'comic')).toEqual([])
+    expect(await slugs('Mùa Hạ')).toEqual([])
+    expect(await slugs('   ')).toEqual([])
+  })
+  it('tối đa 5 truyện', async () => {
+    for (let i = 0; i < 6; i++) await createStory(U1, { ...storyInput, title: 'Sáu Bản' })
+    expect(await slugs('Sáu Bản')).toHaveLength(5)
+  })
+  it('truyện chờ duyệt chỉ chủ truyện và admin thấy', async () => {
+    await createStory(U1, { ...storyInput, title: 'Bí Mật Chưa Duyệt' })
+    expect(await slugs('Bí Mật Chưa Duyệt')).toHaveLength(1)
+    expect(await slugs('Bí Mật Chưa Duyệt', 'text', KHAC)).toEqual([])
+    expect(await slugs('Bí Mật Chưa Duyệt', 'text', ADMIN)).toHaveLength(1)
   })
 })

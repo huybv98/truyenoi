@@ -4,10 +4,12 @@ import { UploadSimple } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { z } from 'zod'
 import { authorNameError } from '@truyenoi/api/author-name'
 import { ApiClientError, apiFetch } from '@truyenoi/api/client'
-import { storyDetailSchema } from '@truyenoi/api/schemas'
-import type { Genre, StoryAuthor, StoryInput } from '@truyenoi/api/types'
+import { storyDetailSchema, storySummarySchema } from '@truyenoi/api/schemas'
+import { norm } from '@truyenoi/api/text'
+import type { Genre, StoryAuthor, StoryInput, StorySummary } from '@truyenoi/api/types'
 import { Chip } from '@/components/common/Chip'
 import { Segmented } from '@/components/common/Segmented'
 import { TOAST_FAILED, useToast } from '@/components/common/Toast'
@@ -24,6 +26,12 @@ import { errText, uploadFile } from './uploadFile'
 
 const EMPTY: StoryInput = { title: '', type: 'text', translated: false, genres: [], status: 'ongoing', description: '', coverKey: null, adult: false }
 
+// Stories with this title already. The check only warns, so when it fails the story is created without it.
+async function sameTitle({ title, type }: StoryInput): Promise<StorySummary[]> {
+  try { return await apiFetch(`/api/v1/author/same-title?${new URLSearchParams({ title, type })}`, z.array(storySummarySchema)) } catch { return [] }
+}
+const titleKey = (v: StoryInput) => `${v.type}|${norm(v.title)}`
+
 // coverUrl is the stored cover's URL; the form keeps only its key.
 // typeLocked: the story has chapters, whose bodies only fit the current type, so the server refuses a type change.
 // author: what a new story starts from; an existing one carries its own in `initial`.
@@ -35,6 +43,9 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
+  // Shown only while the form still holds the title and type it was found for.
+  const [found, setFound] = useState<{ key: string; stories: StorySummary[] } | null>(null)
+  const twins = found?.key === titleKey(v) ? found.stories : []
   // The preview is a blob URL we created, so we must release it when it is replaced or the form goes away.
   const blobRef = useRef<string | null>(null)
   useEffect(() => () => { if (blobRef.current) URL.revokeObjectURL(blobRef.current) }, [])
@@ -71,6 +82,10 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
     setErrors(f)
     if (Object.keys(f).length) return
     setBusy(true)
+    if (!storyId && !twins.length) {
+      const same = await sameTitle(v)
+      if (same.length) { setFound({ key: titleKey(v), stories: same }); setBusy(false); return }
+    }
     try {
       const d = await apiFetch(storyId ? `/api/v1/author/stories/${storyId}` : '/api/v1/author/stories', storyDetailSchema, { method: storyId ? 'PATCH' : 'POST', body: JSON.stringify(v) })
       toast('Đã lưu truyện')
@@ -136,9 +151,21 @@ export function StoryForm({ genres, storyId, initial, coverUrl, imageRemaining, 
         <Textarea id="sf-d" rows={5} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Vài dòng giới thiệu nội dung truyện" />
         {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
 
+        {twins.length > 0 && (
+          <div role="alert" className="mt-2 rounded-xl border border-line bg-sf2 p-3 text-body">
+            <p>Đã có truyện cùng tên. Bạn vẫn tạo được nếu đây là bản khác.</p>
+            <ul>
+              {twins.map((s) => (
+                <li key={s.id}>
+                  <Link href={`/truyen/${s.slug}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded font-semibold text-ac focus-visible:outline-2 focus-visible:outline-ac md:min-h-8 md:pointer-coarse:min-h-11">{`${s.title} · ${s.author.name}`}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="mt-3 flex justify-end gap-2">
           <Button asChild variant="outline"><Link href={storyId ? `/tac-gia/truyen/${storyId}` : '/tac-gia'}>Hủy</Link></Button>
-          <Button type="submit" disabled={busy || uploading}>{storyId ? 'Lưu thay đổi' : 'Tạo truyện'}</Button>
+          <Button type="submit" disabled={busy || uploading}>{storyId ? 'Lưu thay đổi' : twins.length ? 'Vẫn tạo' : 'Tạo truyện'}</Button>
         </div>
       </div>
     </form>

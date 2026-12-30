@@ -1,8 +1,8 @@
-import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput } from '@truyenoi/api/types'
+import type { AuthorChapter, AuthorDashboard, ChapterAudio, ChapterInput, Me, Paginated, StoryDetail, StoryInput, StorySummary, StoryType } from '@truyenoi/api/types'
 import { scheduleError } from '@/lib/schedule'
 import { normalizeTags } from '@truyenoi/api/tags'
 import { authorLabel, authorNameError, parseAuthorLabel } from '@truyenoi/api/author-name'
-import { authorRefOf, slugify } from '@truyenoi/api/text'
+import { authorRefOf, norm, slugify } from '@truyenoi/api/text'
 import { AppError } from '@/server/http'
 import { getRepo, isMockMode, type ChapterRow, type ChapterStatus, type PageRef, type StoryRow } from '@/server/repo'
 import { deliverSoon } from './push'
@@ -82,6 +82,16 @@ export async function createStory(viewer: Me | null, input: StoryInput): Promise
   if (input.tags?.length) await repo.setStoryTags(id, tagsOf(input.tags))
   // Re-read: the repo fills defaults and turns the upload key into a displayable URL.
   return toDetail((await repo.findStoryById(id))!)
+}
+
+const SAME_TITLE_LIMIT = 5
+
+// Two stories may share a title (spec 2026-12-30-ten-nhom-dich), so the form only warns with these before it creates one.
+export async function findSameTitle(viewer: Me | null, q: { title: string; type: StoryType }): Promise<StorySummary[]> {
+  await requireAuthor(viewer)
+  const titleNorm = norm(q.title)
+  if (!titleNorm) return []
+  return (await getRepo().sameTitleStories({ titleNorm, type: q.type, viewer: requireSession(viewer), limit: SAME_TITLE_LIMIT })).map(toSummary)
 }
 
 // Uploads to a story are billed to its owner (payerFor), so the form's pre-check must show the owner's room, not an admin's.

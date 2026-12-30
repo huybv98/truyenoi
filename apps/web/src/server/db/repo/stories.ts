@@ -77,7 +77,7 @@ async function setGenres(tx: Db, storyId: string, slugs: string[]) {
 }
 
 type StoryMethods = Pick<Repo, 'queryStories' | 'relatedStories' | 'searchAuthors' | 'findStoryBySlug' | 'findStoryById' | 'findStoriesByIds'
-  | 'listStoriesByOwner' | 'duplicatePairs' | 'insertStory' | 'updateStory' | 'deleteStory' | 'queryModeration' | 'decideStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
+  | 'listStoriesByOwner' | 'duplicatePairs' | 'sameTitleStories' | 'insertStory' | 'updateStory' | 'deleteStory' | 'queryModeration' | 'decideStory' | 'incrementViews' | 'deleteDailyViews' | 'listGenres'>
 
 export const storyMethods: StoryMethods = {
   async queryStories(f, sort, p, since) {
@@ -136,6 +136,10 @@ export const storyMethods: StoryMethods = {
       const original = byId.get(r.original_id)
       return story && original ? [{ story, original }] : []
     })
+  },
+  async sameTitleStories(o) {
+    const where = and(eq(stories.titleNorm, o.titleNorm), eq(stories.type, o.type), visibleTo(o.viewer))
+    return (await selectStories().where(where).orderBy(asc(stories.createdAt), asc(stories.seq)).limit(o.limit)).map(toStoryRow)
   },
   async insertStory(s) {
     const id = randomUUID()

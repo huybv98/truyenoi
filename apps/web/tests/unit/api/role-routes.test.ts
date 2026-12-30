@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { POST as createStoryRoute } from '@/app/api/v1/author/stories/route'
+import { GET as sameTitleRoute } from '@/app/api/v1/author/same-title/route'
 import { DELETE as deleteStoryRoute } from '@/app/api/v1/admin/stories/[id]/route'
 import { GET as listModerationRoute } from '@/app/api/v1/admin/stories/route'
 import { POST as approveStoryRoute } from '@/app/api/v1/admin/stories/[id]/approve/route'
@@ -45,6 +46,16 @@ it('cookie admin xóa được truyện trùng', async () => {
   cookie = 'admin'
   const dup = (await listDuplicates())[0]
   expect((await deleteStoryRoute(req('DELETE'), idCtx(dup.story.id))).status).toBe(204)
+})
+it('GET /author/same-title: reader 403, tác giả 200, loại lạ 400', async () => {
+  const get = (type: string) => sameTitleRoute(new Request(`http://x/api/v1/author/same-title?title=${encodeURIComponent('Mùa Hạ Năm Ấy')}&type=${type}`))
+  cookie = 'reader'
+  expect((await get('text')).status).toBe(403)
+  cookie = 'author'
+  const r = await get('text')
+  expect(r.status).toBe(200)
+  expect(((await r.json()) as { slug: string }[])[0].slug).toBe('mua-ha-nam-ay')
+  expect((await get('audio')).status).toBe(400)
 })
 it('cookie reader không gọi được API tác giả', async () => {
   cookie = 'reader'

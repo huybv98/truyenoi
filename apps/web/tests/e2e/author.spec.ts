@@ -66,6 +66,17 @@ test.describe('khu tác giả', () => {
       expect((await page.request.delete(`/api/v1/author/stories/${id}`)).status()).toBe(204)
     }
   })
+  test('trùng tên: cảnh báo trước khi tạo', async ({ page }) => {
+    await page.goto('/tac-gia/truyen/moi')
+    await page.getByLabel('Tên truyện').fill('mua ha nam ay')
+    await page.getByTestId('genre-chip').first().click()
+    await page.getByRole('button', { name: 'Tạo truyện' }).click()
+    const warning = page.getByRole('alert').filter({ hasText: 'Đã có truyện cùng tên' })
+    await expect(warning.getByRole('link', { name: /^Mùa Hạ Năm Ấy · / }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Vẫn tạo' })).toBeEnabled()
+    // Stops here: going on would leave a story behind.
+    await expect(page).toHaveURL(/\/tac-gia\/truyen\/moi$/)
+  })
   test('thể loại tối đa 4', async ({ page }) => {
     await page.goto('/tac-gia/truyen/moi'); const chips = page.getByTestId('genre-chip')
     for (let i = 0; i < 5; i++) await chips.nth(i).click()

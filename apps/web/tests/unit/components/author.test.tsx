@@ -542,7 +542,7 @@ describe('StoryForm nhãn 18+', () => {
   const genres = [{ slug: 'ngon-tinh', name: 'Ngôn tình' }]
   const detail = { id: 's9' }
   it('tạo truyện: mặc định không tích; tích thì gửi adult: true', async () => {
-    h.apiFetch.mockResolvedValue(detail)
+    h.apiFetch.mockResolvedValueOnce([]).mockResolvedValue(detail) // no story with this title yet
     render(<StoryForm genres={genres} imageRemaining={1e9} />)
     const box = screen.getByRole('checkbox', { name: 'Truyện có nội dung 18+' })
     expect(box).toHaveAttribute('aria-checked', 'false')
@@ -550,8 +550,8 @@ describe('StoryForm nhãn 18+', () => {
     fireEvent.click(screen.getAllByTestId('genre-chip')[0])
     fireEvent.click(box)
     fireEvent.click(screen.getByRole('button', { name: 'Tạo truyện' }))
-    await waitFor(() => expect(h.apiFetch).toHaveBeenCalled())
-    expect(JSON.parse(h.apiFetch.mock.calls[0][2].body)).toMatchObject({ title: 'Truyện Mới', adult: true })
+    await waitFor(() => expect(h.apiFetch).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(h.apiFetch.mock.calls[1][2].body)).toMatchObject({ title: 'Truyện Mới', adult: true })
   })
   it('sửa truyện: nhận cờ có sẵn, bỏ tích thì gửi adult: false', async () => {
     h.apiFetch.mockResolvedValue(detail)
